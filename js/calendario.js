@@ -19,7 +19,14 @@ var CALENDARIO_ESTADO = {
     alertaActivaId: null,
     motorInterval: null,
     personaIdsSeleccionadosModal: [],
-    grupoIdsSeleccionadosModal: []
+    grupoIdsSeleccionadosModal: [],
+    cierreCola: [],
+    cierreActivoKey: null,
+    cierreItemsMap: {},
+    editingCroBaseSig: null,
+    silencioEstadoNativo: { active: false, windowKey: '', titulo: '', modoAplicado: '', dndPolicyGranted: true, endMs: 0 },
+    silencioCheckAt: 0,
+    ultimoSilencioToastKey: ''
 };
 
 var CAL_LABORES_META_FALLBACK = {
@@ -35,6 +42,357 @@ function normalizarMetaLaborCalendario(laborId) {
         if (found) return { id: found.id, nombre: found.nombre, icono: found.icono || '💼', color: found.color || '#6366f1' };
     }
     return CAL_LABORES_META_FALLBACK[laborId] || null;
+}
+
+function _calNormTxt(str) {
+    var s = String(str || '').toLowerCase().trim();
+    try {
+        s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    } catch (e) {}
+    return s;
+}
+
+function _calRedondearHoras(num, fallback) {
+    var n = parseFloat(num);
+    if (isNaN(n) || n <= 0) return fallback || 1;
+    var r = Math.round(n * 4) / 4;
+    return Math.max(0.25, Math.min(24, r));
+}
+
+function buscarSkillCal(skillId, nombreHint) {
+    var skills = (window.APP_STATE && Array.isArray(APP_STATE.habilidades)) ? APP_STATE.habilidades : [];
+    if (skills.length === 0) return null;
+    if (skillId) {
+        var byId = skills.find(function(s) { return s && String(s.id) === String(skillId); });
+        if (byId) return byId;
+    }
+    if (nombreHint) {
+        var normH = _calNormTxt(nombreHint);
+        if (!normH) return null;
+        var exact = skills.find(function(s) { return s && _calNormTxt(s.nombre) === normH; });
+        if (exact) return exact;
+        var sorted = skills.slice().sort(function(a, b) {
+            return String((b && b.nombre) || '').length - String((a && a.nombre) || '').length;
+        });
+        for (var i = 0; i < sorted.length; i++) {
+            var sk = sorted[i];
+            if (!sk || !sk.nombre) continue;
+            var sn = _calNormTxt(sk.nombre);
+            if (sn.length < 3) continue;
+            if (normH.indexOf(sn) !== -1) return sk;
+        }
+    }
+    return null;
+}
+
+function _calCalcularHorasSugeridasBloque(horaInicio, horaFin, duracionMinOpt, laborId) {
+    if (laborId === 'LAB-BOOM') {
+        var hrsConfig = (window.APP_STATE && APP_STATE.subappBoom && APP_STATE.subappBoom.config && Number(APP_STATE.subappBoom.config.horasJornadaNormal)) || 8.0;
+        var durM = Number(duracionMinOpt) || 0;
+        if (!durM && horaInicio && horaFin) {
+            var ms1 = parseHoraAMinutos(horaInicio);
+            var ms2 = parseHoraAMinutos(horaFin);
+            if (ms1 !== null && ms2 !== null && ms2 > ms1) durM = ms2 - ms1;
+        }
+        if (durM === 0 || (durM >= 480 && durM <= 540)) return hrsConfig;
+        return _calRedondearHoras(durM / 60, hrsConfig);
+    }
+    var mins = Number(duracionMinOpt) || 0;
+    if (!mins && horaInicio && horaFin) {
+        var a = parseHoraAMinutos(horaInicio);
+        var b = parseHoraAMinutos(horaFin);
+        if (a !== null && b !== null) {
+            mins = b > a ? (b - a) : ((1440 - a) + b);
+        }
+    }
+    if (!(mins > 0)) return 1.0;
+    return _calRedondearHoras(mins / 60, 1.0);
+}
+
+function normalizarSeriePreAvisosCal(raw, defaultBoomActive) {
+    var baseActivo = Boolean(defaultBoomActive);
+    if (!raw || typeof raw !== 'object') {
+        return {
+            activo: baseActivo,
+            anticipacionMin: 60,
+            cantidad: 6,
+            intervaloMin: 10,
+            vozHora: true
+        };
+    }
+    var ant = parseInt(raw.anticipacionMin, 10);
+    if (isNaN(ant) || ant < 5) ant = 60;
+    ant = Math.min(240, ant);
+    var cant = parseInt(raw.cantidad, 10);
+    if (isNaN(cant) || cant < 1) cant = 6;
+    cant = Math.min(12, cant);
+    var inter = parseInt(raw.intervaloMin, 10);
+    if (isNaN(inter) || inter < 1) inter = 10;
+    inter = Math.min(60, inter);
+    return {
+        activo: typeof raw.activo === 'boolean' ? raw.activo : baseActivo,
+        anticipacionMin: ant,
+        cantidad: cant,
+        intervaloMin: inter,
+        vozHora: raw.vozHora !== false
+    };
+}
+
+function construirTextoVozHoraMonarca(dateOrMs, tituloOpt, minsRestantesOpt) {
+    var dt = (dateOrMs instanceof Date) ? dateOrMs : new Date(Number(dateOrMs) || Date.now());
+    if (isNaN(dt.getTime())) dt = new Date();
+    var h24 = dt.getHours();
+    var mm = dt.getMinutes();
+    var h12 = h24 % 12;
+    if (h12 === 0) h12 = 12;
+    var prefijo = h12 === 1 ? 'Es la 1' : ('Son las ' + h12);
+    var minTxt = mm === 0 ? ' en punto' : (' y ' + mm);
+    var periodo = h24 < 12 ? ' de la mañana' : (h24 < 19 ? ' de la tarde' : ' de la noche');
+    var base = prefijo + minTxt + periodo + '.';
+    var tit = String(tituloOpt || '').trim();
+    if (tit) {
+        var minsR = parseInt(minsRestantesOpt, 10);
+        if (!isNaN(minsR) && minsR > 0) {
+            base += ' ' + tit + ' en ' + minsR + ' minutos.';
+        } else {
+            base += ' Hora de ' + tit + '.';
+        }
+    }
+    return base;
+}
+
+function anunciarVozHoraMonarca(textoVoz, tonoFallback) {
+    var texto = String(textoVoz || '').trim();
+    if (!texto) return;
+    try {
+        var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+        var monarcaAlarm = plugins ? plugins.MonarcaAlarm : null;
+        if (monarcaAlarm && typeof monarcaAlarm.hablarTexto === 'function') {
+            monarcaAlarm.hablarTexto({ texto: texto }).catch(function() {});
+            return;
+        }
+    } catch (eN) {}
+
+    reproducirSonidoCalendario(tonoFallback || 'tono_zen');
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function') {
+        setTimeout(function() {
+            try {
+                if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+                var utt = new SpeechSynthesisUtterance(texto);
+                var voices = (typeof window.speechSynthesis.getVoices === 'function') ? (window.speechSynthesis.getVoices() || []) : [];
+                var esVoice = voices.find(function(v) { return v && v.lang && /^es[-_](us|419|mx|ve|es)/i.test(v.lang); })
+                    || voices.find(function(v) { return v && v.lang && v.lang.toLowerCase().indexOf('es') === 0; });
+                if (esVoice) {
+                    utt.voice = esVoice;
+                    utt.lang = esVoice.lang;
+                } else {
+                    utt.lang = 'es-US';
+                }
+                utt.rate = 1.0;
+                utt.pitch = 1.02;
+                utt.volume = 1.0;
+                window.speechSynthesis.speak(utt);
+            } catch (eW) {}
+        }, 420);
+    }
+}
+
+function _calcularPasosSeriePreAvisos(fechaStr, startMs, serieRaw, uidPrefix, titulo, esBoomFallback) {
+    var serie = normalizarSeriePreAvisosCal(serieRaw, Boolean(esBoomFallback));
+    if (!serie.activo || isNaN(startMs)) return [];
+    var pasos = [];
+    var firstMs = startMs - (serie.anticipacionMin * 60000);
+    for (var i = 0; i < serie.cantidad; i++) {
+        var stepMs = firstMs + (i * serie.intervaloMin * 60000);
+        if (stepMs > startMs) break;
+        var dt = new Date(stepMs);
+        var hhmm = formatearMinutosAHora(dt.getHours() * 60 + dt.getMinutes());
+        var minsRest = Math.max(0, Math.round((startMs - stepMs) / 60000));
+        var safeUid = String(uidPrefix || 'BLQ').replace(/[^A-Za-z0-9_-]/g, '_');
+        var stepKey = String(uidPrefix || 'BLQ') + '@' + fechaStr + '@S' + i + '@' + hhmm;
+        var alertId = 'alerta-cal-serie-' + safeUid + '-' + fechaStr + '-S' + i;
+        var voiceText = serie.vozHora ? construirTextoVozHoraMonarca(dt, titulo, minsRest) : '';
+        pasos.push({
+            idx: i,
+            timestamp: stepMs,
+            hhmm: hhmm,
+            minsRestantes: minsRest,
+            stepKey: stepKey,
+            alertId: alertId,
+            vozHora: serie.vozHora,
+            voiceText: voiceText,
+            title: '⏰ ' + hhmm + ' · ' + (titulo || 'Recordatorio'),
+            body: minsRest > 0
+                ? ('Faltan ' + minsRest + ' min para iniciar' + (serie.vozHora ? ' · 🔊 Con voz' : ''))
+                : ('Inicia ahora' + (serie.vozHora ? ' · 🔊 Con voz' : ''))
+        });
+    }
+    return pasos;
+}
+
+function inferirAutomatizacionPorTituloCal(titulo, horaInicio, horaFin, duracionMinOpt) {
+    var tNorm = _calNormTxt(titulo);
+    var res = {
+        matched: false,
+        silenciarTelefono: false,
+        modoSilencio: 'silent',
+        vincularTipo: '',
+        skillId: '',
+        skillNombre: '',
+        laborId: '',
+        preguntarAlTerminar: false,
+        horasAlFinalizar: _calCalcularHorasSugeridasBloque(horaInicio, horaFin, duracionMinOpt, ''),
+        seriePreAvisos: normalizarSeriePreAvisosCal(null, false)
+    };
+    if (!tNorm) return res;
+
+    if (/\bboom\b/.test(tNorm) || tNorm.indexOf('boom solutions') !== -1) {
+        res.matched = true;
+        res.silenciarTelefono = true;
+        res.modoSilencio = 'silent';
+        res.vincularTipo = 'labor';
+        res.laborId = 'LAB-BOOM';
+        res.preguntarAlTerminar = true;
+        res.horasAlFinalizar = _calCalcularHorasSugeridasBloque(horaInicio, horaFin, duracionMinOpt, 'LAB-BOOM');
+        res.seriePreAvisos = normalizarSeriePreAvisosCal(null, true);
+        return res;
+    }
+
+    if (tNorm.indexOf('personal trainer') !== -1 || /\btrainer\b/.test(tNorm) || tNorm.indexOf('entrenamiento personal') !== -1) {
+        res.matched = true;
+        res.vincularTipo = 'labor';
+        res.laborId = 'LAB-TRAINER';
+        res.preguntarAlTerminar = true;
+        res.horasAlFinalizar = _calCalcularHorasSugeridasBloque(horaInicio, horaFin, duracionMinOpt, 'LAB-TRAINER');
+        return res;
+    }
+
+    var skMatch = buscarSkillCal('', titulo);
+    if (skMatch) {
+        res.matched = true;
+        res.vincularTipo = 'skill';
+        res.skillId = String(skMatch.id);
+        res.skillNombre = String(skMatch.nombre || '');
+        res.preguntarAlTerminar = true;
+        res.horasAlFinalizar = _calCalcularHorasSugeridasBloque(horaInicio, horaFin, duracionMinOpt, '');
+        return res;
+    }
+
+    if (/barber[ia]*/.test(tNorm)) {
+        res.matched = true;
+        res.vincularTipo = 'labor';
+        res.laborId = 'LAB-BARBER';
+        res.preguntarAlTerminar = true;
+        res.horasAlFinalizar = _calCalcularHorasSugeridasBloque(horaInicio, horaFin, duracionMinOpt, 'LAB-BARBER');
+        return res;
+    }
+
+    return res;
+}
+
+function sanitizarAutomatizacionesCalendario() {
+    if (!window.APP_STATE) return false;
+    var huboCambios = false;
+    var migrarItem = function(obj, durMinOpt) {
+        if (!obj || typeof obj !== 'object') return;
+        var hIni = obj.horaInicio || obj.hora || '';
+        var hFin = obj.horaFin || '';
+        var inf = (!obj.automatizacionConfigurada || !obj.seriePreAvisosConfigurada)
+            ? inferirAutomatizacionPorTituloCal(obj.titulo || '', hIni, hFin, durMinOpt)
+            : null;
+
+        if (!obj.automatizacionConfigurada) {
+            if (obj.laborId) {
+                obj.laborId = String(obj.laborId);
+                if (typeof obj.preguntarAlTerminar === 'undefined') obj.preguntarAlTerminar = true;
+                if (obj.laborId === 'LAB-BOOM' && typeof obj.silenciarTelefono === 'undefined') {
+                    obj.silenciarTelefono = true;
+                    obj.modoSilencio = obj.modoSilencio || 'silent';
+                }
+                if (!(Number(obj.horasAlFinalizar) > 0)) {
+                    obj.horasAlFinalizar = _calCalcularHorasSugeridasBloque(hIni, hFin, durMinOpt, obj.laborId);
+                }
+            } else if (obj.skillId) {
+                obj.skillId = String(obj.skillId);
+                if (typeof obj.preguntarAlTerminar === 'undefined') obj.preguntarAlTerminar = true;
+                if (!(Number(obj.horasAlFinalizar) > 0)) {
+                    obj.horasAlFinalizar = _calCalcularHorasSugeridasBloque(hIni, hFin, durMinOpt, '');
+                }
+            } else if (inf && inf.matched) {
+                if (typeof obj.silenciarTelefono === 'undefined') obj.silenciarTelefono = inf.silenciarTelefono;
+                if (!obj.modoSilencio) obj.modoSilencio = inf.modoSilencio || 'silent';
+                if (inf.skillId) {
+                    obj.skillId = inf.skillId;
+                    obj.skillNombre = inf.skillNombre;
+                }
+                if (inf.laborId) obj.laborId = inf.laborId;
+                if (typeof obj.preguntarAlTerminar === 'undefined') obj.preguntarAlTerminar = inf.preguntarAlTerminar;
+                if (!(Number(obj.horasAlFinalizar) > 0)) obj.horasAlFinalizar = inf.horasAlFinalizar;
+            } else {
+                obj.silenciarTelefono = !!obj.silenciarTelefono;
+                obj.modoSilencio = obj.modoSilencio || 'silent';
+                obj.preguntarAlTerminar = !!obj.preguntarAlTerminar;
+            }
+            obj.automatizacionConfigurada = true;
+            huboCambios = true;
+        }
+
+        if (!obj.seriePreAvisosConfigurada) {
+            var esBoomItem = (obj.laborId === 'LAB-BOOM') || Boolean(inf && inf.laborId === 'LAB-BOOM');
+            obj.seriePreAvisos = normalizarSeriePreAvisosCal(obj.seriePreAvisos, esBoomItem);
+            obj.seriePreAvisosConfigurada = true;
+            huboCambios = true;
+        } else if (obj.seriePreAvisos) {
+            obj.seriePreAvisos = normalizarSeriePreAvisosCal(obj.seriePreAvisos, false);
+        }
+    };
+
+    if (Array.isArray(APP_STATE.cronogramaSemanal)) {
+        APP_STATE.cronogramaSemanal.forEach(function(b) {
+            migrarItem(b, null);
+        });
+    }
+    if (Array.isArray(APP_STATE.calendario)) {
+        APP_STATE.calendario.forEach(function(it) {
+            if (it && (it.tipo === 'evento' || !it.tipo)) {
+                migrarItem(it, it.duracionMinutos);
+            }
+        });
+    }
+
+    if (huboCambios && typeof MonarcaDB !== 'undefined' && MonarcaDB.save) {
+        try { MonarcaDB.save(APP_STATE); } catch (e) {}
+    }
+    return huboCambios;
+}
+
+function _renderBadgesAutomatizacionCal(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    var pills = [];
+    if (obj.silenciarTelefono) {
+        var vib = obj.modoSilencio === 'vibrate';
+        pills.push('<span class="cal-pill-badge cal-pill-silence">' + (vib ? '📳 Vibración auto' : '🔇 Silencio auto') + '</span>');
+    }
+    if (obj.seriePreAvisos && obj.seriePreAvisos.activo) {
+        var sCfg = normalizarSeriePreAvisosCal(obj.seriePreAvisos, false);
+        var icoSer = sCfg.vozHora ? '🗣️ ' : '⏰ ';
+        pills.push('<span class="cal-pill-badge cal-pill-voice-series">' + icoSer + sCfg.cantidad + '× c/' + sCfg.intervaloMin + 'm (-' + sCfg.anticipacionMin + 'm)</span>');
+    }
+    if (obj.skillId) {
+        var sk = buscarSkillCal(obj.skillId, obj.skillNombre);
+        var skNom = sk ? sk.nombre : (obj.skillNombre || 'Skill');
+        var hrsS = Number(obj.horasAlFinalizar) || _calCalcularHorasSugeridasBloque(obj.horaInicio, obj.horaFin, obj.duracionMinutos, '');
+        pills.push('<span class="cal-pill-badge cal-pill-skill">⚡ Skill: ' + calEscHtml(skNom) + ' (+' + hrsS + 'h)</span>');
+    } else if (obj.laborId) {
+        var labM = normalizarMetaLaborCalendario(obj.laborId);
+        var hrsL = Number(obj.horasAlFinalizar) || _calCalcularHorasSugeridasBloque(obj.horaInicio, obj.horaFin, obj.duracionMinutos, obj.laborId);
+        if (labM) {
+            pills.push('<span class="cal-pill-badge cal-pill-labor">' + labM.icono + ' ' + calEscHtml(labM.nombre) + ' (' + hrsL + 'h)</span>');
+        }
+    } else if (obj.preguntarAlTerminar) {
+        pills.push('<span class="cal-pill-badge" style="background:rgba(16,185,129,0.14); color:#6ee7b7;">✅ Check al fin</span>');
+    }
+    return pills.join(' ');
 }
 
 function capaCalendarioVisible(capa) {
@@ -275,6 +633,17 @@ function normalizarItemCalendario(item) {
         }
         copy.personaIds = Array.isArray(copy.personaIds) ? copy.personaIds : [];
         copy.grupoIds = Array.isArray(copy.grupoIds) ? copy.grupoIds : [];
+        copy.silenciarTelefono = !!copy.silenciarTelefono;
+        copy.modoSilencio = copy.modoSilencio === 'vibrate' ? 'vibrate' : 'silent';
+        copy.skillId = copy.skillId ? String(copy.skillId) : '';
+        copy.skillNombre = copy.skillNombre ? String(copy.skillNombre) : '';
+        copy.preguntarAlTerminar = typeof copy.preguntarAlTerminar === 'boolean'
+            ? copy.preguntarAlTerminar
+            : Boolean(copy.skillId || copy.laborId);
+        copy.horasAlFinalizar = (Number(copy.horasAlFinalizar) > 0)
+            ? Number(copy.horasAlFinalizar)
+            : _calCalcularHorasSugeridasBloque(copy.horaInicio, copy.horaFin, copy.duracionMinutos, copy.laborId || '');
+        copy.seriePreAvisos = normalizarSeriePreAvisosCal(copy.seriePreAvisos, copy.laborId === 'LAB-BOOM' && !copy.seriePreAvisosConfigurada);
     }
     copy.laborId = copy.laborId ? String(copy.laborId) : '';
     return copy;
@@ -722,6 +1091,7 @@ function renderizarCalendario() {
     if (!Array.isArray(APP_STATE.cronogramaSemanal)) APP_STATE.cronogramaSemanal = [];
     if (!Array.isArray(APP_STATE.agendaPersonas)) APP_STATE.agendaPersonas = [];
     if (!Array.isArray(APP_STATE.gruposPersonas)) APP_STATE.gruposPersonas = [];
+    sanitizarAutomatizacionesCalendario();
 
     var todosItems = obtenerItemsCalendarioNormalizados();
     var recPendCount = todosItems.filter(function(i) { return i.tipo === 'recordatorio' && !i.completado; }).length;
@@ -736,7 +1106,22 @@ function renderizarCalendario() {
     var capa = CALENDARIO_ESTADO.filtroCapa || 'todas';
     var claveSel = formatearClaveFecha(CALENDARIO_ESTADO.anio, CALENDARIO_ESTADO.mes, CALENDARIO_ESTADO.diaSeleccionado);
 
-    var html = '<div class="card cal-shell-card" style="margin-bottom: 18px;">' +
+    var silBannerHtml = '';
+    var silInfo = typeof obtenerInfoBannerSilencioCal === 'function' ? obtenerInfoBannerSilencioCal(hoyClave) : null;
+    if (silInfo && silInfo.activo) {
+        silBannerHtml = '<div class="cal-active-silence-banner">' +
+            '<div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">' +
+                '<span class="cal-silence-pulse-dot">' + (silInfo.modo === 'vibrate' ? '📳' : '🔇') + '</span>' +
+                '<div style="min-width:0;">' +
+                    '<div style="font-size:12.5px; font-weight:800; color:#f8fafc;">Modo Enfoque Activo · ' + calEscHtml(silInfo.titulo) + '</div>' +
+                    '<div style="font-size:11px; color:#c4b5fd;">' + (silInfo.esNativo ? (silInfo.modo === 'vibrate' ? 'Vibración automática' : 'Silencio total automático') : 'Bloque con silencio automático') + (silInfo.hastaStr ? (' hasta las ' + calEscHtml(silInfo.hastaStr)) : '') + '</div>' +
+                '</div>' +
+            '</div>' +
+            (silInfo.esNativo ? '<button type="button" class="cal-mini-link-btn" style="background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.4); color:#6ee7b7;" onclick="restaurarSonidoSistemaMonarca()">🔊 Restaurar sonido</button>' : '') +
+        '</div>';
+    }
+
+    var html = silBannerHtml + '<div class="card cal-shell-card" style="margin-bottom: 18px;">' +
         '<div class="cal-module-header">' +
             '<div style="display:flex; align-items:center; gap:12px;">' +
                 '<div class="cal-hero-icon">📅</div>' +
@@ -1074,6 +1459,9 @@ function renderizarPanelDetalleDia(claveFechaSel, hoyClave, finMesCacheOpt, boom
 
     // 4. CRONOGRAMA SEMANAL APLICADO A ESTE DÍA
     if (cronogramaConEstado.length > 0) {
+        var cierreMapDia = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[claveFechaSel] && APP_STATE.registroDiarioCalendario[claveFechaSel].bloquesCierre)
+            ? APP_STATE.registroDiarioCalendario[claveFechaSel].bloquesCierre
+            : {};
         html += '<div class="cal-day-section-block">' +
             '<div class="cal-day-section-title"><span>🕒 Cronograma Base (' + DIAS_SEMANA_NOMBRES[diaIdx] + ')</span></div>' +
             '<div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">';
@@ -1081,16 +1469,26 @@ function renderizarPanelDetalleDia(claveFechaSel, hoyClave, finMesCacheOpt, boom
             var b = entry.bloque;
             var col = b.color || '#6366f1';
             var desplazado = entry.desplazadoPor.length > 0;
-            html += '<div class="cal-routine-day-row ' + (desplazado ? 'is-overridden' : '') + '" style="border-left: 3px solid ' + col + ';">' +
+            var autoBadges = _renderBadgesAutomatizacionCal(b);
+            var cKey = 'CRO:' + String(b.id);
+            var cierreSt = cierreMapDia[cKey];
+            var cerradoHecho = Boolean(cierreSt && cierreSt.estado === 'confirmado');
+            var puedeCerrarManual = !desplazado && !cerradoHecho && (esHoySel || claveFechaSel < hoyClave) && (b.skillId || b.laborId || b.preguntarAlTerminar);
+            html += '<div class="cal-routine-day-row ' + (desplazado ? 'is-overridden' : '') + ' ' + (cerradoHecho ? 'is-completed' : '') + '" style="border-left: 3px solid ' + col + ';">' +
                 '<div style="flex:1; min-width:0;">' +
-                    '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+                    '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
                         '<span style="font-size:12px; font-weight:700; color:#cbd5e1;">🕒 ' + calEscHtml(b.horaInicio) + ' – ' + calEscHtml(b.horaFin) + '</span>' +
                         '<span class="cal-pill-badge" style="background:' + col + '25; color:#e2e8f0;">' + calEscHtml(b.etiqueta || 'Rutina') + '</span>' +
+                        autoBadges +
+                        (cerradoHecho ? '<span class="cal-pill-badge" style="background:rgba(16,185,129,0.2); color:#34d399;">✓ Registrado (' + (Number(cierreSt.horasRegistradas) || 1) + 'h)</span>' : '') +
                         (desplazado ? '<span class="cal-pill-badge" style="background:rgba(245,158,11,0.2); color:#fbbf24;">Prioridad Evento: ' + calEscHtml(entry.desplazadoPor.join(', ')) + '</span>' : '') +
                     '</div>' +
                     '<div style="font-size:13.5px; font-weight:700; color:#f8fafc; margin-top:3px;">' + calEscHtml(b.titulo) + '</div>' +
                 '</div>' +
-                '<button type="button" class="cal-icon-btn" onclick="abrirModalNuevoEvento(null, \'cronograma\', \'' + calEscHtml(b.id) + '\')" title="Editar bloque semanal">✏️</button>' +
+                '<div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">' +
+                    (puedeCerrarManual ? '<button type="button" class="cal-btn-complete-mini" onclick="abrirModalCierreManualCal(\'' + calEscHtml(cKey) + '\', \'' + calEscHtml(claveFechaSel) + '\')" title="Registrar cumplimiento / horas">✓ Registrar</button>' : '') +
+                    '<button type="button" class="cal-icon-btn" onclick="abrirModalNuevoEvento(null, \'cronograma\', \'' + calEscHtml(b.id) + '\')" title="Editar bloque semanal">✏️</button>' +
+                '</div>' +
             '</div>';
         });
         html += '</div></div>';
@@ -1359,12 +1757,13 @@ function renderizarTarjetaRecordatorio(rec, compacto) {
 
 function renderizarTarjetaEvento(ev, eventosMismoDia) {
     var col = ev.color || '#38bdf8';
-    var labMetaE = normalizarMetaLaborCalendario(ev.laborId);
     var horarioTexto = ev.horaInicio
         ? ('🕒 ' + calEscHtml(ev.horaInicio) + (ev.horaFin ? ' – ' + calEscHtml(ev.horaFin) + (ev.cruzaMedianoche ? ' (+1d)' : '') : ''))
         : '🕒 Todo el día';
     var durText = ev.duracionMinutos ? (' · ' + formatearDuracionLegible(ev.duracionMinutos)) : '';
     var badges = resolverBadgesVinculadosEvento(ev.personaIds, ev.grupoIds);
+    var autoBadgesEv = _renderBadgesAutomatizacionCal(ev);
+    var puedeRegistrarEv = !ev.completado && Boolean(ev.skillId || ev.laborId || ev.preguntarAlTerminar);
 
     var solapados = [];
     if (Array.isArray(eventosMismoDia) && typeof ev._startMin === 'number' && typeof ev._endMinRaw === 'number') {
@@ -1383,7 +1782,7 @@ function renderizarTarjetaEvento(ev, eventosMismoDia) {
             '<div style="flex:1; min-width:0;">' +
                 '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
                     '<span class="cal-pill-badge" style="background:' + col + '26; color:#e0f2fe;">📆 Evento</span>' +
-                    (labMetaE ? '<span class="cal-pill-badge" style="background:' + labMetaE.color + '22; color:#e2e8f0; border:1px solid ' + labMetaE.color + '44;">' + labMetaE.icono + ' ' + calEscHtml(labMetaE.nombre) + '</span>' : '') +
+                    autoBadgesEv +
                     '<span style="font-size:12px; font-weight:700; color:#e2e8f0;">' + horarioTexto + calEscHtml(durText) + '</span>' +
                     (ev.avisoPrevioMin > 0 ? '<span class="cal-pill-badge" style="background:rgba(255,255,255,0.06); color:#cbd5e1;">🔔 ' + ev.avisoPrevioMin + 'm antes</span>' : '') +
                     (solapados.length > 0 ? '<span class="cal-pill-badge" style="background:rgba(239,68,68,0.22); color:#fca5a5;">⚠️ Solapa con: ' + calEscHtml(solapados[0]) + '</span>' : '') +
@@ -1394,6 +1793,7 @@ function renderizarTarjetaEvento(ev, eventosMismoDia) {
             '</div>' +
         '</div>' +
         '<div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">' +
+            (puedeRegistrarEv ? '<button type="button" class="cal-btn-complete-mini" onclick="abrirModalCierreManualCal(\'EVE:' + calEscHtml(ev.id) + '\', \'' + calEscHtml(ev.fecha) + '\')" title="Registrar cumplimiento / horas">✓ Registrar</button>' : '') +
             '<button type="button" class="cal-icon-btn" onclick="abrirModalNuevoEvento(\'' + calEscHtml(ev.fecha) + '\', \'evento\', \'' + calEscHtml(ev.id) + '\')" title="Editar">✏️</button>' +
             '<button type="button" class="cal-icon-btn danger" onclick="eliminarEventoCalendario(\'' + calEscHtml(ev.id) + '\')" title="Eliminar">🗑️</button>' +
         '</div>' +
@@ -1551,11 +1951,12 @@ function renderizarVistaSemanaCalendario(claveFechaSel, hoyClave) {
                 return typeof ev._startMin === 'number' && typeof ev._endMinRaw === 'number' && intervalosSolapan(rStart, rEnd, ev._startMin, ev._endMinRaw);
             });
 
+            var icStr = (b.silenciarTelefono ? ' 🔇' : '') + (b.skillId ? ' ⚡' : (b.laborId ? ' 💼' : ''));
             html += '<div class="cal-week-block is-routine ' + (eventoPrioritario ? 'is-overridden' : '') + '" ' +
                 'style="top:' + topPx + 'px; height:' + heightPx + 'px; border-left: 3px solid ' + col + '; background:' + col + (eventoPrioritario ? '18' : '30') + ';" ' +
                 'onclick="event.stopPropagation(); abrirModalNuevoEvento(null, \'cronograma\', \'' + calEscHtml(b.id) + '\')" ' +
                 'title="' + calEscHtml(b.titulo) + ' (' + calEscHtml(b.horaInicio) + '–' + calEscHtml(b.horaFin) + ')' + (eventoPrioritario ? ' · Desplazada este día por evento' : '') + '">' +
-                '<div class="cal-week-block-time">' + calEscHtml(b.horaInicio) + '–' + calEscHtml(b.horaFin) + (eventoPrioritario ? ' · <span style="color:#fbbf24;">Desplazada</span>' : '') + '</div>' +
+                '<div class="cal-week-block-time">' + calEscHtml(b.horaInicio) + '–' + calEscHtml(b.horaFin) + icStr + (eventoPrioritario ? ' · <span style="color:#fbbf24;">Desplazada</span>' : '') + '</div>' +
                 '<div class="cal-week-block-title">' + calEscHtml(b.titulo) + '</div>' +
             '</div>';
         });
@@ -1581,13 +1982,14 @@ function renderizarVistaSemanaCalendario(claveFechaSel, hoyClave) {
 
             var leftPct = chocaOtroEvento ? '14%' : ((tocaRutina || tocaBoom) ? '8%' : '3%');
             var rightPct = '3%';
+            var evIc = (ev.silenciarTelefono ? ' 🔇' : '') + (ev.skillId ? ' ⚡' : (ev.laborId ? ' 💼' : ''));
 
             html += '<div class="cal-week-block is-event ' + (tocaRutina ? 'has-priority' : '') + ' ' + (ev.completado ? 'is-completed' : '') + '" ' +
                 'style="top:' + topPx + 'px; height:' + heightPx + 'px; left:' + leftPct + '; right:' + rightPct + '; border-left: 3px solid ' + col + '; background: linear-gradient(135deg, ' + col + '44, rgba(15,23,42,0.95));" ' +
                 'onclick="event.stopPropagation(); abrirModalNuevoEvento(\'' + fStr + '\', \'evento\', \'' + calEscHtml(ev.id) + '\')" ' +
                 'title="Evento: ' + calEscHtml(ev.titulo) + ' (' + calEscHtml(ev.horaInicio) + '–' + calEscHtml(ev.horaFin || '') + ')">' +
                 '<div class="cal-week-block-time">' +
-                    '📆 ' + calEscHtml(ev.horaInicio) + (ev.horaFin ? '–' + calEscHtml(ev.horaFin) : '') +
+                    '📆 ' + calEscHtml(ev.horaInicio) + (ev.horaFin ? '–' + calEscHtml(ev.horaFin) : '') + evIc +
                     (tocaRutina ? ' <span class="cal-priority-mini-tag">PRIORIDAD</span>' : '') +
                 '</div>' +
                 '<div class="cal-week-block-title">' + calEscHtml(ev.titulo) + '</div>' +
@@ -1820,10 +2222,12 @@ function renderizarApartadoCronograma() {
                 var col = b.color || '#6366f1';
                 var avMin = obtenerMinutosAvisoPrevioCronograma(b);
                 var avTag = avMin > 0 ? (' · <span style="color:#7dd3fc;">🔔 ' + avMin + 'm antes</span>') : '';
+                var autoBadgesCro = _renderBadgesAutomatizacionCal(b);
                 html += '<div class="cal-cronograma-block-card" style="border-left:3px solid ' + col + ';">' +
                     '<div style="flex:1; min-width:0;">' +
                         '<div style="font-size:11px; font-weight:700; color:#94a3b8;">' + calEscHtml(b.horaInicio) + ' – ' + calEscHtml(b.horaFin) + ' · <span style="color:' + col + ';">' + calEscHtml(b.etiqueta || 'Rutina') + '</span>' + avTag + '</div>' +
                         '<div style="font-size:13px; font-weight:700; color:#f8fafc; margin-top:2px;">' + calEscHtml(b.titulo) + '</div>' +
+                        (autoBadgesCro ? '<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:5px;">' + autoBadgesCro + '</div>' : '') +
                     '</div>' +
                     '<div style="display:flex; gap:4px;">' +
                         '<button type="button" class="cal-icon-btn" onclick="abrirModalNuevoEvento(null, \'cronograma\', \'' + calEscHtml(b.id) + '\')" title="Editar">✏️</button>' +
@@ -2053,15 +2457,426 @@ function recalcularFinEventoYConflictos() {
     }
 }
 
+function poblarSelectoresAutomatizacionCalendario() {
+    var skills = (window.APP_STATE && Array.isArray(APP_STATE.habilidades)) ? APP_STATE.habilidades : [];
+    var htmlSkills = skills.length > 0
+        ? skills.map(function(sk) {
+            var hrs = (typeof formatearHorasSkill === 'function') ? formatearHorasSkill(sk.horasTotales) : (Number(sk.horasTotales) || 0).toFixed(1);
+            return '<option value="' + calEscHtml(sk.id) + '">' + calEscHtml((sk.icono || '⚡') + ' ' + sk.nombre + ' (' + hrs + 'h)') + '</option>';
+        }).join('')
+        : '<option value="">— Crea habilidades primero en Progreso &gt; Skills —</option>';
+
+    ['cal-ev-skill', 'cal-cro-skill'].forEach(function(selId) {
+        var el = document.getElementById(selId);
+        if (el) {
+            var prev = el.value;
+            el.innerHTML = htmlSkills;
+            if (prev) el.value = prev;
+        }
+    });
+
+    var laboresList = (typeof LABORES_OFICIALES !== 'undefined' && Array.isArray(LABORES_OFICIALES) && LABORES_OFICIALES.length > 0)
+        ? LABORES_OFICIALES
+        : [CAL_LABORES_META_FALLBACK['LAB-BOOM'], CAL_LABORES_META_FALLBACK['LAB-BARBER'], CAL_LABORES_META_FALLBACK['LAB-TRAINER']];
+    var htmlLabs = laboresList.map(function(l) {
+        return '<option value="' + calEscHtml(l.id) + '">' + calEscHtml((l.icono || '💼') + ' ' + l.nombre) + '</option>';
+    }).join('');
+
+    ['cal-ev-labor', 'cal-cro-labor'].forEach(function(selId) {
+        var el = document.getElementById(selId);
+        if (el) {
+            var prev = el.value;
+            el.innerHTML = htmlLabs;
+            if (prev) el.value = prev;
+        }
+    });
+
+    if (typeof refrescarEstadoSilencioNativoCal === 'function') {
+        refrescarEstadoSilencioNativoCal(true);
+    }
+}
+
+function actualizarPreviewSerieModalCal(prefix) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var chkSerie = document.getElementById('cal-' + p + '-serie-activo');
+    var wrap = document.getElementById('cal-' + p + '-serie-wrap');
+    var elPrev = document.getElementById('cal-' + p + '-serie-preview');
+    var on = !!(chkSerie && chkSerie.checked);
+    if (wrap) wrap.style.display = on ? 'block' : 'none';
+    if (!on || !elPrev) return;
+
+    var inIni = document.getElementById('cal-' + p + '-inicio');
+    var hIni = (inIni && inIni.value) ? inIni.value : '08:00';
+    var minIni = parseHoraAMinutos(hIni);
+    if (minIni === null) minIni = 480;
+    var hoyCl = _obtenerClaveHoyCalendario();
+    var startMs = obtenerFechaHoraMs(hoyCl, formatearMinutosAHora(minIni));
+    var serieCfg = _leerSerieModalCal(p);
+    var tit = (document.getElementById('cal-' + p + '-titulo') || {}).value || 'tu horario';
+    var pasos = _calcularPasosSeriePreAvisos(hoyCl, startMs, serieCfg, 'PREV', tit, false);
+    if (pasos.length === 0) {
+        elPrev.textContent = 'Ajusta la anticipación o intervalo para generar avisos antes de las ' + hIni + '.';
+        return;
+    }
+    var horasStr = pasos.map(function(s) { return s.hhmm; }).join(' · ');
+    var ejemploVoz = pasos[1] ? pasos[1].voiceText : pasos[0].voiceText;
+    elPrev.innerHTML = '⏰ <strong>' + pasos.length + ' avisos</strong> para inicio <strong>' + calEscHtml(formatearMinutosAHora(minIni)) + '</strong>: <span style="color:#f8fafc;">' + calEscHtml(horasStr) + '</span>' +
+        (serieCfg.vozHora ? ('<br>🗣️ Ej. voz: <em>«' + calEscHtml(ejemploVoz) + '»</em>') : '');
+}
+
+function _leerSerieModalCal(prefix) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var chkSerie = document.getElementById('cal-' + p + '-serie-activo');
+    var inAnt = document.getElementById('cal-' + p + '-serie-anticipacion');
+    var inCant = document.getElementById('cal-' + p + '-serie-cantidad');
+    var inInt = document.getElementById('cal-' + p + '-serie-intervalo');
+    var chkVoz = document.getElementById('cal-' + p + '-serie-voz');
+    return normalizarSeriePreAvisosCal({
+        activo: !!(chkSerie && chkSerie.checked),
+        anticipacionMin: inAnt ? parseInt(inAnt.value, 10) : 60,
+        cantidad: inCant ? parseInt(inCant.value, 10) : 6,
+        intervaloMin: inInt ? parseInt(inInt.value, 10) : 10,
+        vozHora: chkVoz ? !!chkVoz.checked : true
+    }, false);
+}
+
+function onCambioSeriePreAvisosModalCal(prefix, desdeUsuario) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var chkSerie = document.getElementById('cal-' + p + '-serie-activo');
+    if (desdeUsuario && chkSerie) chkSerie.dataset.manual = '1';
+    actualizarPreviewSerieModalCal(p);
+}
+
+function probarVozSerieModalCal(prefix) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var inIni = document.getElementById('cal-' + p + '-inicio');
+    var hIni = (inIni && inIni.value) ? inIni.value : '08:00';
+    var minIni = parseHoraAMinutos(hIni);
+    if (minIni === null) minIni = 480;
+    var hoyCl = _obtenerClaveHoyCalendario();
+    var startMs = obtenerFechaHoraMs(hoyCl, formatearMinutosAHora(minIni));
+    var serieCfg = _leerSerieModalCal(p);
+    var tit = ((document.getElementById('cal-' + p + '-titulo') || {}).value || '').trim() || 'Boom Solutions';
+    var pasos = _calcularPasosSeriePreAvisos(hoyCl, startMs, Object.assign({}, serieCfg, { activo: true }), 'TEST', tit, false);
+    var sample = pasos[1] || pasos[0];
+    var frase = (sample && sample.voiceText) ? sample.voiceText : construirTextoVozHoraMonarca(new Date(), tit, 50);
+    anunciarVozHoraMonarca(frase, 'tono_zen');
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('🔊 ' + frase, '🗣️');
+    }
+}
+
+function actualizarUIPanelAutomatizacionCal(prefix) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var chkSil = document.getElementById('cal-' + p + '-silenciar');
+    var wrapSilModo = document.getElementById('cal-' + p + '-silencio-modo-wrap');
+    var selSilModo = document.getElementById('cal-' + p + '-silencio-modo');
+    var dndWarn = document.getElementById('cal-' + p + '-dnd-warn');
+    var selTipo = document.getElementById('cal-' + p + '-vincular-tipo');
+    var wrapSkill = document.getElementById('cal-' + p + '-skill-wrap');
+    var wrapLabor = document.getElementById('cal-' + p + '-labor-wrap');
+    var selLabor = document.getElementById('cal-' + p + '-labor');
+    var selSkill = document.getElementById('cal-' + p + '-skill');
+    var chkFin = document.getElementById('cal-' + p + '-preguntar-fin');
+    var wrapHoras = document.getElementById('cal-' + p + '-horas-wrap');
+    var hintEl = document.getElementById('cal-' + p + '-horas-hint');
+
+    if (chkSil && document.activeElement === chkSil) {
+        chkSil.dataset.manual = '1';
+    }
+
+    var silOn = !!(chkSil && chkSil.checked);
+    if (wrapSilModo) wrapSilModo.style.display = silOn ? 'block' : 'none';
+
+    var esNativoAndroid = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    var modoVal = selSilModo ? selSilModo.value : 'silent';
+    var dndOk = !CALENDARIO_ESTADO.silencioEstadoNativo || CALENDARIO_ESTADO.silencioEstadoNativo.dndPolicyGranted !== false;
+    if (dndWarn) {
+        dndWarn.style.display = (silOn && esNativoAndroid && modoVal === 'silent' && !dndOk) ? 'flex' : 'none';
+    }
+
+    var vincTipo = selTipo ? selTipo.value : '';
+    if (wrapSkill) wrapSkill.style.display = vincTipo === 'skill' ? 'block' : 'none';
+    if (wrapLabor) wrapLabor.style.display = vincTipo === 'labor' ? 'block' : 'none';
+
+    var finOn = !!(chkFin && chkFin.checked);
+    if (wrapHoras) wrapHoras.style.display = finOn ? 'block' : 'none';
+
+    if (hintEl) {
+        if (vincTipo === 'skill') {
+            var skTxt = (selSkill && selSkill.options[selSkill.selectedIndex]) ? selSkill.options[selSkill.selectedIndex].text.replace(/\s*\([^)]*\)$/, '') : 'esta habilidad';
+            hintEl.textContent = 'Al terminar preguntará "¿Lo hiciste?" para sumar estas horas directamente a «' + skTxt + '» en Skills.';
+        } else if (vincTipo === 'labor') {
+            var labIdV = selLabor ? selLabor.value : '';
+            if (labIdV === 'LAB-BOOM') {
+                hintEl.textContent = 'Al salir (ej. 4:30 PM) abrirá el panel de jornada de Boom Solutions (8.0h netas) sin duplicar si ya marcaste el día.';
+            } else {
+                var labM = normalizarMetaLaborCalendario(labIdV);
+                hintEl.textContent = 'Al terminar abrirá el panel para confirmar horas trabajadas y honorarios opcionales en «' + (labM ? labM.nombre : 'Labores') + '».';
+            }
+        } else {
+            hintEl.textContent = 'Al finalizar este bloque preguntará "¿Lo hiciste hoy?" para llevar control de cumplimiento (+10 EXP).';
+        }
+    }
+    actualizarPreviewSerieModalCal(p);
+}
+
+function recalcularHorasSugeridasModalCal(prefix, forzar) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var inHoras = document.getElementById('cal-' + p + '-horas');
+    if (!inHoras) return;
+    if (!forzar && inHoras.dataset.manual === '1') return;
+
+    var selTipo = document.getElementById('cal-' + p + '-vincular-tipo');
+    var selLabor = document.getElementById('cal-' + p + '-labor');
+    var laborId = (selTipo && selTipo.value === 'labor' && selLabor) ? selLabor.value : '';
+
+    var sug = 1.0;
+    if (p === 'ev') {
+        var hIni = (document.getElementById('cal-ev-inicio') || {}).value || '';
+        var durVal = (document.getElementById('cal-ev-duracion-val') || {}).value || '60';
+        var durUnit = (document.getElementById('cal-ev-duracion-unit') || {}).value || 'min';
+        var calc = calcularHoraFinDesdeDuracion(hIni, durVal, durUnit);
+        sug = _calCalcularHorasSugeridasBloque(hIni, calc ? calc.horaFin : '', calc ? calc.duracionMinutos : 60, laborId);
+    } else {
+        var cIni = (document.getElementById('cal-cro-inicio') || {}).value || '';
+        var cFin = (document.getElementById('cal-cro-fin') || {}).value || '';
+        sug = _calCalcularHorasSugeridasBloque(cIni, cFin, 0, laborId);
+    }
+    inHoras.value = sug;
+}
+
+function _aplicarDefaultsBoomEnModalCal(prefix, esBoom) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var chkSil = document.getElementById('cal-' + p + '-silenciar');
+    var chkSerie = document.getElementById('cal-' + p + '-serie-activo');
+    var inAnt = document.getElementById('cal-' + p + '-serie-anticipacion');
+    var inCant = document.getElementById('cal-' + p + '-serie-cantidad');
+    var inInt = document.getElementById('cal-' + p + '-serie-intervalo');
+    var chkVoz = document.getElementById('cal-' + p + '-serie-voz');
+
+    if (chkSil && chkSil.dataset.manual !== '1') {
+        chkSil.checked = Boolean(esBoom);
+    }
+    if (chkSerie && chkSerie.dataset.manual !== '1') {
+        chkSerie.checked = Boolean(esBoom);
+        if (esBoom) {
+            if (inAnt) inAnt.value = '60';
+            if (inCant) inCant.value = '6';
+            if (inInt) inInt.value = '10';
+            if (chkVoz) chkVoz.checked = true;
+        }
+    }
+}
+
+function onCambioTipoVinculoCal(prefix, desdeUsuario) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var selTipo = document.getElementById('cal-' + p + '-vincular-tipo');
+    var selLabor = document.getElementById('cal-' + p + '-labor');
+    var chkFin = document.getElementById('cal-' + p + '-preguntar-fin');
+
+    if (desdeUsuario && selTipo) {
+        selTipo.dataset.manual = '1';
+    }
+    var val = selTipo ? selTipo.value : '';
+    if (desdeUsuario && (val === 'skill' || val === 'labor') && chkFin) {
+        chkFin.checked = true;
+    }
+    if (desdeUsuario) {
+        var esBoom = (val === 'labor' && selLabor && selLabor.value === 'LAB-BOOM');
+        _aplicarDefaultsBoomEnModalCal(p, esBoom);
+    }
+    recalcularHorasSugeridasModalCal(p, false);
+    actualizarUIPanelAutomatizacionCal(p);
+}
+
+function onCambioLaborSeleccionadaCal(prefix, desdeUsuario) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var selLabor = document.getElementById('cal-' + p + '-labor');
+    var selTipo = document.getElementById('cal-' + p + '-vincular-tipo');
+    var esBoom = Boolean(selTipo && selTipo.value === 'labor' && selLabor && selLabor.value === 'LAB-BOOM');
+    if (desdeUsuario) {
+        _aplicarDefaultsBoomEnModalCal(p, esBoom);
+    }
+    recalcularHorasSugeridasModalCal(p, true);
+    actualizarUIPanelAutomatizacionCal(p);
+}
+
+function onInputTituloBloqueCal(prefix) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var editId = (document.getElementById('cal-modal-edit-id') || {}).value || '';
+    if (String(editId).trim()) return;
+
+    var inTit = document.getElementById('cal-' + p + '-titulo');
+    var titulo = inTit ? inTit.value : '';
+    var hIni = '';
+    var hFin = '';
+    var durM = 0;
+    if (p === 'ev') {
+        hIni = (document.getElementById('cal-ev-inicio') || {}).value || '';
+        var c = calcularHoraFinDesdeDuracion(hIni, (document.getElementById('cal-ev-duracion-val') || {}).value, (document.getElementById('cal-ev-duracion-unit') || {}).value);
+        if (c) { hFin = c.horaFin; durM = c.duracionMinutos; }
+    } else {
+        hIni = (document.getElementById('cal-cro-inicio') || {}).value || '';
+        hFin = (document.getElementById('cal-cro-fin') || {}).value || '';
+    }
+
+    var inf = inferirAutomatizacionPorTituloCal(titulo, hIni, hFin, durM);
+    var selTipo = document.getElementById('cal-' + p + '-vincular-tipo');
+    var selSkill = document.getElementById('cal-' + p + '-skill');
+    var selLabor = document.getElementById('cal-' + p + '-labor');
+    var chkFin = document.getElementById('cal-' + p + '-preguntar-fin');
+
+    if (selTipo && selTipo.dataset.manual !== '1') {
+        if (inf.matched) {
+            selTipo.value = inf.vincularTipo;
+            if (inf.vincularTipo === 'skill' && selSkill && inf.skillId) selSkill.value = inf.skillId;
+            if (inf.vincularTipo === 'labor' && selLabor && inf.laborId) selLabor.value = inf.laborId;
+            if (chkFin) chkFin.checked = true;
+        } else {
+            selTipo.value = '';
+        }
+    }
+    var esBoomInf = Boolean(inf.matched && inf.laborId === 'LAB-BOOM') ||
+        Boolean(selTipo && selTipo.value === 'labor' && selLabor && selLabor.value === 'LAB-BOOM');
+    _aplicarDefaultsBoomEnModalCal(p, esBoomInf);
+
+    recalcularHorasSugeridasModalCal(p, false);
+    actualizarUIPanelAutomatizacionCal(p);
+}
+
+function _aplicarConfigAutoAModalCal(prefix, cfg, editMode) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var chkSil = document.getElementById('cal-' + p + '-silenciar');
+    var selSilModo = document.getElementById('cal-' + p + '-silencio-modo');
+    var selTipo = document.getElementById('cal-' + p + '-vincular-tipo');
+    var selSkill = document.getElementById('cal-' + p + '-skill');
+    var selLabor = document.getElementById('cal-' + p + '-labor');
+    var chkFin = document.getElementById('cal-' + p + '-preguntar-fin');
+    var inHoras = document.getElementById('cal-' + p + '-horas');
+    var chkSerie = document.getElementById('cal-' + p + '-serie-activo');
+    var inAnt = document.getElementById('cal-' + p + '-serie-anticipacion');
+    var inCant = document.getElementById('cal-' + p + '-serie-cantidad');
+    var inInt = document.getElementById('cal-' + p + '-serie-intervalo');
+    var chkVoz = document.getElementById('cal-' + p + '-serie-voz');
+
+    if (chkSil) {
+        chkSil.checked = !!(cfg && cfg.silenciarTelefono);
+        chkSil.dataset.manual = editMode ? '1' : '';
+    }
+    if (selSilModo) selSilModo.value = (cfg && cfg.modoSilencio === 'vibrate') ? 'vibrate' : 'silent';
+
+    var vincTipo = '';
+    if (cfg && cfg.skillId) vincTipo = 'skill';
+    else if (cfg && cfg.laborId) vincTipo = 'labor';
+
+    if (selTipo) {
+        selTipo.value = vincTipo;
+        selTipo.dataset.manual = (editMode || vincTipo) ? '1' : '';
+    }
+    if (selSkill && cfg && cfg.skillId) {
+        var skObj = buscarSkillCal(cfg.skillId, cfg.skillNombre);
+        if (skObj) selSkill.value = String(skObj.id);
+    }
+    if (selLabor && cfg && cfg.laborId) {
+        selLabor.value = String(cfg.laborId);
+    }
+    if (chkFin) {
+        chkFin.checked = cfg ? Boolean(cfg.preguntarAlTerminar) : true;
+    }
+    if (inHoras) {
+        if (cfg && Number(cfg.horasAlFinalizar) > 0) {
+            inHoras.value = Number(cfg.horasAlFinalizar);
+            inHoras.dataset.manual = editMode ? '1' : '';
+        } else {
+            inHoras.dataset.manual = '';
+            recalcularHorasSugeridasModalCal(p, true);
+        }
+    }
+
+    var esBoomCfg = Boolean(cfg && cfg.laborId === 'LAB-BOOM');
+    var sObj = (cfg && cfg.seriePreAvisos)
+        ? normalizarSeriePreAvisosCal(cfg.seriePreAvisos, esBoomCfg)
+        : normalizarSeriePreAvisosCal(null, esBoomCfg);
+    if (chkSerie) {
+        chkSerie.checked = !!sObj.activo;
+        chkSerie.dataset.manual = editMode ? '1' : '';
+    }
+    if (inAnt) inAnt.value = String(sObj.anticipacionMin);
+    if (inCant) inCant.value = String(sObj.cantidad);
+    if (inInt) inInt.value = String(sObj.intervaloMin);
+    if (chkVoz) chkVoz.checked = sObj.vozHora !== false;
+
+    actualizarUIPanelAutomatizacionCal(p);
+}
+
+function _leerConfigAutoModalCal(prefix, horaIni, horaFin, durMin) {
+    var p = prefix === 'ev' ? 'ev' : 'cro';
+    var chkSil = document.getElementById('cal-' + p + '-silenciar');
+    var selSilModo = document.getElementById('cal-' + p + '-silencio-modo');
+    var selTipo = document.getElementById('cal-' + p + '-vincular-tipo');
+    var selSkill = document.getElementById('cal-' + p + '-skill');
+    var selLabor = document.getElementById('cal-' + p + '-labor');
+    var chkFin = document.getElementById('cal-' + p + '-preguntar-fin');
+    var inHoras = document.getElementById('cal-' + p + '-horas');
+
+    var vincTipo = selTipo ? selTipo.value : '';
+    var skillId = '';
+    var skillNombre = '';
+    var laborId = '';
+
+    if (vincTipo === 'skill' && selSkill && selSkill.value) {
+        skillId = String(selSkill.value);
+        var skObj = buscarSkillCal(skillId, '');
+        skillNombre = skObj ? String(skObj.nombre || '') : '';
+    } else if (vincTipo === 'labor' && selLabor && selLabor.value) {
+        laborId = String(selLabor.value);
+    }
+
+    var hrsVal = inHoras ? parseFloat(inHoras.value) : NaN;
+    var horasFin = (!isNaN(hrsVal) && hrsVal > 0)
+        ? Math.round(hrsVal * 100) / 100
+        : _calCalcularHorasSugeridasBloque(horaIni, horaFin, durMin, laborId);
+
+    return {
+        silenciarTelefono: !!(chkSil && chkSil.checked),
+        modoSilencio: (selSilModo && selSilModo.value === 'vibrate') ? 'vibrate' : 'silent',
+        skillId: skillId,
+        skillNombre: skillNombre,
+        laborId: laborId,
+        preguntarAlTerminar: !!(chkFin && chkFin.checked),
+        horasAlFinalizar: horasFin,
+        automatizacionConfigurada: true,
+        seriePreAvisos: _leerSerieModalCal(p),
+        seriePreAvisosConfigurada: true
+    };
+}
+
+function abrirAjusteDndMonarca() {
+    var plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+    if (plugins && plugins.MonarcaAlarm && typeof plugins.MonarcaAlarm.abrirAjuste === 'function') {
+        plugins.MonarcaAlarm.abrirAjuste({ tipo: 'dndPolicy' }).catch(function() {});
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('En Ajustes, activa "Emily" en Acceso a No Molestar.', '🔇');
+        }
+    } else if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('Este permiso se configura en el APK Android.', '📱');
+    }
+}
+
 function abrirModalNuevoEvento(fechaPredefinida, tipoInicial, editId, horaPredefinida, laborPredefinida, extrasObj) {
     var modal = document.getElementById('modal-nuevo-evento');
     if (!modal) return;
+
+    sanitizarAutomatizacionesCalendario();
+    poblarSelectoresAutomatizacionCalendario();
 
     var fechaBase = fechaPredefinida || formatearClaveFecha(CALENDARIO_ESTADO.anio, CALENDARIO_ESTADO.mes, CALENDARIO_ESTADO.diaSeleccionado);
     var horaDefault = horaPredefinida || '09:00';
     var laborDefault = laborPredefinida ? String(laborPredefinida) : '';
     var editInput = document.getElementById('cal-modal-edit-id');
     if (editInput) editInput.value = editId ? String(editId) : '';
+    CALENDARIO_ESTADO.editingCroBaseSig = null;
 
     var tabsBar = document.getElementById('cal-modal-tabs-bar');
     if (tabsBar) tabsBar.style.display = editId ? 'none' : 'flex';
@@ -2089,8 +2904,14 @@ function abrirModalNuevoEvento(fechaPredefinida, tipoInicial, editId, horaPredef
     document.getElementById('cal-ev-duracion-unit').value = 'min';
     document.getElementById('cal-ev-aviso').value = '30';
     document.getElementById('cal-ev-color').value = '#38bdf8';
-    var elEvLab = document.getElementById('cal-ev-labor');
-    if (elEvLab) elEvLab.value = laborDefault;
+    _aplicarConfigAutoAModalCal('ev', {
+        silenciarTelefono: laborDefault === 'LAB-BOOM',
+        modoSilencio: 'silent',
+        laborId: laborDefault,
+        preguntarAlTerminar: true,
+        horasAlFinalizar: laborDefault === 'LAB-BOOM' ? 8.0 : 1.0,
+        seriePreAvisos: normalizarSeriePreAvisosCal(null, laborDefault === 'LAB-BOOM')
+    }, false);
 
     // Limpiar campos Destacado
     document.getElementById('cal-dest-titulo').value = '';
@@ -2107,6 +2928,17 @@ function abrirModalNuevoEvento(fechaPredefinida, tipoInicial, editId, horaPredef
     document.getElementById('cal-cro-color').value = '#6366f1';
     var elCroAviso = document.getElementById('cal-cro-aviso');
     if (elCroAviso) elCroAviso.value = '30';
+    _aplicarConfigAutoAModalCal('cro', {
+        silenciarTelefono: false,
+        modoSilencio: 'silent',
+        laborId: '',
+        skillId: '',
+        preguntarAlTerminar: true,
+        horasAlFinalizar: 1.0
+    }, false);
+
+    var wrapHermanos = document.getElementById('cal-cro-aplicar-hermanos-wrap');
+    if (wrapHermanos) wrapHermanos.style.display = 'none';
 
     var diaSelSemana = obtenerIndiceDiaSemana(fechaBase);
     var selCroDia = document.getElementById('cal-cro-dia');
@@ -2131,6 +2963,7 @@ function abrirModalNuevoEvento(fechaPredefinida, tipoInicial, editId, horaPredef
             document.getElementById('cal-ev-titulo').value = String(extrasObj.titulo);
             document.getElementById('cal-rec-titulo').value = String(extrasObj.titulo);
             document.getElementById('cal-dest-titulo').value = String(extrasObj.titulo);
+            onInputTituloBloqueCal('ev');
         }
         if (extrasObj.descripcion) {
             document.getElementById('cal-ev-desc').value = String(extrasObj.descripcion);
@@ -2157,6 +2990,30 @@ function abrirModalNuevoEvento(fechaPredefinida, tipoInicial, editId, horaPredef
                 document.getElementById('cal-cro-color').value = bloque.color || '#6366f1';
                 if (elCroAviso) elCroAviso.value = String(obtenerMinutosAvisoPrevioCronograma(bloque));
                 if (selCroDia) selCroDia.value = String(bloque.diaSemana || 0);
+                _aplicarConfigAutoAModalCal('cro', bloque, true);
+
+                var sigNormTit = _calNormTxt(bloque.titulo || '');
+                var hermanos = (APP_STATE.cronogramaSemanal || []).filter(function(other) {
+                    return other && String(other.id) !== String(bloque.id) &&
+                        _calNormTxt(other.titulo || '') === sigNormTit &&
+                        String(other.horaInicio || '') === String(bloque.horaInicio || '') &&
+                        String(other.horaFin || '') === String(bloque.horaFin || '');
+                });
+                if (hermanos.length > 0 && wrapHermanos) {
+                    CALENDARIO_ESTADO.editingCroBaseSig = {
+                        titulo: sigNormTit,
+                        horaInicio: String(bloque.horaInicio || ''),
+                        horaFin: String(bloque.horaFin || '')
+                    };
+                    var diasTxt = hermanos.map(function(h) { return DIAS_SEMANA_CORTOS[Number(h.diaSemana)] || ''; }).filter(Boolean).join(', ');
+                    var lblHerm = document.getElementById('cal-cro-aplicar-hermanos-lbl');
+                    var chkHerm = document.getElementById('cal-cro-aplicar-hermanos');
+                    if (lblHerm) {
+                        lblHerm.textContent = 'Aplicar cambios también a los otros ' + hermanos.length + ' días de «' + bloque.titulo + '» (' + diasTxt + ')';
+                    }
+                    if (chkHerm) chkHerm.checked = true;
+                    wrapHermanos.style.display = 'block';
+                }
             }
         } else {
             var rawItem = (APP_STATE.calendario || []).find(function(c) { return String(c.id) === String(editId); });
@@ -2184,9 +3041,9 @@ function abrirModalNuevoEvento(fechaPredefinida, tipoInicial, editId, horaPredef
                     }
                     document.getElementById('cal-ev-aviso').value = String(obtenerMinutosAvisoPrevioEvento(item));
                     document.getElementById('cal-ev-color').value = item.color || '#38bdf8';
-                    if (elEvLab) elEvLab.value = item.laborId || '';
                     CALENDARIO_ESTADO.personaIdsSeleccionadosModal = (item.personaIds || []).map(String);
                     CALENDARIO_ESTADO.grupoIdsSeleccionadosModal = (item.grupoIds || []).map(String);
+                    _aplicarConfigAutoAModalCal('ev', item, true);
                 } else if (item.tipo === 'destacado') {
                     document.getElementById('cal-dest-titulo').value = item.titulo || '';
                     document.getElementById('cal-dest-desc').value = item.descripcion || '';
@@ -2347,6 +3204,8 @@ function guardarNuevoEvento() {
     var editId = document.getElementById('cal-modal-edit-id').value.trim();
     var ahora = Date.now();
 
+    var toastCustomMsg = '';
+
     if (tipo === 'recordatorio') {
         var titulo = document.getElementById('cal-rec-titulo').value.trim();
         var desc = document.getElementById('cal-rec-desc').value.trim();
@@ -2378,14 +3237,14 @@ function guardarNuevoEvento() {
         var evDurUnit = document.getElementById('cal-ev-duracion-unit').value;
         var evAviso = parseInt(document.getElementById('cal-ev-aviso').value, 10) || 0;
         var evColor = document.getElementById('cal-ev-color').value || '#38bdf8';
-        var evLaborEl = document.getElementById('cal-ev-labor');
-        var evLaborId = evLaborEl ? evLaborEl.value : '';
 
         if (!evTitulo) { alert('Ingresa el nombre del evento.'); return; }
         if (!evFecha || !evInicio) { alert('Selecciona la fecha y hora de inicio del evento.'); return; }
 
         var calc = calcularHoraFinDesdeDuracion(evInicio, evDurVal, evDurUnit);
         if (!calc) { alert('Ingresa una duración válida mayor a 0.'); return; }
+
+        var cfgEv = _leerConfigAutoModalCal('ev', evInicio, calc.horaFin, calc.duracionMinutos);
 
         // Alerta de confirmación si hay choque horario con otro Evento
         var choques = detectarChoquesEvento(evFecha, evInicio, calc.duracionMinutos, editId);
@@ -2429,12 +3288,11 @@ function guardarNuevoEvento() {
                     avisoDisparadoParaTs: (oldEv.fecha !== evFecha || oldEv.horaInicio !== evInicio || obtenerMinutosAvisoPrevioEvento(oldEv) !== evAviso) ? null : oldEv.avisoDisparadoParaTs,
                     avisoDescartado: (oldEv.fecha !== evFecha || oldEv.horaInicio !== evInicio || obtenerMinutosAvisoPrevioEvento(oldEv) !== evAviso) ? false : !!oldEv.avisoDescartado,
                     color: evColor,
-                    laborId: evLaborId,
                     fechaActualizacion: ahora
-                });
+                }, cfgEv);
             }
         } else {
-            APP_STATE.calendario.push({
+            APP_STATE.calendario.push(Object.assign({
                 id: 'EVE-' + ahora + '-' + Math.random().toString(36).substr(2, 4),
                 tipo: 'evento',
                 titulo: evTitulo,
@@ -2453,11 +3311,10 @@ function guardarNuevoEvento() {
                 avisoDisparadoEn: null,
                 avisoDescartado: false,
                 color: evColor,
-                laborId: evLaborId,
                 completado: false,
                 timestamp: ahora,
                 fechaActualizacion: ahora
-            });
+            }, cfgEv));
         }
         _marcarPersonasVinculadasComoAgendadas(personaIds, grupoIds, ahora);
     } else if (tipo === 'destacado') {
@@ -2532,6 +3389,8 @@ function guardarNuevoEvento() {
             return;
         }
 
+        var cfgCro = _leerConfigAutoModalCal('cro', cInicio, cFin, mFin - mIni);
+
         if (editId) {
             var diaUnico = parseInt(document.getElementById('cal-cro-dia').value, 10);
             var idxC = APP_STATE.cronogramaSemanal.findIndex(function(b) { return String(b.id) === String(editId); });
@@ -2549,8 +3408,39 @@ function guardarNuevoEvento() {
                     avisoDisparadoFecha: cambioHoraCro ? null : (oldCro.avisoDisparadoFecha || null),
                     avisoOkeyFecha: cambioHoraCro ? null : (oldCro.avisoOkeyFecha || null),
                     fechaActualizacion: ahora
-                });
+                }, cfgCro);
+
+                var chkHermanos = document.getElementById('cal-cro-aplicar-hermanos');
+                var wrapHermanosEl = document.getElementById('cal-cro-aplicar-hermanos-wrap');
+                var baseSig = CALENDARIO_ESTADO.editingCroBaseSig;
+                if (chkHermanos && chkHermanos.checked && wrapHermanosEl && wrapHermanosEl.style.display !== 'none' && baseSig) {
+                    var countHermActualizados = 0;
+                    APP_STATE.cronogramaSemanal.forEach(function(sib, sIdx) {
+                        if (!sib || String(sib.id) === String(editId)) return;
+                        if (_calNormTxt(sib.titulo || '') === baseSig.titulo &&
+                            String(sib.horaInicio || '') === baseSig.horaInicio &&
+                            String(sib.horaFin || '') === baseSig.horaFin) {
+                            var cambioSib = (sib.horaInicio !== cInicio || obtenerMinutosAvisoPrevioCronograma(sib) !== cAviso);
+                            APP_STATE.cronogramaSemanal[sIdx] = Object.assign({}, sib, {
+                                horaInicio: cInicio,
+                                horaFin: cFin,
+                                titulo: cTitulo,
+                                etiqueta: cEtiqueta,
+                                color: cColor,
+                                avisoPrevioMin: cAviso,
+                                avisoDisparadoFecha: cambioSib ? null : (sib.avisoDisparadoFecha || null),
+                                avisoOkeyFecha: cambioSib ? null : (sib.avisoOkeyFecha || null),
+                                fechaActualizacion: ahora
+                            }, cfgCro);
+                            countHermActualizados++;
+                        }
+                    });
+                    if (countHermActualizados > 0) {
+                        toastCustomMsg = 'Actualizados ' + (countHermActualizados + 1) + ' días de «' + cTitulo + '»';
+                    }
+                }
             }
+            CALENDARIO_ESTADO.editingCroBaseSig = null;
         } else {
             var diasSel = [];
             document.querySelectorAll('.check-cal-cro-dia:checked').forEach(function(ch) {
@@ -2562,7 +3452,7 @@ function guardarNuevoEvento() {
                 return;
             }
             diasSel.forEach(function(dNum, seq) {
-                APP_STATE.cronogramaSemanal.push({
+                APP_STATE.cronogramaSemanal.push(Object.assign({
                     id: 'CRO-' + ahora + '-' + dNum + '-' + seq + '-' + Math.random().toString(36).substr(2, 3),
                     diaSemana: dNum,
                     horaInicio: cInicio,
@@ -2575,7 +3465,7 @@ function guardarNuevoEvento() {
                     avisoOkeyFecha: null,
                     timestamp: ahora,
                     fechaActualizacion: ahora
-                });
+                }, cfgCro));
             });
         }
     }
@@ -2588,7 +3478,7 @@ function guardarNuevoEvento() {
     if (typeof programarAlarmasCalendarioNativas === 'function') programarAlarmasCalendarioNativas();
     verificarDisparadoresCalendario();
     if (typeof mostrarToastMonarca === 'function') {
-        mostrarToastMonarca(editId ? 'Calendario actualizado' : 'Guardado en Calendario', '📅');
+        mostrarToastMonarca(toastCustomMsg || (editId ? 'Calendario actualizado' : 'Guardado en Calendario'), '📅');
     }
 }
 
@@ -2685,18 +3575,21 @@ function iniciarMotorRecordatoriosCalendario() {
 
 function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
     if (!window.APP_STATE || !fechaStr) return [];
+    sanitizarAutomatizacionesCalendario();
     var diaIdx = obtenerIndiceDiaSemana(fechaStr);
     var eventosDia = obtenerEventosParaFecha(fechaStr).filter(function(ev) { return !ev.completado; });
     var bloques = obtenerCronogramaParaDiaSemana(diaIdx);
     var lista = [];
     var tieneBloqueBoom08 = false;
+    var boomDataDia = obtenerInfoBoomParaDiaCal(fechaStr);
+    var boomCumplidoDia = Boolean(boomDataDia && boomDataDia.diaInfo && boomDataDia.diaInfo.cumplido);
 
     bloques.forEach(function(b) {
         if (!b || !b.horaInicio || !b.horaFin) return;
         var rStart = parseHoraAMinutos(b.horaInicio);
         var rEnd = parseHoraAMinutos(b.horaFin);
         if (rStart === null || rEnd === null || rEnd <= rStart) return;
-        if (/boom/i.test(String(b.titulo || '')) && rStart >= 450 && rStart <= 510) {
+        if ((b.laborId === 'LAB-BOOM' || /boom/i.test(String(b.titulo || ''))) && rStart >= 450 && rStart <= 510) {
             tieneBloqueBoom08 = true;
         }
         var desplazado = eventosDia.some(function(ev) {
@@ -2708,6 +3601,9 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
         var startMs = obtenerFechaHoraMs(fechaStr, b.horaInicio);
         var endMs = obtenerFechaHoraMs(fechaStr, b.horaFin);
         var alertMs = avisoMin > 0 ? (startMs - (avisoMin * 60000)) : NaN;
+        var hrsFinB = (Number(b.horasAlFinalizar) > 0)
+            ? Number(b.horasAlFinalizar)
+            : _calCalcularHorasSugeridasBloque(b.horaInicio, b.horaFin, 0, b.laborId || '');
         lista.push({
             esBoom: false,
             bloqueRef: b,
@@ -2724,14 +3620,24 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
             endMs: endMs,
             alertMs: alertMs,
             yaOkey: String(b.avisoOkeyFecha || '') === fechaStr,
-            yaDisparado: String(b.avisoDisparadoFecha || '') === fechaStr
+            yaDisparado: String(b.avisoDisparadoFecha || '') === fechaStr,
+            silenciarTelefono: !!b.silenciarTelefono,
+            modoSilencio: b.modoSilencio === 'vibrate' ? 'vibrate' : 'silent',
+            skillId: b.skillId ? String(b.skillId) : '',
+            skillNombre: b.skillNombre ? String(b.skillNombre) : '',
+            laborId: b.laborId ? String(b.laborId) : '',
+            preguntarAlTerminar: typeof b.preguntarAlTerminar === 'boolean'
+                ? b.preguntarAlTerminar
+                : Boolean(b.skillId || b.laborId),
+            horasAlFinalizar: hrsFinB,
+            boomCumplidoDia: (b.laborId === 'LAB-BOOM') ? boomCumplidoDia : false,
+            seriePreAvisos: normalizarSeriePreAvisosCal(b.seriePreAvisos, b.laborId === 'LAB-BOOM' && !b.seriePreAvisosConfigurada)
         });
     });
 
     // Turno laboral Boom Solutions (08:00-16:30) si corresponde ese día y no hay ya un bloque Boom en Cronograma
     if (!tieneBloqueBoom08) {
-        var boomData = obtenerInfoBoomParaDiaCal(fechaStr);
-        var bdi = boomData && boomData.diaInfo ? boomData.diaInfo : null;
+        var bdi = boomDataDia && boomDataDia.diaInfo ? boomDataDia.diaInfo : null;
         if (bdi && (bdi.tipo === 'laborable' || bdi.tipo === 'sabado_trabajo') && !bdi.cumplido) {
             var evCubreInicioBoom = eventosDia.some(function(ev) {
                 return typeof ev._startMin === 'number' && typeof ev._endMinRaw === 'number' && ev._startMin <= 480 && ev._endMinRaw > 480;
@@ -2743,6 +3649,10 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
                 var boomStartMs = obtenerFechaHoraMs(fechaStr, '08:00');
                 var boomEndMs = obtenerFechaHoraMs(fechaStr, '16:30');
                 var boomAvisoMin = CAL_AVISO_PREVIO_DEFAULT_MIN;
+                var hrsCfgBoom = (APP_STATE.subappBoom && APP_STATE.subappBoom.config && Number(APP_STATE.subappBoom.config.horasJornadaNormal)) || 8.0;
+                var serieBoomCfg = (APP_STATE.subappBoom && APP_STATE.subappBoom.config && APP_STATE.subappBoom.config.seriePreAvisos)
+                    ? APP_STATE.subappBoom.config.seriePreAvisos
+                    : null;
                 lista.push({
                     esBoom: true,
                     bloqueRef: null,
@@ -2759,7 +3669,16 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
                     endMs: boomEndMs,
                     alertMs: boomStartMs - (boomAvisoMin * 60000),
                     yaOkey: Boolean(regDia && regDia.boomAvisoOkey),
-                    yaDisparado: Boolean(regDia && regDia.boomAvisoDisparado)
+                    yaDisparado: Boolean(regDia && regDia.boomAvisoDisparado),
+                    silenciarTelefono: true,
+                    modoSilencio: 'silent',
+                    skillId: '',
+                    skillNombre: '',
+                    laborId: 'LAB-BOOM',
+                    preguntarAlTerminar: true,
+                    horasAlFinalizar: hrsCfgBoom,
+                    boomCumplidoDia: !!bdi.cumplido,
+                    seriePreAvisos: normalizarSeriePreAvisosCal(serieBoomCfg, true)
                 });
             }
         }
@@ -2768,9 +3687,644 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
     return lista;
 }
 
+function _buscarVentanaSilencioLocalCal(hoyClave, ahoraOpt) {
+    var ahora = typeof ahoraOpt === 'number' ? ahoraOpt : Date.now();
+    var lista = [];
+
+    _obtenerOcurrenciasHorarioParaFecha(hoyClave).forEach(function(oc) {
+        if (!oc || !oc.silenciarTelefono || isNaN(oc.startMs) || isNaN(oc.endMs)) return;
+        if (oc.startMs <= ahora && ahora < oc.endMs) {
+            lista.push({
+                key: (oc.esBoom ? 'SIL_BOOM_' : ('SIL_CRO_' + oc.id + '_')) + hoyClave,
+                titulo: oc.titulo,
+                modo: oc.modoSilencio === 'vibrate' ? 'vibrate' : 'silent',
+                startMs: oc.startMs,
+                endMs: oc.endMs
+            });
+        }
+    });
+
+    obtenerEventosParaFecha(hoyClave).forEach(function(ev) {
+        if (!ev || ev.completado || !ev.silenciarTelefono || !ev.horaInicio) return;
+        var stMs = obtenerFechaHoraMs(hoyClave, ev.horaInicio);
+        var enMs = stMs + ((parseInt(ev.duracionMinutos, 10) || 60) * 60000);
+        if (!isNaN(stMs) && stMs <= ahora && ahora < enMs) {
+            lista.push({
+                key: 'SIL_EVE_' + ev.id + '_' + hoyClave,
+                titulo: ev.titulo,
+                modo: ev.modoSilencio === 'vibrate' ? 'vibrate' : 'silent',
+                startMs: stMs,
+                endMs: enMs
+            });
+        }
+    });
+
+    return lista.length > 0 ? lista[0] : null;
+}
+
+function obtenerInfoBannerSilencioCal(hoyClave) {
+    var st = CALENDARIO_ESTADO.silencioEstadoNativo || {};
+    var ahora = Date.now();
+    if (st.active && (!st.endMs || st.endMs > ahora)) {
+        var dtEnd = st.endMs ? new Date(Number(st.endMs)) : null;
+        var hEndStr = dtEnd ? formatearMinutosAHora(dtEnd.getHours() * 60 + dtEnd.getMinutes()) : '';
+        return {
+            activo: true,
+            esNativo: true,
+            titulo: st.titulo || 'Modo Enfoque',
+            modo: st.modoAplicado || 'silent',
+            hastaStr: hEndStr
+        };
+    }
+    var winLoc = _buscarVentanaSilencioLocalCal(hoyClave || _obtenerClaveHoyCalendario(), ahora);
+    if (winLoc) {
+        var dtL = new Date(winLoc.endMs);
+        return {
+            activo: true,
+            esNativo: Boolean(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonarcaAlarm),
+            titulo: winLoc.titulo,
+            modo: winLoc.modo,
+            hastaStr: formatearMinutosAHora(dtL.getHours() * 60 + dtL.getMinutes())
+        };
+    }
+    return { activo: false };
+}
+
+function refrescarEstadoSilencioNativoCal(omitirRender) {
+    var plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+    var monarcaAlarm = plugins ? plugins.MonarcaAlarm : null;
+    if (!monarcaAlarm || typeof monarcaAlarm.estadoSilencioSistema !== 'function') return Promise.resolve(null);
+
+    CALENDARIO_ESTADO.silencioCheckAt = Date.now();
+    var prevActivo = Boolean(CALENDARIO_ESTADO.silencioEstadoNativo && CALENDARIO_ESTADO.silencioEstadoNativo.active);
+    var prevTitulo = (CALENDARIO_ESTADO.silencioEstadoNativo && CALENDARIO_ESTADO.silencioEstadoNativo.titulo) || '';
+
+    return monarcaAlarm.estadoSilencioSistema().then(function(res) {
+        if (!res) return null;
+        CALENDARIO_ESTADO.silencioEstadoNativo = res;
+
+        if (!prevActivo && res.active && CALENDARIO_ESTADO.ultimoSilencioToastKey !== res.windowKey) {
+            CALENDARIO_ESTADO.ultimoSilencioToastKey = res.windowKey || '';
+            if (typeof mostrarToastMonarca === 'function') {
+                var modoLabel = res.modoAplicado === 'vibrate' ? 'Vibración' : 'Silencio total';
+                mostrarToastMonarca(modoLabel + ' activado por «' + (res.titulo || 'Bloque') + '»', '🔇');
+            }
+        } else if (prevActivo && !res.active && prevTitulo) {
+            if (typeof mostrarToastMonarca === 'function') {
+                mostrarToastMonarca('Sonido restaurado al finalizar «' + prevTitulo + '»', '🔊');
+            }
+        }
+
+        if (!omitirRender && window.VISTA_ACTUAL === 'vista-calendario') {
+            renderizarCalendario();
+        }
+        var modalEv = document.getElementById('modal-nuevo-evento');
+        if (modalEv && modalEv.style.display === 'flex') {
+            actualizarUIPanelAutomatizacionCal(CALENDARIO_ESTADO.modalTipo === 'evento' ? 'ev' : 'cro');
+        }
+        return res;
+    }).catch(function() { return null; });
+}
+
+function restaurarSonidoSistemaMonarca() {
+    var plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+    var monarcaAlarm = plugins ? plugins.MonarcaAlarm : null;
+    if (!monarcaAlarm || typeof monarcaAlarm.restaurarSonidoSistema !== 'function') return;
+    monarcaAlarm.restaurarSonidoSistema().then(function() {
+        CALENDARIO_ESTADO.silencioEstadoNativo.active = false;
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('Sonido normal del teléfono restaurado', '🔊');
+        }
+        if (window.VISTA_ACTUAL === 'vista-calendario') renderizarCalendario();
+    }).catch(function() {});
+}
+
+function sincronizarSilencioCalendarioEnVivo(hoyClave, ahora) {
+    var plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+    var monarcaAlarm = plugins ? plugins.MonarcaAlarm : null;
+    if (!monarcaAlarm || typeof monarcaAlarm.estadoSilencioSistema !== 'function') return;
+
+    var winAct = _buscarVentanaSilencioLocalCal(hoyClave, ahora);
+    var st = CALENDARIO_ESTADO.silencioEstadoNativo || {};
+    var necesitaCheck = (Boolean(winAct) !== Boolean(st.active)) ||
+        (winAct && st.windowKey !== winAct.key && st.suppressedKey !== winAct.key) ||
+        (ahora - (CALENDARIO_ESTADO.silencioCheckAt || 0) >= 60000);
+
+    if (necesitaCheck) {
+        refrescarEstadoSilencioNativoCal(false);
+    }
+}
+
+function _construirDescriptoresCierreParaFecha(fechaStr) {
+    if (!window.APP_STATE || !fechaStr) return [];
+    var lista = [];
+    var boomInfo = obtenerInfoBoomParaDiaCal(fechaStr);
+    var boomDia = boomInfo && boomInfo.diaInfo ? boomInfo.diaInfo : null;
+
+    _obtenerOcurrenciasHorarioParaFecha(fechaStr).forEach(function(oc) {
+        if (!oc || !oc.preguntarAlTerminar || isNaN(oc.endMs)) return;
+        var esLaborBoom = oc.esBoom || oc.laborId === 'LAB-BOOM';
+        if (esLaborBoom && boomDia && (boomDia.tipo === 'domingo_libre' || boomDia.tipo === 'sabado_libre')) {
+            return;
+        }
+        var cKey = oc.esBoom ? 'BOOM:BOOM' : ('CRO:' + String(oc.id));
+        var yaCumplidoBoom = esLaborBoom && Boolean(boomDia && boomDia.cumplido);
+        lista.push({
+            uid: fechaStr + '|' + cKey,
+            cKey: cKey,
+            fecha: fechaStr,
+            tipoItem: oc.esBoom ? 'boom' : 'cronograma',
+            titulo: oc.titulo,
+            horaInicio: oc.horaInicio,
+            horaFin: oc.horaFin,
+            color: oc.color || '#6366f1',
+            startMs: oc.startMs,
+            endMs: oc.endMs,
+            skillId: oc.skillId || '',
+            skillNombre: oc.skillNombre || '',
+            laborId: oc.laborId || '',
+            horasSugeridas: Number(oc.horasAlFinalizar) || _calCalcularHorasSugeridasBloque(oc.horaInicio, oc.horaFin, 0, oc.laborId || ''),
+            yaCompletado: yaCumplidoBoom
+        });
+    });
+
+    obtenerEventosParaFecha(fechaStr).forEach(function(ev) {
+        if (!ev || ev.completado || !ev.preguntarAlTerminar || !ev.horaInicio) return;
+        var stMs = obtenerFechaHoraMs(fechaStr, ev.horaInicio);
+        var durMs = (parseInt(ev.duracionMinutos, 10) || 60) * 60000;
+        var enMs = stMs + durMs;
+        if (isNaN(enMs)) return;
+        var esBoomEv = ev.laborId === 'LAB-BOOM';
+        var yaCumplidoEv = esBoomEv && Boolean(boomDia && boomDia.cumplido);
+        var hFinTxt = ev.horaFin || formatearMinutosAHora((parseHoraAMinutos(ev.horaInicio) || 0) + (ev.duracionMinutos || 60));
+        var cKeyEv = 'EVE:' + String(ev.id);
+        lista.push({
+            uid: fechaStr + '|' + cKeyEv,
+            cKey: cKeyEv,
+            evId: String(ev.id),
+            fecha: fechaStr,
+            tipoItem: 'evento',
+            titulo: ev.titulo,
+            horaInicio: ev.horaInicio,
+            horaFin: hFinTxt,
+            color: ev.color || '#38bdf8',
+            startMs: stMs,
+            endMs: enMs,
+            skillId: ev.skillId || '',
+            skillNombre: ev.skillNombre || '',
+            laborId: ev.laborId || '',
+            horasSugeridas: Number(ev.horasAlFinalizar) || _calCalcularHorasSugeridasBloque(ev.horaInicio, hFinTxt, ev.duracionMinutos, ev.laborId || ''),
+            yaCompletado: yaCumplidoEv
+        });
+    });
+
+    return lista;
+}
+
+function _hayModalBloqueanteAbiertoCal() {
+    var ids = ['modal-nuevo-evento', 'modal-alerta-quest-activada', 'modal-permisos-sistema', 'modal-registro-sueno', 'modal-resumen-rutina', 'modal-motivo-abandono', 'modal-registro-jornada-labor'];
+    for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el && el.style && el.style.display === 'flex') return true;
+    }
+    return false;
+}
+
+function evaluarCierresPendientesCalendario(prioritarioKeyOpt, fechaPrioritariaOpt) {
+    if (!window.APP_STATE) return;
+    var ahora = Date.now();
+    var hoyClave = _obtenerClaveHoyCalendario();
+    if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
+
+    if (prioritarioKeyOpt) {
+        var fTarget = fechaPrioritariaOpt || hoyClave;
+        var listP = _construirDescriptoresCierreParaFecha(fTarget);
+        var matchP = listP.find(function(d) { return d.cKey === prioritarioKeyOpt; });
+        if (matchP) {
+            CALENDARIO_ESTADO.cierreItemsMap[matchP.uid] = matchP;
+            CALENDARIO_ESTADO.cierreCola = CALENDARIO_ESTADO.cierreCola.filter(function(u) { return u !== matchP.uid; });
+            if (CALENDARIO_ESTADO.cierreActivoKey !== matchP.uid) {
+                CALENDARIO_ESTADO.cierreCola.unshift(matchP.uid);
+                mostrarSiguienteModalCierreCalendario(true);
+            }
+            return;
+        }
+    }
+
+    var regHoy = APP_STATE.registroDiarioCalendario[hoyClave] || {};
+    var cierreMap = regHoy.bloquesCierre || {};
+    var candidatos = _construirDescriptoresCierreParaFecha(hoyClave);
+
+    candidatos.forEach(function(d) {
+        if (!d || d.yaCompletado) return;
+        if (ahora < d.endMs || ahora > (d.endMs + 14 * 3600000)) return;
+        var st = cierreMap[d.cKey];
+        if (st) {
+            if (st.estado === 'confirmado' || st.estado === 'omitido') return;
+            if (st.estado === 'pospuesto' && Number(st.pospuestoHasta) > ahora) return;
+        }
+        CALENDARIO_ESTADO.cierreItemsMap[d.uid] = d;
+        if (CALENDARIO_ESTADO.cierreActivoKey !== d.uid && CALENDARIO_ESTADO.cierreCola.indexOf(d.uid) === -1) {
+            CALENDARIO_ESTADO.cierreCola.push(d.uid);
+        }
+    });
+
+    if (!CALENDARIO_ESTADO.cierreActivoKey && CALENDARIO_ESTADO.cierreCola.length > 0 && !_hayModalBloqueanteAbiertoCal()) {
+        mostrarSiguienteModalCierreCalendario(false);
+    }
+}
+
+function abrirModalCierreManualCal(cKey, fechaStrOpt) {
+    var fTarget = fechaStrOpt || _obtenerClaveHoyCalendario();
+    var descs = _construirDescriptoresCierreParaFecha(fTarget);
+    var desc = descs.find(function(d) { return d.cKey === cKey; });
+    if (!desc) {
+        // Si preguntarAlTerminar estaba desactivado manualmente, construir descriptor temporal para registro manual
+        if (cKey.indexOf('CRO:') === 0) {
+            var idCro = cKey.slice(4);
+            var b = (APP_STATE.cronogramaSemanal || []).find(function(x) { return x && String(x.id) === idCro; });
+            if (b) {
+                desc = {
+                    uid: fTarget + '|' + cKey,
+                    cKey: cKey,
+                    fecha: fTarget,
+                    tipoItem: 'cronograma',
+                    titulo: b.titulo,
+                    horaInicio: b.horaInicio,
+                    horaFin: b.horaFin,
+                    color: b.color || '#6366f1',
+                    skillId: b.skillId || '',
+                    skillNombre: b.skillNombre || '',
+                    laborId: b.laborId || '',
+                    horasSugeridas: Number(b.horasAlFinalizar) || _calCalcularHorasSugeridasBloque(b.horaInicio, b.horaFin, 0, b.laborId || '')
+                };
+            }
+        } else if (cKey.indexOf('EVE:') === 0) {
+            var idEv = cKey.slice(4);
+            var ev = normalizarItemCalendario((APP_STATE.calendario || []).find(function(x) { return x && String(x.id) === idEv; }));
+            if (ev) {
+                desc = {
+                    uid: fTarget + '|' + cKey,
+                    cKey: cKey,
+                    evId: idEv,
+                    fecha: fTarget,
+                    tipoItem: 'evento',
+                    titulo: ev.titulo,
+                    horaInicio: ev.horaInicio || ev.hora || '',
+                    horaFin: ev.horaFin || '',
+                    color: ev.color || '#38bdf8',
+                    skillId: ev.skillId || '',
+                    skillNombre: ev.skillNombre || '',
+                    laborId: ev.laborId || '',
+                    horasSugeridas: Number(ev.horasAlFinalizar) || _calCalcularHorasSugeridasBloque(ev.horaInicio, ev.horaFin, ev.duracionMinutos, ev.laborId || '')
+                };
+            }
+        }
+    }
+    if (!desc) return;
+    CALENDARIO_ESTADO.cierreItemsMap[desc.uid] = desc;
+    CALENDARIO_ESTADO.cierreCola = CALENDARIO_ESTADO.cierreCola.filter(function(u) { return u !== desc.uid; });
+    CALENDARIO_ESTADO.cierreCola.unshift(desc.uid);
+    mostrarSiguienteModalCierreCalendario(true);
+}
+
+function mostrarSiguienteModalCierreCalendario(forzar) {
+    var modal = document.getElementById('modal-cierre-bloque-calendario');
+    if (!modal) return;
+    if (!forzar && modal.style.display === 'flex' && CALENDARIO_ESTADO.cierreActivoKey) return;
+
+    while (CALENDARIO_ESTADO.cierreCola.length > 0) {
+        var uid = CALENDARIO_ESTADO.cierreCola.shift();
+        var desc = CALENDARIO_ESTADO.cierreItemsMap[uid];
+        if (!desc) continue;
+
+        CALENDARIO_ESTADO.cierreActivoKey = uid;
+        var elIco = document.getElementById('cal-cierre-header-ico');
+        var elEye = document.getElementById('cal-cierre-eyebrow');
+        var elTit = document.getElementById('cal-cierre-header-title');
+        var elCola = document.getElementById('cal-cierre-cola-badge');
+        var elCtx = document.getElementById('cal-cierre-context-card');
+        var elPreg = document.getElementById('cal-cierre-pregunta');
+        var elHrsPanel = document.getElementById('cal-cierre-horas-panel');
+        var elHrsLbl = document.getElementById('cal-cierre-horas-label');
+        var inHrs = document.getElementById('cal-cierre-horas-input');
+        var elPresets = document.getElementById('cal-cierre-horas-presets');
+        var elLabExtra = document.getElementById('cal-cierre-labor-extra');
+        var elHonLbl = document.getElementById('cal-cierre-honorarios-label');
+        var inHon = document.getElementById('cal-cierre-honorarios-input');
+        var inNotas = document.getElementById('cal-cierre-notas-input');
+
+        var skObj = desc.skillId ? buscarSkillCal(desc.skillId, desc.skillNombre) : null;
+        var labMeta = desc.laborId ? normalizarMetaLaborCalendario(desc.laborId) : null;
+
+        if (elTit) elTit.textContent = desc.titulo || 'Actividad del Día';
+        if (elCola) {
+            if (CALENDARIO_ESTADO.cierreCola.length > 0) {
+                elCola.textContent = '+' + CALENDARIO_ESTADO.cierreCola.length + ' pendiente(s)';
+                elCola.style.display = 'inline-block';
+            } else {
+                elCola.style.display = 'none';
+            }
+        }
+        if (elCtx) {
+            var targetBadge = '';
+            if (skObj) targetBadge = '<span class="cal-pill-badge cal-pill-skill">' + calEscHtml(skObj.icono || '⚡') + ' Skill: ' + calEscHtml(skObj.nombre) + '</span>';
+            else if (labMeta) targetBadge = '<span class="cal-pill-badge cal-pill-labor">' + labMeta.icono + ' ' + calEscHtml(labMeta.nombre) + '</span>';
+            elCtx.innerHTML = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
+                '<span style="font-size:12px; font-weight:700; color:#e2e8f0;">🕒 ' + calEscHtml(desc.horaInicio) + (desc.horaFin ? ' – ' + calEscHtml(desc.horaFin) : '') + ' · ' + formatearFechaLegibleCorta(desc.fecha) + '</span>' +
+                targetBadge +
+            '</div>';
+        }
+
+        if (inHrs) inHrs.value = Number(desc.horasSugeridas) || 1;
+        if (inHon) inHon.value = '';
+        if (inNotas) inNotas.value = '';
+
+        var presetsList = [0.5, 1, 1.5, 2, 3];
+        if (labMeta) {
+            if (elIco) elIco.textContent = labMeta.icono || '💼';
+            if (elEye) elEye.textContent = 'PANEL DE HORAS TRABAJADAS · ' + labMeta.nombre.toUpperCase();
+            if (desc.laborId === 'LAB-BOOM') {
+                presetsList = [4, 6, 8, 9, 10];
+                if (elPreg) elPreg.textContent = '¿Terminaste tu jornada en Boom Solutions? Confirma tus horas de trabajo:';
+                if (elHonLbl) elHonLbl.textContent = 'Bono / Extra adicional generado hoy ($ opcional):';
+                if (inNotas) inNotas.placeholder = 'Ej: Turno completado, soporte, inventario...';
+            } else {
+                presetsList = [0.5, 1, 1.5, 2, 3, 4];
+                if (elPreg) elPreg.textContent = '¿Finalizaste «' + desc.titulo + '»? Registra tus horas e ingreso de ' + labMeta.nombre + ':';
+                if (elHonLbl) elHonLbl.textContent = 'Honorarios / Cobro de esta jornada ($ opcional):';
+                if (inNotas) inNotas.placeholder = 'Ej: Sesión completada con alumno/cliente...';
+            }
+            if (elHrsPanel) elHrsPanel.style.display = 'block';
+            if (elHrsLbl) elHrsLbl.textContent = 'Horas trabajadas:';
+            if (elLabExtra) elLabExtra.style.display = 'block';
+        } else if (skObj) {
+            if (elIco) elIco.textContent = skObj.icono || '⚡';
+            if (elEye) elEye.textContent = 'CLASE / PRÁCTICA FINALIZADA · SKILLS';
+            if (elPreg) elPreg.textContent = '¿Lo hiciste hoy? Sumarás estas horas a «' + skObj.nombre + '»:';
+            if (elHrsPanel) elHrsPanel.style.display = 'block';
+            if (elHrsLbl) elHrsLbl.textContent = 'Horas a agregar a Skills:';
+            if (elLabExtra) elLabExtra.style.display = 'none';
+        } else {
+            if (elIco) elIco.textContent = '✅';
+            if (elEye) elEye.textContent = 'BLOQUE HORARIO FINALIZADO';
+            if (elPreg) elPreg.textContent = '¿Hiciste «' + desc.titulo + '» en el horario programado?';
+            if (elHrsPanel) elHrsPanel.style.display = 'none';
+            if (elLabExtra) elLabExtra.style.display = 'none';
+        }
+
+        if (elPresets) {
+            elPresets.innerHTML = presetsList.map(function(val) {
+                return '<button type="button" class="cal-cierre-preset-btn" onclick="var i=document.getElementById(\'cal-cierre-horas-input\'); if(i){i.value=' + val + '; actualizarPreviewCierreBloqueCal();}">' + val + 'h</button>';
+            }).join('');
+        }
+
+        actualizarPreviewCierreBloqueCal();
+        reproducirSonidoCalendario('tono_zen');
+        modal.style.display = 'flex';
+        break;
+    }
+}
+
+function actualizarPreviewCierreBloqueCal() {
+    var uid = CALENDARIO_ESTADO.cierreActivoKey;
+    var desc = uid ? CALENDARIO_ESTADO.cierreItemsMap[uid] : null;
+    var inHrs = document.getElementById('cal-cierre-horas-input');
+    var elPrev = document.getElementById('cal-cierre-impacto-preview');
+    var btnConfirm = document.getElementById('btn-cal-cierre-confirmar');
+    if (!desc) return;
+
+    var hrs = inHrs ? parseFloat(inHrs.value) : (desc.horasSugeridas || 1);
+    if (isNaN(hrs) || hrs <= 0) hrs = 0;
+
+    var skObj = desc.skillId ? buscarSkillCal(desc.skillId, desc.skillNombre) : null;
+    var labMeta = desc.laborId ? normalizarMetaLaborCalendario(desc.laborId) : null;
+
+    if (skObj) {
+        var curH = Number(skObj.horasTotales) || 0;
+        var nextH = Math.round((curH + hrs) * 100) / 100;
+        var xpS = Math.max(1, Math.round(hrs * 10));
+        if (elPrev) elPrev.textContent = curH.toFixed(1) + 'h → ' + nextH.toFixed(1) + 'h (+' + xpS + ' EXP)';
+        if (btnConfirm) btnConfirm.textContent = '⚡ Sí, lo hice (+' + hrs + 'h a ' + skObj.nombre + ')';
+    } else if (labMeta) {
+        var xpL = Math.max(10, Math.round(hrs * 10));
+        if (elPrev) elPrev.textContent = '+' + hrs + 'h en ' + labMeta.nombre + ' (+' + xpL + ' EXP)';
+        if (btnConfirm) btnConfirm.textContent = labMeta.icono + ' Registrar ' + hrs + 'h en ' + labMeta.nombre;
+    } else {
+        if (elPrev) elPrev.textContent = '+10 EXP de cumplimiento';
+        if (btnConfirm) btnConfirm.textContent = '✅ Sí, lo hice (+10 EXP)';
+    }
+}
+
+function _guardarRegistroCierreCalendario(fechaStr, cKey, payload) {
+    if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
+    if (!APP_STATE.registroDiarioCalendario[fechaStr]) APP_STATE.registroDiarioCalendario[fechaStr] = {};
+    if (!APP_STATE.registroDiarioCalendario[fechaStr].bloquesCierre) APP_STATE.registroDiarioCalendario[fechaStr].bloquesCierre = {};
+    APP_STATE.registroDiarioCalendario[fechaStr].bloquesCierre[cKey] = payload;
+}
+
+function _cerrarModalCierreYAvanzar() {
+    var modal = document.getElementById('modal-cierre-bloque-calendario');
+    if (modal) modal.style.display = 'none';
+    CALENDARIO_ESTADO.cierreActivoKey = null;
+    if (CALENDARIO_ESTADO.cierreCola.length > 0) {
+        setTimeout(function() { mostrarSiguienteModalCierreCalendario(false); }, 180);
+    }
+}
+
+function confirmarCierreBloqueCalendario() {
+    var uid = CALENDARIO_ESTADO.cierreActivoKey;
+    var desc = uid ? CALENDARIO_ESTADO.cierreItemsMap[uid] : null;
+    if (!desc) { _cerrarModalCierreYAvanzar(); return; }
+
+    var inHrs = document.getElementById('cal-cierre-horas-input');
+    var inHon = document.getElementById('cal-cierre-honorarios-input');
+    var inNotas = document.getElementById('cal-cierre-notas-input');
+
+    var hrs = inHrs ? parseFloat(inHrs.value) : (desc.horasSugeridas || 1);
+    if (isNaN(hrs) || hrs <= 0) hrs = desc.horasSugeridas || 1;
+    hrs = Math.round(hrs * 100) / 100;
+    var hon = inHon ? Math.max(0, parseFloat(inHon.value) || 0) : 0;
+    var notas = inNotas ? inNotas.value.trim() : '';
+    var ahora = Date.now();
+    var fechaStr = desc.fecha || _obtenerClaveHoyCalendario();
+    var regLabId = null;
+
+    var skObj = desc.skillId ? buscarSkillCal(desc.skillId, desc.skillNombre) : null;
+    var labMeta = desc.laborId ? normalizarMetaLaborCalendario(desc.laborId) : null;
+
+    if (skObj) {
+        if (typeof sumarHorasHabilidad === 'function') {
+            sumarHorasHabilidad(skObj.id, hrs, { minutos: Math.max(1, Math.round(hrs * 60)), origen: 'calendario' });
+        } else {
+            skObj.horasTotales = Math.round(((Number(skObj.horasTotales) || 0) + hrs) * 100) / 100;
+            if (typeof sumarExp === 'function') sumarExp(Math.max(1, Math.round(hrs * 10)));
+        }
+    } else if (labMeta) {
+        if (!Array.isArray(APP_STATE.registrosLabores)) APP_STATE.registrosLabores = [];
+        if (desc.laborId === 'LAB-BOOM') {
+            var mesClave = fechaStr.slice(0, 7);
+            if (typeof obtenerEstadoMesBoomParaCalendario === 'function') {
+                var estBoom = obtenerEstadoMesBoomParaCalendario(mesClave);
+                if (estBoom && estBoom.planMes && estBoom.planMes.dias && estBoom.planMes.dias[fechaStr]) {
+                    estBoom.planMes.dias[fechaStr].cumplido = true;
+                    estBoom.planMes.dias[fechaStr].horas = hrs;
+                }
+            }
+            var idBoom = 'REG-BOOM-' + fechaStr;
+            var exBoom = APP_STATE.registrosLabores.find(function(r) {
+                return r && (r.id === idBoom || (r.laborId === 'LAB-BOOM' && r.fecha === fechaStr));
+            });
+            var descTxt = notas || ('Jornada laboral Boom Solutions (' + desc.horaInicio + '–' + desc.horaFin + ')');
+            if (exBoom) {
+                exBoom.horas = hrs;
+                exBoom.horasTrabajadas = hrs;
+                exBoom.honorarios = (Number(exBoom.honorarios) || 0) + hon;
+                exBoom.ingresoCalculado = exBoom.honorarios;
+                exBoom.descripcion = descTxt;
+                exBoom.notas = descTxt;
+                regLabId = exBoom.id;
+            } else {
+                APP_STATE.registrosLabores.unshift({
+                    id: idBoom,
+                    laborId: 'LAB-BOOM',
+                    fecha: fechaStr,
+                    horas: hrs,
+                    horasTrabajadas: hrs,
+                    honorarios: hon,
+                    ingresoCalculado: hon,
+                    descripcion: descTxt,
+                    notas: descTxt,
+                    timestamp: ahora
+                });
+                regLabId = idBoom;
+                if (typeof sumarExp === 'function') sumarExp(Math.max(10, Math.round(hrs * 10)));
+            }
+        } else {
+            var safeK = String(desc.cKey).replace(/[^a-zA-Z0-9_-]/g, '');
+            var idLabC = 'REG-CAL-' + safeK + '-' + fechaStr;
+            var descLabC = notas || (desc.titulo + ' (' + desc.horaInicio + (desc.horaFin ? '–' + desc.horaFin : '') + ')');
+            var exLabC = APP_STATE.registrosLabores.find(function(r) { return r && r.id === idLabC; });
+            if (exLabC) {
+                exLabC.horas = hrs;
+                exLabC.horasTrabajadas = hrs;
+                exLabC.honorarios = (Number(exLabC.honorarios) || 0) + hon;
+                exLabC.ingresoCalculado = exLabC.honorarios;
+                exLabC.descripcion = descLabC;
+                exLabC.notas = descLabC;
+                regLabId = exLabC.id;
+            } else {
+                APP_STATE.registrosLabores.unshift({
+                    id: idLabC,
+                    laborId: desc.laborId,
+                    fecha: fechaStr,
+                    horas: hrs,
+                    horasTrabajadas: hrs,
+                    honorarios: hon,
+                    ingresoCalculado: hon,
+                    descripcion: descLabC,
+                    notas: descLabC,
+                    timestamp: ahora
+                });
+                regLabId = idLabC;
+                if (typeof sumarExp === 'function') sumarExp(Math.max(10, Math.round(hrs * 10)));
+            }
+        }
+
+        if (hon > 0 && APP_STATE.finanzas) {
+            if (!Array.isArray(APP_STATE.finanzas.ingresos)) APP_STATE.finanzas.ingresos = [];
+            var diaN = parseInt(fechaStr.slice(8, 10), 10) || new Date().getDate();
+            APP_STATE.finanzas.ingresos.push({
+                id: 'ING-LAB-' + regLabId + '-' + ahora,
+                fuente: 'Labor: ' + labMeta.nombre + (notas ? ' - ' + notas : ' (' + desc.titulo + ')'),
+                tipo: 'labor',
+                categoria: 'Labores & Servicios',
+                monto: hon,
+                fecha: fechaStr,
+                dia: diaN,
+                cobrado: true,
+                laborId: regLabId,
+                timestamp: ahora,
+                fechaActualizacion: ahora
+            });
+            if (typeof renderizarFinanzasSiActivo === 'function') renderizarFinanzasSiActivo();
+        }
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca(labMeta.icono + ' Registradas ' + hrs + 'h en ' + labMeta.nombre, '💼');
+        }
+    } else {
+        if (typeof sumarExp === 'function') sumarExp(10);
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('✓ «' + desc.titulo + '» completado (+10 EXP)', '✅');
+        }
+    }
+
+    if (desc.evId && Array.isArray(APP_STATE.calendario)) {
+        var evObj = APP_STATE.calendario.find(function(c) { return c && String(c.id) === String(desc.evId); });
+        if (evObj) {
+            evObj.completado = true;
+            evObj.fechaCompletada = ahora;
+            evObj.fechaActualizacion = ahora;
+        }
+    }
+
+    _guardarRegistroCierreCalendario(fechaStr, desc.cKey, {
+        estado: 'confirmado',
+        horasRegistradas: hrs,
+        honorarios: hon,
+        registroLaborId: regLabId,
+        skillId: skObj ? skObj.id : '',
+        ts: ahora
+    });
+
+    if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
+    _cerrarModalCierreYAvanzar();
+    renderizarCalendario();
+    if (document.getElementById('subapp-boom-content') && typeof renderizarSubAppBoom === 'function') renderizarSubAppBoom();
+    if (typeof renderizarLabores === 'function') renderizarLabores();
+    if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
+    if (typeof programarAlarmasCalendarioNativas === 'function') programarAlarmasCalendarioNativas();
+}
+
+function posponerCierreBloqueCalendario(minutos) {
+    var uid = CALENDARIO_ESTADO.cierreActivoKey;
+    var desc = uid ? CALENDARIO_ESTADO.cierreItemsMap[uid] : null;
+    var mins = parseInt(minutos, 10) || 30;
+    if (desc) {
+        _guardarRegistroCierreCalendario(desc.fecha || _obtenerClaveHoyCalendario(), desc.cKey, {
+            estado: 'pospuesto',
+            pospuestoHasta: Date.now() + (mins * 60000),
+            ts: Date.now()
+        });
+        if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('Se volverá a preguntar en ' + mins + ' min', '⏰');
+        }
+    }
+    _cerrarModalCierreYAvanzar();
+}
+
+function omitirCierreBloqueCalendario(silencioso) {
+    var uid = CALENDARIO_ESTADO.cierreActivoKey;
+    var desc = uid ? CALENDARIO_ESTADO.cierreItemsMap[uid] : null;
+    if (desc) {
+        _guardarRegistroCierreCalendario(desc.fecha || _obtenerClaveHoyCalendario(), desc.cKey, {
+            estado: 'omitido',
+            ts: Date.now()
+        });
+        if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
+        if (!silencioso && typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('Sin registro hoy para «' + desc.titulo + '»', '📝');
+        }
+    }
+    _cerrarModalCierreYAvanzar();
+    renderizarCalendario();
+}
+
 function verificarDisparadoresCalendario() {
     if (!window.APP_STATE) return;
     if (!Array.isArray(APP_STATE.calendario)) APP_STATE.calendario = [];
+    sanitizarAutomatizacionesCalendario();
     var ahora = Date.now();
     var huboCambios = false;
     var nuevosRecordatoriosDisparados = [];
@@ -2794,7 +4348,38 @@ function verificarDisparadoresCalendario() {
             }
         }
 
-        // 2. Aviso previo de Eventos (predeterminado 30 min antes)
+        // 2. Serie de pre-avisos escalonados con voz + Aviso previo de Eventos (predeterminado 30 min antes)
+        var regDiaEvDisp = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[item.fecha]) || {};
+        var serDispMapEv = regDiaEvDisp.serieDisparados || {};
+        var serOkeyMapEv = regDiaEvDisp.serieOkey || {};
+        var pasosEv = (item.tipo === 'evento' && !item.completado && item.fecha && (item.horaInicio || item.hora))
+            ? _calcularPasosSeriePreAvisos(item.fecha, obtenerFechaHoraMs(item.fecha, item.horaInicio || item.hora), item.seriePreAvisos, 'EV:' + item.id, item.titulo, false)
+            : [];
+
+        if (pasosEv.length > 0) {
+            var evEndMsS = obtenerFechaHoraMs(item.fecha, item.horaInicio || item.hora) + ((parseInt(item.duracionMinutos, 10) || 60) * 60000);
+            pasosEv.forEach(function(st) {
+                if (ahora >= st.timestamp && ahora <= evEndMsS && !serOkeyMapEv[st.stepKey] && !serDispMapEv[st.stepKey]) {
+                    var usaNatEv = Boolean(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonarcaAlarm && typeof window.Capacitor.Plugins.MonarcaAlarm.sincronizarCalendarioNativo === 'function');
+                    if (usaNatEv && (ahora - st.timestamp) < 6000) return;
+                    if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
+                    if (!APP_STATE.registroDiarioCalendario[item.fecha]) APP_STATE.registroDiarioCalendario[item.fecha] = {};
+                    if (!APP_STATE.registroDiarioCalendario[item.fecha].serieDisparados) APP_STATE.registroDiarioCalendario[item.fecha].serieDisparados = {};
+                    APP_STATE.registroDiarioCalendario[item.fecha].serieDisparados[st.stepKey] = ahora;
+                    serDispMapEv[st.stepKey] = ahora;
+                    huboCambios = true;
+                    if (st.vozHora && st.voiceText) {
+                        anunciarVozHoraMonarca(st.voiceText, 'tono_zen');
+                    } else {
+                        reproducirSonidoCalendario('tono_zen');
+                    }
+                    if (typeof mostrarToastMonarca === 'function') {
+                        mostrarToastMonarca(st.title + ' · ' + st.body, st.vozHora ? '🗣️' : '⏰');
+                    }
+                }
+            });
+        }
+
         var avisoEvMin = (item.tipo === 'evento') ? obtenerMinutosAvisoPrevioEvento(item) : 0;
         if (item.tipo === 'evento' && !item.completado && !item.avisoDescartado && avisoEvMin > 0 && item.fecha && (item.horaInicio || item.hora)) {
             var hIni = item.horaInicio || item.hora;
@@ -2802,7 +4387,8 @@ function verificarDisparadoresCalendario() {
             var durMs = (parseInt(item.duracionMinutos, 10) || 60) * 60000;
             var endMs = startMs + durMs;
             var alertMs = startMs - (avisoEvMin * 60000);
-            if (!isNaN(startMs) && ahora >= alertMs && ahora <= endMs && (!item.avisoDisparadoParaTs || item.avisoDisparadoParaTs < alertMs)) {
+            var cubiertoPorSerieEv = pasosEv.some(function(s) { return !isNaN(alertMs) && Math.abs(s.timestamp - alertMs) <= 60000; });
+            if (!cubiertoPorSerieEv && !isNaN(startMs) && ahora >= alertMs && ahora <= endMs && (!item.avisoDisparadoParaTs || item.avisoDisparadoParaTs < alertMs)) {
                 item.avisoDisparadoParaTs = alertMs;
                 item.avisoDisparadoEn = ahora;
                 item.fechaActualizacion = ahora;
@@ -2816,13 +4402,44 @@ function verificarDisparadoresCalendario() {
         }
     });
 
-    // 3. Aviso previo de Bloques del Horario Semanal y Turno Boom (media hora antes por defecto)
+    // 3. Aviso previo y Serie con Voz de Bloques del Horario Semanal y Turno Boom
     var hoyClave = _obtenerClaveHoyCalendario();
     var mananaClave = sumarDiasAFechaStr(hoyClave, 1);
+    var usaNatHor = Boolean(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonarcaAlarm && typeof window.Capacitor.Plugins.MonarcaAlarm.sincronizarCalendarioNativo === 'function');
     [hoyClave, mananaClave].forEach(function(fStr) {
+        var regDiaH = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[fStr]) || {};
+        var serDispMapH = regDiaH.serieDisparados || {};
+        var serOkeyMapH = regDiaH.serieOkey || {};
         _obtenerOcurrenciasHorarioParaFecha(fStr).forEach(function(oc) {
-            if (!oc || oc.yaOkey || oc.yaDisparado || oc.avisoMin <= 0) return;
-            if (isNaN(oc.startMs) || isNaN(oc.alertMs)) return;
+            if (!oc || isNaN(oc.startMs) || isNaN(oc.endMs)) return;
+
+            var uidPrefH = oc.esBoom ? 'BOOM:BOOM' : ('CRO:' + oc.id);
+            var pasosHor = _calcularPasosSeriePreAvisos(fStr, oc.startMs, oc.seriePreAvisos, uidPrefH, oc.titulo, oc.esBoom);
+            if (pasosHor.length > 0 && !oc.boomCumplidoDia) {
+                pasosHor.forEach(function(st) {
+                    if (ahora >= st.timestamp && ahora <= oc.endMs && !serOkeyMapH[st.stepKey] && !serDispMapH[st.stepKey]) {
+                        if (usaNatHor && (ahora - st.timestamp) < 6000) return;
+                        if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
+                        if (!APP_STATE.registroDiarioCalendario[fStr]) APP_STATE.registroDiarioCalendario[fStr] = {};
+                        if (!APP_STATE.registroDiarioCalendario[fStr].serieDisparados) APP_STATE.registroDiarioCalendario[fStr].serieDisparados = {};
+                        APP_STATE.registroDiarioCalendario[fStr].serieDisparados[st.stepKey] = ahora;
+                        serDispMapH[st.stepKey] = ahora;
+                        huboCambios = true;
+                        if (st.vozHora && st.voiceText) {
+                            anunciarVozHoraMonarca(st.voiceText, 'tono_zen');
+                        } else {
+                            reproducirSonidoCalendario('tono_zen');
+                        }
+                        if (typeof mostrarToastMonarca === 'function') {
+                            mostrarToastMonarca(st.title + ' · ' + st.body, st.vozHora ? '🗣️' : (oc.esBoom ? '🚀' : '⏰'));
+                        }
+                    }
+                });
+            }
+
+            if (oc.yaOkey || oc.yaDisparado || oc.avisoMin <= 0 || isNaN(oc.alertMs)) return;
+            var cubiertoPorSerieH = pasosHor.some(function(s) { return Math.abs(s.timestamp - oc.alertMs) <= 60000; });
+            if (cubiertoPorSerieH) return;
             if (ahora >= oc.alertMs && ahora <= oc.endMs) {
                 if (oc.esBoom) {
                     if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
@@ -2862,6 +4479,9 @@ function verificarDisparadoresCalendario() {
         });
         mostrarSiguientePopupRecordatorio();
     }
+
+    sincronizarSilencioCalendarioEnVivo(hoyClave, ahora);
+    evaluarCierresPendientesCalendario();
 
     if (typeof window.verificarCicloSuenoEnVivo === 'function') {
         try { window.verificarCicloSuenoEnVivo(); } catch (eSuenoCal) {}
@@ -3058,13 +4678,57 @@ function obtenerAlertasCalendarioActivas() {
             }
         }
 
-        // 2. Avisos previos de Eventos próximos o en curso (predeterminado 30 min antes)
+        var pushSerieAlertas = function(pasosList, fechaC, serOkeyMap, horaIniStr, horaFinStr, colorHex, vistaDest) {
+            var safeF = String(fechaC).replace(/'/g, "\\'");
+            pasosList.forEach(function(st) {
+                var endWin = st.timestamp + ((st.minsRestantes + 30) * 60000);
+                if (ahora >= st.timestamp && ahora <= endWin && !(serOkeyMap && serOkeyMap[st.stepKey])) {
+                    var safeStep = String(st.stepKey).replace(/'/g, "\\'");
+                    var safeAId = String(st.alertId).replace(/'/g, "\\'");
+                    alertas.push({
+                        id: st.alertId,
+                        tipo: 'horario',
+                        icono: st.vozHora ? '🗣️' : '⏰',
+                        badge: st.minsRestantes > 0 ? ('En ' + st.minsRestantes + 'm') : '¡Hora!',
+                        color: colorHex || '#38bdf8',
+                        titulo: st.title,
+                        metaLinea: '🕒 ' + horaIniStr + (horaFinStr ? '–' + horaFinStr : '') + ' · ' + formatearFechaLegibleCorta(fechaC),
+                        descripcion: st.body,
+                        acciones: [
+                            { tipo: 'primary', texto: '✓ Okey', fn: "confirmarOkeySeriePreAvisoCal('" + safeStep + "', '" + safeF + "', '" + safeAId + "')" },
+                            { tipo: 'secondary', texto: '📅 Ver', fn: "cerrarCentroNotificaciones(); irAFechaEnCalendario('" + safeF + "', '" + vistaDest + "')" }
+                        ],
+                        _sortTs: st.timestamp,
+                        _dispatchKey: st.alertId + '@' + st.timestamp,
+                        _phoneMeta: {
+                            monarcaAlertId: st.alertId,
+                            monarcaAlertTipo: 'cal-serie',
+                            serieStepKey: st.stepKey,
+                            fechaClave: fechaC,
+                            cycleKey: st.stepKey,
+                            voiceText: st.voiceText || ''
+                        }
+                    });
+                }
+            });
+        };
+
+        // 2. Serie escalonada con voz + Avisos previos de Eventos próximos o en curso (predeterminado 30 min antes)
+        var regDiaEvA = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[item.fecha]) || {};
+        var pasosEvA = (item.tipo === 'evento' && !item.completado && item.fecha && item.horaInicio)
+            ? _calcularPasosSeriePreAvisos(item.fecha, obtenerFechaHoraMs(item.fecha, item.horaInicio), item.seriePreAvisos, 'EV:' + item.id, item.titulo, false)
+            : [];
+        if (pasosEvA.length > 0) {
+            pushSerieAlertas(pasosEvA, item.fecha, regDiaEvA.serieOkey || {}, item.horaInicio, item.horaFin || '', item.color || '#38bdf8', 'mes');
+        }
+
         var avisoEvMin = (item.tipo === 'evento') ? obtenerMinutosAvisoPrevioEvento(item) : 0;
         if (item.tipo === 'evento' && !item.completado && !item.avisoDescartado && avisoEvMin > 0 && item.fecha && item.horaInicio) {
             var startMs = obtenerFechaHoraMs(item.fecha, item.horaInicio);
             var endMs = startMs + ((item.duracionMinutos || 60) * 60000);
             var alertMs = startMs - (avisoEvMin * 60000);
-            if (!isNaN(startMs) && ahora >= alertMs && ahora <= endMs) {
+            var cubiertoEvA = pasosEvA.some(function(s) { return !isNaN(alertMs) && Math.abs(s.timestamp - alertMs) <= 60000; });
+            if (!cubiertoEvA && !isNaN(startMs) && ahora >= alertMs && ahora <= endMs) {
                 var badges = resolverBadgesVinculadosEvento(item.personaIds, item.grupoIds);
                 var vincTexto = badges.length > 0 ? (' · ' + badges.map(function(b) { return b.icono + ' ' + b.nombre; }).join(', ')) : '';
                 var safeEvId = String(item.id).replace(/'/g, "\\'");
@@ -3102,13 +4766,57 @@ function obtenerAlertasCalendarioActivas() {
         }
     });
 
-    // 3. Avisos previos (media hora antes) de tu Horario Semanal (Cronograma Base) y Turno Boom
+    // 3. Avisos previos y Serie con Voz de tu Horario Semanal (Cronograma Base) y Turno Boom
     var hoyClave = _obtenerClaveHoyCalendario();
     var mananaClave = sumarDiasAFechaStr(hoyClave, 1);
     [hoyClave, mananaClave].forEach(function(fStr) {
+        var regDiaHA = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[fStr]) || {};
+        var serOkeyHA = regDiaHA.serieOkey || {};
         _obtenerOcurrenciasHorarioParaFecha(fStr).forEach(function(oc) {
-            if (!oc || oc.yaOkey || oc.avisoMin <= 0) return;
-            if (isNaN(oc.startMs) || isNaN(oc.alertMs)) return;
+            if (!oc || isNaN(oc.startMs)) return;
+
+            var uidPrefHA = oc.esBoom ? 'BOOM:BOOM' : ('CRO:' + oc.id);
+            var pasosHA = (!oc.boomCumplidoDia)
+                ? _calcularPasosSeriePreAvisos(fStr, oc.startMs, oc.seriePreAvisos, uidPrefHA, oc.titulo, oc.esBoom)
+                : [];
+            if (pasosHA.length > 0) {
+                var safeFStrH = String(fStr).replace(/'/g, "\\'");
+                pasosHA.forEach(function(st) {
+                    var endWinH = oc.startMs + (30 * 60000);
+                    if (ahora >= st.timestamp && ahora <= endWinH && !serOkeyHA[st.stepKey]) {
+                        var safeStepH = String(st.stepKey).replace(/'/g, "\\'");
+                        var safeAIdH = String(st.alertId).replace(/'/g, "\\'");
+                        alertas.push({
+                            id: st.alertId,
+                            tipo: 'horario',
+                            icono: st.vozHora ? '🗣️' : '⏰',
+                            badge: st.minsRestantes > 0 ? ('En ' + st.minsRestantes + 'm') : '¡Hora!',
+                            color: oc.color || '#38bdf8',
+                            titulo: st.title,
+                            metaLinea: '🕒 ' + oc.horaInicio + '–' + oc.horaFin + ' · ' + formatearFechaLegibleCorta(fStr),
+                            descripcion: st.body,
+                            acciones: [
+                                { tipo: 'primary', texto: '✓ Okey', fn: "confirmarOkeySeriePreAvisoCal('" + safeStepH + "', '" + safeFStrH + "', '" + safeAIdH + "')" },
+                                { tipo: 'secondary', texto: '🗓️ Ver Horario', fn: "cerrarCentroNotificaciones(); irAFechaEnCalendario('" + safeFStrH + "', 'semana')" }
+                            ],
+                            _sortTs: st.timestamp,
+                            _dispatchKey: st.alertId + '@' + st.timestamp,
+                            _phoneMeta: {
+                                monarcaAlertId: st.alertId,
+                                monarcaAlertTipo: 'cal-serie',
+                                serieStepKey: st.stepKey,
+                                fechaClave: fStr,
+                                cycleKey: st.stepKey,
+                                voiceText: st.voiceText || ''
+                            }
+                        });
+                    }
+                });
+            }
+
+            if (oc.yaOkey || oc.avisoMin <= 0 || isNaN(oc.alertMs)) return;
+            var cubiertoHA = pasosHA.some(function(s) { return Math.abs(s.timestamp - oc.alertMs) <= 60000; });
+            if (cubiertoHA) return;
             if (ahora >= oc.alertMs && ahora <= oc.endMs) {
                 var tiempoHor = formatearAvisoAnticipadoEvento(oc.startMs, ahora, true);
                 var safeFStr = String(fStr).replace(/'/g, "\\'");
@@ -3269,6 +4977,7 @@ function confirmarOkeyRecordatorioCalendario(id, dueMsOpcional) {
     }
     if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
     if (typeof renderizarCentroNotificaciones === 'function') renderizarCentroNotificaciones();
+    if (typeof programarAlarmasCalendarioNativas === 'function') programarAlarmasCalendarioNativas();
     if (typeof mostrarToastMonarca === 'function') {
         mostrarToastMonarca('Recordatorio confirmado con ✓ Okey', '✅');
     }
@@ -3297,6 +5006,7 @@ function descartarAvisoEventoCalendario(id) {
     }
     if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
     if (typeof renderizarCentroNotificaciones === 'function') renderizarCentroNotificaciones();
+    if (typeof programarAlarmasCalendarioNativas === 'function') programarAlarmasCalendarioNativas();
 }
 
 function confirmarOkeyAvisoCronograma(bloqueId, fechaClave) {
@@ -3315,6 +5025,7 @@ function confirmarOkeyAvisoCronograma(bloqueId, fechaClave) {
     }
     if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
     if (typeof renderizarCentroNotificaciones === 'function') renderizarCentroNotificaciones();
+    if (typeof programarAlarmasCalendarioNativas === 'function') programarAlarmasCalendarioNativas();
 }
 
 function confirmarOkeyAvisoBoom(fechaClave) {
@@ -3331,25 +5042,127 @@ function confirmarOkeyAvisoBoom(fechaClave) {
     }
     if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
     if (typeof renderizarCentroNotificaciones === 'function') renderizarCentroNotificaciones();
+    if (typeof programarAlarmasCalendarioNativas === 'function') programarAlarmasCalendarioNativas();
+}
+
+function confirmarOkeySeriePreAvisoCal(stepKey, fechaClave, alertIdOpt) {
+    var fClave = String(fechaClave || _obtenerClaveHoyCalendario());
+    var sKey = String(stepKey || '');
+    if (window.APP_STATE && sKey) {
+        if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
+        if (!APP_STATE.registroDiarioCalendario[fClave]) APP_STATE.registroDiarioCalendario[fClave] = {};
+        if (!APP_STATE.registroDiarioCalendario[fClave].serieOkey) APP_STATE.registroDiarioCalendario[fClave].serieOkey = {};
+        if (!APP_STATE.registroDiarioCalendario[fClave].serieDisparados) APP_STATE.registroDiarioCalendario[fClave].serieDisparados = {};
+        APP_STATE.registroDiarioCalendario[fClave].serieOkey[sKey] = true;
+        APP_STATE.registroDiarioCalendario[fClave].serieDisparados[sKey] = Date.now();
+        if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
+    }
+    if (alertIdOpt && typeof window.cancelarNotificacionTelefonoPorAlerta === 'function') {
+        window.cancelarNotificacionTelefonoPorAlerta(String(alertIdOpt));
+    }
+    if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
+    if (typeof renderizarCentroNotificaciones === 'function') renderizarCentroNotificaciones();
+    if (typeof programarAlarmasCalendarioNativas === 'function') programarAlarmasCalendarioNativas();
 }
 
 function programarAlarmasCalendarioNativas() {
     try {
+        if (!window.APP_STATE) return;
+        sanitizarAutomatizacionesCalendario();
         if (typeof window.verificarCicloSuenoEnVivo === 'function') {
             try { window.verificarCicloSuenoEnVivo(); } catch (eS1) {}
         }
-        if (typeof window.programarAlarmaHoraDormirNativa === 'function') {
+
+        var plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+        var monarcaAlarm = plugins ? plugins.MonarcaAlarm : null;
+        var ln = plugins ? plugins.LocalNotifications : null;
+        var usaNativeStore = Boolean(monarcaAlarm && typeof monarcaAlarm.sincronizarCalendarioNativo === 'function');
+
+        if (!usaNativeStore && typeof window.programarAlarmaHoraDormirNativa === 'function') {
             try { window.programarAlarmaHoraDormirNativa(); } catch (eS2) {}
         }
-        var plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
-        var ln = plugins ? plugins.LocalNotifications : null;
-        if (!ln || typeof ln.schedule !== 'function' || !window.APP_STATE) return;
+
+        if (!usaNativeStore && (!ln || typeof ln.schedule !== 'function')) return;
 
         var ahora = Date.now();
-        var notifs = [];
+        var hoyClave = _obtenerClaveHoyCalendario();
+        var nativeNotifs = [];
+        var nativeSilenceWindows = [];
+        var lnNotifs = [];
         var futurasMeta = [];
         var calLista = Array.isArray(APP_STATE.calendario) ? APP_STATE.calendario : [];
 
+        var programarPasosSerie = function(pasosList, fechaC, croIdOpt, calIdOpt, incluirEnLn) {
+            var regDiaS = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[fechaC]) || {};
+            var serOkeyS = regDiaS.serieOkey || {};
+            pasosList.forEach(function(st) {
+                if (st.timestamp <= ahora + 2500 || serOkeyS[st.stepKey]) return;
+                var numSId = (typeof window.obtenerIdNumericoNotifMonarca === 'function')
+                    ? window.obtenerIdNumericoNotifMonarca(st.alertId)
+                    : (110000 + Math.abs(st.alertId.split('').reduce(function(acc, ch) { return ((acc * 31) + ch.charCodeAt(0)) % 9000; }, 0)));
+                var dispatchSKey = st.alertId + '@' + st.timestamp;
+                nativeNotifs.push({
+                    key: st.alertId,
+                    intId: numSId,
+                    kind: 'alert',
+                    timestamp: st.timestamp,
+                    title: st.title,
+                    body: st.body,
+                    alertId: st.alertId,
+                    alertTipo: 'cal-serie',
+                    calId: calIdOpt || '',
+                    croId: croIdOpt || '',
+                    fecha: fechaC,
+                    cycleKey: st.stepKey,
+                    voiceText: st.voiceText || ''
+                });
+                if (incluirEnLn) {
+                    lnNotifs.push({
+                        id: numSId,
+                        title: st.title,
+                        body: st.body,
+                        schedule: { at: new Date(st.timestamp), allowWhileIdle: true },
+                        channelId: 'monarca_alerts_channel',
+                        actionTypeId: 'MONARCA_ALERT_OKEY',
+                        autoCancel: true,
+                        extra: {
+                            monarcaAlertId: st.alertId,
+                            monarcaAlertTipo: 'cal-serie',
+                            serieStepKey: st.stepKey,
+                            fechaClave: fechaC,
+                            cycleKey: st.stepKey,
+                            voiceText: st.voiceText || '',
+                            dispatchKey: dispatchSKey
+                        }
+                    });
+                    futurasMeta.push({ dispatchKey: dispatchSKey, idNum: numSId, futureAt: st.timestamp });
+                }
+            });
+        };
+
+        // 0. Alarma nocturna exacta de Sueño (-8h respecto a primera quest / rutina) vía AlarmManager
+        if (usaNativeStore && typeof window.obtenerDescriptorAlarmaHoraDormir === 'function') {
+            var sleepDesc = window.obtenerDescriptorAlarmaHoraDormir();
+            if (sleepDesc && !isNaN(sleepDesc.timestamp) && sleepDesc.timestamp > ahora + 2500) {
+                nativeNotifs.push({
+                    key: sleepDesc.key,
+                    intId: sleepDesc.idNum || 92100,
+                    kind: 'sleep',
+                    timestamp: sleepDesc.timestamp,
+                    title: sleepDesc.title,
+                    body: sleepDesc.body,
+                    alertId: 'alerta-sueno-hora-dormir',
+                    alertTipo: 'sueno',
+                    calId: '',
+                    croId: '',
+                    fecha: hoyClave,
+                    cycleKey: sleepDesc.cycleKey || '',
+                    voiceText: ''
+                });
+            }
+        }
+
+        // 1. Recordatorios y Eventos del Calendario
         calLista.forEach(function(raw) {
             var item = normalizarItemCalendario(raw);
             if (!item || item.completado) return;
@@ -3358,18 +5171,36 @@ function programarAlarmasCalendarioNativas() {
                 var targetMs = obtenerFechaHoraMs(item.fecha, item.hora);
                 var dueMs = (item.pospuestoHasta && item.pospuestoHasta > targetMs) ? item.pospuestoHasta : targetMs;
                 var yaOkey = item.avisoOkeyDueMs && Number(item.avisoOkeyDueMs) >= dueMs;
-                if (!isNaN(dueMs) && dueMs > ahora + 3000 && !yaOkey) {
+                if (!isNaN(dueMs) && dueMs > ahora + 2500 && !yaOkey) {
                     var per = resolverPersonaPorId(item.personaId, item.personaNombre);
                     var alertRecId = 'alerta-cal-rec-' + item.id;
                     var numRecId = (typeof window.obtenerIdNumericoNotifMonarca === 'function')
                         ? window.obtenerIdNumericoNotifMonarca(alertRecId)
                         : (70000 + Math.abs(String(item.id).split('').reduce(function(acc, ch) { return ((acc * 31) + ch.charCodeAt(0)) % 10000; }, 0)));
                     var dispatchRecKey = alertRecId + '@' + dueMs;
+                    var recTitle = '🔔 ' + (item.titulo || 'Recordatorio');
+                    var recBody = ((item.hora || '') + (per ? ' · 👤 ' + per.nombre : '') + (item.descripcion ? ' — ' + item.descripcion : '')).trim() || 'Recordatorio Monarca · Pulsa ✓ Okey';
 
-                    notifs.push({
+                    nativeNotifs.push({
+                        key: 'cal_rec_' + item.id,
+                        intId: numRecId,
+                        kind: 'alert',
+                        timestamp: dueMs,
+                        title: recTitle,
+                        body: recBody,
+                        alertId: alertRecId,
+                        alertTipo: 'cal-rec',
+                        calId: String(item.id),
+                        croId: '',
+                        fecha: item.fecha,
+                        cycleKey: '',
+                        voiceText: ''
+                    });
+
+                    lnNotifs.push({
                         id: numRecId,
-                        title: '🔔 ' + (item.titulo || 'Recordatorio'),
-                        body: ((item.hora || '') + (per ? ' · 👤 ' + per.nombre : '') + (item.descripcion ? ' — ' + item.descripcion : '')).trim() || 'Recordatorio Monarca · Pulsa ✓ Okey',
+                        title: recTitle,
+                        body: recBody,
                         schedule: { at: new Date(dueMs), allowWhileIdle: true },
                         channelId: 'monarca_alerts_channel',
                         actionTypeId: 'MONARCA_ALERT_OKEY',
@@ -3384,24 +5215,51 @@ function programarAlarmasCalendarioNativas() {
                     });
                     futurasMeta.push({ dispatchKey: dispatchRecKey, idNum: numRecId, futureAt: dueMs });
                 }
-            } else if (item.tipo === 'evento' && !item.avisoDescartado && item.fecha && (item.horaInicio || item.hora)) {
-                var avisoMin = obtenerMinutosAvisoPrevioEvento(item);
-                if (avisoMin <= 0) return;
+            } else if (item.tipo === 'evento' && item.fecha && (item.horaInicio || item.hora)) {
                 var hIni = item.horaInicio || item.hora;
                 var startMs = obtenerFechaHoraMs(item.fecha, hIni);
+                var durMs = (parseInt(item.duracionMinutos, 10) || 60) * 60000;
+                var endMs = startMs + durMs;
+                if (isNaN(startMs) || isNaN(endMs)) return;
+
+                var pasosEvProg = _calcularPasosSeriePreAvisos(item.fecha, startMs, item.seriePreAvisos, 'EV:' + item.id, item.titulo, false);
+                if (pasosEvProg.length > 0) {
+                    programarPasosSerie(pasosEvProg, item.fecha, '', String(item.id), true);
+                }
+
+                var avisoMin = obtenerMinutosAvisoPrevioEvento(item);
                 var alertMs = startMs - (avisoMin * 60000);
-                if (!isNaN(startMs) && !isNaN(alertMs) && alertMs > ahora + 3000) {
+                var cubiertoEvProg = pasosEvProg.some(function(s) { return !isNaN(alertMs) && Math.abs(s.timestamp - alertMs) <= 60000; });
+                if (!cubiertoEvProg && !item.avisoDescartado && avisoMin > 0 && alertMs > ahora + 2500) {
                     var alertEvId = 'alerta-cal-ev-' + item.id;
                     var numEvId = (typeof window.obtenerIdNumericoNotifMonarca === 'function')
                         ? window.obtenerIdNumericoNotifMonarca(alertEvId)
                         : (80000 + Math.abs(String(item.id).split('').reduce(function(acc, ch) { return ((acc * 31) + ch.charCodeAt(0)) % 10000; }, 0)));
                     var dispatchEvKey = alertEvId + '@' + alertMs;
                     var antTxt = formatearTextoAnticipacionMin(avisoMin);
+                    var evTitle = '⏰ En ' + antTxt + ': ' + (item.titulo || 'Evento');
+                    var evBody = 'Tienes "' + (item.titulo || 'Evento') + '" a las ' + hIni + (item.horaFin ? '–' + item.horaFin : '') + (item.descripcion ? ' · ' + item.descripcion : '');
 
-                    notifs.push({
+                    nativeNotifs.push({
+                        key: 'cal_ev_' + item.id,
+                        intId: numEvId,
+                        kind: 'alert',
+                        timestamp: alertMs,
+                        title: evTitle,
+                        body: evBody,
+                        alertId: alertEvId,
+                        alertTipo: 'cal-ev',
+                        calId: String(item.id),
+                        croId: '',
+                        fecha: item.fecha,
+                        cycleKey: '',
+                        voiceText: ''
+                    });
+
+                    lnNotifs.push({
                         id: numEvId,
-                        title: '⏰ En ' + antTxt + ': ' + (item.titulo || 'Evento'),
-                        body: 'Tienes "' + (item.titulo || 'Evento') + '" a las ' + hIni + (item.horaFin ? '–' + item.horaFin : '') + (item.descripcion ? ' · ' + item.descripcion : ''),
+                        title: evTitle,
+                        body: evBody,
                         schedule: { at: new Date(alertMs), allowWhileIdle: true },
                         channelId: 'monarca_alerts_channel',
                         actionTypeId: 'MONARCA_ALERT_OKEY',
@@ -3416,52 +5274,204 @@ function programarAlarmasCalendarioNativas() {
                     });
                     futurasMeta.push({ dispatchKey: dispatchEvKey, idNum: numEvId, futureAt: alertMs });
                 }
+
+                // Aviso al terminar el evento (para registrar en Skills / Labores / check "¿Lo hiciste?")
+                if (item.preguntarAlTerminar && endMs > ahora + 2500) {
+                    var regDiaEv = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[item.fecha]) || {};
+                    var cierreStEv = regDiaEv.bloquesCierre && regDiaEv.bloquesCierre['EVE:' + item.id];
+                    if (!cierreStEv || (cierreStEv.estado !== 'confirmado' && cierreStEv.estado !== 'omitido')) {
+                        var bodyEndEv = item.skillId
+                            ? ('¿Lo hiciste? Toca para agregar +' + (item.horasAlFinalizar || 1) + 'h a tu Skill.')
+                            : (item.laborId ? 'Toca para registrar tus horas trabajadas en Labores.' : '¿Completaste este evento? Toca para confirmar.');
+                        nativeNotifs.push({
+                            key: 'cal_end_eve_' + item.id,
+                            kind: 'block_end',
+                            timestamp: endMs,
+                            title: '🏁 Finalizó: ' + (item.titulo || 'Evento'),
+                            body: bodyEndEv,
+                            alertId: 'EVE:' + String(item.id),
+                            alertTipo: 'block_end',
+                            calId: String(item.id),
+                            croId: '',
+                            fecha: item.fecha,
+                            cycleKey: '',
+                            voiceText: ''
+                        });
+                    }
+                }
+
+                // Ventana de silencio automático durante el evento
+                if (item.silenciarTelefono && endMs > ahora) {
+                    nativeSilenceWindows.push({
+                        key: 'SIL_EVE_' + item.id + '_' + item.fecha,
+                        titulo: item.titulo || 'Evento',
+                        modo: item.modoSilencio === 'vibrate' ? 'vibrate' : 'silent',
+                        startMs: startMs,
+                        endMs: endMs
+                    });
+                }
             }
         });
 
-        // Programar alarmas nativas (hoy y mañana) para los bloques del Horario Semanal y Boom Solutions
-        var hoyClave = _obtenerClaveHoyCalendario();
-        var mananaClave = sumarDiasAFechaStr(hoyClave, 1);
-        [hoyClave, mananaClave].forEach(function(fStr) {
-            _obtenerOcurrenciasHorarioParaFecha(fStr).forEach(function(oc) {
-                if (!oc || oc.yaOkey || oc.avisoMin <= 0) return;
-                if (isNaN(oc.alertMs) || oc.alertMs <= ahora + 3000) return;
-                var antHorTxt = formatearTextoAnticipacionMin(oc.avisoMin);
-                var alertHorId = oc.esBoom
-                    ? ('alerta-cal-boom-' + fStr)
-                    : ('alerta-cal-cro-' + oc.id + '-' + fStr);
-                var numHorId = (typeof window.obtenerIdNumericoNotifMonarca === 'function')
-                    ? window.obtenerIdNumericoNotifMonarca(alertHorId)
-                    : (90000 + Math.abs(alertHorId.split('').reduce(function(acc, ch) { return ((acc * 31) + ch.charCodeAt(0)) % 9000; }, 0)));
-                var dispatchHorKey = alertHorId + '@' + oc.alertMs;
+        // 2. Bloques de Horario Semanal y Boom Solutions para hoy y los próximos 3 días
+        var diasVentana = [
+            hoyClave,
+            sumarDiasAFechaStr(hoyClave, 1),
+            sumarDiasAFechaStr(hoyClave, 2),
+            sumarDiasAFechaStr(hoyClave, 3)
+        ];
 
-                notifs.push({
-                    id: numHorId,
-                    title: (oc.esBoom ? '🚀 En ' : '🗓️ En ') + antHorTxt + ': ' + oc.titulo,
-                    body: 'En tu horario (' + oc.horaInicio + '–' + oc.horaFin + ') · ' + (oc.etiqueta || 'Rutina'),
-                    schedule: { at: new Date(oc.alertMs), allowWhileIdle: true },
-                    channelId: 'monarca_alerts_channel',
-                    actionTypeId: 'MONARCA_ALERT_OKEY',
-                    autoCancel: true,
-                    extra: {
-                        monarcaAlertId: alertHorId,
-                        monarcaAlertTipo: oc.esBoom ? 'cal-boom' : 'cal-cro',
-                        calCroId: oc.esBoom ? null : String(oc.id),
-                        fechaClave: fStr,
-                        alertMs: oc.alertMs,
-                        dispatchKey: dispatchHorKey
+        diasVentana.forEach(function(fStr, dayIdxOffset) {
+            var regDiaF = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[fStr]) || {};
+            var cierreMapF = regDiaF.bloquesCierre || {};
+
+            _obtenerOcurrenciasHorarioParaFecha(fStr).forEach(function(oc) {
+                if (!oc || isNaN(oc.startMs) || isNaN(oc.endMs)) return;
+
+                var uidPrefProg = oc.esBoom ? 'BOOM:BOOM' : ('CRO:' + oc.id);
+                var pasosHorProg = (!oc.boomCumplidoDia)
+                    ? _calcularPasosSeriePreAvisos(fStr, oc.startMs, oc.seriePreAvisos, uidPrefProg, oc.titulo, oc.esBoom)
+                    : [];
+                if (pasosHorProg.length > 0) {
+                    programarPasosSerie(pasosHorProg, fStr, oc.esBoom ? '' : String(oc.id), '', dayIdxOffset <= 1);
+                }
+
+                // Aviso 30m antes (nativo 4 días, LocalNotifications fallback hoy y mañana) si no lo cubre la serie
+                var cubiertoHorProg = pasosHorProg.some(function(s) { return !isNaN(oc.alertMs) && Math.abs(s.timestamp - oc.alertMs) <= 60000; });
+                if (!cubiertoHorProg && !oc.yaOkey && oc.avisoMin > 0 && !isNaN(oc.alertMs) && oc.alertMs > ahora + 2500) {
+                    var antHorTxt = formatearTextoAnticipacionMin(oc.avisoMin);
+                    var alertHorId = oc.esBoom
+                        ? ('alerta-cal-boom-' + fStr)
+                        : ('alerta-cal-cro-' + oc.id + '-' + fStr);
+                    var numHorId = (typeof window.obtenerIdNumericoNotifMonarca === 'function')
+                        ? window.obtenerIdNumericoNotifMonarca(alertHorId)
+                        : (90000 + Math.abs(alertHorId.split('').reduce(function(acc, ch) { return ((acc * 31) + ch.charCodeAt(0)) % 9000; }, 0)));
+                    var dispatchHorKey = alertHorId + '@' + oc.alertMs;
+                    var horTitle = (oc.esBoom ? '🚀 En ' : '🗓️ En ') + antHorTxt + ': ' + oc.titulo;
+                    var horBody = 'En tu horario (' + oc.horaInicio + '–' + oc.horaFin + ') · ' + (oc.etiqueta || 'Rutina');
+
+                    nativeNotifs.push({
+                        key: (oc.esBoom ? 'cal_boom_' : ('cal_cro_' + oc.id + '_')) + fStr,
+                        intId: numHorId,
+                        kind: 'alert',
+                        timestamp: oc.alertMs,
+                        title: horTitle,
+                        body: horBody,
+                        alertId: alertHorId,
+                        alertTipo: oc.esBoom ? 'cal-boom' : 'cal-cro',
+                        calId: '',
+                        croId: oc.esBoom ? '' : String(oc.id),
+                        fecha: fStr,
+                        cycleKey: '',
+                        voiceText: ''
+                    });
+
+                    if (dayIdxOffset <= 1) {
+                        lnNotifs.push({
+                            id: numHorId,
+                            title: horTitle,
+                            body: horBody,
+                            schedule: { at: new Date(oc.alertMs), allowWhileIdle: true },
+                            channelId: 'monarca_alerts_channel',
+                            actionTypeId: 'MONARCA_ALERT_OKEY',
+                            autoCancel: true,
+                            extra: {
+                                monarcaAlertId: alertHorId,
+                                monarcaAlertTipo: oc.esBoom ? 'cal-boom' : 'cal-cro',
+                                calCroId: oc.esBoom ? null : String(oc.id),
+                                fechaClave: fStr,
+                                alertMs: oc.alertMs,
+                                dispatchKey: dispatchHorKey
+                            }
+                        });
+                        futurasMeta.push({ dispatchKey: dispatchHorKey, idNum: numHorId, futureAt: oc.alertMs });
                     }
-                });
-                futurasMeta.push({ dispatchKey: dispatchHorKey, idNum: numHorId, futureAt: oc.alertMs });
+                }
+
+                // Alarma exacta de finalización de bloque (¿Lo hiciste? / Panel horas trabajadas)
+                if (oc.preguntarAlTerminar && !oc.boomCumplidoDia && oc.endMs > ahora + 2500) {
+                    var cKeyHor = oc.esBoom ? 'BOOM:BOOM' : ('CRO:' + String(oc.id));
+                    var stCierre = cierreMapF[cKeyHor];
+                    if (!stCierre || (stCierre.estado !== 'confirmado' && stCierre.estado !== 'omitido')) {
+                        var bodyEndCro = oc.skillId
+                            ? ('¿Lo hiciste? Toca para agregar +' + (oc.horasAlFinalizar || 1) + 'h a tu Skill.')
+                            : (oc.laborId ? 'Toca para abrir tu panel de horas trabajadas.' : '¿Completaste esta actividad? Toca para confirmar.');
+                        nativeNotifs.push({
+                            key: (oc.esBoom ? 'cal_end_boom_' : ('cal_end_cro_' + oc.id + '_')) + fStr,
+                            kind: 'block_end',
+                            timestamp: oc.endMs,
+                            title: '🏁 Finalizó: ' + oc.titulo,
+                            body: bodyEndCro,
+                            alertId: cKeyHor,
+                            alertTipo: 'block_end',
+                            calId: '',
+                            croId: oc.esBoom ? '' : String(oc.id),
+                            fecha: fStr,
+                            cycleKey: '',
+                            voiceText: ''
+                        });
+                    }
+                }
+
+                // Ventana de silencio automático
+                if (oc.silenciarTelefono && oc.endMs > ahora) {
+                    nativeSilenceWindows.push({
+                        key: (oc.esBoom ? 'SIL_BOOM_' : ('SIL_CRO_' + oc.id + '_')) + fStr,
+                        titulo: oc.titulo,
+                        modo: oc.modoSilencio === 'vibrate' ? 'vibrate' : 'silent',
+                        startMs: oc.startMs,
+                        endMs: oc.endMs
+                    });
+                }
             });
         });
 
-        if (notifs.length > 0) {
+        if (usaNativeStore) {
+            nativeNotifs.sort(function(a, b) { return a.timestamp - b.timestamp; });
+            nativeSilenceWindows.sort(function(a, b) { return a.startMs - b.startMs; });
+
+            monarcaAlarm.sincronizarCalendarioNativo({
+                notifs: nativeNotifs.slice(0, 120),
+                silenceWindows: nativeSilenceWindows.slice(0, 40)
+            }).then(function(res) {
+                if (res && typeof res.activeSilence === 'boolean') {
+                    CALENDARIO_ESTADO.silencioEstadoNativo = Object.assign({}, CALENDARIO_ESTADO.silencioEstadoNativo, {
+                        active: res.activeSilence,
+                        titulo: res.activeTitulo || '',
+                        modoAplicado: res.modoAplicado || '',
+                        dndPolicyGranted: res.dndPolicyGranted !== false
+                    });
+                }
+            }).catch(function() {});
+
+            // Cancelar futuras programaciones equivalentes en LocalNotifications para no duplicar en Android
+            if (ln && typeof ln.cancel === 'function') {
+                try {
+                    var regTel = JSON.parse(localStorage.getItem('monarca_phone_notifs_v1') || '{}');
+                    var keysMap = regTel.keys || {};
+                    var cancelIds = [];
+                    Object.keys(keysMap).forEach(function(dk) {
+                        var recM = keysMap[dk];
+                        if (recM && recM.futureAt && (dk.indexOf('alerta-cal-') === 0 || dk.indexOf('alerta-sueno-') === 0)) {
+                            cancelIds.push({ id: Number(recM.idNum) });
+                            delete keysMap[dk];
+                        }
+                    });
+                    localStorage.setItem('monarca_phone_notifs_v1', JSON.stringify(regTel));
+                    if (cancelIds.length > 0) {
+                        ln.cancel({ notifications: cancelIds }).catch(function() {});
+                    }
+                } catch (eClean) {}
+            }
+            return;
+        }
+
+        if (lnNotifs.length > 0 && ln && typeof ln.schedule === 'function') {
             var prepProm = (typeof window.asegurarCanalYAccionesNotifMonarca === 'function')
                 ? window.asegurarCanalYAccionesNotifMonarca()
                 : Promise.resolve(true);
             prepProm.then(function() {
-                return ln.schedule({ notifications: notifs });
+                return ln.schedule({ notifications: lnNotifs });
             }).then(function() {
                 if (typeof window.registrarNotifProgramadaTelefono === 'function') {
                     futurasMeta.forEach(function(m) {
@@ -3473,16 +5483,132 @@ function programarAlarmasCalendarioNativas() {
     } catch(e) {}
 }
 
+var _MONARCA_CAL_ACCIONES_PROMISE = null;
+function procesarAccionesCalendarioNativas() {
+    if (_MONARCA_CAL_ACCIONES_PROMISE) return _MONARCA_CAL_ACCIONES_PROMISE;
+    var plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+    var monarcaAlarm = plugins ? plugins.MonarcaAlarm : null;
+    if (!monarcaAlarm || typeof monarcaAlarm.consumirAccionesCalendario !== 'function') {
+        return Promise.resolve([]);
+    }
+
+    _MONARCA_CAL_ACCIONES_PROMISE = monarcaAlarm.consumirAccionesCalendario().then(function(res) {
+        var acciones = (res && Array.isArray(res.acciones)) ? res.acciones : [];
+        var huboSerieFired = false;
+        acciones.forEach(function(act) {
+            if (!act || !act.tipo) return;
+            var key = String(act.key || '');
+            var fecha = String(act.fecha || '');
+            var cycleKey = String(act.cycleKey || '');
+
+            if (act.tipo === 'serie_fired' && cycleKey && window.APP_STATE) {
+                var fSer = fecha || _obtenerClaveHoyCalendario();
+                if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
+                if (!APP_STATE.registroDiarioCalendario[fSer]) APP_STATE.registroDiarioCalendario[fSer] = {};
+                if (!APP_STATE.registroDiarioCalendario[fSer].serieDisparados) APP_STATE.registroDiarioCalendario[fSer].serieDisparados = {};
+                APP_STATE.registroDiarioCalendario[fSer].serieDisparados[cycleKey] = Number(act.timestamp) || Date.now();
+                huboSerieFired = true;
+            } else if (act.tipo === 'alert_okey' && key) {
+                if (typeof window.confirmarAlertaOkeySistema === 'function') {
+                    window.confirmarAlertaOkeySistema({
+                        monarcaAlertId: key,
+                        fechaClave: fecha,
+                        cycleKey: cycleKey
+                    });
+                }
+            } else if (act.tipo === 'sleep') {
+                if (typeof cambiarVista === 'function') cambiarVista('vista-estado-personal');
+                setTimeout(function() {
+                    if (typeof window.cambiarSeccionEstadoPersonal === 'function') {
+                        window.cambiarSeccionEstadoPersonal('descanso');
+                    }
+                }, 90);
+            } else if (act.tipo === 'block_end') {
+                if (key) {
+                    evaluarCierresPendientesCalendario(key, fecha || _obtenerClaveHoyCalendario());
+                } else {
+                    evaluarCierresPendientesCalendario();
+                }
+            } else if (act.tipo === 'open_alert') {
+                if (typeof abrirCentroNotificaciones === 'function') {
+                    abrirCentroNotificaciones();
+                }
+            }
+        });
+        if (huboSerieFired && typeof MonarcaDB !== 'undefined' && MonarcaDB.save) {
+            MonarcaDB.save(APP_STATE);
+        }
+        return acciones;
+    }).catch(function() {
+        return [];
+    }).finally(function() {
+        _MONARCA_CAL_ACCIONES_PROMISE = null;
+    });
+
+    return _MONARCA_CAL_ACCIONES_PROMISE;
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('DOMContentLoaded', function() {
+        var plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+        var monarcaAlarm = plugins ? plugins.MonarcaAlarm : null;
+        if (monarcaAlarm && typeof monarcaAlarm.addListener === 'function') {
+            try {
+                monarcaAlarm.addListener('calendarAction', function() {
+                    procesarAccionesCalendarioNativas();
+                });
+            } catch (eL) {}
+        }
+        setTimeout(function() {
+            procesarAccionesCalendarioNativas();
+            refrescarEstadoSilencioNativoCal(true);
+        }, 500);
+    });
+
+    var _alVolverCalendario = function() {
+        procesarAccionesCalendarioNativas();
+        refrescarEstadoSilencioNativoCal(false);
+        verificarDisparadoresCalendario();
+    };
+    document.addEventListener('visibilitychange', function() {
+        if (!document.hidden) _alVolverCalendario();
+    });
+    window.addEventListener('focus', _alVolverCalendario);
+}
+
 window.crearGuardarRecordatorioCalendario = crearGuardarRecordatorioCalendario;
 window.refrescarSelectoresPersonasCalendario = refrescarSelectoresPersonasCalendario;
 window.confirmarOkeyRecordatorioCalendario = confirmarOkeyRecordatorioCalendario;
 window.descartarAvisoEventoCalendario = descartarAvisoEventoCalendario;
 window.confirmarOkeyAvisoCronograma = confirmarOkeyAvisoCronograma;
 window.confirmarOkeyAvisoBoom = confirmarOkeyAvisoBoom;
+window.confirmarOkeySeriePreAvisoCal = confirmarOkeySeriePreAvisoCal;
 window.obtenerAlertasCalendarioActivas = obtenerAlertasCalendarioActivas;
 window.obtenerProximosRecordatoriosHoy = obtenerProximosRecordatoriosHoy;
 window.verificarDisparadoresCalendario = verificarDisparadoresCalendario;
 window.programarAlarmasCalendarioNativas = programarAlarmasCalendarioNativas;
+window.sanitizarAutomatizacionesCalendario = sanitizarAutomatizacionesCalendario;
+window.poblarSelectoresAutomatizacionCalendario = poblarSelectoresAutomatizacionCalendario;
+window.actualizarUIPanelAutomatizacionCal = actualizarUIPanelAutomatizacionCal;
+window.onCambioTipoVinculoCal = onCambioTipoVinculoCal;
+window.onCambioLaborSeleccionadaCal = onCambioLaborSeleccionadaCal;
+window.onCambioSeriePreAvisosModalCal = onCambioSeriePreAvisosModalCal;
+window.actualizarPreviewSerieModalCal = actualizarPreviewSerieModalCal;
+window.probarVozSerieModalCal = probarVozSerieModalCal;
+window.construirTextoVozHoraMonarca = construirTextoVozHoraMonarca;
+window.anunciarVozHoraMonarca = anunciarVozHoraMonarca;
+window.normalizarSeriePreAvisosCal = normalizarSeriePreAvisosCal;
+window.onInputTituloBloqueCal = onInputTituloBloqueCal;
+window.recalcularHorasSugeridasModalCal = recalcularHorasSugeridasModalCal;
+window.abrirAjusteDndMonarca = abrirAjusteDndMonarca;
+window.restaurarSonidoSistemaMonarca = restaurarSonidoSistemaMonarca;
+window.evaluarCierresPendientesCalendario = evaluarCierresPendientesCalendario;
+window.abrirModalCierreManualCal = abrirModalCierreManualCal;
+window.actualizarPreviewCierreBloqueCal = actualizarPreviewCierreBloqueCal;
+window.confirmarCierreBloqueCalendario = confirmarCierreBloqueCalendario;
+window.posponerCierreBloqueCalendario = posponerCierreBloqueCalendario;
+window.omitirCierreBloqueCalendario = omitirCierreBloqueCalendario;
+window.procesarAccionesCalendarioNativas = procesarAccionesCalendarioNativas;
 
 /**
  * Devuelve los candidatos matutinos (03:00 a 13:00) de una fecha dada desde Recordatorios, Eventos y Horario Semanal/Boom.

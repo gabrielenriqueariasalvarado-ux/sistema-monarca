@@ -656,8 +656,19 @@
                     duracion_minutos: { type: 'integer', description: 'Duración del evento en minutos (por defecto 60).' },
                     descripcion: { type: 'string', description: 'Nota o descripción opcional.' },
                     persona_nombre: { type: 'string', description: 'Nombre de contacto de Personas para vincularlo (opcional).' },
-                    aviso_previo_min: { type: 'integer', description: 'Minutos de aviso antes del evento (por defecto 15).' },
-                    repetir_anualmente: { type: 'boolean', description: 'Solo para tipo destacado: repetir cada año (ej. cumpleaños).' }
+                    aviso_previo_min: { type: 'integer', description: 'Minutos de aviso antes del evento (por defecto 30).' },
+                    repetir_anualmente: { type: 'boolean', description: 'Solo para tipo destacado: repetir cada año (ej. cumpleaños).' },
+                    silenciar_telefono: { type: 'boolean', description: 'Opcional para eventos: silenciar automáticamente el teléfono durante el evento.' },
+                    modo_silencio: { type: 'string', enum: ['silent', 'vibrate'], description: 'Modo de silencio en Android (silent o vibrate).' },
+                    skill_nombre_o_id: { type: 'string', description: 'Opcional: vincular evento a una habilidad de Skills (ej. Joropo) para sumar horas al terminar.' },
+                    labor_id: { type: 'string', enum: ['LAB-BOOM', 'LAB-BARBER', 'LAB-TRAINER'], description: 'Opcional: vincular evento a una Labor para abrir el panel de horas trabajadas al terminar.' },
+                    preguntar_al_terminar: { type: 'boolean', description: 'Opcional: mostrar ventana "¿Lo hiciste?" o panel de horas al finalizar.' },
+                    horas_al_finalizar: { type: 'number', description: 'Horas a sumar/registrar por defecto al terminar el evento.' },
+                    serie_pre_avisos_activo: { type: 'boolean', description: 'Opcional: activar serie escalonada de recordatorios previos (ej. 6 avisos cada 10m desde 1h antes para Boom Solutions).' },
+                    serie_anticipacion_min: { type: 'integer', description: 'Minutos antes del inicio para empezar la serie (ej. 60).' },
+                    serie_cantidad: { type: 'integer', description: 'Cantidad de recordatorios en la serie (ej. 6).' },
+                    serie_intervalo_min: { type: 'integer', description: 'Intervalo en minutos entre avisos (ej. 10).' },
+                    serie_voz_hora: { type: 'boolean', description: 'Anunciar la hora por voz en cada aviso de la serie.' }
                 },
                 required: ['tipo', 'titulo']
             }
@@ -872,9 +883,9 @@
                 fecha: iso,
                 dia_semana: DIAS_SEMANA_ES[_diaSemanaDeISO(iso)] || '',
                 destacados: (data.destacados || []).map(function(d) { return { id: d.id, titulo: d.titulo, descripcion: d.descripcion || '', persona: d.personaNombre || '' }; }),
-                eventos: (data.eventos || []).map(function(e) { return { id: e.id, titulo: e.titulo, inicio: e.horaInicio || e.hora || '', fin: e.horaFin || '', completado: !!e.completado, descripcion: e.descripcion || '' }; }),
+                eventos: (data.eventos || []).map(function(e) { return { id: e.id, titulo: e.titulo, inicio: e.horaInicio || e.hora || '', fin: e.horaFin || '', completado: !!e.completado, silenciar_telefono: !!e.silenciarTelefono, skill: e.skillNombre || e.skillId || '', labor: e.laborId || '', serie_pre_avisos: (e.seriePreAvisos && e.seriePreAvisos.activo) ? e.seriePreAvisos : null, descripcion: e.descripcion || '' }; }),
                 recordatorios: (data.recordatorios || []).map(function(r) { return { id: r.id, titulo: r.titulo, hora: r.hora || '', completado: !!r.completado, persona: r.personaNombre || '' }; }),
-                cronograma: (data.cronograma || []).map(function(b) { return { titulo: b.titulo, inicio: b.horaInicio || '', fin: b.horaFin || '', etiqueta: b.etiqueta || '' }; }),
+                cronograma: (data.cronograma || []).map(function(b) { return { titulo: b.titulo, inicio: b.horaInicio || '', fin: b.horaFin || '', etiqueta: b.etiqueta || '', silenciar_telefono: !!b.silenciarTelefono, skill: b.skillNombre || b.skillId || '', labor: b.laborId || '', serie_pre_avisos: (b.seriePreAvisos && b.seriePreAvisos.activo) ? b.seriePreAvisos : null }; }),
                 quests_programadas: data.questsProgramadas || [],
                 labor_boom: data.boom || null,
                 cortes_y_sesiones: data.cortesYSesiones || [],
@@ -893,7 +904,7 @@
         if (args && args.incluir_cronograma_semanal && global.APP_STATE) {
             var diasCal = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
             out.cronograma_semanal = (global.APP_STATE.cronogramaSemanal || []).map(function(b) {
-                return { dia_semana: diasCal[Number(b.diaSemana)] || String(b.diaSemana), inicio: b.horaInicio, fin: b.horaFin, titulo: b.titulo, etiqueta: b.etiqueta || '' };
+                return { dia_semana: diasCal[Number(b.diaSemana)] || String(b.diaSemana), inicio: b.horaInicio, fin: b.horaFin, titulo: b.titulo, etiqueta: b.etiqueta || '', silenciar_telefono: !!b.silenciarTelefono, skill: b.skillNombre || b.skillId || '', labor: b.laborId || '', serie_pre_avisos: (b.seriePreAvisos && b.seriePreAvisos.activo) ? b.seriePreAvisos : null };
             });
         }
         return { data: out, vista: 'vista-calendario', label: 'Consultó Calendario (' + dias + 'd)' };
@@ -1334,7 +1345,7 @@
         if (tipo === 'evento') {
             if (!hora) hora = '09:00';
             var durMin = Math.max(5, parseInt(args.duracion_minutos, 10) || 60);
-            var avisoMin = (args.aviso_previo_min !== undefined) ? (parseInt(args.aviso_previo_min, 10) || 0) : 15;
+            var avisoMin = (args.aviso_previo_min !== undefined) ? (parseInt(args.aviso_previo_min, 10) || 0) : 30;
             var horaFin = '';
             var cruzaMed = false;
             if (typeof global.calcularHoraFinDesdeDuracion === 'function') {
@@ -1355,6 +1366,34 @@
                 ? global.detectarChoquesEvento(fecha, hora, durMin, '')
                 : { eventosSolapados: [] };
 
+            var infAuto = (typeof global.inferirAutomatizacionPorTituloCal === 'function')
+                ? global.inferirAutomatizacionPorTituloCal(titulo, hora, horaFin, durMin)
+                : { silenciarTelefono: false, skillId: '', skillNombre: '', laborId: '', preguntarAlTerminar: true, horasAlFinalizar: Math.round((durMin / 60) * 4) / 4 || 1 };
+
+            var evSkillObj = args.skill_nombre_o_id
+                ? _buscarEnLista(APP_STATE.habilidades || [], args.skill_nombre_o_id, function(s) { return [s.nombre || '', s.id || '']; })
+                : (infAuto.skillId ? _buscarEnLista(APP_STATE.habilidades || [], infAuto.skillId, function(s) { return [s.id || '', s.nombre || '']; }) : null);
+            var evLaborId = args.labor_id ? String(args.labor_id) : (evSkillObj ? '' : (infAuto.laborId || ''));
+            var evSilenciar = (args.silenciar_telefono !== undefined) ? !!args.silenciar_telefono : Boolean(infAuto.silenciarTelefono || evLaborId === 'LAB-BOOM');
+            var evModoSil = (args.modo_silencio === 'vibrate') ? 'vibrate' : 'silent';
+            var evPregFin = (args.preguntar_al_terminar !== undefined) ? !!args.preguntar_al_terminar : true;
+            var evHrsFin = (args.horas_al_finalizar !== undefined && Number(args.horas_al_finalizar) > 0)
+                ? Number(args.horas_al_finalizar)
+                : (evLaborId === 'LAB-BOOM' ? 8.0 : (Math.max(0.25, Math.round((durMin / 60) * 4) / 4)));
+            var evSerieAct = (args.serie_pre_avisos_activo !== undefined)
+                ? !!args.serie_pre_avisos_activo
+                : Boolean(evLaborId === 'LAB-BOOM' || (infAuto.seriePreAvisos && infAuto.seriePreAvisos.activo));
+            var evSerieRaw = {
+                activo: evSerieAct,
+                anticipacionMin: args.serie_anticipacion_min !== undefined ? args.serie_anticipacion_min : 60,
+                cantidad: args.serie_cantidad !== undefined ? args.serie_cantidad : 6,
+                intervaloMin: args.serie_intervalo_min !== undefined ? args.serie_intervalo_min : 10,
+                vozHora: args.serie_voz_hora !== undefined ? !!args.serie_voz_hora : true
+            };
+            var evSerieCfg = (typeof global.normalizarSeriePreAvisosCal === 'function')
+                ? global.normalizarSeriePreAvisosCal(evSerieRaw, evLaborId === 'LAB-BOOM')
+                : evSerieRaw;
+
             var nuevoEv = {
                 id: 'EVE-' + ahora + '-' + Math.random().toString(36).substr(2, 4),
                 tipo: 'evento',
@@ -1374,7 +1413,16 @@
                 avisoDisparadoEn: null,
                 avisoDescartado: false,
                 color: '#38bdf8',
-                laborId: '',
+                silenciarTelefono: evSilenciar,
+                modoSilencio: evModoSil,
+                skillId: evSkillObj ? String(evSkillObj.id) : '',
+                skillNombre: evSkillObj ? String(evSkillObj.nombre || '') : '',
+                laborId: evLaborId,
+                preguntarAlTerminar: evPregFin,
+                horasAlFinalizar: evHrsFin,
+                automatizacionConfigurada: true,
+                seriePreAvisos: evSerieCfg,
+                seriePreAvisosConfigurada: true,
                 completado: false,
                 timestamp: ahora,
                 fechaActualizacion: ahora
@@ -1391,6 +1439,10 @@
                     fecha: fecha,
                     hora_inicio: hora,
                     hora_fin: horaFin,
+                    silenciar_telefono: evSilenciar,
+                    skill: nuevoEv.skillNombre || '',
+                    labor: evLaborId,
+                    serie_pre_avisos: evSerieCfg.activo ? evSerieCfg : null,
                     solapado_con: (choques.eventosSolapados || []).map(function(e) { return e.titulo + ' (' + e.horaInicio + ')'; })
                 },
                 vista: 'vista-calendario',

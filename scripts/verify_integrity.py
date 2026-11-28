@@ -50,6 +50,7 @@ def check_js_syntax(filename):
     line = 1
     col = 1
     in_str = None
+    in_regex_class = False
     in_comment = None
     while i < n:
         ch = code[i]
@@ -58,6 +59,9 @@ def check_js_syntax(filename):
             col = 0
             if in_comment == 'line':
                 in_comment = None
+            if in_str == '/':
+                in_str = None
+                in_regex_class = False
         col += 1
         if in_comment == 'line':
             i += 1
@@ -75,6 +79,13 @@ def check_js_syntax(filename):
                 i += 2
                 col += 1
                 continue
+            if in_str == '/':
+                if ch == '[':
+                    in_regex_class = True
+                elif ch == ']':
+                    in_regex_class = False
+                elif ch == '/' and not in_regex_class:
+                    in_str = None
             elif ch == in_str:
                 in_str = None
             i += 1
@@ -94,6 +105,7 @@ def check_js_syntax(filename):
                 prev_str = code[:i].rstrip()
                 if prev_str and prev_str[-1] in ('(', '=', ':', ',', '!', '&', '|', '?', ';', '[', '{', '~', '+', '-'):
                     in_str = '/'
+                    in_regex_class = False
                     i += 1
                     continue
         if ch in ('"', "'", '`'):
@@ -119,7 +131,12 @@ def check_js_syntax(filename):
     print(f"PASS JS: {filename}")
     return True
 
-for f in ['js/finanzas.js', 'js/dinamicas.js', 'js/core.js', 'js/estado-personal.js', 'js/reproductor.js', 'js/ia-monarca-tools.js', 'js/ia.js', 'js/jarvis-voz.js']:
+js_targets = sorted(glob.glob('js/*.js'))
+if not js_targets:
+    print("FAILED TO FIND js/*.js files")
+    sys.exit(1)
+
+for f in js_targets:
     if not check_js_syntax(f):
         sys.exit(1)
 

@@ -2390,6 +2390,10 @@ function aceptarYEmpezarQuestAlerta(questId) {
         return;
     }
 
+    if (typeof window.autoFinalizarYRegistrarSuenoPorRutina === 'function') {
+        window.autoFinalizarYRegistrarSuenoPorRutina('Quest: ' + (q.titulo || 'Matutina'));
+    }
+
     var rutinaId = q.rutinaId || q.rutinaVinculada;
     if (rutinaId) {
         iniciarRutinaDesdeHabito(rutinaId, q.id);
@@ -3609,6 +3613,9 @@ function iniciarTemporizadorQuest(id) {
     q.estado = 'en_progreso';
     q.pospuestaHasta = null;
     q.fechaActualizacion = Date.now();
+    if (typeof window.autoFinalizarYRegistrarSuenoPorRutina === 'function') {
+        window.autoFinalizarYRegistrarSuenoPorRutina('Quest: ' + (q.titulo || 'Diaria'));
+    }
     MonarcaDB.save(APP_STATE);
     renderizarQuestsDiarios();
 }
@@ -4137,6 +4144,10 @@ function reiniciarCicloQuestsDiarios() {
 
 function iniciarRutinaDesdeHabito(rutinaId, questId) {
     if (!rutinaId) return;
+
+    if (typeof window.autoFinalizarYRegistrarSuenoPorRutina === 'function') {
+        window.autoFinalizarYRegistrarSuenoPorRutina('Rutina Matutina');
+    }
 
     if (questId && typeof iniciarTemporizadorQuest === 'function') {
         var q = APP_STATE.questsDiarios && APP_STATE.questsDiarios.find(function(item) { return String(item.id) === String(questId); });
@@ -5898,6 +5909,9 @@ function procesarAccionesAlarmaNativa() {
                     QUESTS_EXPANDIDAS.add(String(q.id));
                     questParaAbrir = q.id;
                     huboCambios = true;
+                    if (typeof window.autoFinalizarYRegistrarSuenoPorRutina === 'function') {
+                        window.autoFinalizarYRegistrarSuenoPorRutina('Alarma Quest: ' + (q.titulo || 'Matutina'), Number(act.timestamp) || ahoraMs);
+                    }
                 } else if (act.tipo === 'fired' && q.estado === 'pendiente') {
                     q.ultimaActivacionFecha = hoyStr;
                     q.estado = 'en_progreso';
@@ -6075,6 +6089,17 @@ function refrescarDiagnosticoAlarma() {
             'Mostrar sobre otras apps',
             st.overlay ? 'Permitido abrir pantalla de alarma incluso con el teléfono desbloqueado.' : 'Recomendado para que salte la pantalla si estás usando otra app.',
             'overlay',
+            'Activar'
+        ));
+
+        var dndGranted = st.dndPolicyGranted !== false;
+        filas.push(renderFilaDiagnostico(
+            dndGranted ? 'ok' : 'warn',
+            'Acceso a No Molestar (Silencio Automático)',
+            dndGranted
+                ? 'Autorizado para activar silencio total automático en tus bloques (ej. Boom Solutions).'
+                : 'Opcional: actívalo si deseas Silencio Total automático durante tus bloques (sin él, Emily usará Solo Vibración).',
+            'dndPolicy',
             'Activar'
         ));
 

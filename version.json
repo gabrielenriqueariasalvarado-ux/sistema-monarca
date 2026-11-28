@@ -1,5 +1,5 @@
 {
-  "version": "11.47",
-  "fecha": "2026-11-27",
-  "resumen": "Reproductor MP3 · Modo Inteligente Continuo (v11.47): corregido el bucle en las primeras 2 canciones; ahora avanza secuencialmente por toda la lista desde la pista actual, mantiene la cola fija durante cada ronda aunque suban las reproducciones o cambies de pestaña, y soporta retroceso con historial real."
+  "version": "11.49",
+  "fecha": "2026-11-28",
+  "resumen": "Modo Dual Antigravity (⚡ Automático vs 📋 Asistido) + Sueño y Cronograma Inteligente (v11.49): selector Automático/Asistido sincronizado en Perfil, Ideas, MQTT y puente LAN (Automático añade instrucción sin plan y avanza continuo; Asistido pausa ante Implementation Plan, dispara alerta urgente en monarca_autopc_plan_channel_v2 y servicio nativo en segundo plano), más referencia de sueño vinculada a tu primera Quest (-8h exacta), cierre automático al entrenar, silencio automático en Android y serie de 6 pre-avisos TTS."
 }

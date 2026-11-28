@@ -1188,16 +1188,19 @@ function actualizarVisibilidadOpcionAutoPC(cat, boxId, chkId) {
     if (chkAutoPC) {
         chkAutoPC.checked = esEmily;
     }
+    if (esEmily && typeof window.actualizarBannerModoProgramacionAutoPCUI === 'function') {
+        window.actualizarBannerModoProgramacionAutoPCUI();
+    }
     return esEmily;
 }
 
 function registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imagenAdjunta) {
-    var promptLimpio = (typeof obtenerTextoPromptLimpio === 'function')
+    var promptBase = (typeof obtenerTextoPromptLimpio === 'function')
         ? obtenerTextoPromptLimpio(textoOriginal)
         : String(textoOriginal || '').trim().replace(/\s*\([0-9]+\/[0-9]+\)\s*$/, '').trim();
     var tieneImg = Boolean(imagenAdjunta && imagenAdjunta.dataUrl);
-    if (!promptLimpio) {
-        promptLimpio = tieneImg ? 'Revisar imagen / captura adjunta' : String(textoOriginal || '').trim();
+    if (!promptBase) {
+        promptBase = tieneImg ? 'Revisar imagen / captura adjunta' : String(textoOriginal || '').trim();
     }
 
     var texto = String(textoOriginal || '').trim();
@@ -1206,6 +1209,13 @@ function registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imag
     }
     var esEmily = Boolean(cat && String(cat).toLowerCase().indexOf('emily') !== -1);
     var enviarPC = Boolean(esEmily && programarAhora);
+
+    var modoProg = (typeof window.obtenerModoProgramacionAutoPC === 'function')
+        ? window.obtenerModoProgramacionAutoPC()
+        : 'asistido';
+    var promptFinal = (enviarPC && typeof window.aplicarModoProgramacionAPromptAutoPC === 'function')
+        ? window.aplicarModoProgramacionAPromptAutoPC(promptBase, modoProg)
+        : promptBase;
 
     var ahora = new Date();
     var dd = String(ahora.getDate()).padStart(2, '0');
@@ -1218,12 +1228,15 @@ function registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imag
 
     if (!APP_STATE.ideas) APP_STATE.ideas = [];
     var nuevaId = Date.now();
+    while (APP_STATE.ideas.some(function(it) { return it && Number(it.id) === nuevaId; })) {
+        nuevaId++;
+    }
     var imagenId = tieneImg ? ('IMG-' + nuevaId) : null;
 
     var nuevaIdeaObj = {
         id: nuevaId,
         texto: texto,
-        textoPrompt: promptLimpio,
+        textoPrompt: promptFinal,
         categoria: cat,
         subcategoria: subcat,
         fecha: fechaCorta,
@@ -1231,7 +1244,8 @@ function registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imag
         fechaActualizacion: nuevaId,
         hecha: false,
         autopcStatus: enviarPC ? 'pending' : null,
-        autopcPendienteSubida: enviarPC
+        autopcPendienteSubida: enviarPC,
+        autopcModoProgramacion: enviarPC ? modoProg : null
     };
 
     if (tieneImg && imagenId) {
@@ -1822,7 +1836,7 @@ function renderizarPulsoDiarioHome(fechaRef) {
     // 3. Agenda de hoy (eventos, recordatorios, destacados y cronograma semanal)
     var hoyStr = obtenerClaveFechaLocal(ahora);
     var mmddHoy = hoyStr.slice(5, 10);
-    var diaIdx = ahora.getDay();
+    var diaIdx = (ahora.getDay() + 6) % 7;
     var nowHHMM = String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
     var itemsHoy = [];
 
@@ -2003,8 +2017,8 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '11.47';
-var MONARCA_APP_VERSION_FECHA = '2026-11-27';
+var MONARCA_APP_VERSION = '11.49';
+var MONARCA_APP_VERSION_FECHA = '2026-11-28';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
 var MONARCA_APK_DOWNLOAD_URL = 'https://github.com/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/download/latest-apk/Sistema-Monarca.apk';
@@ -2454,19 +2468,43 @@ function asegurarCanalYAccionesNotifMonarca() {
                 });
             }).catch(function() {})
         );
+        tareas.push(
+            Promise.resolve().then(function() {
+                return ln.createChannel({
+                    id: 'monarca_autopc_plan_channel_v2',
+                    name: 'Auto-PC · Plan de Implementación',
+                    description: 'Avisos urgentes cuando Antigravity pausa esperando tu respuesta del Implementation Plan',
+                    importance: 5,
+                    visibility: 1,
+                    vibration: true,
+                    lights: true,
+                    lightColor: '#a855f7'
+                });
+            }).catch(function() {})
+        );
     }
     if (typeof ln.registerActionTypes === 'function') {
         tareas.push(
             Promise.resolve().then(function() {
                 return ln.registerActionTypes({
-                    types: [{
-                        id: 'MONARCA_ALERT_OKEY',
-                        actions: [{
-                            id: 'okey',
-                            title: '✓ Okey',
-                            foreground: true
-                        }]
-                    }]
+                    types: [
+                        {
+                            id: 'MONARCA_ALERT_OKEY',
+                            actions: [{
+                                id: 'okey',
+                                title: '✓ Okey',
+                                foreground: true
+                            }]
+                        },
+                        {
+                            id: 'MONARCA_AUTOPC_PLAN_OPEN',
+                            actions: [{
+                                id: 'abrir_plan',
+                                title: '📋 Ver Plan',
+                                foreground: true
+                            }]
+                        }
+                    ]
                 });
             }).catch(function() {})
         );
@@ -2624,6 +2662,7 @@ function confirmarAlertaOkeySistema(metaOrId) {
         var encontradas = obtenerAlertasSistemaMonarca();
         var match = encontradas.find(function(a) { return a && String(a.id) === alertId; });
         if (match) {
+            var origExtra = extra;
             extra = Object.assign({}, match._phoneMeta || {}, {
                 monarcaAlertId: match.id,
                 monarcaAlertTipo: (match._phoneMeta && match._phoneMeta.monarcaAlertTipo) || match.tipo,
@@ -2632,6 +2671,14 @@ function confirmarAlertaOkeySistema(metaOrId) {
                 questId: match.questId || (match._phoneMeta && match._phoneMeta.questId),
                 dueMs: match._sortTs
             });
+            if (origExtra) {
+                Object.keys(origExtra).forEach(function(k) {
+                    var v = origExtra[k];
+                    if (v !== undefined && v !== null && v !== '') {
+                        extra[k] = v;
+                    }
+                });
+            }
             tipo = String(extra.monarcaAlertTipo || '');
         }
     }
@@ -2672,6 +2719,12 @@ function confirmarAlertaOkeySistema(metaOrId) {
         var boomFecha = (extra && extra.fechaClave) ? extra.fechaClave : alertId.replace('alerta-cal-boom-', '');
         if (typeof window.confirmarOkeyAvisoBoom === 'function') {
             window.confirmarOkeyAvisoBoom(boomFecha);
+        }
+    } else if (tipo === 'cal-serie' || alertId.indexOf('alerta-cal-serie-') === 0) {
+        var sStepKey = (extra && (extra.serieStepKey || extra.cycleKey)) ? (extra.serieStepKey || extra.cycleKey) : '';
+        var sFecha = (extra && extra.fechaClave) ? extra.fechaClave : '';
+        if (typeof window.confirmarOkeySeriePreAvisoCal === 'function') {
+            window.confirmarOkeySeriePreAvisoCal(sStepKey, sFecha, alertId);
         }
     } else if (tipo === 'quest' || alertId.indexOf('alerta-quest-act-') === 0) {
         var qId = (extra && extra.questId) ? extra.questId : alertId.replace('alerta-quest-act-', '');
@@ -2745,6 +2798,15 @@ function manejarAccionNotificacionTelefono(event) {
             return;
         }
 
+        if (extra.monarcaAlertTipo === 'block_end') {
+            if (typeof window.evaluarCierresPendientesCalendario === 'function') {
+                window.evaluarCierresPendientesCalendario(extra.calKey || '', extra.fechaClave || '');
+            } else if (typeof cambiarVista === 'function') {
+                cambiarVista('vista-calendario');
+            }
+            return;
+        }
+
         if (extra.monarcaAlertTipo === 'autopc-plan' || extra.openView === 'vista-perfil') {
             if (typeof cambiarVista === 'function') {
                 cambiarVista('vista-perfil');
@@ -2785,6 +2847,119 @@ function manejarAccionNotificacionTelefono(event) {
     }
 }
 
+var _MONARCA_PLAN_NOTIF_DISPATCHED = {};
+
+function procesarAccionesAutoPCNativas() {
+    try {
+        var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+        var alarm = plugins ? plugins.MonarcaAlarm : null;
+        if (!alarm || typeof alarm.consumirAccionAutoPC !== 'function') return;
+        alarm.consumirAccionAutoPC().then(function(res) {
+            var act = res && res.action ? String(res.action) : '';
+            if (act === 'open_plan') {
+                manejarAccionNotificacionTelefono({
+                    actionId: 'tap',
+                    notification: {
+                        extra: {
+                            monarcaAlertTipo: 'autopc-plan',
+                            openView: 'vista-perfil',
+                            planId: (res && res.planId) || ''
+                        }
+                    }
+                });
+            }
+        }).catch(function() {});
+    } catch (e) {}
+}
+
+function notificarInmediatoPlanAutoPCTelefono(planInfo) {
+    try {
+        if (!planInfo || !planInfo.planId || planInfo.decisionEnviada) return false;
+        var pid = String(planInfo.planId || '').trim();
+        var ts = Number(planInfo.planUpdatedAt) || Date.now();
+        var dKey = pid + '@' + ts;
+        if (_MONARCA_PLAN_NOTIF_DISPATCHED[dKey]) return false;
+        _MONARCA_PLAN_NOTIF_DISPATCHED[dKey] = Date.now();
+
+        var titulo = '📋 Antigravity espera tu respuesta (Plan)';
+        var reqTxt = String(planInfo.requestText || 'Solicitud activa').trim();
+        if (reqTxt.length > 90) reqTxt = reqTxt.slice(0, 87) + '…';
+        var msgTxt = String(planInfo.planMessage || '').replace(/\s+/g, ' ').trim();
+        var cuerpo = msgTxt
+            ? (reqTxt + ' · ' + (msgTxt.length > 110 ? msgTxt.slice(0, 107) + '…' : msgTxt))
+            : ('Revisa el Implementation Plan de: ' + reqTxt + ' · Toca para aprobar o responder.');
+        var extraMeta = {
+            monarcaAlertId: 'alerta-autopc-plan-' + pid.replace(/[^a-zA-Z0-9_@.-]/g, '_'),
+            monarcaAlertTipo: 'autopc-plan',
+            openView: 'vista-perfil',
+            planId: pid,
+            requestId: String(planInfo.requestId || ''),
+            dueMs: ts
+        };
+
+        var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+        var alarm = plugins ? plugins.MonarcaAlarm : null;
+        var ln = plugins ? plugins.LocalNotifications : null;
+
+        if (alarm && typeof alarm.notificarPlanAutoPC === 'function') {
+            alarm.notificarPlanAutoPC({
+                planId: pid,
+                requestId: String(planInfo.requestId || ''),
+                title: titulo,
+                body: cuerpo,
+                requestText: reqTxt,
+                updatedAt: ts
+            }).catch(function() {});
+        }
+
+        if (ln && typeof ln.schedule === 'function') {
+            var idNum = obtenerIdNumericoNotifMonarca(extraMeta.monarcaAlertId);
+            var doSchedule = function() {
+                return ln.schedule({
+                    notifications: [{
+                        id: idNum,
+                        title: titulo,
+                        body: cuerpo,
+                        schedule: { at: new Date(Date.now() + 250), allowWhileIdle: true },
+                        channelId: 'monarca_autopc_plan_channel_v2',
+                        actionTypeId: 'MONARCA_AUTOPC_PLAN_OPEN',
+                        autoCancel: true,
+                        extra: extraMeta
+                    }]
+                });
+            };
+            Promise.resolve()
+                .then(function() { return asegurarCanalYAccionesNotifMonarca(); })
+                .then(doSchedule)
+                .catch(function() {});
+        } else if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+            if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
+                navigator.serviceWorker.ready.then(function(swReg) {
+                    return swReg.showNotification(titulo, {
+                        body: cuerpo,
+                        icon: 'icons/icon-192.png',
+                        badge: 'icons/icon-192.png',
+                        tag: extraMeta.monarcaAlertId,
+                        renotify: true,
+                        requireInteraction: true,
+                        data: extraMeta,
+                        actions: [{ action: 'abrir_plan', title: '📋 Ver Plan' }]
+                    });
+                }).catch(function() {});
+            } else {
+                var nDirect = new Notification(titulo, { body: cuerpo, icon: 'icons/icon-192.png', tag: extraMeta.monarcaAlertId });
+                nDirect.onclick = function() {
+                    try { window.focus(); } catch (eF) {}
+                    manejarAccionNotificacionTelefono({ actionId: 'tap', notification: { extra: extraMeta } });
+                };
+            }
+        }
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 function inicializarPuenteNotificacionesTelefono() {
     if (_MONARCA_PUENTE_NOTIFS_INICIADO || typeof window === 'undefined') return;
     _MONARCA_PUENTE_NOTIFS_INICIADO = true;
@@ -2793,6 +2968,27 @@ function inicializarPuenteNotificacionesTelefono() {
 
     var plugins = (window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
     var ln = plugins ? plugins.LocalNotifications : null;
+    var alarm = plugins ? plugins.MonarcaAlarm : null;
+    if (alarm && typeof alarm.addListener === 'function') {
+        try {
+            alarm.addListener('autopcAction', function(ev) {
+                if (ev && ev.action === 'open_plan') {
+                    manejarAccionNotificacionTelefono({
+                        actionId: 'tap',
+                        notification: {
+                            extra: {
+                                monarcaAlertTipo: 'autopc-plan',
+                                openView: 'vista-perfil',
+                                planId: ev.planId || ''
+                            }
+                        }
+                    });
+                }
+            });
+        } catch (eAp) {}
+        setTimeout(procesarAccionesAutoPCNativas, 450);
+    }
+
     if (ln && typeof ln.addListener === 'function') {
         try {
             ln.addListener('localNotificationActionPerformed', function(event) {
@@ -2827,6 +3023,19 @@ function inicializarPuenteNotificacionesTelefono() {
             });
         } catch(e) {}
     }
+
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+            if (typeof window.sincronizarVigilanciaNativaAutoPC === 'function') {
+                window.sincronizarVigilanciaNativaAutoPC(true);
+            }
+        } else {
+            procesarAccionesAutoPCNativas();
+            if (typeof window.sincronizarVigilanciaNativaAutoPC === 'function') {
+                window.sincronizarVigilanciaNativaAutoPC(false);
+            }
+        }
+    });
 }
 
 function despacharNotificacionesTelefonoSiNuevas(alertas) {
@@ -2836,6 +3045,7 @@ function despacharNotificacionesTelefonoSiNuevas(alertas) {
         var reg = _cargarRegistroNotifsTelefono();
         var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
         var ln = plugins ? plugins.LocalNotifications : null;
+        var alarm = plugins ? plugins.MonarcaAlarm : null;
 
         // 1. Limpiar de la barra del teléfono alertas que ya no están activas (ej. sincronizadas desde otro dispositivo)
         var activasAhoraMap = {};
@@ -2844,6 +3054,7 @@ function despacharNotificacionesTelefonoSiNuevas(alertas) {
                 activasAhoraMap[String(a.id)] = obtenerIdNumericoNotifMonarca(a.id);
             }
         });
+
         var idsParaLimpiar = [];
         Object.keys(reg.activeAlertIds || {}).forEach(function(prevAlertId) {
             if (!activasAhoraMap[prevAlertId]) {
@@ -2902,18 +3113,31 @@ function despacharNotificacionesTelefonoSiNuevas(alertas) {
                 dispatchKey: dKey
             }, a._phoneMeta || {});
 
+            var esPlanAutoPC = a.tipo === 'autopc-plan' || extraMeta.monarcaAlertTipo === 'autopc-plan';
+            if (esPlanAutoPC && alarm && typeof alarm.notificarPlanAutoPC === 'function') {
+                alarm.notificarPlanAutoPC({
+                    planId: String(extraMeta.planId || alertId),
+                    requestId: String(extraMeta.requestId || ''),
+                    title: titulo,
+                    body: cuerpo,
+                    requestText: String(a.metaLinea || ''),
+                    updatedAt: Number(a._sortTs) || ahora
+                }).catch(function() {});
+            }
+
             if (ln && typeof ln.schedule === 'function') {
                 loteNativo.push({
                     id: idNum,
                     title: titulo,
                     body: cuerpo,
-                    channelId: 'monarca_alerts_channel',
-                    actionTypeId: 'MONARCA_ALERT_OKEY',
+                    schedule: { at: new Date(ahora + 250), allowWhileIdle: true },
+                    channelId: esPlanAutoPC ? 'monarca_autopc_plan_channel_v2' : 'monarca_alerts_channel',
+                    actionTypeId: esPlanAutoPC ? 'MONARCA_AUTOPC_PLAN_OPEN' : 'MONARCA_ALERT_OKEY',
                     autoCancel: true,
                     extra: extraMeta
                 });
             } else {
-                loteWeb.push({ id: alertId, titulo: titulo, cuerpo: cuerpo, extra: extraMeta });
+                loteWeb.push({ id: alertId, titulo: titulo, cuerpo: cuerpo, extra: extraMeta, esPlan: esPlanAutoPC });
             }
         });
 
@@ -2942,8 +3166,13 @@ function despacharNotificacionesTelefonoSiNuevas(alertas) {
                                 badge: 'icons/icon-192.png',
                                 tag: item.id,
                                 renotify: true,
+                                requireInteraction: Boolean(item.esPlan),
                                 data: item.extra,
-                                actions: [{ action: 'okey', title: '✓ Okey' }]
+                                actions: [
+                                    item.esPlan
+                                        ? { action: 'abrir_plan', title: '📋 Ver Plan' }
+                                        : { action: 'okey', title: '✓ Okey' }
+                                ]
                             });
                         }).catch(function() {
                             try {
@@ -2954,7 +3183,7 @@ function despacharNotificacionesTelefonoSiNuevas(alertas) {
                                 });
                                 nFallback.onclick = function() {
                                     try { window.focus(); } catch(e) {}
-                                    abrirCentroNotificaciones();
+                                    manejarAccionNotificacionTelefono({ actionId: 'tap', notification: { extra: item.extra } });
                                 };
                             } catch(e2) {}
                         });
@@ -2966,7 +3195,7 @@ function despacharNotificacionesTelefonoSiNuevas(alertas) {
                         });
                         nWeb.onclick = function() {
                             try { window.focus(); } catch(e) {}
-                            abrirCentroNotificaciones();
+                            manejarAccionNotificacionTelefono({ actionId: 'tap', notification: { extra: item.extra } });
                         };
                     }
                 } catch(e) {}
@@ -3152,6 +3381,8 @@ if (typeof window !== 'undefined') {
     window.confirmarAlertaOkeySistema = confirmarAlertaOkeySistema;
     window.confirmarTodasAlertasOkeySistema = confirmarTodasAlertasOkeySistema;
     window.manejarAccionNotificacionTelefono = manejarAccionNotificacionTelefono;
+    window.procesarAccionesAutoPCNativas = procesarAccionesAutoPCNativas;
+    window.notificarInmediatoPlanAutoPCTelefono = notificarInmediatoPlanAutoPCTelefono;
 
     window.addEventListener('DOMContentLoaded', function() {
         inicializarPuenteNotificacionesTelefono();
@@ -3160,6 +3391,9 @@ if (typeof window !== 'undefined') {
         inicializarPuenteNotificacionesTelefono();
         setTimeout(function() {
             actualizarBadgeNotificaciones();
+            if (typeof window.sincronizarVigilanciaNativaAutoPC === 'function') {
+                window.sincronizarVigilanciaNativaAutoPC(false);
+            }
         }, 1200);
     });
 }

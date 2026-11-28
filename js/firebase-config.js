@@ -724,8 +724,23 @@ function fusionarEstadosInteligente(local, remoto) {
     if (!fusion.registroDiarioCalendario) fusion.registroDiarioCalendario = {};
     if (local.registroDiarioCalendario) {
         Object.keys(local.registroDiarioCalendario).forEach(function(k) {
-            if (!fusion.registroDiarioCalendario[k] || local.registroDiarioCalendario[k].cerrado) {
-                fusion.registroDiarioCalendario[k] = local.registroDiarioCalendario[k];
+            var locDia = local.registroDiarioCalendario[k];
+            var remDia = fusion.registroDiarioCalendario[k];
+            if (!remDia) {
+                fusion.registroDiarioCalendario[k] = locDia;
+            } else {
+                var mergedCierres = Object.assign({}, remDia.bloquesCierre || {}, (locDia && locDia.bloquesCierre) || {});
+                var mergedSerieOkey = Object.assign({}, remDia.serieOkey || {}, (locDia && locDia.serieOkey) || {});
+                var mergedSerieDisp = Object.assign({}, remDia.serieDisparados || {}, (locDia && locDia.serieDisparados) || {});
+                var baseDia = (locDia && locDia.cerrado)
+                    ? Object.assign({}, remDia, locDia)
+                    : Object.assign({}, locDia || {}, remDia);
+                if (locDia && (locDia.boomAvisoOkey || remDia.boomAvisoOkey)) baseDia.boomAvisoOkey = true;
+                if (locDia && (locDia.boomAvisoDisparado || remDia.boomAvisoDisparado)) baseDia.boomAvisoDisparado = true;
+                if (Object.keys(mergedCierres).length > 0) baseDia.bloquesCierre = mergedCierres;
+                if (Object.keys(mergedSerieOkey).length > 0) baseDia.serieOkey = mergedSerieOkey;
+                if (Object.keys(mergedSerieDisp).length > 0) baseDia.serieDisparados = mergedSerieDisp;
+                fusion.registroDiarioCalendario[k] = baseDia;
             }
         });
     }
@@ -932,6 +947,19 @@ function fusionarEstadosInteligente(local, remoto) {
             if (cmpF !== 0) return cmpF;
             return (Number(b && b.fechaActualizacion) || 0) - (Number(a && a.fechaActualizacion) || 0);
         });
+    }
+
+    // 9B. MODO DE PROGRAMACIÓN AUTO-PC (Automático vs Asistido)
+    var tsModoL = Number(local.autopcModoProgramacionUpdatedAt) || 0;
+    var tsModoR = Number(remoto.autopcModoProgramacionUpdatedAt) || 0;
+    if (local.autopcModoProgramacion || remoto.autopcModoProgramacion) {
+        if (tsModoL >= tsModoR && local.autopcModoProgramacion) {
+            fusion.autopcModoProgramacion = String(local.autopcModoProgramacion);
+            fusion.autopcModoProgramacionUpdatedAt = tsModoL;
+        } else if (remoto.autopcModoProgramacion) {
+            fusion.autopcModoProgramacion = String(remoto.autopcModoProgramacion);
+            fusion.autopcModoProgramacionUpdatedAt = tsModoR;
+        }
     }
 
     // Conservar timestamp de la modificación más reciente y banderas de migración
@@ -1479,6 +1507,7 @@ window.MonarcaCloud = {
             text: String((solicitud && solicitud.text) || '').trim(),
             categoria: String((solicitud && solicitud.categoria) || '✨ Emily'),
             subcategoria: String((solicitud && solicitud.subcategoria) || 'General'),
+            executionMode: String((solicitud && solicitud.executionMode) || 'assisted'),
             status: 'pending',
             notifConfirmada: false,
             createdAt: Number(solicitud && solicitud.createdAt) || ahoraMs,
@@ -1884,6 +1913,15 @@ async function inicializarFirebase() {
                     }
                     if (typeof actualizarBadgeNotificaciones === 'function') {
                         actualizarBadgeNotificaciones();
+                    }
+                    if (typeof window.actualizarModoProgramacionPerfilUI === 'function') {
+                        window.actualizarModoProgramacionPerfilUI();
+                    }
+                    if (typeof window.actualizarBannerModoProgramacionAutoPCUI === 'function') {
+                        window.actualizarBannerModoProgramacionAutoPCUI();
+                    }
+                    if (typeof window.sincronizarVigilanciaNativaAutoPC === 'function') {
+                        window.sincronizarVigilanciaNativaAutoPC();
                     }
                     if (typeof programarAlarmasCalendarioNativas === 'function') {
                         programarAlarmasCalendarioNativas();

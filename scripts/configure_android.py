@@ -1292,7 +1292,1256 @@ public class BootReceiver extends BroadcastReceiver {
             || "android.intent.action.QUICKBOOT_POWERON".equals(action)
             || "com.htc.intent.action.QUICKBOOT_POWERON".equals(action)) {
             AlarmStore.rescheduleAll(context);
+            MonarcaCalendarStore.rescheduleAll(context);
         }
+    }
+}
+''')
+
+
+# ------------------------------------------------------------------------------
+# 5A-2. MonarcaCalendarStore.java: Alarmas exactas de Calendario, Sueño (-8h),
+#       Cierre de Bloques y Silencio Automático programado por bloque/evento
+# ------------------------------------------------------------------------------
+write_java('MonarcaCalendarStore.java', '''
+package com.monarca.app;
+
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import androidx.core.app.NotificationCompat;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+public class MonarcaCalendarStore {
+    private static final String PREFS_NAME = "monarca_calendar_prefs";
+    private static final String KEY_CAL_NOTIFS = "scheduled_cal_notifs_json";
+    private static final String KEY_SILENCE_WINDOWS = "scheduled_silence_windows_json";
+    private static final String KEY_SILENCE_STATE = "silence_active_state_json";
+    private static final String KEY_PENDING_ACTIONS = "pending_cal_actions_json";
+
+    public static final String CHANNEL_ALERTS_ID = "monarca_alerts_channel";
+    public static final String CHANNEL_VOICE_ALERTS_ID = "monarca_voice_alerts_channel";
+    public static final String CHANNEL_FOCUS_ID = "monarca_focus_silence_channel";
+    public static final int NOTIF_ID_SILENCE = 77810;
+
+    public static class NotifEntry {
+        public String key;
+        public int intId;
+        public String kind; // "alert" | "block_end" | "sleep"
+        public long timestamp;
+        public String title;
+        public String body;
+        public String alertId;
+        public String alertTipo;
+        public String calId;
+        public String croId;
+        public String fecha;
+        public String cycleKey;
+        public String voiceText;
+
+        public JSONObject toJson() {
+            JSONObject obj = new JSONObject();
+            try {
+                obj.put("key", key != null ? key : "");
+                obj.put("intId", intId);
+                obj.put("kind", kind != null ? kind : "alert");
+                obj.put("timestamp", timestamp);
+                obj.put("title", title != null ? title : "Emily Calendario");
+                obj.put("body", body != null ? body : "");
+                obj.put("alertId", alertId != null ? alertId : "");
+                obj.put("alertTipo", alertTipo != null ? alertTipo : "general");
+                obj.put("calId", calId != null ? calId : "");
+                obj.put("croId", croId != null ? croId : "");
+                obj.put("fecha", fecha != null ? fecha : "");
+                obj.put("cycleKey", cycleKey != null ? cycleKey : "");
+                obj.put("voiceText", voiceText != null ? voiceText : "");
+            } catch (Exception ignored) {}
+            return obj;
+        }
+
+        public static NotifEntry fromJson(JSONObject obj) {
+            NotifEntry e = new NotifEntry();
+            e.key = obj.optString("key", "");
+            e.intId = obj.optInt("intId", computeReqId(e.key, 1200000));
+            e.kind = obj.optString("kind", "alert");
+            e.timestamp = obj.optLong("timestamp", 0L);
+            e.title = obj.optString("title", "Emily Calendario");
+            e.body = obj.optString("body", "");
+            e.alertId = obj.optString("alertId", "");
+            e.alertTipo = obj.optString("alertTipo", "general");
+            e.calId = obj.optString("calId", "");
+            e.croId = obj.optString("croId", "");
+            e.fecha = obj.optString("fecha", "");
+            e.cycleKey = obj.optString("cycleKey", "");
+            e.voiceText = obj.optString("voiceText", "");
+            return e;
+        }
+    }
+
+    public static class SilenceWindow {
+        public String key;
+        public int startIntId;
+        public int endIntId;
+        public String titulo;
+        public String modo; // "silent" | "vibrate"
+        public long startMs;
+        public long endMs;
+
+        public JSONObject toJson() {
+            JSONObject obj = new JSONObject();
+            try {
+                obj.put("key", key != null ? key : "");
+                obj.put("startIntId", startIntId);
+                obj.put("endIntId", endIntId);
+                obj.put("titulo", titulo != null ? titulo : "Modo Enfoque");
+                obj.put("modo", modo != null ? modo : "silent");
+                obj.put("startMs", startMs);
+                obj.put("endMs", endMs);
+            } catch (Exception ignored) {}
+            return obj;
+        }
+
+        public static SilenceWindow fromJson(JSONObject obj) {
+            SilenceWindow w = new SilenceWindow();
+            w.key = obj.optString("key", "");
+            w.startIntId = obj.optInt("startIntId", computeReqId(w.key + "_s", 2200000));
+            w.endIntId = obj.optInt("endIntId", computeReqId(w.key + "_e", 3200000));
+            w.titulo = obj.optString("titulo", "Modo Enfoque");
+            w.modo = obj.optString("modo", "silent");
+            w.startMs = obj.optLong("startMs", 0L);
+            w.endMs = obj.optLong("endMs", 0L);
+            return w;
+        }
+    }
+
+    public static int computeReqId(String raw, int baseOffset) {
+        String s = raw != null ? raw : String.valueOf(baseOffset);
+        int h = s.hashCode();
+        if (h == Integer.MIN_VALUE) h = 1;
+        h = Math.abs(h);
+        return baseOffset + (h % 700000);
+    }
+
+    private static SharedPreferences getPrefs(Context ctx) {
+        return ctx.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static boolean isDndPolicyGranted(Context ctx) {
+        if (ctx == null) return true;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            return nm != null && nm.isNotificationPolicyAccessGranted();
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    public static void ensureChannels(Context ctx) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ctx == null) return;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+
+        try {
+            if (nm.getNotificationChannel(CHANNEL_ALERTS_ID) == null) {
+                NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_ALERTS_ID,
+                    "Alertas Sistema Monarca",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                ch.setDescription("Avisos 30 min antes, recordatorios de calendario y hora de dormir");
+                Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                if (soundUri != null) {
+                    AudioAttributes aa = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build();
+                    ch.setSound(soundUri, aa);
+                }
+                ch.enableVibration(true);
+                ch.setVibrationPattern(new long[] { 0, 220, 120, 260 });
+                ch.enableLights(true);
+                ch.setLightColor(0xFF6366F1);
+                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                ch.setBypassDnd(true);
+                nm.createNotificationChannel(ch);
+            }
+        } catch (Exception ignored) {}
+
+        try {
+            if (nm.getNotificationChannel(CHANNEL_VOICE_ALERTS_ID) == null) {
+                NotificationChannel vCh = new NotificationChannel(
+                    CHANNEL_VOICE_ALERTS_ID,
+                    "Alertas de Voz y Hora (Emily)",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                vCh.setDescription("Recordatorios previos por horario que anuncian la hora con voz");
+                vCh.setSound(null, null);
+                vCh.enableVibration(true);
+                vCh.setVibrationPattern(new long[] { 0, 220, 120, 240 });
+                vCh.enableLights(true);
+                vCh.setLightColor(0xFF38BDF8);
+                vCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                vCh.setBypassDnd(true);
+                nm.createNotificationChannel(vCh);
+            }
+        } catch (Exception ignored) {}
+
+        try {
+            if (nm.getNotificationChannel(CHANNEL_FOCUS_ID) == null) {
+                NotificationChannel focusCh = new NotificationChannel(
+                    CHANNEL_FOCUS_ID,
+                    "Modo Enfoque y Silencio Automático",
+                    NotificationManager.IMPORTANCE_LOW
+                );
+                focusCh.setDescription("Indica cuándo Emily mantiene el teléfono silenciado por un bloque horario");
+                focusCh.setSound(null, null);
+                focusCh.enableVibration(false);
+                focusCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                nm.createNotificationChannel(focusCh);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static List<NotifEntry> loadNotifs(Context ctx) {
+        List<NotifEntry> list = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(getPrefs(ctx).getString(KEY_CAL_NOTIFS, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null) list.add(NotifEntry.fromJson(o));
+            }
+        } catch (Exception ignored) {}
+        return list;
+    }
+
+    private static void saveNotifs(Context ctx, List<NotifEntry> list) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (NotifEntry e : list) arr.put(e.toJson());
+            getPrefs(ctx).edit().putString(KEY_CAL_NOTIFS, arr.toString()).commit();
+        } catch (Exception ignored) {}
+    }
+
+    private static List<SilenceWindow> loadWindows(Context ctx) {
+        List<SilenceWindow> list = new ArrayList<>();
+        try {
+            JSONArray arr = new JSONArray(getPrefs(ctx).getString(KEY_SILENCE_WINDOWS, "[]"));
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o != null) list.add(SilenceWindow.fromJson(o));
+            }
+        } catch (Exception ignored) {}
+        return list;
+    }
+
+    private static void saveWindows(Context ctx, List<SilenceWindow> list) {
+        try {
+            JSONArray arr = new JSONArray();
+            for (SilenceWindow w : list) arr.put(w.toJson());
+            getPrefs(ctx).edit().putString(KEY_SILENCE_WINDOWS, arr.toString()).commit();
+        } catch (Exception ignored) {}
+    }
+
+    private static void scheduleAlarmAt(Context ctx, AlarmManager am, long fireAtMs, int reqCode, String action, Intent extraSource) {
+        if (am == null || ctx == null) return;
+        Intent intent = new Intent(ctx, MonarcaCalendarReceiver.class);
+        intent.setAction(action);
+        if (extraSource != null && extraSource.getExtras() != null) {
+            intent.putExtras(extraSource.getExtras());
+        }
+
+        PendingIntent pi = PendingIntent.getBroadcast(
+            ctx,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        try {
+            Intent showIntent = new Intent(ctx, MainActivity.class);
+            showIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent showPi = PendingIntent.getActivity(
+                ctx,
+                reqCode + 5000000,
+                showIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fireAtMs, pi);
+            } else {
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(fireAtMs, showPi), pi);
+            }
+        } catch (SecurityException se) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fireAtMs, pi);
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, fireAtMs, pi);
+                }
+            } catch (Exception ignored) {}
+        } catch (Exception ignored) {}
+    }
+
+    private static void cancelAlarm(Context ctx, AlarmManager am, int reqCode, String action) {
+        if (am == null || ctx == null) return;
+        try {
+            Intent intent = new Intent(ctx, MonarcaCalendarReceiver.class);
+            intent.setAction(action);
+            PendingIntent pi = PendingIntent.getBroadcast(
+                ctx,
+                reqCode,
+                intent,
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+            );
+            if (pi != null) {
+                am.cancel(pi);
+                pi.cancel();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static void scheduleNotifEntry(Context ctx, AlarmManager am, NotifEntry entry) {
+        Intent src = new Intent();
+        src.putExtra("intId", entry.intId);
+        src.putExtra("key", entry.key);
+        src.putExtra("kind", entry.kind);
+        src.putExtra("title", entry.title);
+        src.putExtra("body", entry.body);
+        src.putExtra("alertId", entry.alertId);
+        src.putExtra("alertTipo", entry.alertTipo);
+        src.putExtra("calId", entry.calId);
+        src.putExtra("croId", entry.croId);
+        src.putExtra("fecha", entry.fecha);
+        src.putExtra("cycleKey", entry.cycleKey);
+        src.putExtra("voiceText", entry.voiceText != null ? entry.voiceText : "");
+        String action = "com.monarca.app.CAL_NOTIF_" + entry.intId;
+        scheduleAlarmAt(ctx, am, entry.timestamp, entry.intId, action, src);
+    }
+
+    private static void scheduleSilenceWindow(Context ctx, AlarmManager am, SilenceWindow w, long now) {
+        if (w.startMs > now + 1500L) {
+            Intent srcStart = new Intent();
+            srcStart.putExtra("windowKey", w.key);
+            srcStart.putExtra("syncType", "start");
+            scheduleAlarmAt(ctx, am, w.startMs, w.startIntId, "com.monarca.app.CAL_SILENCE_S_" + w.startIntId, srcStart);
+        }
+        if (w.endMs > now + 500L) {
+            Intent srcEnd = new Intent();
+            srcEnd.putExtra("windowKey", w.key);
+            srcEnd.putExtra("syncType", "end");
+            scheduleAlarmAt(ctx, am, w.endMs, w.endIntId, "com.monarca.app.CAL_SILENCE_E_" + w.endIntId, srcEnd);
+        }
+    }
+
+    public static synchronized void syncSchedules(Context ctx, List<NotifEntry> newNotifs, List<SilenceWindow> newWindows) {
+        if (ctx == null) return;
+        ensureChannels(ctx);
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+
+        for (NotifEntry old : loadNotifs(ctx)) {
+            cancelAlarm(ctx, am, old.intId, "com.monarca.app.CAL_NOTIF_" + old.intId);
+        }
+        for (SilenceWindow oldW : loadWindows(ctx)) {
+            cancelAlarm(ctx, am, oldW.startIntId, "com.monarca.app.CAL_SILENCE_S_" + oldW.startIntId);
+            cancelAlarm(ctx, am, oldW.endIntId, "com.monarca.app.CAL_SILENCE_E_" + oldW.endIntId);
+        }
+
+        long now = System.currentTimeMillis();
+        List<NotifEntry> savedNotifs = new ArrayList<>();
+        if (newNotifs != null) {
+            for (NotifEntry e : newNotifs) {
+                if (e == null || e.timestamp <= now + 1500L) continue;
+                if (e.key == null || e.key.isEmpty()) e.key = "cal_" + e.timestamp;
+                if (e.intId <= 0) e.intId = computeReqId(e.key, 1200000);
+                savedNotifs.add(e);
+                scheduleNotifEntry(ctx, am, e);
+            }
+        }
+        saveNotifs(ctx, savedNotifs);
+
+        List<SilenceWindow> savedWindows = new ArrayList<>();
+        if (newWindows != null) {
+            for (SilenceWindow w : newWindows) {
+                if (w == null || w.endMs <= now) continue;
+                if (w.key == null || w.key.isEmpty()) w.key = "sil_" + w.startMs;
+                if (w.startIntId <= 0) w.startIntId = computeReqId(w.key + "_s", 2200000);
+                if (w.endIntId <= 0) w.endIntId = computeReqId(w.key + "_e", 3200000);
+                savedWindows.add(w);
+                scheduleSilenceWindow(ctx, am, w, now);
+            }
+        }
+        saveWindows(ctx, savedWindows);
+
+        evaluateCurrentSilenceState(ctx);
+    }
+
+    public static synchronized void rescheduleAll(Context ctx) {
+        if (ctx == null) return;
+        ensureChannels(ctx);
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        long now = System.currentTimeMillis();
+
+        List<NotifEntry> keepN = new ArrayList<>();
+        for (NotifEntry e : loadNotifs(ctx)) {
+            if (e.timestamp > now + 1500L) {
+                keepN.add(e);
+                scheduleNotifEntry(ctx, am, e);
+            }
+        }
+        saveNotifs(ctx, keepN);
+
+        List<SilenceWindow> keepW = new ArrayList<>();
+        for (SilenceWindow w : loadWindows(ctx)) {
+            if (w.endMs > now) {
+                keepW.add(w);
+                scheduleSilenceWindow(ctx, am, w, now);
+            }
+        }
+        saveWindows(ctx, keepW);
+
+        evaluateCurrentSilenceState(ctx);
+    }
+
+    public static synchronized JSONObject getSilenceStateJson(Context ctx) {
+        JSONObject def = new JSONObject();
+        try {
+            String raw = getPrefs(ctx).getString(KEY_SILENCE_STATE, "{}");
+            def = new JSONObject(raw);
+        } catch (Exception ignored) {}
+        return def;
+    }
+
+    private static synchronized void saveSilenceStateJson(Context ctx, JSONObject state) {
+        try {
+            getPrefs(ctx).edit().putString(KEY_SILENCE_STATE, state.toString()).commit();
+        } catch (Exception ignored) {}
+    }
+
+    public static synchronized JSONObject evaluateCurrentSilenceState(Context ctx) {
+        JSONObject state = getSilenceStateJson(ctx);
+        if (ctx == null) return state;
+
+        long now = System.currentTimeMillis();
+        SilenceWindow activeWin = null;
+        for (SilenceWindow w : loadWindows(ctx)) {
+            if (w.startMs <= now && now < w.endMs) {
+                activeWin = w;
+                break;
+            }
+        }
+
+        boolean wasActive = state.optBoolean("active", false);
+        String suppressedKey = state.optString("suppressedKey", "");
+
+        if (activeWin != null) {
+            if (activeWin.key.equals(suppressedKey)) {
+                return state;
+            }
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+
+            if (!wasActive) {
+                int prevMode = am != null ? am.getRingerMode() : AudioManager.RINGER_MODE_NORMAL;
+                int prevFilter = -1;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && nm != null) {
+                    try { prevFilter = nm.getCurrentInterruptionFilter(); } catch (Exception ignored) {}
+                }
+                try {
+                    state.put("prevRingerMode", prevMode);
+                    state.put("prevFilter", prevFilter);
+                    state.put("sinceMs", now);
+                } catch (Exception ignored) {}
+            }
+
+            boolean usedSilent = false;
+            if (am != null) {
+                boolean wantTotalSilent = !"vibrate".equals(activeWin.modo);
+                if (wantTotalSilent && isDndPolicyGranted(ctx)) {
+                    try {
+                        am.setRingerMode(AudioManager.RINGER_MODE_SILENT);
+                        usedSilent = true;
+                    } catch (SecurityException se) {
+                        try { am.setRingerMode(AudioManager.RINGER_MODE_VIBRATE); } catch (Exception ignored) {}
+                    } catch (Exception ignored) {}
+                } else {
+                    try {
+                        am.setRingerMode(AudioManager.RINGER_MODE_VIBRATE);
+                    } catch (Exception ignored) {}
+                }
+            }
+
+            try {
+                state.put("active", true);
+                state.put("windowKey", activeWin.key);
+                state.put("titulo", activeWin.titulo);
+                state.put("modoAplicado", usedSilent ? "silent" : "vibrate");
+                state.put("endMs", activeWin.endMs);
+                state.put("suppressedKey", "");
+            } catch (Exception ignored) {}
+            saveSilenceStateJson(ctx, state);
+            postOngoingSilenceNotification(ctx, activeWin, usedSilent);
+        } else {
+            if (wasActive) {
+                restoreAudioFromState(ctx, state);
+            } else if (!suppressedKey.isEmpty()) {
+                try {
+                    state.put("suppressedKey", "");
+                    saveSilenceStateJson(ctx, state);
+                } catch (Exception ignored) {}
+            }
+        }
+        return state;
+    }
+
+    public static synchronized void restoreAndSuppressCurrentWindow(Context ctx) {
+        if (ctx == null) return;
+        long now = System.currentTimeMillis();
+        JSONObject state = getSilenceStateJson(ctx);
+        String activeKey = state.optString("windowKey", "");
+        if (activeKey.isEmpty()) {
+            for (SilenceWindow w : loadWindows(ctx)) {
+                if (w.startMs <= now && now < w.endMs) {
+                    activeKey = w.key;
+                    break;
+                }
+            }
+        }
+        restoreAudioFromState(ctx, state);
+        if (!activeKey.isEmpty()) {
+            try {
+                state = getSilenceStateJson(ctx);
+                state.put("suppressedKey", activeKey);
+                saveSilenceStateJson(ctx, state);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private static void restoreAudioFromState(Context ctx, JSONObject state) {
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        int prevMode = state.optInt("prevRingerMode", AudioManager.RINGER_MODE_NORMAL);
+        if (am != null) {
+            try {
+                if (prevMode == AudioManager.RINGER_MODE_SILENT && !isDndPolicyGranted(ctx)) {
+                    am.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+                } else {
+                    am.setRingerMode(prevMode);
+                }
+            } catch (SecurityException se) {
+                try { am.setRingerMode(AudioManager.RINGER_MODE_NORMAL); } catch (Exception ignored) {}
+            } catch (Exception ignored) {}
+        }
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(NOTIF_ID_SILENCE);
+        } catch (Exception ignored) {}
+
+        try {
+            state.put("active", false);
+            state.put("windowKey", "");
+            state.put("titulo", "");
+            saveSilenceStateJson(ctx, state);
+        } catch (Exception ignored) {}
+    }
+
+    private static void postOngoingSilenceNotification(Context ctx, SilenceWindow w, boolean isSilent) {
+        try {
+            ensureChannels(ctx);
+            String endStr = new SimpleDateFormat("hh:mm a", Locale.getDefault()).format(new Date(w.endMs));
+            String modeTxt = isSilent ? "Silencio total" : "Vibración";
+
+            Intent openMain = new Intent(ctx, MainActivity.class);
+            openMain.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            PendingIntent openPi = PendingIntent.getActivity(ctx, NOTIF_ID_SILENCE + 1, openMain, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            Intent restoreIntent = new Intent(ctx, MonarcaCalendarReceiver.class);
+            restoreIntent.setAction(MonarcaCalendarReceiver.ACTION_RESTORE_SOUND);
+            PendingIntent restorePi = PendingIntent.getBroadcast(ctx, NOTIF_ID_SILENCE + 2, restoreIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_FOCUS_ID)
+                .setSmallIcon(android.R.drawable.ic_lock_silent_mode)
+                .setContentTitle("🔇 Enfoque activo · " + w.titulo)
+                .setContentText(modeTxt + " automático hasta las " + endStr)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(openPi)
+                .addAction(android.R.drawable.ic_lock_silent_mode_off, "🔊 Restaurar sonido", restorePi);
+
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(NOTIF_ID_SILENCE, b.build());
+        } catch (SecurityException ignored) {
+        } catch (Exception ignored) {}
+    }
+
+    public static synchronized void recordPendingAction(Context ctx, String tipo, String key, String fecha, String cycleKey) {
+        if (ctx == null) return;
+        try {
+            String raw = getPrefs(ctx).getString(KEY_PENDING_ACTIONS, "[]");
+            JSONArray arr = new JSONArray(raw);
+            JSONArray next = new JSONArray();
+            int start = Math.max(0, arr.length() - 48);
+            for (int i = start; i < arr.length(); i++) next.put(arr.get(i));
+            JSONObject act = new JSONObject();
+            act.put("tipo", tipo != null ? tipo : "alert_okey");
+            act.put("key", key != null ? key : "");
+            act.put("fecha", fecha != null ? fecha : "");
+            act.put("cycleKey", cycleKey != null ? cycleKey : "");
+            act.put("timestamp", System.currentTimeMillis());
+            next.put(act);
+            getPrefs(ctx).edit().putString(KEY_PENDING_ACTIONS, next.toString()).commit();
+        } catch (Exception ignored) {}
+    }
+
+    public static synchronized JSONArray consumePendingActions(Context ctx) {
+        JSONArray res = new JSONArray();
+        if (ctx == null) return res;
+        try {
+            String raw = getPrefs(ctx).getString(KEY_PENDING_ACTIONS, "[]");
+            res = new JSONArray(raw);
+            if (res.length() > 0) {
+                getPrefs(ctx).edit().putString(KEY_PENDING_ACTIONS, "[]").commit();
+            }
+        } catch (Exception ignored) {}
+        return res;
+    }
+
+    public static Notification buildAlertNotification(
+        Context context,
+        String channelId,
+        int intId,
+        String kind,
+        String title,
+        String body,
+        String alertId,
+        String alertTipo,
+        String fecha,
+        String cycleKey,
+        String key,
+        boolean includeDefaultSound
+    ) {
+        String safeTitle = (title != null && !title.isEmpty()) ? title : "Sistema Monarca · Agenda";
+        String safeBody = (body != null && !body.isEmpty()) ? body : "Toca para abrir Emily.";
+        String safeKind = (kind != null && !kind.isEmpty()) ? kind : "alert";
+
+        Intent tapIntent = new Intent(context, MainActivity.class);
+        tapIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        tapIntent.putExtra("calendarAction", "block_end".equals(safeKind) ? "block_end" : ("sleep".equals(safeKind) ? "sleep" : "open_alert"));
+        tapIntent.putExtra("calendarKey", alertId != null && !alertId.isEmpty() ? alertId : (key != null ? key : ""));
+        tapIntent.putExtra("calendarTipo", alertTipo != null ? alertTipo : safeKind);
+        tapIntent.putExtra("calendarFecha", fecha != null ? fecha : "");
+        tapIntent.putExtra("notifIdToCancel", intId);
+
+        PendingIntent tapPi = PendingIntent.getActivity(
+            context,
+            intId + 6000000,
+            tapIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId != null ? channelId : CHANNEL_ALERTS_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(safeTitle)
+            .setContentText(safeBody)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(safeBody))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setContentIntent(tapPi)
+            .setVibrate(new long[] { 0, 220, 120, 260 });
+
+        if (includeDefaultSound) {
+            Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            if (soundUri != null) builder.setSound(soundUri);
+        } else {
+            builder.setSilent(false);
+        }
+
+        if (!"block_end".equals(safeKind)) {
+            Intent okeyIntent = new Intent(context, MonarcaCalendarReceiver.class);
+            okeyIntent.setAction(MonarcaCalendarReceiver.ACTION_OKEY_NOTIF);
+            okeyIntent.putExtra("notifId", intId);
+            okeyIntent.putExtra("alertId", alertId != null ? alertId : "");
+            okeyIntent.putExtra("fecha", fecha != null ? fecha : "");
+            okeyIntent.putExtra("cycleKey", cycleKey != null ? cycleKey : "");
+            PendingIntent okeyPi = PendingIntent.getBroadcast(
+                context,
+                intId + 7000000,
+                okeyIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+            builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "✓ Okey", okeyPi);
+        }
+
+        return builder.build();
+    }
+}
+''')
+
+
+# ------------------------------------------------------------------------------
+# 5A-3. MonarcaCalendarReceiver.java: Ejecuta alertas de Calendario (30m antes,
+#       pre-avisos con voz, sueño, cierre de bloque y modo silencio automático)
+# ------------------------------------------------------------------------------
+write_java('MonarcaCalendarReceiver.java', '''
+package com.monarca.app;
+
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.os.PowerManager;
+import androidx.core.content.ContextCompat;
+
+public class MonarcaCalendarReceiver extends BroadcastReceiver {
+    public static final String ACTION_OKEY_NOTIF = "com.monarca.app.CAL_ACTION_OKEY_NOTIF";
+    public static final String ACTION_RESTORE_SOUND = "com.monarca.app.CAL_ACTION_RESTORE_SOUND";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (context == null || intent == null) return;
+        PowerManager.WakeLock wl = null;
+        try {
+            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            if (pm != null) {
+                wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Monarca:CalendarReceiver");
+                wl.acquire(7000L);
+            }
+        } catch (Exception ignored) {}
+
+        try {
+            String action = intent.getAction();
+            if (ACTION_RESTORE_SOUND.equals(action)) {
+                MonarcaCalendarStore.restoreAndSuppressCurrentWindow(context);
+                return;
+            }
+
+            if (ACTION_OKEY_NOTIF.equals(action)) {
+                int cancelNotifId = intent.getIntExtra("notifId", 0);
+                String alertId = intent.getStringExtra("alertId");
+                String fecha = intent.getStringExtra("fecha");
+                String cycleKey = intent.getStringExtra("cycleKey");
+                if (cancelNotifId > 0) {
+                    NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm != null) nm.cancel(cancelNotifId);
+                }
+                MonarcaCalendarStore.recordPendingAction(context, "alert_okey", alertId, fecha, cycleKey);
+                MonarcaAlarmPlugin.emitCalendarAction("alert_okey", alertId, fecha);
+                return;
+            }
+
+            if (action != null && (action.startsWith("com.monarca.app.CAL_SILENCE_S_") || action.startsWith("com.monarca.app.CAL_SILENCE_E_"))) {
+                MonarcaCalendarStore.evaluateCurrentSilenceState(context);
+                return;
+            }
+
+            // Alarma exacta de notificación: aviso previo, serie con voz, hora de dormir o fin de bloque
+            MonarcaCalendarStore.ensureChannels(context);
+            String kind = intent.getStringExtra("kind");
+            if (kind == null) kind = "alert";
+            if ("block_end".equals(kind)) {
+                MonarcaCalendarStore.evaluateCurrentSilenceState(context);
+            }
+
+            int intId = intent.getIntExtra("intId", 1200001);
+            String key = intent.getStringExtra("key");
+            String title = intent.getStringExtra("title");
+            String body = intent.getStringExtra("body");
+            String alertId = intent.getStringExtra("alertId");
+            String alertTipo = intent.getStringExtra("alertTipo");
+            String fecha = intent.getStringExtra("fecha");
+            String cycleKey = intent.getStringExtra("cycleKey");
+            String voiceText = intent.getStringExtra("voiceText");
+
+            if ("cal-serie".equals(alertTipo)) {
+                MonarcaCalendarStore.recordPendingAction(context, "serie_fired", alertId, fecha, cycleKey);
+                MonarcaAlarmPlugin.emitCalendarAction("serie_fired", alertId, fecha);
+            }
+
+            if (voiceText != null && !voiceText.trim().isEmpty()) {
+                Intent speechIntent = new Intent(context, MonarcaCalendarSpeechService.class);
+                speechIntent.putExtra("intId", intId);
+                speechIntent.putExtra("kind", kind);
+                speechIntent.putExtra("title", title != null ? title : "");
+                speechIntent.putExtra("body", body != null ? body : "");
+                speechIntent.putExtra("alertId", alertId != null ? alertId : "");
+                speechIntent.putExtra("alertTipo", alertTipo != null ? alertTipo : kind);
+                speechIntent.putExtra("fecha", fecha != null ? fecha : "");
+                speechIntent.putExtra("cycleKey", cycleKey != null ? cycleKey : "");
+                speechIntent.putExtra("key", key != null ? key : "");
+                speechIntent.putExtra("voiceText", voiceText.trim());
+                speechIntent.putExtra("stepGuardKey", (cycleKey != null && !cycleKey.isEmpty()) ? cycleKey : (key != null ? key : ""));
+                speechIntent.putExtra("fromForegroundTest", false);
+                try {
+                    ContextCompat.startForegroundService(context, speechIntent);
+                    return;
+                } catch (Exception ignored) {}
+            }
+
+            Notification notif = MonarcaCalendarStore.buildAlertNotification(
+                context,
+                MonarcaCalendarStore.CHANNEL_ALERTS_ID,
+                intId,
+                kind,
+                title,
+                body,
+                alertId,
+                alertTipo,
+                fecha,
+                cycleKey,
+                key,
+                true
+            );
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(intId, notif);
+        } catch (SecurityException ignored) {
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            if (wl != null && wl.isHeld()) {
+                try { wl.release(); } catch (Exception ignored) {}
+            }
+        }
+    }
+}
+''')
+
+
+# ------------------------------------------------------------------------------
+# 5A-4. MonarcaCalendarSpeechService.java: Reproduce timbre suave y anuncia la
+#       hora por voz (TextToSpeech nativo) en primer/segundo plano sin cortes
+# ------------------------------------------------------------------------------
+write_java('MonarcaCalendarSpeechService.java', '''
+package com.monarca.app;
+
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import androidx.core.app.NotificationCompat;
+import java.util.ArrayDeque;
+import java.util.Locale;
+
+public class MonarcaCalendarSpeechService extends Service {
+    private static final int TEST_NOTIF_ID = 77829;
+    private static volatile String lastSpokenGuardKey = "";
+    private static volatile long lastSpokenGuardTs = 0L;
+
+    private static class SpeechTask {
+        String text;
+        String guardKey;
+        boolean fromForegroundTest;
+        int notifId;
+    }
+
+    private final ArrayDeque<SpeechTask> queue = new ArrayDeque<>();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private TextToSpeech tts = null;
+    private boolean ttsReady = false;
+    private boolean ttsFailed = false;
+    private boolean isSpeaking = false;
+    private boolean lastStartedWasTest = false;
+    private AudioManager audioManager = null;
+    private AudioFocusRequest focusRequest = null;
+    private PowerManager.WakeLock wakeLock = null;
+    private Runnable safetyTimeoutRunnable = null;
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        MonarcaCalendarStore.ensureChannels(this);
+
+        boolean fromTest = intent != null && intent.getBooleanExtra("fromForegroundTest", false);
+        int notifId = intent != null ? intent.getIntExtra("intId", TEST_NOTIF_ID) : TEST_NOTIF_ID;
+        if (fromTest || notifId <= 0) notifId = TEST_NOTIF_ID;
+
+        Notification fgNotif;
+        if (fromTest) {
+            fgNotif = new NotificationCompat.Builder(this, MonarcaCalendarStore.CHANNEL_FOCUS_ID)
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .setContentTitle("Emily · Anuncio de voz")
+                .setContentText("Anunciando la hora...")
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOngoing(true)
+                .build();
+        } else {
+            String kind = intent != null ? intent.getStringExtra("kind") : "alert";
+            String title = intent != null ? intent.getStringExtra("title") : "";
+            String body = intent != null ? intent.getStringExtra("body") : "";
+            String alertId = intent != null ? intent.getStringExtra("alertId") : "";
+            String alertTipo = intent != null ? intent.getStringExtra("alertTipo") : "cal-serie";
+            String fecha = intent != null ? intent.getStringExtra("fecha") : "";
+            String cycleKey = intent != null ? intent.getStringExtra("cycleKey") : "";
+            String key = intent != null ? intent.getStringExtra("key") : "";
+            fgNotif = MonarcaCalendarStore.buildAlertNotification(
+                this,
+                MonarcaCalendarStore.CHANNEL_VOICE_ALERTS_ID,
+                notifId,
+                kind,
+                title,
+                body,
+                alertId,
+                alertTipo,
+                fecha,
+                cycleKey,
+                key,
+                false
+            );
+        }
+
+        lastStartedWasTest = fromTest;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(notifId, fgNotif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(notifId, fgNotif);
+            }
+        } catch (Exception ignored) {}
+
+        String voiceText = intent != null ? intent.getStringExtra("voiceText") : "";
+        String guardKey = intent != null ? intent.getStringExtra("stepGuardKey") : "";
+        if (voiceText == null || voiceText.trim().isEmpty()) {
+            scheduleFinishIfIdle();
+            return START_NOT_STICKY;
+        }
+
+        long now = System.currentTimeMillis();
+        if (!fromTest && guardKey != null && !guardKey.isEmpty()) {
+            if (guardKey.equals(lastSpokenGuardKey) && (now - lastSpokenGuardTs) < 45000L) {
+                scheduleFinishIfIdle();
+                return START_NOT_STICKY;
+            }
+            lastSpokenGuardKey = guardKey;
+            lastSpokenGuardTs = now;
+        }
+
+        acquireWakeLock();
+        SpeechTask task = new SpeechTask();
+        task.text = voiceText.trim();
+        task.guardKey = guardKey != null ? guardKey : "";
+        task.fromForegroundTest = fromTest;
+        task.notifId = notifId;
+        synchronized (queue) {
+            queue.addLast(task);
+        }
+
+        ensureTtsInitialized();
+        processNextTask();
+        return START_NOT_STICKY;
+    }
+
+    private void acquireWakeLock() {
+        try {
+            if (wakeLock == null) {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Monarca:CalendarSpeechService");
+                    wakeLock.setReferenceCounted(false);
+                }
+            }
+            if (wakeLock != null && !wakeLock.isHeld()) {
+                wakeLock.acquire(20000L);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void ensureTtsInitialized() {
+        if (tts != null || ttsFailed) return;
+        try {
+            tts = new TextToSpeech(getApplicationContext(), new TextToSpeech.OnInitListener() {
+                @Override
+                public void onInit(int status) {
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (status == TextToSpeech.SUCCESS && tts != null) {
+                                configureTtsEngine();
+                                ttsReady = true;
+                                processNextTask();
+                            } else {
+                                ttsFailed = true;
+                                finishAndStopService();
+                            }
+                        }
+                    });
+                }
+            });
+        } catch (Exception e) {
+            ttsFailed = true;
+            finishAndStopService();
+        }
+    }
+
+    private void configureTtsEngine() {
+        if (tts == null) return;
+        try {
+            Locale chosen = Locale.getDefault();
+            Locale[] candidates = new Locale[] {
+                new Locale("es", "US"),
+                new Locale("es", "ES"),
+                new Locale("es", "MX"),
+                new Locale("es")
+            };
+            for (Locale cand : candidates) {
+                int r = tts.isLanguageAvailable(cand);
+                if (r >= TextToSpeech.LANG_AVAILABLE) {
+                    chosen = cand;
+                    break;
+                }
+            }
+            tts.setLanguage(chosen);
+        } catch (Exception ignored) {}
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                AudioAttributes aa = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build();
+                tts.setAudioAttributes(aa);
+            }
+            tts.setPitch(1.02f);
+            tts.setSpeechRate(1.0f);
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override
+                public void onStart(String utteranceId) {}
+
+                @Override
+                public void onDone(String utteranceId) {
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            onTaskCompleted();
+                        }
+                    });
+                }
+
+                @Override
+                public void onError(String utteranceId) {
+                    mainHandler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            onTaskCompleted();
+                        }
+                    });
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
+    private void processNextTask() {
+        if (!ttsReady || isSpeaking || ttsFailed || tts == null) return;
+        final SpeechTask next;
+        synchronized (queue) {
+            next = queue.pollFirst();
+        }
+        if (next == null) {
+            finishAndStopService();
+            return;
+        }
+
+        isSpeaking = true;
+        cancelSafetyTimeout();
+        safetyTimeoutRunnable = new Runnable() {
+            @Override
+            public void run() {
+                onTaskCompleted();
+            }
+        };
+        mainHandler.postDelayed(safetyTimeoutRunnable, 14000L);
+
+        requestAudioFocusCompat();
+        playSoftChime();
+
+        mainHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (tts == null || ttsFailed) {
+                    onTaskCompleted();
+                    return;
+                }
+                try {
+                    String uttId = "monarca_tts_" + System.currentTimeMillis();
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                        Bundle params = new Bundle();
+                        params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM);
+                        params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+                        int res = tts.speak(next.text, TextToSpeech.QUEUE_FLUSH, params, uttId);
+                        if (res == TextToSpeech.ERROR) onTaskCompleted();
+                    } else {
+                        java.util.HashMap<String, String> legacy = new java.util.HashMap<>();
+                        legacy.put(TextToSpeech.Engine.KEY_PARAM_STREAM, String.valueOf(AudioManager.STREAM_ALARM));
+                        legacy.put(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, uttId);
+                        @SuppressWarnings("deprecation")
+                        int res = tts.speak(next.text, TextToSpeech.QUEUE_FLUSH, legacy);
+                        if (res == TextToSpeech.ERROR) onTaskCompleted();
+                    }
+                } catch (Exception e) {
+                    onTaskCompleted();
+                }
+            }
+        }, 380L);
+    }
+
+    private void playSoftChime() {
+        try {
+            ToneGenerator tg = new ToneGenerator(AudioManager.STREAM_ALARM, 82);
+            tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 260);
+            mainHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try { tg.release(); } catch (Exception ignored) {}
+                }
+            }, 340L);
+        } catch (Exception ignored) {}
+    }
+
+    @SuppressWarnings("deprecation")
+    private void requestAudioFocusCompat() {
+        try {
+            if (audioManager == null) {
+                audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            }
+            if (audioManager == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                AudioAttributes aa = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build();
+                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(aa)
+                    .setAcceptsDelayedFocusGain(false)
+                    .setOnAudioFocusChangeListener(new AudioManager.OnAudioFocusChangeListener() {
+                        @Override
+                        public void onAudioFocusChange(int focusChange) {}
+                    })
+                    .build();
+                audioManager.requestAudioFocus(focusRequest);
+            } else {
+                audioManager.requestAudioFocus(null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    @SuppressWarnings("deprecation")
+    private void abandonAudioFocusCompat() {
+        try {
+            if (audioManager == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && focusRequest != null) {
+                audioManager.abandonAudioFocusRequest(focusRequest);
+                focusRequest = null;
+            } else {
+                audioManager.abandonAudioFocus(null);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void onTaskCompleted() {
+        cancelSafetyTimeout();
+        isSpeaking = false;
+        boolean empty;
+        synchronized (queue) {
+            empty = queue.isEmpty();
+        }
+        if (!empty && ttsReady && !ttsFailed) {
+            processNextTask();
+        } else {
+            finishAndStopService();
+        }
+    }
+
+    private void scheduleFinishIfIdle() {
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                boolean empty;
+                synchronized (queue) {
+                    empty = queue.isEmpty();
+                }
+                if (empty && !isSpeaking) {
+                    finishAndStopService();
+                }
+            }
+        });
+    }
+
+    private void cancelSafetyTimeout() {
+        if (safetyTimeoutRunnable != null) {
+            mainHandler.removeCallbacks(safetyTimeoutRunnable);
+            safetyTimeoutRunnable = null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void finishAndStopService() {
+        cancelSafetyTimeout();
+        abandonAudioFocusCompat();
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                stopForeground(lastStartedWasTest ? STOP_FOREGROUND_REMOVE : STOP_FOREGROUND_DETACH);
+            } else {
+                stopForeground(lastStartedWasTest);
+            }
+        } catch (Exception ignored) {}
+        if (lastStartedWasTest) {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(TEST_NOTIF_ID);
+            } catch (Exception ignored) {}
+        }
+        stopSelf();
+    }
+
+    @Override
+    public void onDestroy() {
+        cancelSafetyTimeout();
+        abandonAudioFocusCompat();
+        if (tts != null) {
+            try { tts.stop(); } catch (Exception ignored) {}
+            try { tts.shutdown(); } catch (Exception ignored) {}
+            tts = null;
+        }
+        if (wakeLock != null && wakeLock.isHeld()) {
+            try { wakeLock.release(); } catch (Exception ignored) {}
+        }
+        super.onDestroy();
     }
 }
 ''')
@@ -1613,6 +2862,476 @@ public class MonarcaRestTimerReceiver extends BroadcastReceiver {
 
 
 # ------------------------------------------------------------------------------
+# 5D. MonarcaAutoPCMonitorService.java: Vigilancia nativa ligera de cola Auto-PC
+#     (notifica Implementation Plans aunque la app esté minimizada o bloqueada)
+# ------------------------------------------------------------------------------
+write_java('MonarcaAutoPCMonitorService.java', '''
+package com.monarca.app;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.IBinder;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSObject;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
+public class MonarcaAutoPCMonitorService extends Service {
+    public static final String PREFS_NAME = "monarca_autopc_monitor";
+    public static final String CHANNEL_BG_ID = "monarca_autopc_bg_v1";
+    public static final String CHANNEL_PLAN_ID = "monarca_autopc_plan_v2";
+    public static final int NOTIF_ID_BG = 884209;
+    public static final int NOTIF_ID_PLAN = 884210;
+    private static final String DEFAULT_FIRESTORE_URL =
+        "https://firestore.googleapis.com/v1/projects/sistema-ba326/databases/(default)/documents/solicitudes_autopc/_estado_pc";
+
+    private volatile boolean workerRunning = false;
+    private Thread workerThread = null;
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    public static SharedPreferences prefs(Context ctx) {
+        return ctx.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+    }
+
+    public static void ensureChannels(Context ctx) {
+        if (ctx == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+
+            NotificationChannel bg = new NotificationChannel(
+                CHANNEL_BG_ID,
+                "Auto-PC en segundo plano",
+                NotificationManager.IMPORTANCE_LOW
+            );
+            bg.setDescription("Mantiene activa la vigilancia ligera mientras hay solicitudes pendientes en Auto-PC.");
+            bg.setSound(null, null);
+            bg.enableVibration(false);
+            bg.setShowBadge(false);
+            nm.createNotificationChannel(bg);
+
+            NotificationChannel planCh = new NotificationChannel(
+                CHANNEL_PLAN_ID,
+                "Implementation Plan de Antigravity",
+                NotificationManager.IMPORTANCE_HIGH
+            );
+            planCh.setDescription("Alertas urgentes cuando Antigravity pausa esperando aprobación del Implementation Plan.");
+            planCh.enableVibration(true);
+            planCh.setVibrationPattern(new long[] { 0L, 320L, 140L, 320L });
+            planCh.enableLights(true);
+            planCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            if (soundUri != null) {
+                AudioAttributes aa = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+                planCh.setSound(soundUri, aa);
+            }
+            nm.createNotificationChannel(planCh);
+        } catch (Exception ignored) {}
+    }
+
+    public static synchronized void updateConfigAndSync(
+        Context ctx,
+        boolean active,
+        String mode,
+        String firestoreUrl,
+        String lanUrlsJson
+    ) {
+        if (ctx == null) return;
+        String cleanUrl = (firestoreUrl != null && !firestoreUrl.trim().isEmpty())
+            ? firestoreUrl.trim()
+            : DEFAULT_FIRESTORE_URL;
+        prefs(ctx).edit()
+            .putBoolean("active", active)
+            .putString("mode", mode != null ? mode : "assisted")
+            .putString("firestoreUrl", cleanUrl)
+            .putString("lanUrlsJson", lanUrlsJson != null ? lanUrlsJson : "[]")
+            .apply();
+        syncFromPrefs(ctx);
+    }
+
+    public static void syncFromPrefs(Context ctx) {
+        if (ctx == null) return;
+        boolean active = prefs(ctx).getBoolean("active", false);
+        Intent svc = new Intent(ctx.getApplicationContext(), MonarcaAutoPCMonitorService.class);
+        if (active) {
+            try {
+                ensureChannels(ctx);
+                ContextCompat.startForegroundService(ctx.getApplicationContext(), svc);
+            } catch (Exception ignored) {}
+        } else {
+            try {
+                ctx.getApplicationContext().stopService(svc);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    public static synchronized boolean postAutoPCPlanNotificationIfNew(
+        Context ctx,
+        String planId,
+        String requestId,
+        String title,
+        String body,
+        long updatedAt
+    ) {
+        if (ctx == null) return false;
+        String pid = planId != null ? planId.trim() : "";
+        if (pid.isEmpty()) pid = "plan-activo";
+        long ts = updatedAt > 0L ? updatedAt : 0L;
+        String dedupKey = pid + "@" + ts;
+
+        SharedPreferences sp = prefs(ctx);
+        String lastKey = sp.getString("lastNotifiedPlanKey", "");
+        String clearedKey = sp.getString("clearedPlanKey", "");
+        String clearedPid = sp.getString("clearedPlanId", "");
+        long lastTs = sp.getLong("lastNotifiedPlanTs", 0L);
+
+        if (dedupKey.equals(lastKey) || dedupKey.equals(clearedKey)) {
+            return false;
+        }
+        if (ts == 0L && pid.equals(clearedPid)) {
+            return false;
+        }
+        if (ts == 0L && lastKey.startsWith(pid + "@") && (System.currentTimeMillis() - lastTs) < 60000L) {
+            return false;
+        }
+
+        sp.edit()
+            .putString("lastNotifiedPlanKey", dedupKey)
+            .putString("lastNotifiedPlanId", pid)
+            .putLong("lastNotifiedPlanTs", System.currentTimeMillis())
+            .apply();
+
+        ensureChannels(ctx);
+        String safeTitle = (title != null && !title.trim().isEmpty())
+            ? title.trim()
+            : "Antigravity espera tu respuesta (Plan)";
+        String safeBody = (body != null && !body.trim().isEmpty())
+            ? body.trim()
+            : "Toca para revisar, aprobar o responder el Implementation Plan en tu Perfil.";
+
+        Intent openMain = new Intent(ctx.getApplicationContext(), MainActivity.class);
+        openMain.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        openMain.putExtra("autopcAction", "open_plan");
+        openMain.putExtra("planId", pid);
+        openMain.putExtra("requestId", requestId != null ? requestId : "");
+
+        PendingIntent openPi = PendingIntent.getActivity(
+            ctx.getApplicationContext(),
+            NOTIF_ID_PLAN + 1,
+            openMain,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        try {
+            NotificationCompat.Builder b = new NotificationCompat.Builder(ctx.getApplicationContext(), CHANNEL_PLAN_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(safeTitle)
+                .setContentText(safeBody)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(safeBody))
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(false)
+                .setVibrate(new long[] { 0L, 320L, 140L, 320L })
+                .setContentIntent(openPi);
+
+            Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            if (soundUri != null) {
+                b.setSound(soundUri);
+            }
+
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.notify(NOTIF_ID_PLAN, b.build());
+                return true;
+            }
+        } catch (SecurityException ignored) {
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    public static synchronized void clearPlanNotification(Context ctx, String planId, long updatedAt) {
+        if (ctx == null) return;
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(NOTIF_ID_PLAN);
+        } catch (Exception ignored) {}
+
+        String pid = planId != null ? planId.trim() : "";
+        String key = !pid.isEmpty() ? (pid + "@" + Math.max(0L, updatedAt)) : "";
+        SharedPreferences.Editor ed = prefs(ctx).edit();
+        if (!key.isEmpty()) ed.putString("clearedPlanKey", key);
+        if (!pid.isEmpty()) ed.putString("clearedPlanId", pid);
+        ed.remove("lastNotifiedPlanKey").apply();
+    }
+
+    public static synchronized void recordPendingAction(Context ctx, String action, String planId) {
+        if (ctx == null) return;
+        prefs(ctx).edit()
+            .putString("pendingAction", action != null ? action : "open_plan")
+            .putString("pendingActionPlanId", planId != null ? planId : "")
+            .putLong("pendingActionTs", System.currentTimeMillis())
+            .apply();
+    }
+
+    public static synchronized JSObject consumePendingAction(Context ctx) {
+        JSObject out = new JSObject();
+        if (ctx == null) return out;
+        SharedPreferences sp = prefs(ctx);
+        String act = sp.getString("pendingAction", "");
+        String pid = sp.getString("pendingActionPlanId", "");
+        long ts = sp.getLong("pendingActionTs", 0L);
+        if (act != null && !act.isEmpty()) {
+            out.put("action", act);
+            out.put("planId", pid != null ? pid : "");
+            out.put("timestamp", ts);
+            sp.edit().remove("pendingAction").remove("pendingActionPlanId").remove("pendingActionTs").apply();
+        }
+        return out;
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        ensureChannels(this);
+
+        Intent openMain = new Intent(getApplicationContext(), MainActivity.class);
+        openMain.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent openPi = PendingIntent.getActivity(
+            getApplicationContext(),
+            NOTIF_ID_BG + 1,
+            openMain,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        Notification bgNotif = new NotificationCompat.Builder(this, CHANNEL_BG_ID)
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle("Emily Auto-PC activo")
+            .setContentText("Vigilando progreso y avisos de Implementation Plan...")
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openPi)
+            .build();
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIF_ID_BG, bgNotif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(NOTIF_ID_BG, bgNotif);
+            }
+        } catch (Exception ignored) {}
+
+        startWorkerIfNeeded();
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        workerRunning = false;
+        if (workerThread != null) {
+            workerThread.interrupt();
+            workerThread = null;
+        }
+        super.onDestroy();
+    }
+
+    private void startWorkerIfNeeded() {
+        if (workerRunning && workerThread != null && workerThread.isAlive()) return;
+        workerRunning = true;
+        workerThread = new Thread(() -> {
+            int idleStreak = 0;
+            while (workerRunning) {
+                SharedPreferences sp = prefs(MonarcaAutoPCMonitorService.this);
+                if (!sp.getBoolean("active", false)) {
+                    break;
+                }
+                try {
+                    Boolean stillActive = pollOnce(sp);
+                    if (stillActive != null) {
+                        if (stillActive) {
+                            idleStreak = 0;
+                        } else {
+                            idleStreak++;
+                            if (idleStreak >= 2) {
+                                sp.edit().putBoolean("active", false).apply();
+                                break;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {}
+                try {
+                    Thread.sleep(11000L);
+                } catch (InterruptedException ie) {
+                    break;
+                }
+            }
+            workerRunning = false;
+            try { stopForeground(true); } catch (Exception ignored) {}
+            stopSelf();
+        }, "Monarca-AutoPCWatcher");
+        workerThread.start();
+    }
+
+    private String fetchHttpString(String urlStr, int timeoutMs) {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(urlStr);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(timeoutMs);
+            conn.setReadTimeout(timeoutMs);
+            conn.setUseCaches(false);
+            int code = conn.getResponseCode();
+            if (code >= 200 && code < 300) {
+                InputStream is = conn.getInputStream();
+                if (is == null) return "";
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        sb.append(line);
+                    }
+                    return sb.toString();
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return "";
+    }
+
+    private static String fsStr(JSONObject fields, String key) {
+        if (fields == null) return "";
+        JSONObject v = fields.optJSONObject(key);
+        return v != null ? v.optString("stringValue", "").trim() : "";
+    }
+
+    private static boolean fsBool(JSONObject fields, String key) {
+        if (fields == null) return false;
+        JSONObject v = fields.optJSONObject(key);
+        return v != null && v.optBoolean("booleanValue", false);
+    }
+
+    private static long fsLong(JSONObject fields, String key) {
+        if (fields == null) return 0L;
+        JSONObject v = fields.optJSONObject(key);
+        if (v == null) return 0L;
+        if (v.has("integerValue")) {
+            try {
+                return Long.parseLong(String.valueOf(v.opt("integerValue")));
+            } catch (Exception ignored) {}
+        }
+        if (v.has("doubleValue")) {
+            return (long) v.optDouble("doubleValue", 0.0);
+        }
+        return 0L;
+    }
+
+    private Boolean pollOnce(SharedPreferences sp) {
+        JSONObject snap = null;
+
+        try {
+            JSONArray lanUrls = new JSONArray(sp.getString("lanUrlsJson", "[]"));
+            for (int i = 0; i < lanUrls.length(); i++) {
+                String base = lanUrls.optString(i, "").trim().replaceAll("/+$", "");
+                if (base.isEmpty()) continue;
+                String raw = fetchHttpString(base + "/status", 1400);
+                if (!raw.isEmpty()) {
+                    JSONObject obj = new JSONObject(raw);
+                    if (obj.optBoolean("ok", false)) {
+                        snap = obj;
+                        break;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+
+        if (snap == null) {
+            String fsUrl = sp.getString("firestoreUrl", DEFAULT_FIRESTORE_URL);
+            String rawFs = fetchHttpString(fsUrl, 3600);
+            if (!rawFs.isEmpty()) {
+                try {
+                    JSONObject doc = new JSONObject(rawFs);
+                    JSONObject fields = doc.optJSONObject("fields");
+                    if (fields != null) {
+                        JSONObject converted = new JSONObject();
+                        converted.put("agAwaitingPlan", fsBool(fields, "agAwaitingPlan"));
+                        converted.put("agPlanId", fsStr(fields, "agPlanId"));
+                        converted.put("agPlanMessage", fsStr(fields, "agPlanMessage"));
+                        converted.put("agPlanUpdatedAt", fsLong(fields, "agPlanUpdatedAt"));
+                        converted.put("activeSourceId", fsStr(fields, "activeSourceId"));
+                        converted.put("activeText", fsStr(fields, "activeText"));
+                        converted.put("phase", fsStr(fields, "phase"));
+                        converted.put("pendingCount", fsLong(fields, "pendingCount"));
+                        converted.put("runningCount", fsLong(fields, "runningCount"));
+                        snap = converted;
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+
+        if (snap == null) return null;
+
+        String phase = snap.optString("phase", "").trim().toUpperCase();
+        boolean awaitingPlan = snap.optBoolean("agAwaitingPlan", false) || "WAITING_PLAN_APPROVAL".equals(phase);
+        long pending = snap.optLong("pendingCount", 0L);
+        long running = snap.optLong("runningCount", 0L);
+
+        if (awaitingPlan) {
+            String planId = snap.optString("agPlanId", "").trim();
+            String reqId = snap.optString("activeSourceId", "").trim();
+            String reqTxt = snap.optString("activeText", "Solicitud activa en Auto-PC").trim();
+            String planMsg = snap.optString("agPlanMessage", "").trim();
+            long planTs = snap.optLong("agPlanUpdatedAt", 0L);
+            if (reqTxt.length() > 85) reqTxt = reqTxt.substring(0, 82) + "...";
+            String body = !planMsg.isEmpty()
+                ? (reqTxt + " · " + (planMsg.length() > 110 ? planMsg.substring(0, 107) + "..." : planMsg))
+                : ("Revisa el Implementation Plan de: " + reqTxt + " · Toca para aprobar.");
+            postAutoPCPlanNotificationIfNew(
+                this,
+                planId.isEmpty() ? ("plan-" + reqId) : planId,
+                reqId,
+                "Antigravity espera tu respuesta (Plan)",
+                body,
+                planTs
+            );
+            return true;
+        }
+
+        return (pending > 0L || running > 0L);
+    }
+}
+''')
+
+
+# ------------------------------------------------------------------------------
 # 6. MonarcaAlarmPlugin.java: API completa para JS (sincronización, tonos MP3,
 #    diagnóstico de permisos Android/HyperOS, accesos a ajustes, descanso y pruebas)
 # ------------------------------------------------------------------------------
@@ -1660,6 +3379,21 @@ public class MonarcaAlarmPlugin extends Plugin {
         activePlugin = this;
         MonarcaAlarmService.ensureAlarmChannel(getContext());
         MonarcaRestTimerReceiver.ensureRestChannel(getContext());
+        MonarcaCalendarStore.ensureChannels(getContext());
+        MonarcaAutoPCMonitorService.ensureChannels(getContext());
+    }
+
+    public static void emitAutoPCAction(String action, String planId) {
+        MonarcaAlarmPlugin plugin = activePlugin;
+        if (plugin != null) {
+            try {
+                JSObject data = new JSObject();
+                data.put("action", action != null ? action : "open_plan");
+                data.put("planId", planId != null ? planId : "");
+                data.put("timestamp", System.currentTimeMillis());
+                plugin.notifyListeners("autopcAction", data);
+            } catch (Exception ignored) {}
+        }
     }
 
     public static void emitAlarmAction(String tipo, String questId) {
@@ -1676,6 +3410,20 @@ public class MonarcaAlarmPlugin extends Plugin {
             data.put("questId", questId != null ? questId : "");
             notifyListeners("alarmAction", data);
         } catch (Exception ignored) {}
+    }
+
+    public static void emitCalendarAction(String tipo, String key, String fecha) {
+        MonarcaAlarmPlugin plugin = activePlugin;
+        if (plugin != null) {
+            try {
+                JSObject data = new JSObject();
+                data.put("tipo", tipo != null ? tipo : "alert_okey");
+                data.put("key", key != null ? key : "");
+                data.put("fecha", fecha != null ? fecha : "");
+                data.put("timestamp", System.currentTimeMillis());
+                plugin.notifyListeners("calendarAction", data);
+            } catch (Exception ignored) {}
+        }
     }
 
     public static void emitRestTimerFinished(int segundos) {
@@ -1931,8 +3679,11 @@ public class MonarcaAlarmPlugin extends Plugin {
         AudioManager audioMgr = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
         int vol = audioMgr != null ? audioMgr.getStreamVolume(AudioManager.STREAM_ALARM) : 0;
         int volMax = audioMgr != null ? audioMgr.getStreamMaxVolume(AudioManager.STREAM_ALARM) : 7;
+        int ringerMode = audioMgr != null ? audioMgr.getRingerMode() : AudioManager.RINGER_MODE_NORMAL;
         res.put("alarmVolume", vol);
         res.put("alarmVolumeMax", volMax);
+        res.put("dndPolicyGranted", MonarcaCalendarStore.isDndPolicyGranted(ctx));
+        res.put("ringerMode", ringerMode);
 
         String mfg = Build.MANUFACTURER != null ? Build.MANUFACTURER.toLowerCase() : "";
         boolean esXiaomi = mfg.contains("xiaomi") || mfg.contains("redmi") || mfg.contains("poco") || hasMiuiSystem();
@@ -2047,6 +3798,11 @@ public class MonarcaAlarmPlugin extends Plugin {
                 i2.putExtra("package_label", "Emily");
                 launched = tryLaunchIntent(ctx, i2);
             }
+        } else if ("dndPolicy".equals(tipo)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Intent i = new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS);
+                launched = tryLaunchIntent(ctx, i);
+            }
         }
 
         if (!launched) {
@@ -2097,6 +3853,195 @@ public class MonarcaAlarmPlugin extends Plugin {
             JSObject res = new JSObject();
             res.put("acciones", new JSArray());
             call.resolve(res);
+        }
+    }
+
+    @PluginMethod
+    public void sincronizarCalendarioNativo(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            JSArray arrN = call.getArray("notifs");
+            List<MonarcaCalendarStore.NotifEntry> notifList = new ArrayList<>();
+            if (arrN != null) {
+                for (int i = 0; i < arrN.length(); i++) {
+                    JSONObject obj = arrN.optJSONObject(i);
+                    if (obj != null) notifList.add(MonarcaCalendarStore.NotifEntry.fromJson(obj));
+                }
+            }
+
+            JSArray arrW = call.getArray("silenceWindows");
+            List<MonarcaCalendarStore.SilenceWindow> winList = new ArrayList<>();
+            if (arrW != null) {
+                for (int i = 0; i < arrW.length(); i++) {
+                    JSONObject obj = arrW.optJSONObject(i);
+                    if (obj != null) winList.add(MonarcaCalendarStore.SilenceWindow.fromJson(obj));
+                }
+            }
+
+            MonarcaCalendarStore.syncSchedules(ctx, notifList, winList);
+            JSONObject silState = MonarcaCalendarStore.getSilenceStateJson(ctx);
+            JSObject res = new JSObject();
+            res.put("notifCount", notifList.size());
+            res.put("windowCount", winList.size());
+            res.put("dndPolicyGranted", MonarcaCalendarStore.isDndPolicyGranted(ctx));
+            res.put("activeSilence", silState.optBoolean("active", false));
+            res.put("activeTitulo", silState.optString("titulo", ""));
+            res.put("modoAplicado", silState.optString("modoAplicado", ""));
+            call.resolve(res);
+        } catch (Exception e) {
+            call.reject("Error sincronizando calendario nativo: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void estadoSilencioSistema(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            JSONObject st = MonarcaCalendarStore.evaluateCurrentSilenceState(ctx);
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            int ringerMode = am != null ? am.getRingerMode() : AudioManager.RINGER_MODE_NORMAL;
+            JSObject res = new JSObject();
+            res.put("active", st.optBoolean("active", false));
+            res.put("windowKey", st.optString("windowKey", ""));
+            res.put("titulo", st.optString("titulo", ""));
+            res.put("modoAplicado", st.optString("modoAplicado", ""));
+            res.put("endMs", st.optLong("endMs", 0L));
+            res.put("suppressedKey", st.optString("suppressedKey", ""));
+            res.put("dndPolicyGranted", MonarcaCalendarStore.isDndPolicyGranted(ctx));
+            res.put("ringerMode", ringerMode);
+            call.resolve(res);
+        } catch (Exception e) {
+            JSObject res = new JSObject();
+            res.put("active", false);
+            res.put("dndPolicyGranted", false);
+            call.resolve(res);
+        }
+    }
+
+    @PluginMethod
+    public void restaurarSonidoSistema(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            MonarcaCalendarStore.restoreAndSuppressCurrentWindow(ctx);
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            int ringerMode = am != null ? am.getRingerMode() : AudioManager.RINGER_MODE_NORMAL;
+            JSObject res = new JSObject();
+            res.put("ok", true);
+            res.put("ringerMode", ringerMode);
+            call.resolve(res);
+        } catch (Exception e) {
+            JSObject res = new JSObject();
+            res.put("ok", false);
+            call.resolve(res);
+        }
+    }
+
+    @PluginMethod
+    public void consumirAccionesCalendario(PluginCall call) {
+        try {
+            JSONArray raw = MonarcaCalendarStore.consumePendingActions(getContext());
+            JSArray acciones = new JSArray();
+            for (int i = 0; i < raw.length(); i++) {
+                JSONObject o = raw.optJSONObject(i);
+                if (o != null) acciones.put(o);
+            }
+            JSObject res = new JSObject();
+            res.put("acciones", acciones);
+            call.resolve(res);
+        } catch (Exception e) {
+            JSObject res = new JSObject();
+            res.put("acciones", new JSArray());
+            call.resolve(res);
+        }
+    }
+
+    @PluginMethod
+    public void hablarTexto(PluginCall call) {
+        try {
+            String texto = call.getString("texto", "");
+            if (texto == null || texto.trim().isEmpty()) {
+                JSObject res = new JSObject();
+                res.put("ok", false);
+                call.resolve(res);
+                return;
+            }
+            Context ctx = getContext();
+            Intent svc = new Intent(ctx, MonarcaCalendarSpeechService.class);
+            svc.putExtra("voiceText", texto.trim());
+            svc.putExtra("fromForegroundTest", true);
+            ContextCompat.startForegroundService(ctx, svc);
+            JSObject res = new JSObject();
+            res.put("ok", true);
+            call.resolve(res);
+        } catch (Exception e) {
+            JSObject res = new JSObject();
+            res.put("ok", false);
+            call.resolve(res);
+        }
+    }
+
+    @PluginMethod
+    public void notificarPlanAutoPC(PluginCall call) {
+        try {
+            String planId = call.getString("planId", "");
+            String requestId = call.getString("requestId", "");
+            String title = call.getString("title", "Antigravity espera tu respuesta (Plan)");
+            String body = call.getString("body", "Revisa el Implementation Plan en tu Perfil.");
+            long updatedAt = 0L;
+            try {
+                Object rawTs = call.getData().opt("updatedAt");
+                if (rawTs instanceof Number) updatedAt = ((Number) rawTs).longValue();
+            } catch (Exception ignored) {}
+            boolean posted = MonarcaAutoPCMonitorService.postAutoPCPlanNotificationIfNew(
+                getContext(),
+                planId != null ? planId : "",
+                requestId != null ? requestId : "",
+                title != null ? title : "",
+                body != null ? body : "",
+                updatedAt
+            );
+            JSObject res = new JSObject();
+            res.put("ok", true);
+            res.put("posted", posted);
+            call.resolve(res);
+        } catch (Exception e) {
+            JSObject res = new JSObject();
+            res.put("ok", false);
+            call.resolve(res);
+        }
+    }
+
+    @PluginMethod
+    public void limpiarNotificacionPlanAutoPC(PluginCall call) {
+        try {
+            String planId = call.getString("planId", "");
+            long updatedAt = 0L;
+            try {
+                Object rawTs = call.getData().opt("updatedAt");
+                if (rawTs instanceof Number) updatedAt = ((Number) rawTs).longValue();
+            } catch (Exception ignored) {}
+            MonarcaAutoPCMonitorService.clearPlanNotification(
+                getContext(),
+                planId != null ? planId : "",
+                updatedAt
+            );
+            JSObject res = new JSObject();
+            res.put("ok", true);
+            call.resolve(res);
+        } catch (Exception e) {
+            JSObject res = new JSObject();
+            res.put("ok", false);
+            call.resolve(res);
+        }
+    }
+
+    @PluginMethod
+    public void consumirAccionAutoPC(PluginCall call) {
+        try {
+            JSObject res = MonarcaAutoPCMonitorService.consumePendingAction(getContext());
+            call.resolve(res != null ? res : new JSObject());
+        } catch (Exception e) {
+            call.resolve(new JSObject());
         }
     }
 }
@@ -3548,6 +5493,39 @@ public class MonarcaLocalBridgePlugin extends Plugin {
             }
         });
     }
+
+    @PluginMethod
+    public void syncAutoPCMonitor(PluginCall call) {
+        try {
+            boolean active = Boolean.TRUE.equals(call.getBoolean("active", false));
+            String mode = call.getString("mode", "assisted");
+            String firestoreUrl = call.getString("firestoreUrl", "");
+            JSArray lanUrls = call.getArray("lanUrls");
+            JSONArray urlsJson = new JSONArray();
+            if (lanUrls != null) {
+                for (int i = 0; i < lanUrls.length(); i++) {
+                    String u = lanUrls.optString(i, "").trim();
+                    if (!u.isEmpty()) urlsJson.put(u);
+                }
+            }
+            Context ctx = getContext();
+            MonarcaAutoPCMonitorService.updateConfigAndSync(
+                ctx,
+                active,
+                mode != null ? mode : "assisted",
+                firestoreUrl != null ? firestoreUrl : "",
+                urlsJson.toString()
+            );
+            JSObject res = new JSObject();
+            res.put("ok", true);
+            res.put("active", active);
+            call.resolve(res);
+        } catch (Exception e) {
+            JSObject res = new JSObject();
+            res.put("ok", false);
+            call.resolve(res);
+        }
+    }
 }
 ''')
 
@@ -4187,6 +6165,8 @@ public class MonarcaPermissionsPlugin extends Plugin {
 write_java('MainActivity.java', '''
 package com.monarca.app;
 
+import android.app.NotificationManager;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -4230,6 +6210,54 @@ public class MainActivity extends BridgeActivity {
             MonarcaRestTimerReceiver.clearRestNotificationOnly(this);
             intent.removeExtra("fromRestTimer");
             MonarcaAlarmPlugin.emitRestTimerOpened();
+        }
+
+        String calAction = intent.getStringExtra("calendarAction");
+        if (calAction != null && !calAction.isEmpty()) {
+            String calKey = intent.getStringExtra("calendarKey");
+            String calFecha = intent.getStringExtra("calendarFecha");
+            int cancelId = intent.getIntExtra("notifIdToCancel", 0);
+            if (cancelId > 0) {
+                try {
+                    NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm != null) nm.cancel(cancelId);
+                } catch (Exception ignored) {}
+            }
+            MonarcaCalendarStore.recordPendingAction(
+                this,
+                calAction,
+                calKey != null ? calKey : "",
+                calFecha != null ? calFecha : "",
+                ""
+            );
+            intent.removeExtra("calendarAction");
+            intent.removeExtra("calendarKey");
+            intent.removeExtra("calendarTipo");
+            intent.removeExtra("calendarFecha");
+            intent.removeExtra("notifIdToCancel");
+            MonarcaAlarmPlugin.emitCalendarAction(
+                calAction,
+                calKey != null ? calKey : "",
+                calFecha != null ? calFecha : ""
+            );
+        }
+
+        String autopcAction = intent.getStringExtra("autopcAction");
+        if (autopcAction != null && !autopcAction.isEmpty()) {
+            String planId = intent.getStringExtra("planId");
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(MonarcaAutoPCMonitorService.NOTIF_ID_PLAN);
+            } catch (Exception ignored) {}
+            MonarcaAutoPCMonitorService.recordPendingAction(
+                this,
+                autopcAction,
+                planId != null ? planId : ""
+            );
+            intent.removeExtra("autopcAction");
+            intent.removeExtra("planId");
+            intent.removeExtra("requestId");
+            MonarcaAlarmPlugin.emitAutoPCAction(autopcAction, planId != null ? planId : "");
         }
 
         String alarmAction = intent.getStringExtra("alarmAction");
@@ -4292,12 +6320,14 @@ if os.path.exists(manifest_path):
         'android.permission.USE_FULL_SCREEN_INTENT',
         'android.permission.FOREGROUND_SERVICE',
         'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+        'android.permission.FOREGROUND_SERVICE_DATA_SYNC',
         'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
         'android.permission.READ_MEDIA_AUDIO',
         'android.permission.READ_MEDIA_IMAGES',
         'android.permission.CAMERA',
         'android.permission.RECORD_AUDIO',
         'android.permission.MODIFY_AUDIO_SETTINGS',
+        'android.permission.ACCESS_NOTIFICATION_POLICY',
         'android.permission.ACCESS_FINE_LOCATION',
         'android.permission.ACCESS_COARSE_LOCATION',
     ]
@@ -4328,7 +6358,15 @@ if os.path.exists(manifest_path):
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>''').strip('\n'))
+    elif 'android.intent.action.TTS_SERVICE' not in content:
+        if '</queries>' in content:
+            content = content.replace('</queries>', '        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>', 1)
+        else:
+            perms_to_add.append('    <queries>\n        <intent>\n            <action android:name="android.intent.action.TTS_SERVICE" />\n        </intent>\n    </queries>')
 
     if perms_to_add:
         content = content.replace('</manifest>', '\n'.join(perms_to_add) + '\n</manifest>')
@@ -4343,11 +6381,30 @@ if os.path.exists(manifest_path):
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />''').strip('\n'))
 
+    if 'android:name=".MonarcaCalendarSpeechService"' not in content:
+        components_to_add.append(textwrap.dedent('''
+        <service
+            android:name=".MonarcaCalendarSpeechService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />''').strip('\n'))
+
+    if 'android:name=".MonarcaAutoPCMonitorService"' not in content:
+        components_to_add.append(textwrap.dedent('''
+        <service
+            android:name=".MonarcaAutoPCMonitorService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />''').strip('\n'))
+
     if 'android:name=".MonarcaAlarmReceiver"' not in content:
         components_to_add.append('        <receiver android:name=".MonarcaAlarmReceiver" android:enabled="true" android:exported="false" />')
 
     if 'android:name=".MonarcaRestTimerReceiver"' not in content:
         components_to_add.append('        <receiver android:name=".MonarcaRestTimerReceiver" android:enabled="true" android:exported="false" />')
+
+    if 'android:name=".MonarcaCalendarReceiver"' not in content:
+        components_to_add.append('        <receiver android:name=".MonarcaCalendarReceiver" android:enabled="true" android:exported="false" />')
 
     if 'android:name=".BootReceiver"' not in content:
         components_to_add.append(textwrap.dedent('''

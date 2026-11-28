@@ -9330,6 +9330,10 @@ function abrirDetalleRutina(idxOrId, omitirAutoCalentamiento) {
     RUTINA_ACTIVA = { rutina: rutina, idx: idx };
     HISTORIAL_FACTOR_SERIES = {};
 
+    if (!omitirAutoCalentamiento && typeof autoFinalizarYRegistrarSuenoPorRutina === 'function') {
+        autoFinalizarYRegistrarSuenoPorRutina('Rutina: ' + (rutina.nombre || 'Entrenamiento'));
+    }
+
     cambiarVista('vista-detalle-rutina-dinamica');
     iniciarAudioAutomaticoParaRutina(rutina, !!omitirAutoCalentamiento);
 
@@ -12205,6 +12209,10 @@ function abrirDetalleRutinaDinamicaGenerada(rutina) {
     RUTINA_ACTIVA = { rutina: rutina, idx: -1 };
     HISTORIAL_FACTOR_SERIES = {};
 
+    if (typeof autoFinalizarYRegistrarSuenoPorRutina === 'function') {
+        autoFinalizarYRegistrarSuenoPorRutina('Rutina: ' + (rutina.nombre || 'Entrenamiento'));
+    }
+
     cambiarVista('vista-detalle-rutina-dinamica');
     iniciarAudioAutomaticoParaRutina(rutina, false);
 
@@ -13653,29 +13661,59 @@ function _obtenerCandidatoDespertarParaFechaSueno(fechaStr) {
         };
     }
 
-    var candidatos = [];
-
-    // 1. Quests Diarios programados para la mañana (03:00 a 13:00)
+    // 1. Quests Diarios programados: tomar el que se activa más temprano (rutina de activación matutina)
     var qList = Array.isArray(APP_STATE.questsDiarios) ? APP_STATE.questsDiarios : [];
+    var questsProgramadosMatutinos = [];
+    var questsProgramadosTodos = [];
+    var questsLimite = [];
+
     qList.forEach(function(q) {
         if (!q || typeof q !== 'object') return;
-        var hRaw = (q.tipoTiempo === 'programada' && q.horaActivacion)
-            ? q.horaActivacion
-            : ((q.tipoTiempo === 'hora_limite' && q.horaLimite) ? q.horaLimite : null);
-        if (!hRaw) return;
-        var hObj = _obtenerHora24NormalizadaSueno(hRaw);
-        if (!hObj || hObj.min < 180 || hObj.min > 780) return;
-        candidatos.push({
-            origen: 'quest',
-            icono: '⚔️',
-            titulo: q.titulo || 'Quest Matutina',
-            hora: hObj.hora,
-            min: hObj.min,
-            esManual: false
-        });
+        if (q.tipoTiempo === 'programada' && q.horaActivacion) {
+            var hObjProg = _obtenerHora24NormalizadaSueno(q.horaActivacion);
+            if (hObjProg) {
+                var itemProg = {
+                    origen: 'quest',
+                    icono: '⚔️',
+                    titulo: q.titulo || 'Quest de Activación',
+                    hora: hObjProg.hora,
+                    min: hObjProg.min,
+                    esManual: false
+                };
+                questsProgramadosTodos.push(itemProg);
+                // Ventana matutina habitual: 02:00 a 13:30
+                if (hObjProg.min >= 120 && hObjProg.min <= 810) {
+                    questsProgramadosMatutinos.push(itemProg);
+                }
+            }
+        } else if (q.tipoTiempo === 'hora_limite' && q.horaLimite) {
+            var hObjLim = _obtenerHora24NormalizadaSueno(q.horaLimite);
+            if (hObjLim && hObjLim.min >= 180 && hObjLim.min <= 780) {
+                questsLimite.push({
+                    origen: 'quest',
+                    icono: '⚔️',
+                    titulo: q.titulo || 'Quest Matutina',
+                    hora: hObjLim.hora,
+                    min: hObjLim.min,
+                    esManual: false
+                });
+            }
+        }
     });
 
-    // 2. Calendario, Recordatorios, Eventos y Horario Semanal/Boom para fechaStr
+    var poolQuests = questsProgramadosMatutinos.length > 0
+        ? questsProgramadosMatutinos
+        : (questsProgramadosTodos.length > 0 ? questsProgramadosTodos : questsLimite);
+
+    if (poolQuests.length > 0) {
+        poolQuests.sort(function(a, b) {
+            return a.min - b.min || String(a.titulo).localeCompare(String(b.titulo));
+        });
+        return poolQuests[0];
+    }
+
+    // 2. Respaldo únicamente si no hay Quests Diarios con horario: Calendario / Horario Semanal
+    var candidatos = [];
     if (typeof window.obtenerCandidatosMatutinosCalendario === 'function') {
         var calCands = window.obtenerCandidatosMatutinosCalendario(fechaStr) || [];
         calCands.forEach(function(c) {
@@ -13704,8 +13742,7 @@ function _obtenerCandidatoDespertarParaFechaSueno(fechaStr) {
     }
 
     candidatos.sort(function(a, b) {
-        if (a.min !== b.min) return a.min - b.min;
-        return (a.origen === 'quest' ? -1 : 1);
+        return a.min - b.min;
     });
     return candidatos[0];
 }
@@ -13927,9 +13964,12 @@ function renderizarBannerSuenoHome(fechaRef) {
             '<div style="min-width:0;flex:1;">' +
                 '<div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#7dd3fc;letter-spacing:0.4px;">🛌 Conteo de Sueño en Curso</div>' +
                 '<div style="font-size:13.5px;font-weight:800;color:#f8fafc;margin-top:2px;">Llevas ' + st.duracionTranscurridaTexto + ' dormidos</div>' +
-                '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Acostado a las ' + formatearHora12Sueno(st.horaInicioDormir) + ' · Referencia: ' + formatearHora12Sueno(st.cand.hora) + '</div>' +
+                '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Acostado a las ' + formatearHora12Sueno(st.horaInicioDormir) + ' · Referencia: ' + formatearHora12Sueno(st.cand.hora) + ' · Se registra al iniciar tu 1ª rutina</div>' +
             '</div>' +
-            '<button type="button" class="sueno-btn-despertar" style="flex:0 0 auto;padding:9px 14px;" onclick="finalizarCuentaSuenoAlDespertar()">☀️ Ya me desperté · Registrar</button>';
+            '<div style="display:flex;align-items:center;gap:6px;flex:0 0 auto;">' +
+                '<button type="button" class="sueno-btn-despertar" style="padding:9px 14px;" onclick="finalizarCuentaSuenoAlDespertar()">☀️ Ya me desperté · Registrar</button>' +
+                '<button type="button" onclick="cancelarSesionSuenoActiva()" title="Descartar conteo de sueño actual" aria-label="Cancelar conteo de sueño" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.34);color:#fca5a5;border-radius:10px;width:36px;height:36px;font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">✕</button>' +
+            '</div>';
     } else if (st.fase === 'hora_de_dormir') {
         banner.className = 'sueno-home-banner';
         banner.style.display = 'flex';
@@ -13982,6 +14022,100 @@ function iniciarCuentaSuenoNocturno(ahoraMsOpt) {
 
     if (typeof mostrarToastMonarca === 'function') {
         mostrarToastMonarca('Buenas noches · Conteo de sueño iniciado a las ' + formatearHora12Sueno(horaIni), '🌙');
+    }
+}
+
+function autoFinalizarYRegistrarSuenoPorRutina(origenEtiqueta, ahoraMsOpt) {
+    try {
+        inicializarNutricionYDescanso();
+        var ses = APP_STATE.sueno ? APP_STATE.sueno.sesionActiva : null;
+        if (!ses || !ses.inicioTs) return false;
+
+        var finMs = (typeof ahoraMsOpt === 'number' && !isNaN(ahoraMsOpt))
+            ? ahoraMsOpt
+            : (typeof window._MONARCA_SUENO_NOW_TEST_MS === 'number' ? window._MONARCA_SUENO_NOW_TEST_MS : Date.now());
+        var iniTs = Number(ses.inicioTs);
+        var durMs = finMs - iniTs;
+
+        // Ignorar si se inició hace menos de 1 min accidentalmente
+        if (!(durMs >= 60000)) return false;
+
+        var dtFin = new Date(finMs);
+
+        // Si es una sesión antigua huérfana (> 20h), limpiarla sin contaminar estadísticas
+        if (durMs > 20 * 3600000) {
+            APP_STATE.sueno.sesionActiva = null;
+            APP_STATE.sueno.actualizadoTs = finMs;
+            if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) MonarcaDB.save(APP_STATE);
+            renderizarModuloDescanso();
+            renderizarBannerSuenoHome(dtFin);
+            if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
+            if (typeof programarAlarmaHoraDormirNativa === 'function') programarAlarmaHoraDormirNativa();
+            if (typeof mostrarToastMonarca === 'function') {
+                mostrarToastMonarca('Se descartó un conteo de sueño antiguo sin cerrar (>20h)', '🌙');
+            }
+            return false;
+        }
+
+        var dtIni = new Date(iniTs);
+        var horasDec = Math.max(0.1, Math.round((durMs / 3600000) * 10) / 10);
+        var horaIni = ses.horaDormir || (String(dtIni.getHours()).padStart(2, '0') + ':' + String(dtIni.getMinutes()).padStart(2, '0'));
+        var horaFin = String(dtFin.getHours()).padStart(2, '0') + ':' + String(dtFin.getMinutes()).padStart(2, '0');
+        var fechaFin = typeof obtenerClaveFechaLocal === 'function'
+            ? obtenerClaveFechaLocal(dtFin)
+            : (dtFin.getFullYear() + '-' + String(dtFin.getMonth() + 1).padStart(2, '0') + '-' + String(dtFin.getDate()).padStart(2, '0'));
+
+        var calSugerida = 'insuficiente';
+        if (horasDec >= 7.5) calSugerida = 'reparador';
+        else if (horasDec >= 6.5) calSugerida = 'bueno';
+        else if (horasDec >= 5.0) calSugerida = 'regular';
+
+        APP_STATE.sueno.registros = (APP_STATE.sueno.registros || []).filter(function(r) {
+            return r && r.fecha !== fechaFin;
+        });
+
+        var nuevoRegistro = {
+            id: 'SUE-' + finMs,
+            fecha: fechaFin,
+            horasDormidas: horasDec,
+            horaDormir: horaIni,
+            horaDespertar: horaFin,
+            calidad: calSugerida,
+            notas: origenEtiqueta ? ('Cerrado automáticamente al iniciar: ' + String(origenEtiqueta).trim()) : 'Cerrado al iniciar 1ª rutina del día',
+            desdeConteoVivo: true,
+            cierreAutomaticoRutina: true,
+            fechaActualizacion: finMs
+        };
+
+        APP_STATE.sueno.registros.unshift(nuevoRegistro);
+        APP_STATE.sueno.sesionActiva = null;
+        APP_STATE.sueno.actualizadoTs = finMs;
+
+        if (horasDec >= 7 && APP_STATE.fatiga) {
+            var factorReduccion = (calSugerida === 'reparador' || horasDec >= 8) ? 0.85 : 0.90;
+            Object.keys(APP_STATE.fatiga).forEach(function(k) {
+                if (typeof APP_STATE.fatiga[k] === 'number') {
+                    APP_STATE.fatiga[k] = Math.max(0, Math.round(APP_STATE.fatiga[k] * factorReduccion));
+                }
+            });
+        }
+
+        if (typeof sumarExp === 'function') sumarExp(25);
+        if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) MonarcaDB.save(APP_STATE);
+
+        renderizarModuloDescanso();
+        renderizarBannerSuenoHome(dtFin);
+        if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
+        if (typeof programarAlarmaHoraDormirNativa === 'function') programarAlarmaHoraDormirNativa();
+        if (typeof actualizarDesgasteDiarioAutomatico === 'function') actualizarDesgasteDiarioAutomatico();
+        if (typeof renderizarGraficoGeneralAvatar === 'function') renderizarGraficoGeneralAvatar();
+
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('☀️ Descanso guardado al iniciar rutina: ' + _formatearDuracionSuenoMs(durMs) + ' (' + horasDec.toFixed(1) + 'h)', '🌙');
+        }
+        return true;
+    } catch (eAutoSue) {
+        return false;
     }
 }
 
@@ -14134,26 +14268,54 @@ function confirmarOkeyAlertaSueno(cycleKeyOpt) {
     if (typeof renderizarCentroNotificaciones === 'function') renderizarCentroNotificaciones();
 }
 
+function obtenerDescriptorAlarmaHoraDormir() {
+    try {
+        if (typeof APP_STATE !== 'object' || !APP_STATE) return null;
+        var st = calcularEstadoCicloSueno();
+        var ahora = Date.now();
+        if (!st || st.fase !== 'antes_de_hora' || isNaN(st.bedtimeMs) || st.bedtimeMs <= ahora + 3000) {
+            return null;
+        }
+        var horaBed12 = formatearHora12Sueno(st.bedtimeHHMM);
+        var horaWake12 = formatearHora12Sueno(st.cand.hora);
+        return {
+            idNum: 92100,
+            key: 'cal_sleep_' + st.cycleKey,
+            kind: 'sleep',
+            timestamp: st.bedtimeMs,
+            title: '🌙 Ya deberías estar acostándote (' + horaBed12 + ')',
+            body: 'Para dormir ' + st.metaHoras + 'h antes de ' + st.cand.titulo + ' (' + horaWake12 + '), toca para iniciar tu sueño.',
+            cycleKey: st.cycleKey,
+            dispatchKey: 'alerta-sueno-dormir@' + st.cycleKey
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
 function programarAlarmaHoraDormirNativa() {
     try {
         var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+        // En APK nativa, MonarcaCalendarStore programa todas las alarmas exactas del Calendario + Sueño vía AlarmManager
+        if (plugins && plugins.MonarcaAlarm && typeof plugins.MonarcaAlarm.sincronizarCalendarioNativo === 'function') {
+            if (typeof window.programarAlarmasCalendarioNativas === 'function') {
+                window.programarAlarmasCalendarioNativas();
+            }
+            return;
+        }
+
         var ln = plugins ? plugins.LocalNotifications : null;
         if (!ln || typeof ln.schedule !== 'function' || typeof APP_STATE !== 'object' || !APP_STATE) return;
 
         var NOTIF_ID_DORMIR = 92100;
-        var st = calcularEstadoCicloSueno();
-        var ahora = Date.now();
+        var desc = obtenerDescriptorAlarmaHoraDormir();
 
-        if (!st || st.fase !== 'antes_de_hora' || isNaN(st.bedtimeMs) || st.bedtimeMs <= ahora + 3000) {
+        if (!desc) {
             if (typeof ln.cancel === 'function') {
                 ln.cancel({ notifications: [{ id: NOTIF_ID_DORMIR }] }).catch(function() {});
             }
             return;
         }
-
-        var horaBed12 = formatearHora12Sueno(st.bedtimeHHMM);
-        var horaWake12 = formatearHora12Sueno(st.cand.hora);
-        var dispatchKey = 'alerta-sueno-dormir@' + st.cycleKey;
 
         var prepProm = (typeof window.asegurarCanalYAccionesNotifMonarca === 'function')
             ? window.asegurarCanalYAccionesNotifMonarca()
@@ -14163,17 +14325,17 @@ function programarAlarmaHoraDormirNativa() {
             return ln.schedule({
                 notifications: [{
                     id: NOTIF_ID_DORMIR,
-                    title: '🌙 Ya deberías estar acostándote (' + horaBed12 + ')',
-                    body: 'Para dormir ' + st.metaHoras + 'h antes de ' + st.cand.titulo + ' (' + horaWake12 + '), toca para iniciar tu sueño.',
-                    schedule: { at: new Date(st.bedtimeMs), allowWhileIdle: true },
+                    title: desc.title,
+                    body: desc.body,
+                    schedule: { at: new Date(desc.timestamp), allowWhileIdle: true },
                     channelId: 'monarca_alerts_channel',
                     actionTypeId: 'MONARCA_ALERT_OKEY',
                     autoCancel: true,
                     extra: {
                         monarcaAlertId: 'alerta-sueno-hora-dormir',
                         monarcaAlertTipo: 'sueno',
-                        cycleKey: st.cycleKey,
-                        dispatchKey: dispatchKey
+                        cycleKey: desc.cycleKey,
+                        dispatchKey: desc.dispatchKey
                     }
                 }]
             });
@@ -14191,6 +14353,13 @@ function verificarCicloSuenoEnVivo() {
 
         if (st.fase === 'hora_de_dormir' && _ULTIMO_FASE_SUENO_NOTIF !== st.cycleKey) {
             _ULTIMO_FASE_SUENO_NOTIF = st.cycleKey;
+            var yaOkey = APP_STATE.sueno && APP_STATE.sueno.avisoDormirOkeyKey === st.cycleKey;
+            if (!yaOkey && typeof window.reproducirSonidoCalendario === 'function') {
+                try { window.reproducirSonidoCalendario('tono_zen'); } catch (eSnd) {}
+            }
+            if (!yaOkey && typeof mostrarToastMonarca === 'function') {
+                mostrarToastMonarca('🌙 Ya debería ser hora de dormir (' + formatearHora12Sueno(st.bedtimeHHMM) + ')', '🌙');
+            }
             if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
         }
 
@@ -14824,6 +14993,7 @@ if (typeof window !== 'undefined') {
     window.renderizarPanelCicloSueno = renderizarPanelCicloSueno;
     window.renderizarBannerSuenoHome = renderizarBannerSuenoHome;
     window.iniciarCuentaSuenoNocturno = iniciarCuentaSuenoNocturno;
+    window.autoFinalizarYRegistrarSuenoPorRutina = autoFinalizarYRegistrarSuenoPorRutina;
     window.finalizarCuentaSuenoAlDespertar = finalizarCuentaSuenoAlDespertar;
     window.cancelarSesionSuenoActiva = cancelarSesionSuenoActiva;
     window.cambiarMetaHorasSuenoUI = cambiarMetaHorasSuenoUI;
@@ -14831,6 +15001,7 @@ if (typeof window !== 'undefined') {
     window.cambiarHoraDespertarManualSuenoUI = cambiarHoraDespertarManualSuenoUI;
     window.obtenerAlertasSuenoActivas = obtenerAlertasSuenoActivas;
     window.confirmarOkeyAlertaSueno = confirmarOkeyAlertaSueno;
+    window.obtenerDescriptorAlarmaHoraDormir = obtenerDescriptorAlarmaHoraDormir;
     window.programarAlarmaHoraDormirNativa = programarAlarmaHoraDormirNativa;
     window.verificarCicloSuenoEnVivo = verificarCicloSuenoEnVivo;
     window.calcularImpactoBiologicoRelacion = calcularImpactoBiologicoRelacion;

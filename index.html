@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.47">
+    <link rel="stylesheet" href="style.css?v=11.49">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.47</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.49</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.47</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.49</div>
                     </div>
                 </div>
             </div>
@@ -4162,6 +4162,7 @@
                                 <small>Marcado por defecto en Emily: al publicar, se enviará de inmediato a tu cola de Antigravity en la PC (desmárcalo si solo quieres guardarlo).</small>
                             </span>
                         </label>
+                        <div id="ideas-autopc-mode-banner" class="ideas-autopc-mode-pill"></div>
                     </div>
 
                     <div style="display: flex; align-items: center; justify-content: flex-end; margin-top: 6px;">
@@ -5295,9 +5296,9 @@
 
                 <!-- PANE 2: EVENTO -->
                 <div id="cal-pane-evento" class="cal-modal-pane" style="display: none;">
-                    <div class="modal-form-group">
+                    <div class="modal-form-group" style="margin-bottom: 12px;">
                         <label>Nombre del Evento:</label>
-                        <input type="text" id="cal-ev-titulo" class="modal-input" placeholder="Ej: Reunión con equipo, Corte VIP, Cena con socios...">
+                        <input type="text" id="cal-ev-titulo" class="modal-input" placeholder="Ej: Reunión con equipo, Joropo, Sesión Trainer..." oninput="if(typeof onInputTituloBloqueCal==='function') onInputTituloBloqueCal('ev');">
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         <div class="modal-form-group">
@@ -5306,15 +5307,15 @@
                         </div>
                         <div class="modal-form-group">
                             <label>Hora de Inicio:</label>
-                            <input type="time" id="cal-ev-inicio" class="modal-input" oninput="recalcularFinEventoYConflictos()" onchange="recalcularFinEventoYConflictos()">
+                            <input type="time" id="cal-ev-inicio" class="modal-input" oninput="recalcularFinEventoYConflictos(); if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('ev');" onchange="recalcularFinEventoYConflictos(); if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('ev');">
                         </div>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end;">
                         <div class="modal-form-group">
                             <label>Duración:</label>
                             <div style="display: flex; gap: 8px;">
-                                <input type="number" id="cal-ev-duracion-val" class="modal-input" min="5" step="5" value="60" style="width: 90px;" oninput="recalcularFinEventoYConflictos()" onchange="recalcularFinEventoYConflictos()">
-                                <select id="cal-ev-duracion-unit" class="modal-input" style="flex: 1;" onchange="recalcularFinEventoYConflictos()">
+                                <input type="number" id="cal-ev-duracion-val" class="modal-input" min="5" step="5" value="60" style="width: 90px;" oninput="recalcularFinEventoYConflictos(); if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('ev', false);" onchange="recalcularFinEventoYConflictos(); if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('ev', false);">
+                                <select id="cal-ev-duracion-unit" class="modal-input" style="flex: 1;" onchange="recalcularFinEventoYConflictos(); if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('ev', false);">
                                     <option value="min">Minutos</option>
                                     <option value="horas">Horas</option>
                                 </select>
@@ -5350,14 +5351,103 @@
                         </div>
                     </div>
 
-                    <div class="modal-form-group">
-                        <label>Categoría / Labor (Opcional):</label>
-                        <select id="cal-ev-labor" class="modal-input">
-                            <option value="">📆 Evento Personal / General</option>
-                            <option value="LAB-BOOM">🚀 Boom Solutions</option>
-                            <option value="LAB-BARBER">💈 Cita / Trabajo Barbería</option>
-                            <option value="LAB-TRAINER">🏋️ Sesión Personal Trainer</option>
-                        </select>
+                    <!-- AUTOMATIZACIONES Y VÍNCULO EDITABLES DEL EVENTO -->
+                    <div class="cal-auto-config-box">
+                        <div class="cal-auto-config-head">⚙️ Automatizaciones y Vínculo (Editable)</div>
+
+                        <label class="cal-toggle-row cal-auto-toggle">
+                            <input type="checkbox" id="cal-ev-silenciar" onchange="if(typeof actualizarUIPanelAutomatizacionCal==='function') actualizarUIPanelAutomatizacionCal('ev')">
+                            <div>
+                                <div class="cal-auto-toggle-title">🔇 Silenciar teléfono durante este evento</div>
+                                <div class="cal-auto-toggle-sub">Pone el móvil en silencio/vibración al iniciar y restaura el sonido al salir.</div>
+                            </div>
+                        </label>
+
+                        <div id="cal-ev-silencio-modo-wrap" class="cal-auto-subbox" style="display: none;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <label for="cal-ev-silencio-modo" style="font-size: 11.5px; font-weight: 700; color: #cbd5e1; margin: 0;">Modo en Android:</label>
+                                <select id="cal-ev-silencio-modo" class="modal-input" style="flex: 1; min-width: 170px; padding: 6px 10px; font-size: 12px;" onchange="if(typeof actualizarUIPanelAutomatizacionCal==='function') actualizarUIPanelAutomatizacionCal('ev')">
+                                    <option value="silent">🔕 Silencio Total (sin sonido)</option>
+                                    <option value="vibrate">📳 Solo Vibración</option>
+                                </select>
+                            </div>
+                            <div id="cal-ev-dnd-warn" class="cal-dnd-perm-warn" style="display: none;">
+                                <span>Para silencio total sin vibración en Android falta conceder <strong>Acceso a No Molestar</strong> (en caso contrario usará Vibración).</span>
+                                <button type="button" class="cal-mini-link-btn" onclick="if(typeof abrirAjusteDndMonarca==='function') abrirAjusteDndMonarca()">Activar permiso</button>
+                            </div>
+                        </div>
+
+                        <div class="modal-form-group" style="margin-top: 10px; margin-bottom: 8px;">
+                            <label for="cal-ev-vincular-tipo">Asociar con Área (Skills / Labores):</label>
+                            <select id="cal-ev-vincular-tipo" class="modal-input" onchange="if(typeof onCambioTipoVinculoCal==='function') onCambioTipoVinculoCal('ev', true)">
+                                <option value="">📆 General (Sin vínculo específico)</option>
+                                <option value="skill">⚡ Habilidad (Skills)</option>
+                                <option value="labor">💼 Labor / Trabajo</option>
+                            </select>
+                        </div>
+
+                        <div id="cal-ev-skill-wrap" class="modal-form-group" style="display: none; margin-bottom: 8px;">
+                            <label for="cal-ev-skill">Habilidad en Skills:</label>
+                            <select id="cal-ev-skill" class="modal-input" onchange="if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('ev', false)"></select>
+                        </div>
+
+                        <div id="cal-ev-labor-wrap" class="modal-form-group" style="display: none; margin-bottom: 8px;">
+                            <label for="cal-ev-labor">Labor / Sub-App:</label>
+                            <select id="cal-ev-labor" class="modal-input" onchange="if(typeof onCambioLaborSeleccionadaCal==='function') onCambioLaborSeleccionadaCal('ev', true); else if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('ev', true);">
+                                <option value="LAB-BOOM">🚀 Boom Solutions</option>
+                                <option value="LAB-BARBER">💈 Barbería</option>
+                                <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
+                            </select>
+                        </div>
+
+                        <label class="cal-toggle-row cal-auto-toggle" style="margin-top: 6px;">
+                            <input type="checkbox" id="cal-ev-serie-activo" onchange="if(typeof onCambioSeriePreAvisosModalCal==='function') onCambioSeriePreAvisosModalCal('ev', true)">
+                            <div>
+                                <div class="cal-auto-toggle-title">🗣️ Recordatorios previos escalonados con voz</div>
+                                <div class="cal-auto-toggle-sub">Ideal para Boom Solutions: ej. 6 avisos desde 1h antes cada 10 min diciendo la hora por voz.</div>
+                            </div>
+                        </label>
+
+                        <div id="cal-ev-serie-wrap" class="cal-auto-subbox" style="display: none;">
+                            <div class="cal-serie-grid">
+                                <div>
+                                    <label for="cal-ev-serie-anticipacion">Inicia antes (min)</label>
+                                    <input type="number" id="cal-ev-serie-anticipacion" class="modal-input" min="5" max="240" step="5" value="60" oninput="if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('ev')">
+                                </div>
+                                <div>
+                                    <label for="cal-ev-serie-cantidad">Recordatorios</label>
+                                    <input type="number" id="cal-ev-serie-cantidad" class="modal-input" min="1" max="12" step="1" value="6" oninput="if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('ev')">
+                                </div>
+                                <div>
+                                    <label for="cal-ev-serie-intervalo">Cada (min)</label>
+                                    <input type="number" id="cal-ev-serie-intervalo" class="modal-input" min="1" max="60" step="1" value="10" oninput="if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('ev')">
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                                <label style="display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; color: #e2e8f0; cursor: pointer; margin: 0;">
+                                    <input type="checkbox" id="cal-ev-serie-voz" checked onchange="if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('ev')" style="width: 15px; height: 15px; accent-color: #38bdf8;">
+                                    <span>🔊 Voz diciendo la hora (ej. «Son las 7 y 10»)</span>
+                                </label>
+                                <button type="button" class="cal-mini-link-btn" onclick="if(typeof probarVozSerieModalCal==='function') probarVozSerieModalCal('ev')">🔊 Probar voz</button>
+                            </div>
+                            <div id="cal-ev-serie-preview" class="cal-serie-preview"></div>
+                        </div>
+
+                        <label class="cal-toggle-row cal-auto-toggle" style="margin-top: 6px;">
+                            <input type="checkbox" id="cal-ev-preguntar-fin" checked onchange="if(typeof actualizarUIPanelAutomatizacionCal==='function') actualizarUIPanelAutomatizacionCal('ev')">
+                            <div>
+                                <div class="cal-auto-toggle-title">✅ Ventana emergente al terminar la hora</div>
+                                <div class="cal-auto-toggle-sub">Pregunta "¿Lo hiciste?" o abre el panel de horas trabajadas al finalizar.</div>
+                            </div>
+                        </label>
+
+                        <div id="cal-ev-horas-wrap" class="cal-auto-subbox">
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <label for="cal-ev-horas" style="font-size: 11.5px; font-weight: 700; color: #cbd5e1; margin: 0;">Horas a sumar / registrar:</label>
+                                <input type="number" id="cal-ev-horas" class="modal-input" min="0.25" max="24" step="0.25" value="1" oninput="this.dataset.manual='1'" style="width: 90px; padding: 6px 10px; font-weight: 700;">
+                            </div>
+                            <div id="cal-ev-horas-hint" style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Se sugerirá automáticamente al finalizar este evento.</div>
+                        </div>
                     </div>
 
                     <div id="cal-ev-conflicto-alerta" style="display: none; margin-bottom: 12px;"></div>
@@ -5421,16 +5511,16 @@
                 <div id="cal-pane-cronograma" class="cal-modal-pane" style="display: none;">
                     <div class="modal-form-group">
                         <label>Nombre de la Actividad Semanal:</label>
-                        <input type="text" id="cal-cro-titulo" class="modal-input" placeholder="Ej: Gimnasio Fuerza, Bloque Deep Work, Estudio Inglés...">
+                        <input type="text" id="cal-cro-titulo" class="modal-input" placeholder="Ej: Boom Solutions, Joropo, Personal Trainer..." oninput="if(typeof onInputTituloBloqueCal==='function') onInputTituloBloqueCal('cro');">
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         <div class="modal-form-group">
                             <label>Hora de Inicio:</label>
-                            <input type="time" id="cal-cro-inicio" class="modal-input">
+                            <input type="time" id="cal-cro-inicio" class="modal-input" oninput="if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('cro', false); if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('cro');" onchange="if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('cro', false); if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('cro');">
                         </div>
                         <div class="modal-form-group">
                             <label>Hora de Finalización:</label>
-                            <input type="time" id="cal-cro-fin" class="modal-input">
+                            <input type="time" id="cal-cro-fin" class="modal-input" oninput="if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('cro', false)" onchange="if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('cro', false)">
                         </div>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
@@ -5439,7 +5529,7 @@
                             <select id="cal-cro-etiqueta" class="modal-input">
                                 <option value="Rutina">⚡ Rutina</option>
                                 <option value="Trabajo">💼 Trabajo</option>
-                                <option value="Salud">🏋️ Salud & Gym</option>
+                                <option value="Salud">🏋️ Salud &amp; Gym</option>
                                 <option value="Estudio">📚 Estudio</option>
                                 <option value="Personal">🏠 Personal</option>
                                 <option value="Descanso">🌙 Descanso</option>
@@ -5469,6 +5559,116 @@
                             <option value="0">Sin aviso previo</option>
                         </select>
                     </div>
+
+                    <!-- AUTOMATIZACIONES Y VÍNCULO EDITABLES DEL BLOQUE SEMANAL -->
+                    <div class="cal-auto-config-box">
+                        <div class="cal-auto-config-head">⚙️ Automatizaciones y Vínculo del Bloque (Editable)</div>
+
+                        <label class="cal-toggle-row cal-auto-toggle">
+                            <input type="checkbox" id="cal-cro-silenciar" onchange="if(typeof actualizarUIPanelAutomatizacionCal==='function') actualizarUIPanelAutomatizacionCal('cro')">
+                            <div>
+                                <div class="cal-auto-toggle-title">🔇 Silenciar teléfono mientras esté en curso</div>
+                                <div class="cal-auto-toggle-sub">Silencia el móvil al comenzar el horario (ej. Boom) y devuelve el sonido al salir.</div>
+                            </div>
+                        </label>
+
+                        <div id="cal-cro-silencio-modo-wrap" class="cal-auto-subbox" style="display: none;">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <label for="cal-cro-silencio-modo" style="font-size: 11.5px; font-weight: 700; color: #cbd5e1; margin: 0;">Modo en Android:</label>
+                                <select id="cal-cro-silencio-modo" class="modal-input" style="flex: 1; min-width: 170px; padding: 6px 10px; font-size: 12px;" onchange="if(typeof actualizarUIPanelAutomatizacionCal==='function') actualizarUIPanelAutomatizacionCal('cro')">
+                                    <option value="silent">🔕 Silencio Total (sin sonido)</option>
+                                    <option value="vibrate">📳 Solo Vibración</option>
+                                </select>
+                            </div>
+                            <div id="cal-cro-dnd-warn" class="cal-dnd-perm-warn" style="display: none;">
+                                <span>Para silencio total sin vibración falta conceder <strong>Acceso a No Molestar</strong> en Android (mientras tanto usará Vibración).</span>
+                                <button type="button" class="cal-mini-link-btn" onclick="if(typeof abrirAjusteDndMonarca==='function') abrirAjusteDndMonarca()">Activar permiso</button>
+                            </div>
+                        </div>
+
+                        <div class="modal-form-group" style="margin-top: 10px; margin-bottom: 8px;">
+                            <label for="cal-cro-vincular-tipo">Asociar con Área (Skills / Labores):</label>
+                            <select id="cal-cro-vincular-tipo" class="modal-input" onchange="if(typeof onCambioTipoVinculoCal==='function') onCambioTipoVinculoCal('cro', true)">
+                                <option value="">🕒 Rutina General (Solo preguntar si se hizo)</option>
+                                <option value="skill">⚡ Habilidad (Skills · suma horas al confirmar)</option>
+                                <option value="labor">💼 Labor / Trabajo (panel de horas trabajadas)</option>
+                            </select>
+                        </div>
+
+                        <div id="cal-cro-skill-wrap" class="modal-form-group" style="display: none; margin-bottom: 8px;">
+                            <label for="cal-cro-skill">Habilidad en Skills (ej. Joropo):</label>
+                            <select id="cal-cro-skill" class="modal-input" onchange="if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('cro', false)"></select>
+                        </div>
+
+                        <div id="cal-cro-labor-wrap" class="modal-form-group" style="display: none; margin-bottom: 8px;">
+                            <label for="cal-cro-labor">Labor / Trabajo:</label>
+                            <select id="cal-cro-labor" class="modal-input" onchange="if(typeof onCambioLaborSeleccionadaCal==='function') onCambioLaborSeleccionadaCal('cro', true); else if(typeof recalcularHorasSugeridasModalCal==='function') recalcularHorasSugeridasModalCal('cro', true);">
+                                <option value="LAB-BOOM">🚀 Boom Solutions</option>
+                                <option value="LAB-BARBER">💈 Barbería</option>
+                                <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
+                            </select>
+                        </div>
+
+                        <label class="cal-toggle-row cal-auto-toggle" style="margin-top: 6px;">
+                            <input type="checkbox" id="cal-cro-serie-activo" onchange="if(typeof onCambioSeriePreAvisosModalCal==='function') onCambioSeriePreAvisosModalCal('cro', true)">
+                            <div>
+                                <div class="cal-auto-toggle-title">🗣️ Recordatorios previos escalonados con voz</div>
+                                <div class="cal-auto-toggle-sub">Ideal para Boom Solutions: ej. 6 avisos desde 1h antes cada 10 min diciendo la hora por voz.</div>
+                            </div>
+                        </label>
+
+                        <div id="cal-cro-serie-wrap" class="cal-auto-subbox" style="display: none;">
+                            <div class="cal-serie-grid">
+                                <div>
+                                    <label for="cal-cro-serie-anticipacion">Inicia antes (min)</label>
+                                    <input type="number" id="cal-cro-serie-anticipacion" class="modal-input" min="5" max="240" step="5" value="60" oninput="if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('cro')">
+                                </div>
+                                <div>
+                                    <label for="cal-cro-serie-cantidad">Recordatorios</label>
+                                    <input type="number" id="cal-cro-serie-cantidad" class="modal-input" min="1" max="12" step="1" value="6" oninput="if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('cro')">
+                                </div>
+                                <div>
+                                    <label for="cal-cro-serie-intervalo">Cada (min)</label>
+                                    <input type="number" id="cal-cro-serie-intervalo" class="modal-input" min="1" max="60" step="1" value="10" oninput="if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('cro')">
+                                </div>
+                            </div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                                <label style="display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; color: #e2e8f0; cursor: pointer; margin: 0;">
+                                    <input type="checkbox" id="cal-cro-serie-voz" checked onchange="if(typeof actualizarPreviewSerieModalCal==='function') actualizarPreviewSerieModalCal('cro')" style="width: 15px; height: 15px; accent-color: #38bdf8;">
+                                    <span>🔊 Voz diciendo la hora (ej. «Son las 7 y 10»)</span>
+                                </label>
+                                <button type="button" class="cal-mini-link-btn" onclick="if(typeof probarVozSerieModalCal==='function') probarVozSerieModalCal('cro')">🔊 Probar voz</button>
+                            </div>
+                            <div id="cal-cro-serie-preview" class="cal-serie-preview"></div>
+                        </div>
+
+                        <label class="cal-toggle-row cal-auto-toggle" style="margin-top: 6px;">
+                            <input type="checkbox" id="cal-cro-preguntar-fin" checked onchange="if(typeof actualizarUIPanelAutomatizacionCal==='function') actualizarUIPanelAutomatizacionCal('cro')">
+                            <div>
+                                <div class="cal-auto-toggle-title">✅ Ventana emergente al terminar la hora</div>
+                                <div class="cal-auto-toggle-sub">Pregunta "¿Lo hiciste?" o abre el panel de horas trabajadas al finalizar.</div>
+                            </div>
+                        </label>
+
+                        <div id="cal-cro-horas-wrap" class="cal-auto-subbox">
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <label for="cal-cro-horas" style="font-size: 11.5px; font-weight: 700; color: #cbd5e1; margin: 0;">Horas a sumar / registrar:</label>
+                                <input type="number" id="cal-cro-horas" class="modal-input" min="0.25" max="24" step="0.25" value="1" oninput="this.dataset.manual='1'" style="width: 90px; padding: 6px 10px; font-weight: 700;">
+                            </div>
+                            <div id="cal-cro-horas-hint" style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Calculado automáticamente entre inicio y fin.</div>
+                        </div>
+                    </div>
+
+                    <div id="cal-cro-aplicar-hermanos-wrap" class="modal-form-group" style="display: none;">
+                        <label class="cal-toggle-row" style="background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.28);">
+                            <input type="checkbox" id="cal-cro-aplicar-hermanos" checked style="width: 17px; height: 17px; accent-color: #38bdf8; cursor: pointer;">
+                            <div>
+                                <div id="cal-cro-aplicar-hermanos-lbl" style="font-size: 12.5px; font-weight: 700; color: #e0f2fe;">Aplicar cambios a todos los días de este bloque</div>
+                                <div style="font-size: 11px; color: #94a3b8;">Actualiza la configuración de silencio y vínculo en toda la semana de una sola vez.</div>
+                            </div>
+                        </label>
+                    </div>
+
                     <div class="modal-form-group" style="margin-bottom: 0;">
                         <label id="cal-cro-dias-label">Días de la Semana en que se repite:</label>
                         <select id="cal-cro-dia" class="modal-input" style="display: none;">
@@ -5526,6 +5726,64 @@
             <div class="cal-toast-actions">
                 <button type="button" class="cal-toast-btn cal-toast-btn-view" onclick="verRecordatorioDesdePopup()">📅 Ver</button>
                 <button type="button" class="cal-toast-btn cal-toast-btn-done" onclick="completarRecordatorioDesdePopup()">✓ Completado</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL INTERACTIVO AL FINALIZAR BLOQUE / EVENTO DEL DÍA (HORAS DE TRABAJO O "¿LO HICISTE?") -->
+    <div id="modal-cierre-bloque-calendario" class="modal-overlay" style="display: none; z-index: 100020;" onclick="if(event.target === this) posponerCierreBloqueCalendario(15);">
+        <div class="modal-system-window cal-cierre-window" style="max-width: 470px; width: 94%; max-height: 90vh; display: flex; flex-direction: column;">
+            <div class="modal-system-header">
+                <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                    <span id="cal-cierre-header-ico" style="font-size: 20px;">✅</span>
+                    <div style="min-width: 0; flex: 1;">
+                        <div id="cal-cierre-eyebrow" style="font-size: 10.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.6px;">BLOQUE FINALIZADO</div>
+                        <div id="cal-cierre-header-title" style="font-weight: 800; font-size: 14px; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Confirmar actividad</div>
+                    </div>
+                    <span id="cal-cierre-cola-badge" class="cal-toast-queue-chip" style="display: none;">+1 más</span>
+                </div>
+                <button type="button" onclick="omitirCierreBloqueCalendario(true)" class="modal-close-btn" title="Omitir">&times;</button>
+            </div>
+            <div style="padding: 16px 18px; overflow-y: auto; flex: 1;">
+                <div id="cal-cierre-context-card" class="cal-cierre-context-card"></div>
+                <div id="cal-cierre-pregunta" style="font-size: 15px; font-weight: 800; color: #f8fafc; margin: 12px 0 10px 0;">¿Lo hiciste hoy?</div>
+
+                <div id="cal-cierre-horas-panel" class="cal-cierre-horas-panel">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+                        <label for="cal-cierre-horas-input" id="cal-cierre-horas-label" style="font-size: 12px; font-weight: 700; color: #cbd5e1; margin: 0;">Horas a registrar:</label>
+                        <div id="cal-cierre-horas-presets" class="cal-cierre-presets"></div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <input type="number" id="cal-cierre-horas-input" class="modal-input" min="0.25" max="24" step="0.25" value="1" oninput="if(typeof actualizarPreviewCierreBloqueCal==='function') actualizarPreviewCierreBloqueCal()" style="font-size: 16px; font-weight: 800; text-align: center; max-width: 110px;">
+                        <div id="cal-cierre-impacto-preview" style="font-size: 12px; color: #7dd3fc; font-weight: 700; flex: 1;"></div>
+                    </div>
+                </div>
+
+                <div id="cal-cierre-labor-extra" style="display: none; margin-top: 12px;">
+                    <div style="display: grid; grid-template-columns: 1fr; gap: 10px;">
+                        <div id="cal-cierre-honorarios-wrap" class="modal-form-group" style="margin-bottom: 0;">
+                            <label for="cal-cierre-honorarios-input" id="cal-cierre-honorarios-label">Ingreso / Extra generado ($ opcional):</label>
+                            <input type="number" id="cal-cierre-honorarios-input" class="modal-input" min="0" step="0.01" placeholder="0.00">
+                        </div>
+                        <div class="modal-form-group" style="margin-bottom: 0;">
+                            <label for="cal-cierre-notas-input">Notas de la jornada / sesión:</label>
+                            <input type="text" id="cal-cierre-notas-input" class="modal-input" placeholder="Resumen de lo realizado...">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 18px 16px 18px; border-top: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02);">
+                <button type="button" id="btn-cal-cierre-confirmar" class="btn-system" style="width: 100%; justify-content: center; margin: 0; font-weight: 800;" onclick="confirmarCierreBloqueCalendario()">
+                    ✅ Sí, lo hice
+                </button>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn-back-system" style="flex: 1; justify-content: center; margin: 0; font-size: 12px;" onclick="posponerCierreBloqueCalendario(30)">
+                        ⏰ Posponer 30m
+                    </button>
+                    <button type="button" class="btn-back-system" style="flex: 1; justify-content: center; margin: 0; font-size: 12px; color: #fca5a5; border-color: rgba(239,68,68,0.28);" onclick="omitirCierreBloqueCalendario(false)">
+                        ✕ No lo hice
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -6359,6 +6617,7 @@
                                 <small>Marcado por defecto en Emily: al crear, se enviará de inmediato a tu cola de Antigravity en la PC (desmárcalo si solo quieres guardarlo).</small>
                             </span>
                         </label>
+                        <div id="asistente-autopc-mode-banner" class="ideas-autopc-mode-pill"></div>
                     </div>
                 </div>
 
@@ -8212,30 +8471,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.47"></script>
-    <script src="js/permisos.js?v=11.47"></script>
-    <script src="js/perfil.js?v=11.47"></script>
-    <script src="js/progresion.js?v=11.47"></script>
-    <script src="js/estado-personal.js?v=11.47"></script>
-    <script src="js/finanzas.js?v=11.47"></script>
-    <script src="js/ideas.js?v=11.47"></script>
-    <script src="js/mqtt-autopc.js?v=11.47"></script>
-    <script src="js/dinamicas.js?v=11.47"></script>
-    <script src="js/calendario.js?v=11.47"></script>
-    <script src="js/inventario.js?v=11.47"></script>
-    <script src="js/reproductor.js?v=11.47"></script>
-    <script src="js/ia-monarca-tools.js?v=11.47"></script>
-    <script src="js/ia.js?v=11.47"></script>
-    <script src="js/jarvis-voz.js?v=11.47"></script>
+    <script src="js/core.js?v=11.49"></script>
+    <script src="js/permisos.js?v=11.49"></script>
+    <script src="js/perfil.js?v=11.49"></script>
+    <script src="js/progresion.js?v=11.49"></script>
+    <script src="js/estado-personal.js?v=11.49"></script>
+    <script src="js/finanzas.js?v=11.49"></script>
+    <script src="js/ideas.js?v=11.49"></script>
+    <script src="js/mqtt-autopc.js?v=11.49"></script>
+    <script src="js/dinamicas.js?v=11.49"></script>
+    <script src="js/calendario.js?v=11.49"></script>
+    <script src="js/inventario.js?v=11.49"></script>
+    <script src="js/reproductor.js?v=11.49"></script>
+    <script src="js/ia-monarca-tools.js?v=11.49"></script>
+    <script src="js/ia.js?v=11.49"></script>
+    <script src="js/jarvis-voz.js?v=11.49"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.47"></script>
+    <script type="module" src="js/firebase-config.js?v=11.49"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.47')
+                navigator.serviceWorker.register('sw.js?v=11.49')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

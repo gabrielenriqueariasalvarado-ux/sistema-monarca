@@ -71,10 +71,17 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.47)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.49)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.47
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.49
             Esta versión nativa incluye:
+            - 🤖 **Modo Dual de Programación en Antigravity (`⚡ Automático` vs `📋 Asistido`) & Vigilancia Nativa Auto-PC (v11.49)**:
+              - **Selector Sincronizado Teléfono ↔ PC**: Cambia entre **`⚡ Automático`** y **`📋 Asistido`** desde **Perfil** o **Ideas / Captura Rápida**, con sincronización en vivo vía **MQTT**, **Wi-Fi LAN** y **Firestore**.
+              - **Modo Automático vs Asistido**: En **`⚡ Automático`**, adjunta automáticamente una sola vez la instrucción para ejecutar sin Implementation Plan y avanzar en cola continua; en **`📋 Asistido`**, pausa realmente ante cualquier **Implementation Plan**, envía notificación urgente de alta prioridad al teléfono (`monarca_autopc_plan_channel_v2` + `MonarcaAlarm.notificarPlanAutoPC`), mantiene vigilancia ligera en segundo plano (`MonarcaAutoPCMonitorService`) cuando hay cola activa y protege la alerta frente a snapshots desfasados.
+            - 🌙 **Sueño Vinculado a tu Primera Quest Programada + Cronograma & Eventos Inteligentes (v11.48)**:
+              - **Referencia Estricta en Quests Diarios + Alarma Exacta `-8h`**: El ciclo de sueño toma como despertar objetivo la quest programada más temprana (ej. `05:30 AM` → aviso exacto a las `09:30 PM` / `-8h` antes vía `AlarmManager`), con cierre y guardado automático al iniciar tu primera rutina/quest del día (con guarda `<1m` y limpieza de sesiones huérfanas `>20h`) y botón rápido `✕` para cancelar conteo activo.
+              - **Silencio Automático por Horario & Eventos**: Editable al crear/editar cualquier bloque del **Cronograma Semanal** (con opción de aplicar a todos los días de la semana del mismo bloque) o **Evento**: silencia/vibra el teléfono al iniciar (ej. **Boom Solutions**) y restaura el sonido automáticamente al terminar, con acceso directo a **Acceso a No Molestar** en Android.
+              - **Vínculo con Skills & Labores + Ventanas Emergentes al Finalizar**: Asocia bloques o eventos a **Skills** (ej. **Joropo** → pregunta *«¿Lo hiciste?»* al salir y suma `+1h` o las horas editadas) o a **Labores** (**Boom Solutions** `8.0h` al salir a las `16:30`, **Personal Trainer**, **Barbería**), sincronizando `AlarmManager` para notificaciones `30m` antes, fin de bloque y hora de dormir.
             - 🎵 **Reproductor MP3 · Modo Inteligente Continuo (v11.47)**:
               - **Progresión Completa Sin Bucles**: Solucionado el fallo por el cual **Modo Inteligente** solo repetía las primeras 2 canciones; ahora avanza de forma continua por toda la lista desde la pista actual (`#1 → #2 → #3 → ... → #N`, o desde cualquier pista seleccionada `#24 → #25 → ...`) hasta completar la ronda.
               - **Cola Estable + Navegación Anterior Real**: Mantiene estable la cola de la ronda aunque aumenten tus reproducciones durante la sesión o cambies de pestaña (`Todas`, `Carpetas`, `Listas`, `Top`), alinea la precarga de pistas y retrocede correctamente con historial real en `⏮️ Anterior`.

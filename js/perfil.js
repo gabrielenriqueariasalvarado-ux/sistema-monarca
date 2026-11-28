@@ -606,6 +606,69 @@ function actualizarTarjetaMonitorAutoPCPerfil() {
     }
 }
 
+function renderizarContenidoModoProgramacionAutoPCPerfil() {
+    var modoActual = (typeof window.obtenerModoProgramacionAutoPC === 'function')
+        ? window.obtenerModoProgramacionAutoPC()
+        : 'asistido';
+    var esAuto = modoActual === 'automatico';
+    var resumenTel = (typeof window.obtenerResumenMonitoreoAutoPC === 'function')
+        ? window.obtenerResumenMonitoreoAutoPC()
+        : null;
+    var modoPcWire = resumenTel && resumenTel.telemetria && resumenTel.telemetria.executionMode
+        ? String(resumenTel.telemetria.executionMode).toLowerCase()
+        : '';
+    var pcConcuerda = Boolean(
+        !modoPcWire ||
+        (esAuto && modoPcWire === 'automatic') ||
+        (!esAuto && modoPcWire === 'assisted')
+    );
+
+    return `
+        <div class="perfil-autopc-mode-head">
+            <div>
+                <h3 style="margin: 0; font-size: 14.5px; color: #f8fafc; font-weight: 800;">🎛️ Modo de Programación Antigravity</h3>
+                <p class="perfil-autopc-mode-sub">Define cómo trabaja Auto-PC y tu teléfono al enviar solicitudes.</p>
+            </div>
+            <span class="perfil-autopc-mode-badge ${esAuto ? 'is-auto' : 'is-assisted'}">
+                ${esAuto ? '⚡ Automático' : '📋 Asistido'}${modoPcWire ? (pcConcuerda ? ' · PC ✓' : ' · Sync PC...') : ''}
+            </span>
+        </div>
+
+        <div class="perfil-autopc-mode-grid">
+            <button type="button" id="btn-perfil-modo-automatico"
+                class="perfil-autopc-mode-opt ${esAuto ? 'is-active is-auto' : ''}"
+                onclick="seleccionarModoProgramacionAutoPCPerfil('automatico')">
+                <div class="perfil-autopc-mode-opt-top">
+                    <span>⚡ Automático</span>
+                    ${esAuto ? '<span class="perfil-autopc-mode-check">ACTIVO</span>' : ''}
+                </div>
+                <small>Agrega al final de cada mensaje: <em>«No hagas implementation plan, lleva a cabo la solicitud de manera correcta.»</em> Antigravity ejecuta sin pausar.</small>
+            </button>
+
+            <button type="button" id="btn-perfil-modo-asistido"
+                class="perfil-autopc-mode-opt ${!esAuto ? 'is-active is-assisted' : ''}"
+                onclick="seleccionarModoProgramacionAutoPCPerfil('asistido')">
+                <div class="perfil-autopc-mode-opt-top">
+                    <span>📋 Asistido</span>
+                    ${!esAuto ? '<span class="perfil-autopc-mode-check">ACTIVO</span>' : ''}
+                </div>
+                <small>Permite Implementation Plan; Auto-PC se pausa realmente y te envía notificación urgente al teléfono esperando tu respuesta.</small>
+            </button>
+        </div>
+    `;
+}
+
+function seleccionarModoProgramacionAutoPCPerfil(nuevoModo) {
+    if (typeof window.cambiarModoProgramacionAutoPC === 'function') {
+        window.cambiarModoProgramacionAutoPC(nuevoModo, { origen: 'perfil' });
+    }
+    var modeCard = document.getElementById('perfil-autopc-modo-card');
+    if (modeCard) {
+        modeCard.innerHTML = renderizarContenidoModoProgramacionAutoPCPerfil();
+    }
+    actualizarTarjetaMonitorAutoPCPerfil();
+}
+
 function renderizarPerfil(perfil) {
     var p = perfil || APP_STATE.perfil || { str: 10, int: 10, vit: 10, mp: 100 };
     var j = APP_STATE.jugador || { titulo: "Gabriel Arias", nivel: 1, exp: 0, expMax: 100 };
@@ -625,6 +688,11 @@ function renderizarPerfil(perfil) {
                 <tr><td><strong>Maná / Energía (MP)</strong></td><td class="perfil-stat-num is-mp">${p.mp || 100}</td></tr>
             </tbody>
         </table>
+    </div>
+
+    <!-- 1B. MODO DE PROGRAMACIÓN ANTIGRAVITY (AUTOMÁTICO VS ASISTIDO) -->
+    <div id="perfil-autopc-modo-card" class="perfil-autopc-mode-card">
+        ${renderizarContenidoModoProgramacionAutoPCPerfil()}
     </div>
 
     <!-- 2. MONITOREO EN VIVO DE ANTIGRAVITY & AUTO-PC -->
@@ -851,10 +919,20 @@ function analizarCodigoSincronizacion(codigo) {
     }
 }
 
+function actualizarModoProgramacionPerfilUI() {
+    var modeCard = document.getElementById('perfil-autopc-modo-card');
+    if (modeCard) {
+        modeCard.innerHTML = renderizarContenidoModoProgramacionAutoPCPerfil();
+    }
+}
+
 if (typeof window !== 'undefined') {
     window.toggleResumenRecienteMonitorPerfil = toggleResumenRecienteMonitorPerfil;
     window.enviarAprobacionPlanPerfil = enviarAprobacionPlanPerfil;
     window.enviarRespuestaPlanPerfil = enviarRespuestaPlanPerfil;
     window.reenviarDecisionPlanPerfil = reenviarDecisionPlanPerfil;
+    window.renderizarContenidoModoProgramacionAutoPCPerfil = renderizarContenidoModoProgramacionAutoPCPerfil;
+    window.seleccionarModoProgramacionAutoPCPerfil = seleccionarModoProgramacionAutoPCPerfil;
+    window.actualizarModoProgramacionPerfilUI = actualizarModoProgramacionPerfilUI;
 }
 

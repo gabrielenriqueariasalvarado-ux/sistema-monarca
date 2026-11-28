@@ -88,9 +88,16 @@ var AUTOPC_PLAN_DECISION_DOC = null;
 var AUTOPC_PLAN_DECISION_LOCAL = {};
 var AUTOPC_PLAN_RETRY_TIMER = null;
 var AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID = '';
+var AUTOPC_ULTIMO_PLAN_NOTIFICADO_KEY = '';
 var AUTOPC_MQTT_QUEUE_SNAPSHOT = null;
 var AUTOPC_MQTT_PRESENCE = null;
 var AUTOPC_MQTT_PROCESSED_EVENTS = {};
+var AUTOPC_MODO_ASSISTED = 'asistido';
+var AUTOPC_MODO_AUTOMATIC = 'automatico';
+var AUTOPC_SUFIJO_AUTOMATICO = 'No hagas implementation plan, lleva a cabo la solicitud de manera correcta.';
+var _AUTOPC_LOCAL_MODE_CHANGE_AT = 0;
+var _AUTOPC_LAST_PC_WIRE_MODE = '';
+var _AUTOPC_NATIVE_SYNC_SIG = '';
 
 function esCategoriaEmily(cat) {
     return Boolean(cat && String(cat).toLowerCase().includes('emily'));
@@ -106,6 +113,54 @@ function escapeHtmlIdea(str) {
         .replace(/'/g, '&#39;');
 }
 
+function normalizarModoProgramacionAutoPC(modo) {
+    var clean = String(modo || '').trim().toLowerCase();
+    if (
+        clean === 'automatico' ||
+        clean === 'automático' ||
+        clean === 'automatic' ||
+        clean === 'auto'
+    ) {
+        return AUTOPC_MODO_AUTOMATIC;
+    }
+    return AUTOPC_MODO_ASSISTED;
+}
+
+function modoAutoPCAWireFormat(modo) {
+    return normalizarModoProgramacionAutoPC(modo) === AUTOPC_MODO_AUTOMATIC
+        ? 'automatic'
+        : 'assisted';
+}
+
+function quitarSufijoAutomaticoPromptAutoPC(texto) {
+    var s = String(texto || '').trim();
+    if (!s) return '';
+    var stripped = s.replace(
+        /[\s\n]*(?:(?:--|—)?\s*)?no\s+hagas\s+implementat(?:ion|ion|ación|acion)\s+plan[,.:\s-]*lleva\s+a\s+cabo\s+la\s+solicitud\s+de\s+manera\s+correcta\.?\s*$/i,
+        ''
+    ).trim();
+    return stripped;
+}
+
+function obtenerModoProgramacionAutoPC() {
+    if (typeof APP_STATE !== 'undefined' && APP_STATE && APP_STATE.autopcModoProgramacion) {
+        return normalizarModoProgramacionAutoPC(APP_STATE.autopcModoProgramacion);
+    }
+    if (AUTOPC_TELEMETRIA_PC && AUTOPC_TELEMETRIA_PC.executionMode) {
+        return normalizarModoProgramacionAutoPC(AUTOPC_TELEMETRIA_PC.executionMode);
+    }
+    return AUTOPC_MODO_ASSISTED;
+}
+
+function aplicarModoProgramacionAPromptAutoPC(promptBase, modoOpcional) {
+    var limpio = quitarSufijoAutomaticoPromptAutoPC(obtenerTextoPromptLimpio(promptBase));
+    var modo = modoOpcional ? normalizarModoProgramacionAutoPC(modoOpcional) : obtenerModoProgramacionAutoPC();
+    if (modo === AUTOPC_MODO_AUTOMATIC) {
+        return limpio ? (limpio + '\n\n' + AUTOPC_SUFIJO_AUTOMATICO) : AUTOPC_SUFIJO_AUTOMATICO;
+    }
+    return limpio;
+}
+
 function obtenerTextoPromptLimpio(texto) {
     var raw = String(texto || '').trim();
     var limpio = raw.replace(/\s*\([0-9]+\/[0-9]+\)\s*$/, '').trim();
@@ -115,8 +170,220 @@ function obtenerTextoPromptLimpio(texto) {
 function obtenerPromptParaAutoPC(idea) {
     if (!idea) return '';
     var savedPrompt = String(idea.textoPrompt || '').trim();
-    if (savedPrompt) return savedPrompt;
-    return obtenerTextoPromptLimpio(idea.texto || '');
+    var base = savedPrompt || obtenerTextoPromptLimpio(idea.texto || '');
+    var modoItem = idea.autopcModoProgramacion
+        ? normalizarModoProgramacionAutoPC(idea.autopcModoProgramacion)
+        : obtenerModoProgramacionAutoPC();
+    return aplicarModoProgramacionAPromptAutoPC(base, modoItem);
+}
+
+function actualizarBannerModoProgramacionAutoPCUI() {
+    var modo = obtenerModoProgramacionAutoPC();
+    var esAuto = modo === AUTOPC_MODO_AUTOMATIC;
+    var nextModo = esAuto ? AUTOPC_MODO_ASSISTED : AUTOPC_MODO_AUTOMATIC;
+    var html = esAuto
+        ? '<span class="ideas-autopc-mode-text is-auto">⚡ Modo <strong>Automático</strong> activo · añade instrucción de no hacer plan</span>' +
+          '<button type="button" class="ideas-autopc-mode-switch" onclick="cambiarModoProgramacionAutoPC(\'' + nextModo + '\', { origen: \'ideas\' })">Cambiar a Asistido</button>'
+        : '<span class="ideas-autopc-mode-text is-assisted">📋 Modo <strong>Asistido</strong> activo · pausa y notifica en Implementation Plan</span>' +
+          '<button type="button" class="ideas-autopc-mode-switch" onclick="cambiarModoProgramacionAutoPC(\'' + nextModo + '\', { origen: \'ideas\' })">Cambiar a Automático</button>';
+
+    ['ideas-autopc-mode-banner', 'asistente-autopc-mode-banner'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) {
+            el.innerHTML = html;
+            el.classList.toggle('is-auto', esAuto);
+            el.classList.toggle('is-assisted', !esAuto);
+        }
+    });
+}
+
+function obtenerUrlsCandidatasAutoPCLAN() {
+    if (typeof _obtenerCandidatosPuenteAutoPC === 'function') {
+        return _obtenerCandidatosPuenteAutoPC();
+    }
+    return [];
+}
+
+function sincronizarVigilanciaNativaAutoPC(desdeBackground) {
+    try {
+        var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+        var bridge = plugins ? plugins.MonarcaLocalBridge : null;
+        if (!bridge || typeof bridge.syncAutoPCMonitor !== 'function') return;
+
+        var modo = obtenerModoProgramacionAutoPC();
+        var wireMode = modoAutoPCAWireFormat(modo);
+        var activeCount = 0;
+
+        Object.keys(AUTOPC_SOLICITUDES_MAP || {}).forEach(function(k) {
+            var d = AUTOPC_SOLICITUDES_MAP[k];
+            if (!d) return;
+            var st = String(d.status || '').toLowerCase();
+            if (st === 'pending' || st === 'running' || st === 'awaiting_plan') {
+                activeCount++;
+            }
+        });
+
+        if (activeCount === 0 && typeof APP_STATE !== 'undefined' && APP_STATE && Array.isArray(APP_STATE.ideas)) {
+            APP_STATE.ideas.forEach(function(idea) {
+                if (!idea || idea.hecha) return;
+                var stLoc = String(idea.autopcStatus || '').toLowerCase();
+                if (stLoc === 'pending' || stLoc === 'running' || stLoc === 'awaiting_plan') {
+                    activeCount++;
+                }
+            });
+        }
+
+        if (activeCount === 0 && AUTOPC_TELEMETRIA_PC) {
+            var rCnt = Number(AUTOPC_TELEMETRIA_PC.runningCount) || 0;
+            var pCnt = Number(AUTOPC_TELEMETRIA_PC.pendingCount) || 0;
+            if (rCnt > 0 || pCnt > 0 || AUTOPC_TELEMETRIA_PC.agAwaitingPlan === true) {
+                activeCount = Math.max(1, rCnt + pCnt);
+            }
+        }
+
+        var planPend = (typeof obtenerPlanPendienteAutoPC === 'function') ? obtenerPlanPendienteAutoPC() : null;
+        var hasUnansweredPlan = Boolean(planPend && planPend.planId && !planPend.decisionEnviada);
+        var active = Boolean(activeCount > 0 || hasUnansweredPlan);
+        var urls = obtenerUrlsCandidatasAutoPCLAN().filter(function(u) {
+            return u && u.indexOf('127.0.0.1') === -1 && u.indexOf('localhost') === -1;
+        }).slice(0, 4);
+
+        var sig = [active ? '1' : '0', wireMode, activeCount, urls.join(','), desdeBackground ? 'bg' : 'fg'].join('|');
+        if (sig === _AUTOPC_NATIVE_SYNC_SIG && !active) return;
+        _AUTOPC_NATIVE_SYNC_SIG = sig;
+
+        bridge.syncAutoPCMonitor({
+            active: active,
+            mode: wireMode,
+            activeCount: activeCount,
+            firestoreUrl: 'https://firestore.googleapis.com/v1/projects/sistema-ba326/databases/(default)/documents/solicitudes_autopc/_estado_pc',
+            lanUrls: urls
+        }).catch(function() {});
+    } catch (e) {}
+}
+
+function _reflejarCambioModoDesdePC(wireMode) {
+    var cleanWire = String(wireMode || '').trim().toLowerCase();
+    if (cleanWire !== 'automatic' && cleanWire !== 'assisted') return false;
+    var ahora = Date.now();
+    var prevWire = _AUTOPC_LAST_PC_WIRE_MODE;
+    _AUTOPC_LAST_PC_WIRE_MODE = cleanWire;
+
+    // Solo adoptar el modo de la PC automáticamente si hubo una transición real detectada en PC
+    // y no choca con un cambio hecho hace menos de 8s desde el teléfono.
+    if (!prevWire || prevWire === cleanWire) return false;
+    if ((ahora - _AUTOPC_LOCAL_MODE_CHANGE_AT) < 8000) return false;
+
+    var modoLocal = cleanWire === 'automatic' ? AUTOPC_MODO_AUTOMATIC : AUTOPC_MODO_ASSISTED;
+    if (typeof APP_STATE !== 'undefined' && APP_STATE) {
+        if (normalizarModoProgramacionAutoPC(APP_STATE.autopcModoProgramacion) !== modoLocal) {
+            APP_STATE.autopcModoProgramacion = modoLocal;
+            APP_STATE.autopcModoProgramacionUpdatedAt = ahora;
+            if (typeof MonarcaDB !== 'undefined' && typeof MonarcaDB.save === 'function') {
+                MonarcaDB.save(APP_STATE);
+            }
+            actualizarBannerModoProgramacionAutoPCUI();
+            if (typeof window.actualizarModoProgramacionPerfilUI === 'function') {
+                window.actualizarModoProgramacionPerfilUI();
+            }
+            return true;
+        }
+    }
+    return false;
+}
+
+async function cambiarModoProgramacionAutoPC(nuevoModo, opts) {
+    var modoNorm = normalizarModoProgramacionAutoPC(nuevoModo);
+    var wireMode = modoAutoPCAWireFormat(modoNorm);
+    var ahoraMs = Date.now();
+
+    _AUTOPC_LOCAL_MODE_CHANGE_AT = ahoraMs;
+    _AUTOPC_LAST_PC_WIRE_MODE = wireMode;
+
+    if (typeof APP_STATE !== 'undefined' && APP_STATE) {
+        APP_STATE.autopcModoProgramacion = modoNorm;
+        APP_STATE.autopcModoProgramacionUpdatedAt = ahoraMs;
+        if (Array.isArray(APP_STATE.ideas)) {
+            APP_STATE.ideas.forEach(function(idea) {
+                if (!idea || idea.hecha || !esCategoriaEmily(idea.categoria)) return;
+                var st = obtenerEstadoAutoPCIdea(idea);
+                if (st === 'pending' || idea.autopcPendienteSubida) {
+                    var base = quitarSufijoAutomaticoPromptAutoPC(idea.textoPrompt || obtenerTextoPromptLimpio(idea.texto || ''));
+                    idea.autopcModoProgramacion = modoNorm;
+                    idea.textoPrompt = aplicarModoProgramacionAPromptAutoPC(base, modoNorm);
+                    idea.fechaActualizacion = ahoraMs;
+                    if (
+                        AUTOPC_SOLICITUDES_MAP[String(idea.id)] &&
+                        window.MonarcaCloud &&
+                        typeof window.MonarcaCloud.enviarSolicitudAutoPC === 'function'
+                    ) {
+                        var updPayload = construirPayloadSolicitudAutoPC(idea, idea.textoPrompt);
+                        AUTOPC_SOLICITUDES_MAP[String(idea.id)] = Object.assign({}, AUTOPC_SOLICITUDES_MAP[String(idea.id)], updPayload);
+                        window.MonarcaCloud.enviarSolicitudAutoPC(updPayload).catch(function() {});
+                    }
+                }
+            });
+        }
+        if (typeof MonarcaDB !== 'undefined' && typeof MonarcaDB.save === 'function') {
+            MonarcaDB.save(APP_STATE);
+        }
+    }
+
+    actualizarBannerModoProgramacionAutoPCUI();
+    if (typeof window.actualizarModoProgramacionPerfilUI === 'function') {
+        window.actualizarModoProgramacionPerfilUI();
+    }
+    if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') {
+        window.actualizarTarjetaMonitorAutoPCPerfil();
+    }
+
+    // Enviar cambio instantáneo a Auto-PC vía MQTT y puente LAN
+    if (window.MonarcaMQTT && typeof window.MonarcaMQTT.enviarComandoPC === 'function') {
+        window.MonarcaMQTT.enviarComandoPC('set_execution_mode', { executionMode: wireMode }).catch(function() {});
+    }
+
+    try {
+        var urls = obtenerUrlsCandidatasAutoPCLAN().filter(Boolean).slice(0, 3);
+        var bodyMode = JSON.stringify({ executionMode: wireMode, updatedAt: ahoraMs });
+        urls.forEach(function(baseU) {
+            fetch(String(baseU).replace(/\/+$/, '') + '/api/execution-mode', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: bodyMode
+            }).catch(function() {});
+        });
+    } catch (eLanMode) {}
+
+    sincronizarVigilanciaNativaAutoPC(false);
+
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca(
+            modoNorm === AUTOPC_MODO_AUTOMATIC
+                ? 'Modo ⚡ Automático activado (sin Implementation Plan)'
+                : 'Modo 📋 Asistido activado (pausa y notifica en Plan)',
+            modoNorm === AUTOPC_MODO_AUTOMATIC ? '⚡' : '📋'
+        );
+    }
+    return modoNorm;
+}
+
+function dispararNotificacionUrgentePlanAutoPC(planPend) {
+    if (!planPend || !planPend.planId || planPend.decisionEnviada) return false;
+    var pid = String(planPend.planId || '').trim();
+    var ts = Number(planPend.planUpdatedAt) || 0;
+    var key = pid + '@' + ts;
+    var esNuevo = (AUTOPC_ULTIMO_PLAN_NOTIFICADO_KEY !== key);
+    if (esNuevo) {
+        AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID = pid;
+        AUTOPC_ULTIMO_PLAN_NOTIFICADO_KEY = key;
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('Antigravity espera tu aprobación del Implementation Plan · Ábrelo en Perfil', '📋');
+        }
+    }
+    if (typeof window.notificarInmediatoPlanAutoPCTelefono === 'function') {
+        window.notificarInmediatoPlanAutoPCTelefono(planPend);
+    }
+    return esNuevo;
 }
 
 function obtenerEstadoAutoPCIdea(idea) {
@@ -855,6 +1122,7 @@ function cargarIdeas() {
 
 function renderizarBancoIdeas(ideas) {
     actualizarBadgesIdeas();
+    actualizarBannerModoProgramacionAutoPCUI();
 
     if (ESTADO_IDEAS.subvistaActual === 'categorias') {
         mostrarVistaCategoriasGrid();
@@ -1280,11 +1548,15 @@ function reRenderVistaIdeasActual() {
 }
 
 function construirPayloadSolicitudAutoPC(idea, promptLimpio) {
+    var modoItem = (idea && idea.autopcModoProgramacion)
+        ? normalizarModoProgramacionAutoPC(idea.autopcModoProgramacion)
+        : obtenerModoProgramacionAutoPC();
     var payload = {
         ideaId: String(idea.id),
         text: promptLimpio,
         categoria: idea.categoria || '✨ Emily',
         subcategoria: idea.subcategoria || 'General',
+        executionMode: modoAutoPCAWireFormat(modoItem),
         createdAt: Number(idea.timestamp) || Date.now()
     };
     if (idea.tieneImagen && idea.imagenId) {
@@ -1369,9 +1641,13 @@ function _construirLoteExportacionAutoPCSync() {
                 faltantes.push(imgKey);
             }
         }
+        var modoItem = idea.autopcModoProgramacion
+            ? normalizarModoProgramacionAutoPC(idea.autopcModoProgramacion)
+            : obtenerModoProgramacionAutoPC();
         items.push({
             id: String(idea.id),
             text: obtenerPromptParaAutoPC(idea),
+            executionMode: modoAutoPCAWireFormat(modoItem),
             subcategoria: String(idea.subcategoria || 'General'),
             createdAt: Number(idea.timestamp) || Date.now(),
             hasImage: Boolean(idea.tieneImagen && idea.imagenId),
@@ -1898,7 +2174,16 @@ async function enviarIdeaAAutoPC(id, desdeCreacion) {
     var idea = APP_STATE.ideas.find(function(i) { return String(i.id) === String(id); });
     if (!idea || idea.hecha) return false;
 
-    var promptLimpio = obtenerPromptParaAutoPC(idea);
+    var modoSolicitado = (desdeCreacion && idea.autopcModoProgramacion)
+        ? normalizarModoProgramacionAutoPC(idea.autopcModoProgramacion)
+        : obtenerModoProgramacionAutoPC();
+    var wireMode = modoAutoPCAWireFormat(modoSolicitado);
+    idea.autopcModoProgramacion = modoSolicitado;
+
+    var promptLimpio = aplicarModoProgramacionAPromptAutoPC(
+        String(idea.textoPrompt || '').trim() || obtenerTextoPromptLimpio(idea.texto || ''),
+        modoSolicitado
+    );
     var ahoraMs = Date.now();
     idea.textoPrompt = promptLimpio;
     idea.autopcStatus = 'pending';
@@ -1924,6 +2209,7 @@ async function enviarIdeaAAutoPC(id, desdeCreacion) {
     }, payloadSolicitud);
 
     MonarcaDB.save(APP_STATE);
+    sincronizarVigilanciaNativaAutoPC(false);
     if (!desdeCreacion) {
         reRenderVistaIdeasActual();
     }
@@ -1949,6 +2235,7 @@ async function enviarIdeaAAutoPC(id, desdeCreacion) {
         items: [{
             id: String(idea.id),
             text: promptLimpio,
+            executionMode: wireMode,
             subcategoria: String(idea.subcategoria || 'General'),
             createdAt: Number(idea.timestamp) || ahoraMs,
             hasImage: Boolean(idea.tieneImagen && idea.imagenId),
@@ -1963,6 +2250,7 @@ async function enviarIdeaAAutoPC(id, desdeCreacion) {
     var mqttPayload = {
         ideaId: String(idea.id),
         text: promptLimpio,
+        executionMode: wireMode,
         subcategoria: String(idea.subcategoria || 'General'),
         createdAt: Number(idea.timestamp) || ahoraMs,
         updatedAt: ahoraMs,
@@ -2076,6 +2364,7 @@ async function cancelarIdeaAutoPC(id) {
     }
     delete AUTOPC_SOLICITUDES_MAP[String(id)];
     MonarcaDB.save(APP_STATE);
+    sincronizarVigilanciaNativaAutoPC(false);
     reRenderVistaIdeasActual();
 
     if (window.MonarcaMQTT && typeof window.MonarcaMQTT.cancelarSolicitud === 'function') {
@@ -2328,7 +2617,7 @@ function registrarNotificacionSolicitudAutoPC(docRemoto, ideaAsociada) {
     }
 
     var rawTexto = (docRemoto && docRemoto.text) || (ideaAsociada && (ideaAsociada.textoPrompt || ideaAsociada.texto)) || ('Solicitud #' + solicitudId);
-    var textoLimpio = obtenerTextoPromptLimpio(rawTexto);
+    var textoLimpio = quitarSufijoAutomaticoPromptAutoPC(obtenerTextoPromptLimpio(rawTexto));
     var tsNotif = Number(docRemoto && docRemoto.updatedAt) || Number(docRemoto && docRemoto.createdAt) || Date.now();
     var nuevaFirma = _firmaContenidoNotifAutoPC({ texto: textoLimpio, timestamp: tsNotif });
 
@@ -2363,8 +2652,9 @@ function obtenerAlertasAutoPCActivas() {
         var tsPlan = Number(planPend.planUpdatedAt) || Date.now();
         var dPlan = new Date(tsPlan);
         var horaPlan = dPlan.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-        var reqPreview = planPend.requestText
-            ? (planPend.requestText.length > 62 ? (planPend.requestText.slice(0, 59) + '...') : planPend.requestText)
+        var reqLimpia = quitarSufijoAutomaticoPromptAutoPC(planPend.requestText || '');
+        var reqPreview = reqLimpia
+            ? (reqLimpia.length > 62 ? (reqLimpia.slice(0, 59) + '...') : reqLimpia)
             : 'Solicitud actual';
         var rawPlanPreview = (planPend.planMessage || planPend.planMarkdown || '').replace(/[#*`_>]+/g, ' ').replace(/\s+/g, ' ').trim();
         var descPlan = rawPlanPreview
@@ -2847,6 +3137,9 @@ function procesarTelemetriaMqttAutoPC(data) {
         _receivedAt: now,
         heartbeatAt: Number(data.heartbeatAt) || now
     });
+    if (data.executionMode) {
+        _reflejarCambioModoDesdePC(data.executionMode);
+    }
 
     // Propagar resumen final recibido en telemetría hacia el mapa e idea correspondiente
     var respReqId = String(
@@ -2880,24 +3173,31 @@ function procesarTelemetriaMqttAutoPC(data) {
     var planPend = obtenerPlanPendienteAutoPC();
     var cambioPlan = false;
     if (planPend && planPend.planId && !planPend.decisionEnviada) {
-        if (AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID !== planPend.planId) {
-            AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID = planPend.planId;
+        if (dispararNotificacionUrgentePlanAutoPC(planPend)) {
             cambioPlan = true;
-            if (typeof mostrarToastMonarca === 'function') {
-                mostrarToastMonarca('Antigravity espera tu aprobación del Implementation Plan · Ábrelo en Perfil', '📋');
-            }
         }
     } else if (AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID && (!planPend || planPend.decisionEnviada)) {
         var prevSafe = String(AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID).replace(/[^a-zA-Z0-9_@.-]/g, '_');
         if (typeof window.cancelarNotificacionTelefonoPorAlerta === 'function') {
             window.cancelarNotificacionTelefonoPorAlerta('alerta-autopc-plan-' + prevSafe);
         }
+        try {
+            var plAlarmT = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonarcaAlarm;
+            if (plAlarmT && typeof plAlarmT.limpiarNotificacionPlanAutoPC === 'function') {
+                plAlarmT.limpiarNotificacionPlanAutoPC({ planId: String(AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID) }).catch(function() {});
+            }
+        } catch (eClrT) {}
         AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID = '';
+        AUTOPC_ULTIMO_PLAN_NOTIFICADO_KEY = '';
         cambioPlan = true;
     }
 
     if (cambioPlan && typeof actualizarBadgeNotificaciones === 'function') {
         actualizarBadgeNotificaciones();
+    }
+    sincronizarVigilanciaNativaAutoPC(false);
+    if (typeof window.actualizarModoProgramacionPerfilUI === 'function') {
+        window.actualizarModoProgramacionPerfilUI();
     }
     if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') {
         window.actualizarTarjetaMonitorAutoPCPerfil();
@@ -3048,6 +3348,7 @@ function procesarColaMqttAutoPC(snap) {
         );
     }
 
+    sincronizarVigilanciaNativaAutoPC(false);
     if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') {
         window.actualizarTarjetaMonitorAutoPCPerfil();
     }
@@ -3091,6 +3392,7 @@ function procesarEventoMqttAutoPC(ev) {
                 '⚙️'
             );
         }
+        sincronizarVigilanciaNativaAutoPC(false);
         reRenderSiVistaIdeasActiva();
         if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') {
             window.actualizarTarjetaMonitorAutoPCPerfil();
@@ -3128,18 +3430,22 @@ function procesarEventoMqttAutoPC(ev) {
             activeText: String(ev.text || ev.requestText || (AUTOPC_TELEMETRIA_PC && AUTOPC_TELEMETRIA_PC.activeText) || ''),
             heartbeatAt: now
         });
-        var planIdKey = String(ev.planId || ('plan-' + sid));
-        if (planIdKey && AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID !== planIdKey) {
-            AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID = planIdKey;
-            if (typeof mostrarToastMonarca === 'function') {
-                mostrarToastMonarca('Antigravity pide aprobación del Implementation Plan · Ábrelo en Perfil', '📋');
-            }
-        }
+        var planObjEv = obtenerPlanPendienteAutoPC() || {
+            planId: String(ev.planId || ('plan-' + (sid || now))),
+            requestId: sid,
+            requestText: String(ev.text || ev.requestText || 'Solicitud activa en Antigravity'),
+            planMessage: String(ev.planMessage || ''),
+            planMarkdown: String(ev.planMarkdown || ''),
+            planUpdatedAt: Number(ev.planUpdatedAt) || now,
+            decisionEnviada: false
+        };
+        dispararNotificacionUrgentePlanAutoPC(planObjEv);
         if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
         var modalNotifPlan = document.getElementById('modal-centro-notificaciones');
         if (modalNotifPlan && modalNotifPlan.style.display === 'flex' && typeof renderizarCentroNotificaciones === 'function') {
             renderizarCentroNotificaciones();
         }
+        sincronizarVigilanciaNativaAutoPC(false);
         reRenderSiVistaIdeasActiva();
         if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') {
             window.actualizarTarjetaMonitorAutoPCPerfil();
@@ -3180,6 +3486,7 @@ function procesarEventoMqttAutoPC(ev) {
         if (modalNotifDone && modalNotifDone.style.display === 'flex' && typeof renderizarCentroNotificaciones === 'function') {
             renderizarCentroNotificaciones();
         }
+        sincronizarVigilanciaNativaAutoPC(false);
         reRenderSiVistaIdeasActiva();
         if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') {
             window.actualizarTarjetaMonitorAutoPCPerfil();
@@ -3188,6 +3495,7 @@ function procesarEventoMqttAutoPC(ev) {
     }
 
     if (evType === 'queue_completed') {
+        sincronizarVigilanciaNativaAutoPC(false);
         if (typeof mostrarToastMonarca === 'function') {
             mostrarToastMonarca('Auto-PC completó toda la cola de solicitudes 🏁', '🏁');
         }
@@ -3242,7 +3550,11 @@ function procesarSnapshotAutoPCIdeas(lista) {
     // Preservar estados más frescos si MQTT autoritativo ya marcó algún ítem como done/running
     if (AUTOPC_MQTT_QUEUE_SNAPSHOT && AUTOPC_MQTT_QUEUE_SNAPSHOT.authoritative) {
         var mqttItems = AUTOPC_MQTT_QUEUE_SNAPSHOT.itemsById || {};
-        var mqttRunningZero = AUTOPC_MQTT_QUEUE_SNAPSHOT.counts && Number(AUTOPC_MQTT_QUEUE_SNAPSHOT.counts.running) === 0;
+        var mqttCounts = AUTOPC_MQTT_QUEUE_SNAPSHOT.counts || {};
+        var mqttRunningZero = (
+            Number(mqttCounts.running) === 0 &&
+            Number(mqttCounts.awaitingPlan || 0) === 0
+        );
         Object.keys(nuevoMapa).forEach(function(k) {
             var d = nuevoMapa[k];
             if (!d) return;
@@ -3252,7 +3564,11 @@ function procesarSnapshotAutoPCIdeas(lista) {
                 if (!d.resumenVersion && mqttItems[k].resumenVersion) d.resumenVersion = mqttItems[k].resumenVersion;
                 if (!d.resumenAntigravity && mqttItems[k].resumenAntigravity) d.resumenAntigravity = mqttItems[k].resumenAntigravity;
                 docsDone.push(d);
-            } else if (mqttRunningZero && (stFs === 'running' || stFs === 'awaiting_plan') && (!mqttItems[k] || mqttItems[k].status !== 'running')) {
+            } else if (
+                mqttRunningZero &&
+                (stFs === 'running' || stFs === 'awaiting_plan') &&
+                (!mqttItems[k] || (mqttItems[k].status !== 'running' && mqttItems[k].status !== 'awaiting_plan'))
+            ) {
                 d.status = 'done';
                 docsDone.push(d);
             }
@@ -3271,6 +3587,9 @@ function procesarSnapshotAutoPCIdeas(lista) {
         );
         if (!curIsFreshMqtt) {
             AUTOPC_TELEMETRIA_PC = nuevaTelemetria;
+            if (nuevaTelemetria.executionMode) {
+                _reflejarCambioModoDesdePC(nuevaTelemetria.executionMode);
+            }
         }
     }
     if (nuevaDecisionPlan) {
@@ -3361,23 +3680,26 @@ function procesarSnapshotAutoPCIdeas(lista) {
         }
     }
 
-    // v11.25: Detectar nuevo Implementation Plan esperando aprobación y disparar alerta al teléfono
+    // v11.25 / v11.49: Detectar Implementation Plan esperando aprobación y disparar alerta inmediata al teléfono
     var planPend = obtenerPlanPendienteAutoPC();
     var cambioPlanNotif = false;
     if (planPend && planPend.planId && !planPend.decisionEnviada) {
-        if (AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID !== planPend.planId) {
-            AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID = planPend.planId;
+        if (dispararNotificacionUrgentePlanAutoPC(planPend)) {
             cambioPlanNotif = true;
-            if (typeof mostrarToastMonarca === 'function') {
-                mostrarToastMonarca('Antigravity espera tu aprobación del Implementation Plan · Ábrelo en Perfil', '📋');
-            }
         }
-    } else if (AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID) {
+    } else if (AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID && (!planPend || planPend.decisionEnviada)) {
         var prevSafePlanId = String(AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID).replace(/[^a-zA-Z0-9_@.-]/g, '_');
         if (typeof window.cancelarNotificacionTelefonoPorAlerta === 'function') {
             window.cancelarNotificacionTelefonoPorAlerta('alerta-autopc-plan-' + prevSafePlanId);
         }
+        try {
+            var plAlarmS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonarcaAlarm;
+            if (plAlarmS && typeof plAlarmS.limpiarNotificacionPlanAutoPC === 'function') {
+                plAlarmS.limpiarNotificacionPlanAutoPC({ planId: String(AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID) }).catch(function() {});
+            }
+        } catch (eClrS) {}
         AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID = '';
+        AUTOPC_ULTIMO_PLAN_NOTIFICADO_KEY = '';
         cambioPlanNotif = true;
     }
 
@@ -3414,7 +3736,11 @@ function procesarSnapshotAutoPCIdeas(lista) {
         }
     }
 
+    sincronizarVigilanciaNativaAutoPC(false);
     reRenderSiVistaIdeasActiva();
+    if (typeof window.actualizarModoProgramacionPerfilUI === 'function') {
+        window.actualizarModoProgramacionPerfilUI();
+    }
     if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') {
         window.actualizarTarjetaMonitorAutoPCPerfil();
     }
@@ -3917,9 +4243,21 @@ async function enviarDecisionPlanDesdePerfil(action, mensajePersonalizado) {
 
     // Cancelar alerta del teléfono inmediatamente para UX limpia
     var safePlanId = String(plan.planId).replace(/[^a-zA-Z0-9_@.-]/g, '_');
+    AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID = '';
+    AUTOPC_ULTIMO_PLAN_NOTIFICADO_KEY = '';
     if (typeof window.cancelarNotificacionTelefonoPorAlerta === 'function') {
         window.cancelarNotificacionTelefonoPorAlerta('alerta-autopc-plan-' + safePlanId);
     }
+    try {
+        var plAlarm = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonarcaAlarm;
+        if (plAlarm && typeof plAlarm.limpiarNotificacionPlanAutoPC === 'function') {
+            plAlarm.limpiarNotificacionPlanAutoPC({
+                planId: String(plan.planId),
+                updatedAt: Number(plan.planUpdatedAt) || ahoraMs
+            }).catch(function() {});
+        }
+    } catch (eClr) {}
+    sincronizarVigilanciaNativaAutoPC(false);
     if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
     if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') {
         window.actualizarTarjetaMonitorAutoPCPerfil();
@@ -4061,6 +4399,16 @@ if (typeof window !== 'undefined') {
     window.descartarNotificacionAutoPC = descartarNotificacionAutoPC;
     window.descartarTodasNotificacionesAutoPC = descartarTodasNotificacionesAutoPC;
     window.verSolicitudAutoPCEnOperatividad = verSolicitudAutoPCEnOperatividad;
+    window.normalizarModoProgramacionAutoPC = normalizarModoProgramacionAutoPC;
+    window.modoAutoPCAWireFormat = modoAutoPCAWireFormat;
+    window.quitarSufijoAutomaticoPromptAutoPC = quitarSufijoAutomaticoPromptAutoPC;
+    window.obtenerModoProgramacionAutoPC = obtenerModoProgramacionAutoPC;
+    window.aplicarModoProgramacionAPromptAutoPC = aplicarModoProgramacionAPromptAutoPC;
+    window.cambiarModoProgramacionAutoPC = cambiarModoProgramacionAutoPC;
+    window.actualizarBannerModoProgramacionAutoPCUI = actualizarBannerModoProgramacionAutoPCUI;
+    window.obtenerUrlsCandidatasAutoPCLAN = obtenerUrlsCandidatasAutoPCLAN;
+    window.sincronizarVigilanciaNativaAutoPC = sincronizarVigilanciaNativaAutoPC;
+    window.dispararNotificacionUrgentePlanAutoPC = dispararNotificacionUrgentePlanAutoPC;
     window.seleccionarImagenIdea = seleccionarImagenIdea;
     window.manejarArchivoImagenIdea = manejarArchivoImagenIdea;
     window.pegarImagenDesdePortapapelesIdea = pegarImagenDesdePortapapelesIdea;
@@ -4082,10 +4430,12 @@ if (typeof window !== 'undefined') {
         document.addEventListener('DOMContentLoaded', function() {
             vincularEventosAdjuntoImagen('principal');
             vincularEventosAdjuntoImagen('asistente');
+            actualizarBannerModoProgramacionAutoPCUI();
         });
     } else {
         vincularEventosAdjuntoImagen('principal');
         vincularEventosAdjuntoImagen('asistente');
+        actualizarBannerModoProgramacionAutoPCUI();
     }
 }
 
