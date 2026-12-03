@@ -49,7 +49,7 @@ function renderizarInventarioSiActivo() {
 }
 
 /**
- * Cambio entre pestañas (Productos, Categorías, Vendidos)
+ * Cambio entre pestañas (Productos, Repostería, Categorías, Vendidos)
  */
 function cambiarTabInventario(tab) {
     TAB_INVENTARIO_ACTIVA = tab;
@@ -57,6 +57,7 @@ function cambiarTabInventario(tab) {
     // Actualizar botones de pestañas
     var pills = [
         { id: 'tab-btn-inv-productos', panel: 'panel-inv-productos', key: 'productos' },
+        { id: 'tab-btn-inv-reposteria', panel: 'panel-inv-reposteria', key: 'reposteria' },
         { id: 'tab-btn-inv-categorias', panel: 'panel-inv-categorias', key: 'categorias' },
         { id: 'tab-btn-inv-vendidos', panel: 'panel-inv-vendidos', key: 'vendidos' }
     ];
@@ -79,6 +80,8 @@ function cambiarTabInventario(tab) {
     // Renderizar contenido correspondiente
     if (tab === 'productos') {
         filtrarProductosInventario();
+    } else if (tab === 'reposteria') {
+        renderizarPanelReposteriaAlmacen();
     } else if (tab === 'categorias') {
         renderizarCategoriasInventario();
     } else if (tab === 'vendidos') {
@@ -86,6 +89,75 @@ function cambiarTabInventario(tab) {
     }
 
     actualizarMetricasKpisInventario();
+}
+
+function esCategoriaReposteriaInv(cat) {
+    if (!cat) return false;
+    return cat.apartado === 'reposteria';
+}
+
+function esProductoReposteriaInv(prod) {
+    if (!prod) return false;
+    if (prod.apartado === 'reposteria') return true;
+    if (prod.apartado === 'general') return false;
+    if (prod.categoriaId && typeof APP_STATE !== 'undefined' && APP_STATE.inventario && Array.isArray(APP_STATE.inventario.categorias)) {
+        var cat = APP_STATE.inventario.categorias.find(function(c) { return c && c.id === prod.categoriaId; });
+        if (cat && esCategoriaReposteriaInv(cat)) return true;
+    }
+    return false;
+}
+
+function obtenerResumenReposteriaAlmacen() {
+    asegurarEstructuraInventario();
+    var cats = APP_STATE.inventario.categorias.filter(esCategoriaReposteriaInv);
+    var prods = APP_STATE.inventario.productos.filter(esProductoReposteriaInv);
+    var ventas = APP_STATE.inventario.ventas.filter(function(v) {
+        if (!v) return false;
+        if (v.apartado === 'reposteria') return true;
+        var pRel = APP_STATE.inventario.productos.find(function(p) { return p && p.id === v.productoId; });
+        return pRel ? esProductoReposteriaInv(pRel) : false;
+    });
+
+    var totalStock = 0;
+    var valorStock = 0;
+    prods.forEach(function(p) {
+        var s = Math.max(0, Number(p.stock) || 0);
+        var pv = Number(p.precioVenta != null ? p.precioVenta : (p.costo || 0));
+        totalStock += s;
+        valorStock += (s * pv);
+    });
+
+    var totalVendidos = 0;
+    var totalIngresos = 0;
+    ventas.forEach(function(v) {
+        var c = Number(v.cantidad) || 0;
+        var tot = Number(v.totalVenta) || (c * (Number(v.precioUnitario) || 0));
+        totalVendidos += c;
+        totalIngresos += tot;
+    });
+
+    return {
+        totalProductos: prods.length,
+        totalStock: totalStock,
+        valorStock: valorStock,
+        totalCategorias: cats.length,
+        totalVendidos: totalVendidos,
+        totalIngresos: totalIngresos,
+        productos: prods,
+        categorias: cats
+    };
+}
+
+function refrescarVistasReposteriaConectadas() {
+    if (TAB_INVENTARIO_ACTIVA === 'reposteria') {
+        filtrarProductosReposteria();
+    }
+    if (typeof renderizarSubAppReposteria === 'function') {
+        renderizarSubAppReposteria();
+    }
+    if (typeof renderizarLabores === 'function') {
+        renderizarLabores();
+    }
 }
 
 /**
@@ -96,6 +168,7 @@ function actualizarMetricasKpisInventario() {
     var prods = APP_STATE.inventario.productos;
     var ventas = APP_STATE.inventario.ventas;
     var cats = APP_STATE.inventario.categorias;
+    var resRep = obtenerResumenReposteriaAlmacen();
 
     var totalProductos = prods.length;
     var totalStock = 0;
@@ -120,9 +193,11 @@ function actualizarMetricasKpisInventario() {
 
     // Actualizar badges numéricos en cabecera de pestañas
     var bProds = document.getElementById('badge-count-productos');
+    var bRep = document.getElementById('badge-count-reposteria');
     var bCats = document.getElementById('badge-count-categorias');
     var bVends = document.getElementById('badge-count-vendidos');
     if (bProds) bProds.textContent = totalProductos;
+    if (bRep) bRep.textContent = resRep.totalProductos;
     if (bCats) bCats.textContent = cats.length;
     if (bVends) bVends.textContent = ventas.length;
 
@@ -138,6 +213,14 @@ function actualizarMetricasKpisInventario() {
     if (elValorStock) elValorStock.textContent = "$" + valorStock.toFixed(2);
     if (elUnidsVend) elUnidsVend.textContent = unidadesVendidas + " unids";
     if (elTotalIng) elTotalIng.textContent = "$" + totalIngresos.toFixed(2);
+
+    // KPIs exclusivos de panel Repostería
+    var elRepProd = document.getElementById('inv-rep-kpi-productos');
+    var elRepStock = document.getElementById('inv-rep-kpi-stock');
+    var elRepValor = document.getElementById('inv-rep-kpi-valor');
+    if (elRepProd) elRepProd.textContent = resRep.totalProductos;
+    if (elRepStock) elRepStock.textContent = resRep.totalStock + " unids";
+    if (elRepValor) elRepValor.textContent = "$" + resRep.valorStock.toFixed(2);
 
     if (typeof actualizarGraficaCobrosCreditoInventario === 'function') {
         actualizarGraficaCobrosCreditoInventario();
@@ -186,23 +269,47 @@ function obtenerConversionPrecioInv(montoIn, moneda, tasaTipo) {
 /**
  * Renderiza el listado de productos activos en stock (catálogo y ventas únicas)
  */
-function renderizarProductosInventario(listaManual) {
+function renderizarProductosInventario(listaManual, opts) {
     asegurarEstructuraInventario();
-    var cont = document.getElementById('contenedor-productos-inventario');
+    opts = opts || {};
+    var contId = opts.containerId || 'contenedor-productos-inventario';
+    var esPanelRep = (opts.apartadoCtx === 'reposteria');
+    var cont = document.getElementById(contId);
     if (!cont) return;
 
-    var todosProds = APP_STATE.inventario.productos || [];
+    var todosProds = esPanelRep
+        ? APP_STATE.inventario.productos.filter(esProductoReposteriaInv)
+        : (APP_STATE.inventario.productos || []);
     var listaRaw = listaManual || todosProds;
 
     if (!listaRaw || listaRaw.length === 0) {
-        if (todosProds.length > 0 && listaManual) {
+        if (todosProds.length > 0 && listaManual && opts.hayFiltro !== false) {
             cont.innerHTML = `
             <div class="card" style="text-align: center; padding: 34px 20px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,0.12); background: #121725;">
                 <div style="font-size: 36px; margin-bottom: 10px;">🔍</div>
                 <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc;">Sin resultados con el filtro actual</h3>
                 <p style="margin: 6px auto 0 auto; max-width: 420px; font-size: 12.5px; color: #94a3b8;">
-                    Prueba cambiando el filtro de tipo, categoría o búsqueda para ver los ${todosProds.length} artículos guardados.
+                    Prueba cambiando el filtro o búsqueda para ver los ${todosProds.length} artículos guardados${esPanelRep ? ' en Repostería' : ''}.
                 </p>
+            </div>`;
+            return;
+        }
+        if (esPanelRep) {
+            cont.innerHTML = `
+            <div class="card" style="text-align: center; padding: 38px 20px; border-radius: 16px; border: 1.5px dashed rgba(244, 114, 182, 0.35); background: #121725;">
+                <div style="font-size: 42px; margin-bottom: 10px;">🍨</div>
+                <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #f8fafc;">Tu apartado de Repostería está listo</h3>
+                <p style="margin: 6px auto 18px auto; max-width: 470px; font-size: 13px; color: #94a3b8; line-height: 1.45;">
+                    Guarda aquí helados, postres, sabores, envases o insumos (ej: CMC, leche condensada). Todo se reflejará automáticamente en <strong>Labores › Repostería</strong>.
+                </p>
+                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                    <button class="btn-system" onclick="abrirModalNuevaCategoria(null, 'reposteria')" style="background: #0f131d; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); padding: 9px 16px; font-size: 13px; font-weight: 700; border-radius: 10px;">
+                        🏷️ + Crear Categoría Repostería
+                    </button>
+                    <button class="btn-system" onclick="abrirModalNuevoProducto(null, 'catalogo', 'reposteria')" style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: #ffffff; border: none; padding: 9px 18px; font-size: 13px; font-weight: 800; border-radius: 10px;">
+                        🍨 + Agregar Helado / Cosa
+                    </button>
+                </div>
             </div>`;
             return;
         }
@@ -269,8 +376,12 @@ function renderizarProductosInventario(listaManual) {
                     ${escaparHTMLInv(catIcono)} ${escaparHTMLInv(catNombre)}
                </span>`;
 
-        // Etiquetas (Venta Única, Condición, Marca, Género y Ref Bs)
+        // Etiquetas (Repostería, Venta Única, Condición, Marca, Género y Ref Bs)
+        var esRep = esProductoReposteriaInv(prod);
         var tagsHtml = '';
+        if (esRep) {
+            tagsHtml += `<span class="badge-reposteria-inv">🍨 Repostería</span>`;
+        }
         if (esVU && prod.categoriaId !== '__VENTA_UNICA__') {
             tagsHtml += `<span class="badge-venta-unica-inv">✨ Venta Única</span>`;
         }
@@ -310,8 +421,12 @@ function renderizarProductosInventario(listaManual) {
                     Costo: <strong>$${precioCosto.toFixed(2)}</strong> · <span style="color: ${ganancia >= 0 ? '#34d399' : '#f87171'}; font-weight: 700;">${ganancia >= 0 ? '+' : ''}${margenPct.toFixed(0)}%</span>
                </div>`;
 
+        var cardBorderCol = (esRep && enStock)
+            ? 'rgba(244, 114, 182, 0.34)'
+            : (esVU && enStock ? 'rgba(56, 189, 248, 0.28)' : 'rgba(255, 255, 255, 0.08)');
+
         html += `
-        <div class="card inventario-producto-card ${enStock ? '' : 'is-agotado'}" style="margin-bottom: 0; padding: 16px; border-radius: 14px; background: #121725; border: 1px solid ${esVU && enStock ? 'rgba(56, 189, 248, 0.28)' : 'rgba(255, 255, 255, 0.08)'}; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s ease;">
+        <div class="card inventario-producto-card ${enStock ? '' : 'is-agotado'}" style="margin-bottom: 0; padding: 16px; border-radius: 14px; background: #121725; border: 1px solid ${cardBorderCol}; display: flex; flex-direction: column; justify-content: space-between; transition: all 0.2s ease;">
             <div>
                 <!-- Fila Superior: Categoría / Venta Única y Disponibilidad -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
@@ -389,22 +504,27 @@ function renderizarProductosInventario(listaManual) {
 }
 
 /**
- * Filtro reactivo por búsqueda de texto, tipo, categoría y estado de stock
+ * Filtro reactivo por búsqueda de texto, apartado, tipo, categoría y estado de stock
  */
 function filtrarProductosInventario() {
     asegurarEstructuraInventario();
     var txtEl = document.getElementById('inv-filtro-busqueda');
+    var apEl = document.getElementById('inv-filtro-apartado');
     var tipEl = document.getElementById('inv-filtro-tipo');
     var catEl = document.getElementById('inv-filtro-categoria');
     var stkEl = document.getElementById('inv-filtro-stock');
 
     var q = txtEl ? txtEl.value.trim().toLowerCase() : '';
+    var apF = apEl ? apEl.value : 'todos';
     var tipoF = tipEl ? tipEl.value : 'todos';
     var cat = catEl ? catEl.value : 'todas';
     var stk = stkEl ? stkEl.value : 'todos';
 
     var filtrados = APP_STATE.inventario.productos.filter(function(p) {
         var esVU = esProductoVentaUnicaInv(p);
+        var esRep = esProductoReposteriaInv(p);
+        var matchAp = (apF === 'todos') ? true : (apF === 'reposteria' ? esRep : !esRep);
+
         var matchTipo = true;
         if (tipoF === 'venta_unica') matchTipo = esVU;
         else if (tipoF === 'catalogo') matchTipo = !esVU;
@@ -437,10 +557,51 @@ function filtrarProductosInventario() {
             matchStk = s <= 0;
         }
 
-        return matchTipo && matchTxt && matchCat && matchStk;
+        return matchAp && matchTipo && matchTxt && matchCat && matchStk;
     });
 
-    renderizarProductosInventario(filtrados);
+    var hayFiltro = !!(q || apF !== 'todos' || tipoF !== 'todos' || cat !== 'todas' || stk !== 'todos');
+    renderizarProductosInventario(filtrados, {
+        containerId: 'contenedor-productos-inventario',
+        apartadoCtx: 'general',
+        hayFiltro: hayFiltro
+    });
+}
+
+function filtrarProductosReposteria() {
+    asegurarEstructuraInventario();
+    var txtEl = document.getElementById('inv-rep-filtro-busqueda');
+    var catEl = document.getElementById('inv-rep-filtro-categoria');
+
+    var q = txtEl ? txtEl.value.trim().toLowerCase() : '';
+    var cat = catEl ? catEl.value : 'todas';
+
+    var baseRep = APP_STATE.inventario.productos.filter(esProductoReposteriaInv);
+    var filtrados = baseRep.filter(function(p) {
+        var matchTxt = true;
+        if (q) {
+            var n = (p.nombre || '').toLowerCase();
+            var d = (p.descripcion || '').toLowerCase();
+            var c = (p.categoriaNombre || '').toLowerCase();
+            var m = (p.marca || '').toLowerCase();
+            matchTxt = (n.indexOf(q) !== -1 || d.indexOf(q) !== -1 || c.indexOf(q) !== -1 || m.indexOf(q) !== -1);
+        }
+        var matchCat = (cat === 'todas') || (p.categoriaId === cat || p.categoriaNombre === cat);
+        return matchTxt && matchCat;
+    });
+
+    renderizarProductosInventario(filtrados, {
+        containerId: 'contenedor-productos-reposteria',
+        apartadoCtx: 'reposteria',
+        hayFiltro: !!(q || (cat && cat !== 'todas'))
+    });
+}
+
+function renderizarPanelReposteriaAlmacen() {
+    asegurarEstructuraInventario();
+    actualizarSelectsCategorias();
+    filtrarProductosReposteria();
+    actualizarMetricasKpisInventario();
 }
 
 /**
@@ -467,6 +628,7 @@ function ajustarStockRapido(productoId, delta) {
     
     filtrarProductosInventario();
     actualizarMetricasKpisInventario();
+    refrescarVistasReposteriaConectadas();
 }
 
 // ==========================================================================
@@ -561,10 +723,48 @@ function recalcularTotalStockVariantes() {
     return total;
 }
 
+function seleccionarApartadoProductoModal(apartado) {
+    var ap = (apartado === 'reposteria') ? 'reposteria' : 'general';
+    var inAp = document.getElementById('modal-prod-apartado');
+    if (inAp) inAp.value = ap;
+
+    var btnGen = document.getElementById('btn-prod-apartado-general');
+    var btnRep = document.getElementById('btn-prod-apartado-reposteria');
+    if (btnGen) btnGen.classList.toggle('active', ap === 'general');
+    if (btnRep) btnRep.classList.toggle('active', ap === 'reposteria');
+
+    // Si estamos creando (o cambiando apartado) y hay una categoría compatible, sugerirla por defecto
+    var inCat = document.getElementById('modal-prod-categoria');
+    var inTipo = document.getElementById('modal-prod-tipo');
+    if (inCat && (!inTipo || inTipo.value !== 'venta_unica')) {
+        var cats = (typeof APP_STATE !== 'undefined' && APP_STATE.inventario && Array.isArray(APP_STATE.inventario.categorias))
+            ? APP_STATE.inventario.categorias
+            : [];
+        var catActual = cats.find(function(c) { return c && c.id === inCat.value; });
+        var coincide = catActual && ((ap === 'reposteria') ? esCategoriaReposteriaInv(catActual) : !esCategoriaReposteriaInv(catActual));
+        if (!coincide) {
+            var catSugerida = cats.find(function(c) {
+                return c && ((ap === 'reposteria') ? esCategoriaReposteriaInv(c) : !esCategoriaReposteriaInv(c));
+            });
+            if (catSugerida) {
+                inCat.value = catSugerida.id;
+            } else if (!_PROD_EDITANDO_ID) {
+                inCat.value = '';
+            }
+        }
+    }
+
+    var modoAct = (inTipo && inTipo.value === 'venta_unica') ? 'venta_unica' : 'catalogo';
+    seleccionarTipoProductoModal(modoAct);
+}
+
 function seleccionarTipoProductoModal(tipo) {
     var modo = (tipo === 'venta_unica') ? 'venta_unica' : 'catalogo';
     var inTipo = document.getElementById('modal-prod-tipo');
     if (inTipo) inTipo.value = modo;
+
+    var inAp = document.getElementById('modal-prod-apartado');
+    var esRepModal = !!(inAp && inAp.value === 'reposteria');
 
     var btnCat = document.getElementById('btn-prod-tipo-catalogo');
     var btnVU = document.getElementById('btn-prod-tipo-venta-unica');
@@ -595,9 +795,9 @@ function seleccionarTipoProductoModal(tipo) {
         if (icoH) icoH.textContent = '✨';
         if (titH) titH.textContent = _PROD_EDITANDO_ID ? 'EDITAR VENTA ÚNICA' : 'NUEVA VENTA ÚNICA';
         if (lblMarca) lblMarca.textContent = 'Marca / Modelo (Opcional):';
-        if (inMarca) inMarca.placeholder = 'Ej: NVIDIA, ASUS, Sony, Samsung...';
+        if (inMarca) inMarca.placeholder = esRepModal ? 'Ej: Artesanal, Savoy, Torondoy...' : 'Ej: NVIDIA, ASUS, Sony, Samsung...';
         if (lblNom) lblNom.textContent = '¿Qué artículo vas a vender?:';
-        if (inNom) inNom.placeholder = 'Ej: Tarjeta de Vídeo RTX 3060 12GB';
+        if (inNom) inNom.placeholder = esRepModal ? 'Ej: Quesillo completo por encargo' : 'Ej: Tarjeta de Vídeo RTX 3060 12GB';
         if (lblCst) lblCst.textContent = 'Costo / Inversión ($ Opcional):';
         if (inCst) inCst.placeholder = '0.00 (deja 0 si ya era tuyo)';
         if (hintCst) hintCst.textContent = 'Opcional: déjalo en 0 o vacío si vendes algo personal que ya tenías.';
@@ -618,24 +818,30 @@ function seleccionarTipoProductoModal(tipo) {
         if (btnCat) btnCat.classList.add('active');
         if (btnVU) btnVU.classList.remove('active');
         if (hintEl) hintEl.style.display = 'none';
-        if (icoH) icoH.textContent = '📦';
-        if (titH) titH.textContent = _PROD_EDITANDO_ID ? 'EDITAR PRODUCTO' : 'NUEVO PRODUCTO';
-        if (lblMarca) lblMarca.textContent = 'Marca / Fabricante (Opcional):';
-        if (inMarca) inMarca.placeholder = 'Ej: Nike, Adidas, Puma...';
-        if (lblNom) lblNom.textContent = 'Nombre del Producto / Artículo:';
-        if (inNom) inNom.placeholder = 'Ej: Franela Dry-Fit Training Manga Corta';
+        if (icoH) icoH.textContent = esRepModal ? '🍨' : '📦';
+        if (titH) titH.textContent = _PROD_EDITANDO_ID
+            ? (esRepModal ? 'EDITAR ARTÍCULO REPOSTERÍA' : 'EDITAR PRODUCTO')
+            : (esRepModal ? 'NUEVO HELADO / REPOSTERÍA' : 'NUEVO PRODUCTO');
+        if (lblMarca) lblMarca.textContent = esRepModal ? 'Línea / Sabor / Proveedor (Opcional):' : 'Marca / Fabricante (Opcional):';
+        if (inMarca) inMarca.placeholder = esRepModal ? 'Ej: Artesanal, Mantecado, Chocolate, CMC...' : 'Ej: Nike, Adidas, Puma...';
+        if (lblNom) lblNom.textContent = esRepModal ? 'Nombre del Helado, Postre o Insumo:' : 'Nombre del Producto / Artículo:';
+        if (inNom) inNom.placeholder = esRepModal ? 'Ej: Helado Cremoso de Mantecado 500ml / CMC 100g' : 'Ej: Franela Dry-Fit Training Manga Corta';
         if (lblCst) lblCst.textContent = 'Precio de Costo ($):';
-        if (inCst) inCst.placeholder = 'Ej: 10.00';
+        if (inCst) inCst.placeholder = esRepModal ? 'Ej: 1.50' : 'Ej: 10.00';
         if (hintCst) hintCst.textContent = 'Inversión interna para calcular tu margen de ganancia';
         if (lblStk) lblStk.textContent = 'Cantidad en Stock Inicial:';
-        if (btnGuardar) btnGuardar.textContent = '💾 Guardar Producto';
+        if (btnGuardar) btnGuardar.textContent = esRepModal ? '🍨 Guardar en Repostería' : '💾 Guardar Producto';
 
         if (inCat && inCat.value === '__VENTA_UNICA__') {
             var cats = (APP_STATE && APP_STATE.inventario && Array.isArray(APP_STATE.inventario.categorias)) ? APP_STATE.inventario.categorias : [];
-            inCat.value = cats.length > 0 ? cats[0].id : '';
+            var catPref = cats.find(function(c) { return c && (esRepModal ? esCategoriaReposteriaInv(c) : !esCategoriaReposteriaInv(c)); }) || cats[0];
+            inCat.value = catPref ? catPref.id : '';
         }
-        if (grpGen) grpGen.style.display = 'block';
-        if (inGen && inGen.value === 'No aplica' && !_PROD_EDITANDO_ID) inGen.value = 'Unisex';
+        if (grpGen) grpGen.style.display = esRepModal ? 'none' : 'block';
+        if (inGen) {
+            if (esRepModal && !_PROD_EDITANDO_ID) inGen.value = 'No aplica';
+            else if (!esRepModal && inGen.value === 'No aplica' && !_PROD_EDITANDO_ID) inGen.value = 'Unisex';
+        }
         if (grpVarToggle) grpVarToggle.style.display = 'flex';
     }
 
@@ -733,7 +939,7 @@ function calcularMargenGananciaModal() {
 /**
  * Abre el modal para crear o editar un producto o venta única
  */
-function abrirModalNuevoProducto(productoId, tipoInicialOpt) {
+function abrirModalNuevoProducto(productoId, tipoInicialOpt, apartadoOpt) {
     asegurarEstructuraInventario();
     actualizarSelectsCategorias();
 
@@ -741,6 +947,7 @@ function abrirModalNuevoProducto(productoId, tipoInicialOpt) {
     if (!modal) return;
 
     var inId = document.getElementById('modal-prod-id');
+    var inTipo = document.getElementById('modal-prod-tipo');
     var inCat = document.getElementById('modal-prod-categoria');
     var inNom = document.getElementById('modal-prod-nombre');
     var inMarca = document.getElementById('modal-prod-marca');
@@ -782,6 +989,8 @@ function abrirModalNuevoProducto(productoId, tipoInicialOpt) {
             if (inStk) inStk.value = p.stock != null ? p.stock : 0;
         }
 
+        if (inTipo) inTipo.value = esVU ? 'venta_unica' : 'catalogo';
+        seleccionarApartadoProductoModal(esProductoReposteriaInv(p) ? 'reposteria' : 'general');
         seleccionarTipoProductoModal(esVU ? 'venta_unica' : 'catalogo');
 
         if (inId) inId.value = p.id;
@@ -814,6 +1023,13 @@ function abrirModalNuevoProducto(productoId, tipoInicialOpt) {
         if (bloqueStk) bloqueStk.style.display = 'block';
 
         var modoInicial = (tipoInicialOpt === 'venta_unica') ? 'venta_unica' : 'catalogo';
+        var apInicial = (apartadoOpt === 'reposteria' || apartadoOpt === 'general')
+            ? apartadoOpt
+            : (TAB_INVENTARIO_ACTIVA === 'reposteria' ? 'reposteria' : 'general');
+
+        if (inTipo) inTipo.value = modoInicial;
+        if (inCat) inCat.value = '';
+        seleccionarApartadoProductoModal(apInicial);
         seleccionarTipoProductoModal(modoInicial);
 
         if (inId) inId.value = '';
@@ -847,6 +1063,7 @@ function cerrarModalNuevoProducto() {
 function guardarProductoInventario() {
     asegurarEstructuraInventario();
 
+    var inAp = document.getElementById('modal-prod-apartado');
     var inTipo = document.getElementById('modal-prod-tipo');
     var inNom = document.getElementById('modal-prod-nombre');
     var inCat = document.getElementById('modal-prod-categoria');
@@ -862,12 +1079,15 @@ function guardarProductoInventario() {
     var chkVar = document.getElementById('modal-prod-tiene-variantes');
     var listaVar = document.getElementById('modal-prod-lista-variantes');
 
+    var apartado = (inAp && inAp.value === 'reposteria') ? 'reposteria' : 'general';
     var tipoProd = (inTipo && inTipo.value === 'venta_unica') ? 'venta_unica' : 'catalogo';
     var nombre = inNom ? inNom.value.trim() : '';
     if (!nombre) {
         alert(tipoProd === 'venta_unica'
             ? "Por favor escribe qué artículo vas a vender (ej: Tarjeta de Vídeo RTX 3060 12GB)."
-            : "Por favor introduce el nombre del producto (ej: Franela Dry-Fit Training).");
+            : (apartado === 'reposteria'
+                ? "Por favor introduce el nombre del helado, postre o ingrediente (ej: Helado de Mantecado / CMC)."
+                : "Por favor introduce el nombre del producto (ej: Franela Dry-Fit Training)."));
         if (inNom) inNom.focus();
         return;
     }
@@ -903,8 +1123,8 @@ function guardarProductoInventario() {
     }
 
     var esVentaUnica = (tipoProd === 'venta_unica' || categoriaId === '__VENTA_UNICA__');
-    var categoriaNombre = "General";
-    var categoriaIcono = "🏷️";
+    var categoriaNombre = apartado === 'reposteria' ? "Repostería" : "General";
+    var categoriaIcono = apartado === 'reposteria' ? "🍨" : "🏷️";
     if (categoriaId === '__VENTA_UNICA__') {
         categoriaNombre = "Venta Única";
         categoriaIcono = "✨";
@@ -912,7 +1132,7 @@ function guardarProductoInventario() {
         var catEncontrada = APP_STATE.inventario.categorias.find(function(c) { return c.id === categoriaId; });
         if (catEncontrada) {
             categoriaNombre = catEncontrada.nombre;
-            categoriaIcono = catEncontrada.icono || "🏷️";
+            categoriaIcono = catEncontrada.icono || (esCategoriaReposteriaInv(catEncontrada) ? "🍨" : "🏷️");
         } else if (esVentaUnica) {
             categoriaNombre = "Venta Única";
             categoriaIcono = "✨";
@@ -962,6 +1182,7 @@ function guardarProductoInventario() {
         // Actualizar existente
         var p = APP_STATE.inventario.productos.find(function(item) { return item.id === _PROD_EDITANDO_ID; });
         if (p) {
+            p.apartado = apartado;
             p.nombre = nombre;
             p.tipoProducto = esVentaUnica ? 'venta_unica' : 'catalogo';
             p.esVentaUnica = esVentaUnica;
@@ -1000,6 +1221,7 @@ function guardarProductoInventario() {
         var nowProd = Date.now();
         var nuevoProd = {
             id: "PROD-" + nowProd,
+            apartado: apartado,
             nombre: nombre,
             tipoProducto: esVentaUnica ? 'venta_unica' : 'catalogo',
             esVentaUnica: esVentaUnica,
@@ -1032,6 +1254,7 @@ function guardarProductoInventario() {
     cerrarModalNuevoProducto();
     filtrarProductosInventario();
     actualizarMetricasKpisInventario();
+    refrescarVistasReposteriaConectadas();
 }
 
 /**
@@ -1076,6 +1299,7 @@ function eliminarProductoInventario(productoId) {
         MonarcaDB.save(APP_STATE, true);
         filtrarProductosInventario();
         actualizarMetricasKpisInventario();
+        refrescarVistasReposteriaConectadas();
         if (typeof actualizarGraficaCobrosCreditoInventario === 'function') {
             actualizarGraficaCobrosCreditoInventario();
         }
@@ -1097,14 +1321,11 @@ function actualizarSelectsCategorias() {
     var selModal = document.getElementById('modal-prod-categoria');
     if (selModal) {
         var prevModalVal = selModal.value;
-        var optHtml = '';
-        if (cats.length === 0) {
-            optHtml += '<option value="">(Sin categorías creadas - General)</option>';
-        } else {
-            cats.forEach(function(c) {
-                optHtml += `<option value="${escaparHTMLInv(c.id)}">${escaparHTMLInv(c.icono || '🏷️')} ${escaparHTMLInv(c.nombre)}</option>`;
-            });
-        }
+        var optHtml = '<option value="">(General / Sin categoría específica)</option>';
+        cats.forEach(function(c) {
+            var tagAp = esCategoriaReposteriaInv(c) ? ' (🍨 Repostería)' : '';
+            optHtml += `<option value="${escaparHTMLInv(c.id)}">${escaparHTMLInv(c.icono || '🏷️')} ${escaparHTMLInv(c.nombre)}${tagAp}</option>`;
+        });
         optHtml += '<option value="__VENTA_UNICA__">✨ Venta Única</option>';
         selModal.innerHTML = optHtml;
         if (prevModalVal && Array.from(selModal.options).some(function(o) { return o.value === prevModalVal; })) {
@@ -1112,17 +1333,30 @@ function actualizarSelectsCategorias() {
         }
     }
 
-    // 2. Selector en filtro de la barra superior
+    // 2. Selector en filtro de la barra superior (Stock General)
     var selFiltro = document.getElementById('inv-filtro-categoria');
     if (selFiltro) {
         var valActual = selFiltro.value || 'todas';
         var fHtml = '<option value="todas">🏷️ Todas las categorías</option>';
         fHtml += '<option value="__VENTA_UNICA__">✨ Venta Única</option>';
         cats.forEach(function(c) {
-            fHtml += `<option value="${escaparHTMLInv(c.id)}">${escaparHTMLInv(c.icono || '🏷️')} ${escaparHTMLInv(c.nombre)}</option>`;
+            var tagFiltro = esCategoriaReposteriaInv(c) ? ' (🍨 Repostería)' : '';
+            fHtml += `<option value="${escaparHTMLInv(c.id)}">${escaparHTMLInv(c.icono || '🏷️')} ${escaparHTMLInv(c.nombre)}${tagFiltro}</option>`;
         });
         selFiltro.innerHTML = fHtml;
         selFiltro.value = Array.from(selFiltro.options).some(function(o) { return o.value === valActual; }) ? valActual : 'todas';
+    }
+
+    // 3. Selector en panel dedicado de Repostería
+    var selFiltroRep = document.getElementById('inv-rep-filtro-categoria');
+    if (selFiltroRep) {
+        var valRepActual = selFiltroRep.value || 'todas';
+        var rHtml = '<option value="todas">🍨 Todas las líneas</option>';
+        cats.filter(esCategoriaReposteriaInv).forEach(function(c) {
+            rHtml += `<option value="${escaparHTMLInv(c.id)}">${escaparHTMLInv(c.icono || '🍨')} ${escaparHTMLInv(c.nombre)}</option>`;
+        });
+        selFiltroRep.innerHTML = rHtml;
+        selFiltroRep.value = Array.from(selFiltroRep.options).some(function(o) { return o.value === valRepActual; }) ? valRepActual : 'todas';
     }
 }
 
@@ -1142,7 +1376,7 @@ function renderizarCategoriasInventario() {
             <div style="font-size: 42px; margin-bottom: 12px;">🏷️</div>
             <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #f8fafc;">No tienes categorías creadas</h3>
             <p style="margin: 6px auto 18px auto; max-width: 440px; font-size: 13px; color: #6b7280; line-height: 1.45;">
-                Crea categorías para organizar tu catálogo de ventas (ej: "Franelas", "Shorts", "Suplementos", "Zapatos").
+                Crea categorías para organizar tu catálogo (ej: "Franelas", "Shorts" en General o "Helados", "Postres" en Repostería).
             </p>
             <button class="btn-system" onclick="abrirModalNuevaCategoria()" style="background: #111827; color: #ffffff; border: 1px solid #111827; padding: 9px 18px; font-size: 13px; font-weight: 700; border-radius: 10px;">
                 🏷️ + Crear Primera Categoría
@@ -1157,19 +1391,23 @@ function renderizarCategoriasInventario() {
         var cantAsoc = APP_STATE.inventario.productos.filter(function(p) {
             return p.categoriaId === cat.id;
         }).length;
+        var esRepCat = esCategoriaReposteriaInv(cat);
 
         html += `
-        <div class="card" style="margin-bottom: 0; padding: 16px; border-radius: 14px; background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center;">
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <div style="font-size: 28px; width: 44px; height: 44px; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
-                    ${cat.icono || '🏷️'}
+        <div class="card" style="margin-bottom: 0; padding: 16px; border-radius: 14px; background: #121725; border: 1px solid ${esRepCat ? 'rgba(244, 114, 182, 0.3)' : 'rgba(255, 255, 255, 0.08)'}; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                <div style="font-size: 28px; width: 44px; height: 44px; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                    ${escaparHTMLInv(cat.icono || '🏷️')}
                 </div>
-                <div>
-                    <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc;">${cat.nombre}</h4>
-                    <span style="font-size: 11.5px; color: #6b7280; font-weight: 600;">${cantAsoc} producto${cantAsoc === 1 ? '' : 's'}</span>
+                <div style="min-width: 0;">
+                    <h4 style="margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc;">${escaparHTMLInv(cat.nombre)}</h4>
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px;">
+                        <span style="font-size: 11.5px; color: #6b7280; font-weight: 600;">${cantAsoc} producto${cantAsoc === 1 ? '' : 's'}</span>
+                        ${esRepCat ? '<span class="badge-reposteria-inv">🍨 Repostería</span>' : ''}
+                    </div>
                 </div>
             </div>
-            <div style="display: flex; gap: 6px;">
+            <div style="display: flex; gap: 6px; flex-shrink: 0;">
                 <button type="button" onclick="abrirModalNuevaCategoria('${cat.id}')" style="border: 1px solid rgba(255, 255, 255, 0.08); background: #121725; color: #cbd5e1; padding: 6px 10px; font-size: 11.5px; font-weight: 700; border-radius: 7px; cursor: pointer;" title="Editar categoría">
                     ✏️
                 </button>
@@ -1184,10 +1422,33 @@ function renderizarCategoriasInventario() {
     cont.innerHTML = html;
 }
 
+function seleccionarApartadoCategoriaModal(apartado) {
+    var ap = (apartado === 'reposteria') ? 'reposteria' : 'general';
+    var inAp = document.getElementById('modal-cat-apartado');
+    if (inAp) inAp.value = ap;
+
+    var btnGen = document.getElementById('btn-cat-apartado-general');
+    var btnRep = document.getElementById('btn-cat-apartado-reposteria');
+    if (btnGen) btnGen.classList.toggle('active', ap === 'general');
+    if (btnRep) btnRep.classList.toggle('active', ap === 'reposteria');
+
+    var inNom = document.getElementById('modal-cat-nombre');
+    if (inNom) {
+        inNom.placeholder = (ap === 'reposteria')
+            ? 'Ej: Helados Artesanales, Postres, Insumos (CMC), Toppings...'
+            : 'Ej: Franela, Calzado, Gorras, Relojes...';
+    }
+    var inIcon = document.getElementById('modal-cat-icono');
+    if (inIcon && !_CAT_EDITANDO_ID) {
+        if (ap === 'reposteria' && inIcon.value === '👕') inIcon.value = '🍨';
+        else if (ap === 'general' && inIcon.value === '🍨') inIcon.value = '👕';
+    }
+}
+
 /**
  * Abre el modal para crear o editar una categoría
  */
-function abrirModalNuevaCategoria(categoriaId) {
+function abrirModalNuevaCategoria(categoriaId, apartadoOpt) {
     asegurarEstructuraInventario();
     var modal = document.getElementById('modal-nueva-categoria');
     if (!modal) return;
@@ -1206,12 +1467,17 @@ function abrirModalNuevaCategoria(categoriaId) {
         if (inId) inId.value = c.id;
         if (inNom) inNom.value = c.nombre || '';
         if (inIcon) inIcon.value = c.icono || '🏷️';
+        seleccionarApartadoCategoriaModal(esCategoriaReposteriaInv(c) ? 'reposteria' : 'general');
     } else {
         _CAT_EDITANDO_ID = null;
-        if (tituloH) tituloH.textContent = "NUEVA CATEGORÍA";
+        var apInitCat = (apartadoOpt === 'reposteria' || apartadoOpt === 'general')
+            ? apartadoOpt
+            : (TAB_INVENTARIO_ACTIVA === 'reposteria' ? 'reposteria' : 'general');
+        if (tituloH) tituloH.textContent = apInitCat === 'reposteria' ? "NUEVA CATEGORÍA · REPOSTERÍA" : "NUEVA CATEGORÍA";
         if (inId) inId.value = '';
         if (inNom) inNom.value = '';
-        if (inIcon) inIcon.value = '👕';
+        if (inIcon) inIcon.value = (apInitCat === 'reposteria') ? '🍨' : '👕';
+        seleccionarApartadoCategoriaModal(apInitCat);
     }
 
     modal.style.display = 'flex';
@@ -1220,8 +1486,10 @@ function abrirModalNuevaCategoria(categoriaId) {
 }
 
 function abrirModalNuevaCategoriaDesdeProducto() {
+    var inApProd = document.getElementById('modal-prod-apartado');
+    var apActual = (inApProd && inApProd.value === 'reposteria') ? 'reposteria' : 'general';
     cerrarModalNuevoProducto();
-    abrirModalNuevaCategoria();
+    abrirModalNuevaCategoria(null, apActual);
 }
 
 function cerrarModalNuevaCategoria() {
@@ -1242,23 +1510,28 @@ function seleccionarEmojiCategoria(emoji) {
 function guardarCategoriaInventario() {
     asegurarEstructuraInventario();
 
+    var inAp = document.getElementById('modal-cat-apartado');
     var inNom = document.getElementById('modal-cat-nombre');
     var inIcon = document.getElementById('modal-cat-icono');
 
+    var apartado = (inAp && inAp.value === 'reposteria') ? 'reposteria' : 'general';
     var nombre = inNom ? inNom.value.trim() : '';
     if (!nombre) {
-        alert("Por favor introduce el nombre de la categoría (ej: Franela, Pantalón, Zapatos).");
+        alert(apartado === 'reposteria'
+            ? "Por favor introduce el nombre de la categoría (ej: Helados, Postres, Insumos)."
+            : "Por favor introduce el nombre de la categoría (ej: Franela, Pantalón, Zapatos).");
         if (inNom) inNom.focus();
         return;
     }
 
-    var icono = inIcon ? inIcon.value.trim() : '🏷️';
-    if (!icono) icono = '🏷️';
+    var icono = inIcon ? inIcon.value.trim() : (apartado === 'reposteria' ? '🍨' : '🏷️');
+    if (!icono) icono = (apartado === 'reposteria' ? '🍨' : '🏷️');
 
     if (_CAT_EDITANDO_ID) {
         // Actualizar categoría y propagar a los productos
         var c = APP_STATE.inventario.categorias.find(function(item) { return item.id === _CAT_EDITANDO_ID; });
         if (c) {
+            c.apartado = apartado;
             c.nombre = nombre;
             c.icono = icono;
             APP_STATE.inventario.productos.forEach(function(p) {
@@ -1272,6 +1545,7 @@ function guardarCategoriaInventario() {
         // Crear nueva
         var nuevaCat = {
             id: "CAT-" + Date.now(),
+            apartado: apartado,
             nombre: nombre,
             icono: icono,
             fechaCreacion: typeof obtenerClaveFechaLocal === 'function' ? obtenerClaveFechaLocal() : new Date().toISOString().split('T')[0]
@@ -1284,6 +1558,7 @@ function guardarCategoriaInventario() {
     actualizarSelectsCategorias();
     renderizarCategoriasInventario();
     actualizarMetricasKpisInventario();
+    refrescarVistasReposteriaConectadas();
 }
 
 /**
@@ -1316,6 +1591,7 @@ function eliminarCategoriaInventario(categoriaId) {
         actualizarSelectsCategorias();
         renderizarCategoriasInventario();
         actualizarMetricasKpisInventario();
+        refrescarVistasReposteriaConectadas();
     }
 }
 
@@ -1780,6 +2056,8 @@ function confirmarVentaProducto() {
     }
 
     var esVU = esProductoVentaUnicaInv(prod);
+    var esRep = esProductoReposteriaInv(prod);
+    var apartadoVenta = esRep ? 'reposteria' : 'general';
 
     // 1. Descontar existencias
     if (tieneVar && varianteSeleccionada) {
@@ -1796,6 +2074,7 @@ function confirmarVentaProducto() {
     var nowVenta = Date.now();
     var nuevaVenta = {
         id: "VENTA-" + nowVenta,
+        apartado: apartadoVenta,
         productoId: prod.id,
         productoNombre: prod.nombre,
         esVentaUnica: esVU,
@@ -1804,8 +2083,8 @@ function confirmarVentaProducto() {
         varianteId: varianteSeleccionada ? varianteSeleccionada.id : null,
         varianteDetalle: varianteDetalle || null,
         categoriaId: prod.categoriaId || '',
-        categoriaNombre: prod.categoriaNombre || (esVU ? 'Venta Única' : 'General'),
-        categoriaIcono: prod.categoriaIcono || (esVU ? '✨' : '🏷️'),
+        categoriaNombre: prod.categoriaNombre || (esVU ? 'Venta Única' : (esRep ? 'Repostería' : 'General')),
+        categoriaIcono: prod.categoriaIcono || (esVU ? '✨' : (esRep ? '🍨' : '🏷️')),
         marca: prod.marca || '',
         genero: prod.genero || '',
         cantidad: cantidad,
@@ -1837,6 +2116,7 @@ function confirmarVentaProducto() {
                 var conceptoCuota = `Crédito: ${prod.nombre}${varianteDetalle ? ' (' + varianteDetalle + ')' : ''} ${sufijoCuota}${cliente ? ' - ' + cliente : ''}`;
                 APP_STATE.finanzas.ingresos.push({
                     id: "ING-CR-" + cItem.id,
+                    apartado: apartadoVenta,
                     fuente: conceptoCuota,
                     tipo: 'credito',
                     categoria: esVU ? "Ventas Únicas / Crédito" : "Ventas / Crédito",
@@ -1856,9 +2136,10 @@ function confirmarVentaProducto() {
             var descFinanza = `${esVU ? 'Venta Única' : 'Venta'}: ${prod.nombre}${varianteDetalle ? ' (' + varianteDetalle + ')' : ''} (${cantidad} unid${cantidad > 1 ? 'es' : ''})${cliente ? ' - ' + cliente : ''}${observacion ? ' - ' + observacion : ''}`;
             var ingAlmacen = {
                 id: "ING-V-" + nowVenta,
+                apartado: apartadoVenta,
                 fuente: descFinanza,
                 tipo: 'almacen',
-                categoria: esVU ? "Venta Única / Artículo Propio" : "Ventas / Almacén",
+                categoria: esVU ? "Venta Única / Artículo Propio" : (esRep ? "Ventas / Almacén Repostería" : "Ventas / Almacén"),
                 monto: totalVenta,
                 fecha: fechaHoy,
                 dia: new Date().getDate(),
@@ -1892,6 +2173,7 @@ function confirmarVentaProducto() {
     // Actualizar interfaz
     filtrarProductosInventario();
     actualizarMetricasKpisInventario();
+    refrescarVistasReposteriaConectadas();
     if (typeof poblarSelectsTarjetasFinanzas === 'function') poblarSelectsTarjetasFinanzas();
     if (typeof renderizarFinanzasSiActivo === 'function') renderizarFinanzasSiActivo();
 
@@ -2467,5 +2749,20 @@ function abrirCobroWhatsAppDesdeCuotaInventario(ventaId, cuotaId) {
 
 if (typeof window !== 'undefined') {
     window.abrirCobroWhatsAppDesdeCuotaInventario = abrirCobroWhatsAppDesdeCuotaInventario;
+    window.esCategoriaReposteriaInv = esCategoriaReposteriaInv;
+    window.esProductoReposteriaInv = esProductoReposteriaInv;
+    window.obtenerResumenReposteriaAlmacen = obtenerResumenReposteriaAlmacen;
+    window.refrescarVistasReposteriaConectadas = refrescarVistasReposteriaConectadas;
+    window.cambiarTabInventario = cambiarTabInventario;
+    window.filtrarProductosInventario = filtrarProductosInventario;
+    window.filtrarProductosReposteria = filtrarProductosReposteria;
+    window.renderizarPanelReposteriaAlmacen = renderizarPanelReposteriaAlmacen;
+    window.seleccionarApartadoProductoModal = seleccionarApartadoProductoModal;
+    window.seleccionarApartadoCategoriaModal = seleccionarApartadoCategoriaModal;
+    window.abrirModalNuevoProducto = abrirModalNuevoProducto;
+    window.guardarProductoInventario = guardarProductoInventario;
+    window.abrirModalNuevaCategoria = abrirModalNuevaCategoria;
+    window.guardarCategoriaInventario = guardarCategoriaInventario;
+    window.ajustarStockRapido = ajustarStockRapido;
 }
 

@@ -107,7 +107,8 @@ const DEFAULT_STATE = {
     categoriasLabores: [
         { id: "LAB-BOOM", nombre: "Boom Solutions", icono: "🚀", descripcion: "Agencia de software, desarrollo web y soluciones digitales.", color: "#6366f1" },
         { id: "LAB-BARBER", nombre: "Barbería", icono: "💈", descripcion: "Corte de cabello masculino, degradados, afeitado y estética capilar.", color: "#38bdf8" },
-        { id: "LAB-TRAINER", nombre: "Personal Trainer", icono: "🏋️‍♂️", descripcion: "Entrenamientos personalizados, asesoría física y técnica deportiva.", color: "#10b981" }
+        { id: "LAB-TRAINER", nombre: "Personal Trainer", icono: "🏋️‍♂️", descripcion: "Entrenamientos personalizados, asesoría física y técnica deportiva.", color: "#10b981" },
+        { id: "LAB-REPOSTERIA", nombre: "Repostería", icono: "🍨", descripcion: "Helados artesanales, postres y productos dulces conectados con Almacén.", color: "#ec4899" }
     ],
     registrosLabores: [],
     subappBoom: {
@@ -149,6 +150,12 @@ const DEFAULT_STATE = {
         alumnos: [],
         sesiones: [],
         rutinasEnfoques: []
+    },
+    subappReposteria: {
+        enPlaneacion: true,
+        notasPlaneacion: '',
+        notasUpdatedAt: 0,
+        ideas: []
     },
     agendaPersonas: [],
     gruposPersonas: [],
@@ -428,6 +435,13 @@ const MonarcaDB = {
                 if (!Array.isArray(data.subappTrainer.rutinasEnfoques)) {
                     data.subappTrainer.rutinasEnfoques = [];
                 }
+            }
+            if (!data.subappReposteria || typeof data.subappReposteria !== 'object') {
+                data.subappReposteria = JSON.parse(JSON.stringify(DEFAULT_STATE.subappReposteria));
+            } else {
+                if (typeof data.subappReposteria.enPlaneacion !== 'boolean') data.subappReposteria.enPlaneacion = true;
+                if (typeof data.subappReposteria.notasPlaneacion !== 'string') data.subappReposteria.notasPlaneacion = '';
+                if (!Array.isArray(data.subappReposteria.ideas)) data.subappReposteria.ideas = [];
             }
             if (!data.reproductorPlaylists || !Array.isArray(data.reproductorPlaylists)) {
                 data.reproductorPlaylists = [];
@@ -861,6 +875,9 @@ function cambiarVista(vistaId, noPushState, opts) {
         case 'vista-subapp-trainer':
             if (typeof cargarSubAppTrainer === 'function') cargarSubAppTrainer();
             break;
+        case 'vista-subapp-reposteria':
+            if (typeof cargarSubAppReposteria === 'function') cargarSubAppReposteria();
+            break;
         case 'vista-personas':
             if (typeof cargarAgendaPersonas === 'function') cargarAgendaPersonas();
             break;
@@ -959,6 +976,11 @@ function retrocederNavegacionMonarca() {
             try { guardarEstadoSesionActivaEnStorage(); } catch(e) {}
         }
         cambiarVista('vista-ejercicios');
+        return true;
+    }
+
+    if (vistaActual === 'vista-subapp-reposteria') {
+        cambiarVista('vista-labores');
         return true;
     }
 
@@ -2446,7 +2468,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '11.59';
+var MONARCA_APP_VERSION = '11.60';
 var MONARCA_APP_VERSION_FECHA = '2026-12-03';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';

@@ -123,8 +123,10 @@
                     if (typeof global.filtrarProductosInventario === 'function') global.filtrarProductosInventario();
                     if (typeof global.actualizarMetricasKpisInventario === 'function') global.actualizarMetricasKpisInventario();
                     if (typeof global.renderizarHistorialVentas === 'function') global.renderizarHistorialVentas();
+                    if (typeof global.refrescarVistasReposteriaConectadas === 'function') global.refrescarVistasReposteriaConectadas();
                 } else if (m === 'labores') {
                     if (typeof global.renderizarLabores === 'function') global.renderizarLabores();
+                    if (typeof global.renderizarSubAppReposteria === 'function') global.renderizarSubAppReposteria();
                 } else if (m === 'personas') {
                     if (typeof global.renderizarAgendaPersonas === 'function') global.renderizarAgendaPersonas();
                     if (typeof global.refrescarSelectoresPersonasCalendario === 'function') global.refrescarSelectoresPersonasCalendario();
@@ -495,6 +497,11 @@
                 var actTr = Array.isArray(tr.sesionesActivas) ? tr.sesionesActivas : [];
                 subLabores.push('Trainer(' + (actTr.length ? (actTr.length + ' sesión activa: ' + actTr.map(function(s) { return (s.alumnoNombre || 'Atleta') + '·' + (s.enfoque || ''); }).join(', ') + ', ') : '') + (tr.alumnos || []).length + ' alumnos, ' + (tr.rutinasEnfoques || []).length + ' enfoques)');
             }
+            if (st.subappReposteria) {
+                var repCtx = st.subappReposteria;
+                var ideasRepCtx = Array.isArray(repCtx.ideas) ? repCtx.ideas.length : 0;
+                subLabores.push('Repostería(' + (repCtx.enPlaneacion !== false ? 'en planeación' : 'activa') + ', ' + ideasRepCtx + ' ideas)');
+            }
             var regsLab = Array.isArray(st.registrosLabores) ? st.registrosLabores : [];
             if (regsLab.length > 0) {
                 subLabores.push('Última jornada: ' + _recortar(regsLab[0].descripcion || regsLab[0].laborId, 45) + ' (' + regsLab[0].fecha + ')');
@@ -549,13 +556,14 @@
             var inv = st.inventario || {};
             var prods = Array.isArray(inv.productos) ? inv.productos : [];
             var ventasInv = Array.isArray(inv.ventas) ? inv.ventas : [];
+            var repProdsCount = prods.filter(function(p) { return p && (typeof global.esProductoReposteriaInv === 'function' ? global.esProductoReposteriaInv(p) : p.apartado === 'reposteria'); }).length;
             var bajoStock = prods.filter(function(p) { return p && Number(p.stock) <= 3; });
             if (prods.length || ventasInv.length) {
                 var muestraInv = (bajoStock.length ? bajoStock : prods).slice(0, 4).map(function(p) {
                     return p.nombre + ' (' + (Number(p.stock) || 0) + ' uds)';
                 }).join(', ');
                 bloques.push(
-                    '• INVENTARIO: ' + prods.length + ' productos (' + bajoStock.length + ' con stock <=3' +
+                    '• INVENTARIO/ALMACÉN: ' + prods.length + ' productos (' + (repProdsCount > 0 ? repProdsCount + ' Repostería, ' : '') + bajoStock.length + ' con stock <=3' +
                     (bajoStock.length ? ': ' + muestraInv : (muestraInv ? ', ej: ' + muestraInv : '')) + '), ' +
                     ventasInv.length + ' ventas registradas.'
                 );
@@ -625,13 +633,13 @@
         {
             type: 'function',
             name: 'monarca_consultar_modulo',
-            description: 'Inspecciona en profundidad cualquier módulo específico de Sistema Monarca (quests, rutinas, ejercicios, misiones, habilidades, estado_personal, labores, boom, barberia, trainer, ideas, autopc, conocimientos, vocabulario, personas, inventario, reproductor, ruleta).',
+            description: 'Inspecciona en profundidad cualquier módulo específico de Sistema Monarca (quests, rutinas, ejercicios, misiones, habilidades, estado_personal, labores, boom, barberia, trainer, reposteria, ideas, autopc, conocimientos, vocabulario, personas, inventario, reproductor, ruleta).',
             parameters: {
                 type: 'object',
                 properties: {
                     modulo: {
                         type: 'string',
-                        enum: ['quests', 'rutinas', 'ejercicios', 'misiones', 'habilidades', 'estado_personal', 'labores', 'boom', 'barberia', 'trainer', 'ideas', 'autopc', 'conocimientos', 'vocabulario', 'personas', 'inventario', 'reproductor', 'ruleta'],
+                        enum: ['quests', 'rutinas', 'ejercicios', 'misiones', 'habilidades', 'estado_personal', 'labores', 'boom', 'barberia', 'trainer', 'reposteria', 'ideas', 'autopc', 'conocimientos', 'vocabulario', 'personas', 'inventario', 'reproductor', 'ruleta'],
                         description: 'Nombre del módulo a inspeccionar.'
                     },
                     busqueda: { type: 'string', description: 'Filtro de texto opcional por nombre/título/artista/cliente.' },
@@ -650,11 +658,11 @@
                 properties: {
                     vista: {
                         type: 'string',
-                        description: 'Sección destino: home, calendario, finanzas, quests, habitos, habilidades, rutinas, ejercicios, estado_personal, ideas, operatividad, conocimiento, vocabulario, labores, boom, barberia, trainer, personas, inventario, reproductor, ruleta, perfil, ia, yo.'
+                        description: 'Sección destino: home, calendario, finanzas, quests, habitos, habilidades, rutinas, ejercicios, estado_personal, ideas, operatividad, conocimiento, vocabulario, labores, boom, barberia, trainer, reposteria, personas, inventario, almacen, almacen_reposteria, reproductor, ruleta, perfil, ia, yo.'
                     },
                     subtab: {
                         type: 'string',
-                        description: 'Sub-pestaña opcional cuando aplique (ej. panel, movimientos, ingresos, tarjetas, planificacion, quests, habitos, skills, operatividad).'
+                        description: 'Sub-pestaña opcional cuando aplique (ej. panel, movimientos, ingresos, tarjetas, planificacion, quests, habitos, skills, operatividad, productos, reposteria, categorias, vendidos).'
                     }
                 },
                 required: ['vista']
@@ -719,7 +727,7 @@
                     silenciar_telefono: { type: 'boolean', description: 'Opcional para eventos: silenciar automáticamente el teléfono durante el evento.' },
                     modo_silencio: { type: 'string', enum: ['silent', 'vibrate'], description: 'Modo de silencio en Android (silent o vibrate).' },
                     skill_nombre_o_id: { type: 'string', description: 'Opcional: vincular evento a una habilidad de Skills (ej. Joropo) para sumar horas al terminar.' },
-                    labor_id: { type: 'string', enum: ['LAB-BOOM', 'LAB-BARBER', 'LAB-TRAINER'], description: 'Opcional: vincular evento a una Labor para abrir el panel de horas trabajadas al terminar.' },
+                    labor_id: { type: 'string', enum: ['LAB-BOOM', 'LAB-BARBER', 'LAB-TRAINER', 'LAB-REPOSTERIA'], description: 'Opcional: vincular evento a una Labor para abrir el panel de horas trabajadas al terminar.' },
                     preguntar_al_terminar: { type: 'boolean', description: 'Opcional: mostrar ventana "¿Lo hiciste?" o panel de horas al finalizar.' },
                     horas_al_finalizar: { type: 'number', description: 'Horas a sumar/registrar por defecto al terminar el evento.' },
                     serie_pre_avisos_activo: { type: 'boolean', description: 'Opcional: activar serie escalonada de recordatorios previos (ej. 6 avisos cada 10m desde 1h antes para Boom Solutions).' },
@@ -1208,6 +1216,34 @@
                     label: 'Consultó Personal Trainer'
                 };
             }
+            case 'reposteria': {
+                var repObj = st.subappReposteria || { enPlaneacion: true, notasPlaneacion: '', ideas: [] };
+                var invR = st.inventario || {};
+                var esRepProd = function(p) {
+                    if (!p) return false;
+                    if (typeof global.esProductoReposteriaInv === 'function') return global.esProductoReposteriaInv(p);
+                    return p.apartado === 'reposteria';
+                };
+                var prodsRep = (invR.productos || []).filter(esRepProd).filter(function(p) {
+                    return filTxt((p.nombre || '') + ' ' + (p.marca || '') + ' ' + (p.categoriaNombre || '') + ' ' + (p.descripcion || ''));
+                });
+                var catsRep = (invR.categorias || []).filter(function(c) { return c && c.apartado === 'reposteria'; });
+                var ideasRep = (repObj.ideas || []).filter(function(i) { return i && filTxt((i.titulo || '') + ' ' + (i.categoria || '') + ' ' + (i.detalle || '')); });
+                return {
+                    data: {
+                        ok: true,
+                        en_planeacion: repObj.enPlaneacion !== false,
+                        notas_planeacion: repObj.notasPlaneacion || '',
+                        total_ideas: ideasRep.length,
+                        ideas: ideasRep.slice(0, lim),
+                        total_productos_almacen: prodsRep.length,
+                        categorias_almacen: catsRep,
+                        productos_almacen: prodsRep.slice(0, lim)
+                    },
+                    vista: 'vista-subapp-reposteria',
+                    label: 'Consultó Repostería'
+                };
+            }
             case 'ideas':
             case 'autopc': {
                 var resAPC = (typeof global.obtenerResumenMonitoreoAutoPC === 'function') ? global.obtenerResumenMonitoreoAutoPC() : null;
@@ -1267,18 +1303,22 @@
             }
             case 'inventario': {
                 var inv = st.inventario || {};
-                var prods = (inv.productos || []).filter(function(p) { return p && filTxt((p.nombre || '') + ' ' + (p.marca || '') + ' ' + (p.categoriaNombre || '')); });
+                var prods = (inv.productos || []).filter(function(p) { return p && filTxt((p.nombre || '') + ' ' + (p.marca || '') + ' ' + (p.categoriaNombre || '') + ' ' + (p.apartado || '')); });
+                var prodsRepInv = prods.filter(function(p) {
+                    return (typeof global.esProductoReposteriaInv === 'function') ? global.esProductoReposteriaInv(p) : (p.apartado === 'reposteria');
+                });
                 var vts = (inv.ventas || []).filter(function(v) { return v && filTxt((v.productoNombre || '') + ' ' + (v.cliente || '')); });
                 return {
                     data: {
                         ok: true,
                         total_productos: prods.length,
+                        total_reposteria: prodsRepInv.length,
                         productos: prods.slice(0, lim),
                         ultimas_ventas: vts.slice(0, Math.min(lim, 15)),
                         categorias: inv.categorias || []
                     },
                     vista: 'vista-inventario',
-                    label: 'Consultó Inventario'
+                    label: 'Consultó Almacén / Inventario'
                 };
             }
             case 'reproductor': {
@@ -1361,9 +1401,14 @@
             'subapp-barberia': 'vista-subapp-barberia',
             'trainer': 'vista-subapp-trainer',
             'subapp-trainer': 'vista-subapp-trainer',
+            'reposteria': 'vista-subapp-reposteria',
+            'subapp-reposteria': 'vista-subapp-reposteria',
             'personas': 'vista-personas',
             'contactos': 'vista-personas',
             'inventario': 'vista-inventario',
+            'almacen': 'vista-inventario',
+            'almacen-reposteria': 'vista-inventario',
+            'almacen_reposteria': 'vista-inventario',
             'tienda': 'vista-inventario',
             'reproductor': 'vista-reproductor',
             'musica': 'vista-reproductor',
@@ -1386,6 +1431,7 @@
             else if (v === 'habilidades' || v === 'skills') subtab = 'skills';
             else if (v === 'operatividad' || v === 'autopc') subtab = 'operatividad';
             else if (v === 'tarjetas') subtab = 'tarjetas';
+            else if (v === 'almacen-reposteria' || v === 'almacen_reposteria') subtab = 'reposteria';
         }
         return { vistaId: vistaId, subtab: subtab };
     }
@@ -1405,6 +1451,8 @@
                 global.alternarSubvistaIdeas('operatividad');
             } else if (dest.vistaId === 'vista-finanzas' && dest.subtab && typeof global.cambiarTabFinanzas === 'function') {
                 global.cambiarTabFinanzas(dest.subtab);
+            } else if (dest.vistaId === 'vista-inventario' && dest.subtab && typeof global.cambiarTabInventario === 'function') {
+                global.cambiarTabInventario(dest.subtab);
             }
         } catch (eSub) {}
         return {
@@ -2530,8 +2578,13 @@
         var trjRes = _resolverTarjetaFinanzasPorNombre(args.tarjeta_nombre_o_id);
         var trjV = trjRes.tarjeta;
         var fechaHoy = _hoyISO();
+        var esRepInv = (typeof global.esProductoReposteriaInv === 'function')
+            ? global.esProductoReposteriaInv(prod)
+            : (prod.apartado === 'reposteria');
+        var apartadoV = esRepInv ? 'reposteria' : 'general';
         var nuevaV = {
             id: 'VENTA-' + nowV,
+            apartado: apartadoV,
             productoId: prod.id,
             productoNombre: prod.nombre,
             esVentaUnica: prod.tipoProducto === 'venta_unica',
@@ -2540,7 +2593,7 @@
             varianteId: varianteObj ? varianteObj.id : null,
             varianteDetalle: varDet || null,
             categoriaId: prod.categoriaId || '',
-            categoriaNombre: prod.categoriaNombre || 'General',
+            categoriaNombre: prod.categoriaNombre || (esRepInv ? 'Repostería' : 'General'),
             cantidad: cant,
             precioUnitario: precioU,
             totalVenta: totalV,
@@ -2559,9 +2612,10 @@
             if (!Array.isArray(APP_STATE.finanzas.ingresos)) APP_STATE.finanzas.ingresos = [];
             var ingAlmacen = {
                 id: 'ING-V-' + nowV,
+                apartado: apartadoV,
                 fuente: 'Venta: ' + prod.nombre + (varDet ? (' (' + varDet + ')') : '') + ' (' + cant + ' unid.)' + (nuevaV.cliente ? (' - ' + nuevaV.cliente) : ''),
                 tipo: 'almacen',
-                categoria: 'Ventas / Almacén',
+                categoria: esRepInv ? 'Ventas / Almacén Repostería' : 'Ventas / Almacén',
                 monto: totalV,
                 fecha: fechaHoy,
                 dia: new Date().getDate(),

@@ -810,7 +810,19 @@ function clasificarOrigenIngreso(item) {
         };
     }
 
-    // 4. Almacén -> Ventas y créditos de inventario / ventas únicas personales
+    // 3.5. Repostería (Labor manual) -> Entrada Aleatoria
+    if (item.origenLabor === 'LAB-REPOSTERIA' || item.laborId === 'LAB-REPOSTERIA') {
+        return {
+            tipoDestino: 'aleatoria',
+            origen: 'labor',
+            origenId: 'LAB-REPOSTERIA',
+            nombreOrigen: 'Repostería',
+            icono: '🍨',
+            badgeHtml: '<span class="badge-cat" style="background: rgba(236, 72, 153, 0.18); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.35); font-weight: 700;">🍨 Labor: Repostería</span>'
+        };
+    }
+
+    // 4. Almacén -> Ventas y créditos de inventario / ventas únicas personales (incluye apartado Repostería)
     if (item.ventaId || item.cuotaId || idStr.indexOf('almacen') !== -1 || idStr.indexOf('inv-') !== -1 || tipoRaw === 'almacen' || tipoRaw === 'credito' || desc.indexOf('almacén') !== -1 || desc.indexOf('almacen') !== -1 || desc.indexOf('producto') !== -1 || desc.indexOf('mercanc') !== -1) {
         var subTxt = item.ventaId ? (item.cuotaId ? 'Crédito Cuota' : 'Venta Contado') : 'Venta';
         if (item.esVentaUnica) {
@@ -822,6 +834,16 @@ function clasificarOrigenIngreso(item) {
                 nombreOrigen: 'Venta Única',
                 icono: '✨',
                 badgeHtml: '<span class="badge-cat" style="background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); font-weight: 700;">✨ Venta Única · ' + subVU + '</span>'
+            };
+        }
+        if (item.apartado === 'reposteria') {
+            return {
+                tipoDestino: 'almacen',
+                origen: 'almacen',
+                origenId: 'ALMACEN-REPOSTERIA',
+                nombreOrigen: 'Almacén · Repostería',
+                icono: '🍨',
+                badgeHtml: '<span class="badge-cat" style="background: rgba(236, 72, 153, 0.18); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.38); font-weight: 700;">🍨 Almacén · Repostería (' + subTxt + ')</span>'
             };
         }
         return {

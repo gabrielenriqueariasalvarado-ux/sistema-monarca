@@ -33,6 +33,14 @@ const LABORES_OFICIALES = [
         descripcion: "Entrenamientos personalizados, acondicionamiento físico, nutrición y asesorías deportivas.",
         color: "#10b981",
         tagline: "Sub-App Fitness & Salud"
+    },
+    {
+        id: "LAB-REPOSTERIA",
+        nombre: "Repostería",
+        icono: "🍨",
+        descripcion: "Helados artesanales, postres y preparación de recetas conectado con el apartado Repostería de Almacén.",
+        color: "#ec4899",
+        tagline: "En Planeación · Almacén"
     }
 ];
 
@@ -268,7 +276,7 @@ function renderizarLabores() {
         </div>`;
     }
 
-    // 2. Renderizar las 3 Sub-Apps de Labores Oficiales con resumen del mes
+    // 2. Renderizar las Sub-Apps de Labores Oficiales con resumen del mes
     if (contCategorias) {
         var htmlCat = '<div class="labores-subapps-grid">';
 
@@ -281,6 +289,20 @@ function renderizarLabores() {
                 dLab += (Number(r.honorarios) || 0);
             });
             var sesionesLab = regsLabMes.length;
+            var statPillTxt = `${hLab.toFixed(1)}h · ${sesionesLab} ses${dLab > 0 ? ' · $' + dLab.toFixed(0) : ''}`;
+            if (lab.id === 'LAB-REPOSTERIA') {
+                var repSnap = (typeof obtenerSnapshotAlmacenReposteria === 'function')
+                    ? obtenerSnapshotAlmacenReposteria()
+                    : { totalProductos: 0, totalStock: 0 };
+                var ideasRep = (APP_STATE.subappReposteria && Array.isArray(APP_STATE.subappReposteria.ideas))
+                    ? APP_STATE.subappReposteria.ideas.length
+                    : 0;
+                if (sesionesLab === 0 && hLab === 0) {
+                    statPillTxt = `⏳ Planeación · ${repSnap.totalProductos} en Almacén${ideasRep > 0 ? ' · ' + ideasRep + ' ideas' : ''}`;
+                } else {
+                    statPillTxt += ` · ${repSnap.totalProductos} alm.`;
+                }
+            }
 
             htmlCat += `
             <div class="subapp-labor-card-clean" onclick="abrirSubAppLabor('${lab.id}')" style="border-top: 3px solid ${lab.color}; cursor: pointer;">
@@ -291,7 +313,7 @@ function renderizarLabores() {
                             <strong style="font-size: 15px; color: #f8fafc; display: block; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${lab.nombre}</strong>
                             <div class="labores-subapp-meta">
                                 <span class="subapp-badge" style="color: ${lab.color}; border-color: ${lab.color}44;">${lab.tagline || 'Sub-App'}</span>
-                                <span class="labores-subapp-stat-pill">${hLab.toFixed(1)}h · ${sesionesLab} ses${dLab > 0 ? ' · $' + dLab.toFixed(0) : ''}</span>
+                                <span class="labores-subapp-stat-pill">${statPillTxt}</span>
                             </div>
                         </div>
                     </div>
@@ -339,6 +361,8 @@ function abrirSubAppLabor(laborId) {
         cambiarVista('vista-subapp-barberia');
     } else if (laborId === 'LAB-TRAINER') {
         cambiarVista('vista-subapp-trainer');
+    } else if (laborId === 'LAB-REPOSTERIA') {
+        cambiarVista('vista-subapp-reposteria');
     }
 }
 
@@ -8151,6 +8175,366 @@ function filtrarEnfoquesTrainer(query) {
     renderizarSubAppTrainer();
 }
 
+// ==========================================================================
+// SUB-APP REPOSTERÍA (EN PLANEACIÓN · CONECTADA CON ALMACÉN)
+// ==========================================================================
 
+function _escRepHTML(str) {
+    if (typeof escaparHTML === 'function') return escaparHTML(str);
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
+function asegurarEstructuraReposteria() {
+    if (!window.APP_STATE) {
+        window.APP_STATE = typeof MonarcaDB !== 'undefined' ? MonarcaDB.get() : {};
+    }
+    if (!APP_STATE.subappReposteria || typeof APP_STATE.subappReposteria !== 'object') {
+        APP_STATE.subappReposteria = {
+            enPlaneacion: true,
+            notasPlaneacion: '',
+            notasUpdatedAt: 0,
+            ideas: []
+        };
+    }
+    if (typeof APP_STATE.subappReposteria.enPlaneacion !== 'boolean') {
+        APP_STATE.subappReposteria.enPlaneacion = true;
+    }
+    if (typeof APP_STATE.subappReposteria.notasPlaneacion !== 'string') {
+        APP_STATE.subappReposteria.notasPlaneacion = '';
+    }
+    if (!Number.isFinite(Number(APP_STATE.subappReposteria.notasUpdatedAt))) {
+        APP_STATE.subappReposteria.notasUpdatedAt = 0;
+    }
+    if (!Array.isArray(APP_STATE.subappReposteria.ideas)) {
+        APP_STATE.subappReposteria.ideas = [];
+    }
+}
 
+function obtenerSnapshotAlmacenReposteria() {
+    if (typeof obtenerResumenReposteriaAlmacen === 'function') {
+        return obtenerResumenReposteriaAlmacen();
+    }
+    return {
+        totalProductos: 0,
+        totalStock: 0,
+        valorStock: 0,
+        totalCategorias: 0,
+        totalVendidos: 0,
+        totalIngresos: 0,
+        productos: [],
+        categorias: []
+    };
+}
+
+function cargarSubAppReposteria() {
+    asegurarEstructuraReposteria();
+    renderizarSubAppReposteria();
+}
+
+function alternarEstadoPlaneacionReposteria() {
+    asegurarEstructuraReposteria();
+    APP_STATE.subappReposteria.enPlaneacion = !APP_STATE.subappReposteria.enPlaneacion;
+    APP_STATE.subappReposteria.notasUpdatedAt = Date.now();
+    MonarcaDB.save(APP_STATE);
+    renderizarSubAppReposteria();
+    if (typeof renderizarLabores === 'function') renderizarLabores();
+}
+
+function guardarNotasReposteria() {
+    asegurarEstructuraReposteria();
+    var ta = document.getElementById('rep-notas-planeacion');
+    if (ta) {
+        APP_STATE.subappReposteria.notasPlaneacion = ta.value || '';
+        APP_STATE.subappReposteria.notasUpdatedAt = Date.now();
+        MonarcaDB.save(APP_STATE);
+    }
+    var msg = document.getElementById('rep-notas-status');
+    if (msg) {
+        msg.textContent = '✓ Notas guardadas';
+        msg.style.color = '#34d399';
+    }
+}
+
+function agregarIdeaReposteria() {
+    asegurarEstructuraReposteria();
+    var inTit = document.getElementById('rep-idea-titulo');
+    var selCat = document.getElementById('rep-idea-categoria');
+    var inDet = document.getElementById('rep-idea-detalle');
+
+    var titulo = inTit ? inTit.value.trim() : '';
+    if (!titulo) {
+        alert('Escribe una idea o concepto rápido (ej: Helado cremoso de mantecado con CMC).');
+        if (inTit) inTit.focus();
+        return;
+    }
+
+    var nuevaIdea = {
+        id: 'REP-IDEA-' + Date.now(),
+        titulo: titulo,
+        categoria: selCat ? selCat.value : '🍨 Sabores & Helados',
+        detalle: inDet ? inDet.value.trim() : '',
+        estado: 'pendiente',
+        fecha: typeof obtenerClaveFechaLocal === 'function' ? obtenerClaveFechaLocal() : new Date().toISOString().split('T')[0],
+        timestamp: Date.now()
+    };
+
+    APP_STATE.subappReposteria.ideas.unshift(nuevaIdea);
+    MonarcaDB.save(APP_STATE);
+
+    if (inTit) inTit.value = '';
+    if (inDet) inDet.value = '';
+
+    renderizarSubAppReposteria();
+    if (typeof renderizarLabores === 'function') renderizarLabores();
+}
+
+function toggleIdeaReposteria(ideaId) {
+    asegurarEstructuraReposteria();
+    var item = APP_STATE.subappReposteria.ideas.find(function(i) { return i && i.id === ideaId; });
+    if (!item) return;
+    item.estado = (item.estado === 'evaluada') ? 'pendiente' : 'evaluada';
+    item.timestamp = Date.now();
+    MonarcaDB.save(APP_STATE);
+    renderizarSubAppReposteria();
+}
+
+function eliminarIdeaReposteria(ideaId) {
+    asegurarEstructuraReposteria();
+    var item = APP_STATE.subappReposteria.ideas.find(function(i) { return i && i.id === ideaId; });
+    if (!item) return;
+    if (!confirm('¿Eliminar la idea "' + item.titulo + '" de Repostería?')) return;
+
+    if (typeof registrarTombstone === 'function') {
+        registrarTombstone('subappReposteria_ideas', ideaId);
+    }
+    APP_STATE.subappReposteria.ideas = APP_STATE.subappReposteria.ideas.filter(function(i) {
+        return i && i.id !== ideaId;
+    });
+    MonarcaDB.save(APP_STATE, true);
+    renderizarSubAppReposteria();
+    if (typeof renderizarLabores === 'function') renderizarLabores();
+}
+
+function abrirAlmacenReposteriaDesdeLabor() {
+    if (typeof cambiarVista === 'function') {
+        cambiarVista('vista-inventario');
+    }
+    if (typeof cambiarTabInventario === 'function') {
+        cambiarTabInventario('reposteria');
+    }
+}
+
+function abrirNuevoProductoReposteriaDesdeLabor() {
+    if (typeof abrirModalNuevoProducto === 'function') {
+        abrirModalNuevoProducto(null, 'catalogo', 'reposteria');
+    }
+}
+
+function renderizarSubAppReposteria() {
+    asegurarEstructuraReposteria();
+    var cont = document.getElementById('subapp-reposteria-content');
+    if (!cont) return;
+
+    var st = APP_STATE.subappReposteria;
+    var enPlan = st.enPlaneacion !== false;
+    var ideas = st.ideas || [];
+    var snap = obtenerSnapshotAlmacenReposteria();
+
+    var tsNota = Number(st.notasUpdatedAt) || 0;
+    var notaFechaTxt = tsNota > 0
+        ? ('Última actualización: ' + new Date(tsNota).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }))
+        : 'Borrador libre para ideas, recetas y costos';
+
+    var almacenHtml = '';
+    if (snap.productos.length === 0) {
+        almacenHtml = `
+        <div style="text-align: center; padding: 24px 16px; border-radius: 12px; border: 1.5px dashed rgba(244, 114, 182, 0.3); background: rgba(15, 23, 42, 0.55);">
+            <div style="font-size: 32px; margin-bottom: 8px;">🍨</div>
+            <div style="font-size: 14px; font-weight: 800; color: #f8fafc; margin-bottom: 4px;">Aún no hay helados ni insumos en Almacén · Repostería</div>
+            <p style="font-size: 12px; color: #94a3b8; max-width: 440px; margin: 0 auto 14px auto; line-height: 1.45;">
+                Todo lo que guardes en el apartado <strong>🍨 Repostería</strong> de Almacén (helados, postres, CMC, toppings o envases) aparecerá automáticamente aquí.
+            </p>
+            <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+                <button type="button" class="btn-system" onclick="abrirNuevoProductoReposteriaDesdeLabor()" style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: #ffffff; border: none; padding: 8px 14px; font-size: 12px; font-weight: 800; border-radius: 8px; cursor: pointer;">
+                    🍨 + Agregar Helado / Cosa
+                </button>
+                <button type="button" class="btn-system" onclick="abrirAlmacenReposteriaDesdeLabor()" style="background: rgba(255, 255, 255, 0.06); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.3); padding: 8px 14px; font-size: 12px; font-weight: 700; border-radius: 8px; cursor: pointer;">
+                    📦 Abrir Apartado en Almacén
+                </button>
+            </div>
+        </div>`;
+    } else {
+        almacenHtml = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px;">';
+        snap.productos.slice(0, 8).forEach(function(p) {
+            var stk = Math.max(0, Number(p.stock) || 0);
+            var pVenta = Number(p.precioVenta != null ? p.precioVenta : (p.costo || 0));
+            var catLabel = (p.categoriaIcono || '🍨') + ' ' + (p.categoriaNombre || 'Repostería');
+            almacenHtml += `
+            <div style="background: #0f1422; border: 1px solid rgba(244, 114, 182, 0.22); border-radius: 11px; padding: 11px 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;">
+                    <div style="min-width: 0;">
+                        <span style="font-size: 10px; font-weight: 800; color: #f472b6; display: block;">${_escRepHTML(catLabel)}</span>
+                        <strong style="font-size: 13.5px; color: #f8fafc; display: block; margin-top: 2px; line-height: 1.3;">${_escRepHTML(p.nombre)}</strong>
+                    </div>
+                    <span style="font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; flex-shrink: 0; background: ${stk > 0 ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)'}; color: ${stk > 0 ? '#6ee7b7' : '#fca5a5'}; border: 1px solid ${stk > 0 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'};">${stk} uds</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.06);">
+                    <span style="font-size: 13.5px; font-weight: 800; color: #f8fafc;">$${pVenta.toFixed(2)}</span>
+                    <div style="display: flex; gap: 4px; align-items: center;">
+                        <button type="button" onclick="ajustarStockRapido('${_escRepHTML(p.id)}', -1)" title="Restar 1 unidad en Almacén" style="border: 1px solid rgba(255, 255, 255, 0.12); background: #161d31; color: #f8fafc; width: 24px; height: 24px; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer; padding: 0;">-</button>
+                        <button type="button" onclick="ajustarStockRapido('${_escRepHTML(p.id)}', 1)" title="Sumar 1 unidad en Almacén" style="border: 1px solid rgba(255, 255, 255, 0.12); background: #161d31; color: #f8fafc; width: 24px; height: 24px; border-radius: 6px; font-size: 12px; font-weight: 800; cursor: pointer; padding: 0;">+</button>
+                        <button type="button" onclick="if(typeof abrirModalNuevoProducto === 'function') abrirModalNuevoProducto('${_escRepHTML(p.id)}')" title="Editar en Almacén" style="border: 1px solid rgba(244, 114, 182, 0.3); background: rgba(236, 72, 153, 0.12); color: #fbcfe8; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">✏️</button>
+                    </div>
+                </div>
+            </div>`;
+        });
+        almacenHtml += '</div>';
+        if (snap.productos.length > 8) {
+            almacenHtml += `<div style="margin-top: 10px; text-align: right;">
+                <button type="button" onclick="abrirAlmacenReposteriaDesdeLabor()" style="background: none; border: none; color: #f472b6; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline;">Ver los ${snap.productos.length} artículos completos en Almacén ➔</button>
+            </div>`;
+        }
+    }
+
+    var ideasHtml = '';
+    if (ideas.length === 0) {
+        ideasHtml = `
+        <div style="text-align: center; padding: 18px 14px; border-radius: 10px; border: 1px dashed rgba(255, 255, 255, 0.12); background: rgba(11, 14, 21, 0.5);">
+            <div style="font-size: 12.5px; color: #94a3b8;">Aún no has anotado ideas específicas aquí. Usa el formulario superior para apuntar sabores de helados, proporciones (ej. CMC), precios o empaques cuando vayas pensando en el proyecto.</div>
+        </div>`;
+    } else {
+        ideasHtml = '<div style="display: flex; flex-direction: column; gap: 8px;">';
+        ideas.forEach(function(idea) {
+            var evaluada = idea.estado === 'evaluada';
+            ideasHtml += `
+            <div style="background: #0f1422; border: 1px solid ${evaluada ? 'rgba(16, 185, 129, 0.28)' : 'rgba(255, 255, 255, 0.08)'}; border-radius: 10px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                <div style="min-width: 0; flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px;">
+                        <span style="font-size: 10.5px; font-weight: 700; background: rgba(236, 72, 153, 0.14); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.3); padding: 2px 7px; border-radius: 6px;">${_escRepHTML(idea.categoria || '🍨 Idea')}</span>
+                        <span style="font-size: 10.5px; color: #64748b;">${_escRepHTML(idea.fecha || '')}</span>
+                        ${evaluada ? '<span style="font-size: 10px; font-weight: 800; color: #34d399;">✓ Lista</span>' : ''}
+                    </div>
+                    <div style="font-size: 13.5px; font-weight: 700; color: ${evaluada ? '#94a3b8' : '#f8fafc'}; text-decoration: ${evaluada ? 'line-through' : 'none'};">${_escRepHTML(idea.titulo)}</div>
+                    ${idea.detalle ? `<p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8; line-height: 1.4;">${_escRepHTML(idea.detalle)}</p>` : ''}
+                </div>
+                <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                    <button type="button" onclick="toggleIdeaReposteria('${_escRepHTML(idea.id)}')" title="${evaluada ? 'Reabrir idea' : 'Marcar como revisada'}" style="border: 1px solid rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.1); color: #6ee7b7; padding: 5px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer;">${evaluada ? '↩️' : '✓'}</button>
+                    <button type="button" onclick="eliminarIdeaReposteria('${_escRepHTML(idea.id)}')" title="Eliminar idea" style="border: 1px solid rgba(239, 68, 68, 0.28); background: rgba(239, 68, 68, 0.1); color: #f87171; padding: 5px 8px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer;">🗑️</button>
+                </div>
+            </div>`;
+        });
+        ideasHtml += '</div>';
+    }
+
+    cont.innerHTML = `
+        <!-- Banner de Estado: En Planeación -->
+        <div style="background: ${enPlan ? 'linear-gradient(135deg, rgba(236, 72, 153, 0.12) 0%, rgba(245, 158, 11, 0.08) 100%)' : 'rgba(16, 185, 129, 0.1)'}; border: 1px solid ${enPlan ? 'rgba(244, 114, 182, 0.35)' : 'rgba(16, 185, 129, 0.35)'}; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div style="min-width: 0; flex: 1 1 240px;">
+                <div style="font-size: 13px; font-weight: 800; color: ${enPlan ? '#fbcfe8' : '#6ee7b7'}; display: flex; align-items: center; gap: 6px;">
+                    <span>${enPlan ? '⏳' : '🚀'}</span>
+                    <span>${enPlan ? 'Apartado en Planeación · Espacio para ir pensando en el proyecto' : 'Proyecto Activo · Repostería en Marcha'}</span>
+                </div>
+                <p style="margin: 3px 0 0 0; font-size: 12px; color: #cbd5e1; line-height: 1.45;">
+                    ${enPlan ? 'Todavía no es obligatorio registrar jornadas diarias. Úsalo para ir organizando ideas de sabores, helados e insumos y conectarlo directo con tu stock en Almacén.' : 'Producción y ventas activas junto con tu inventario en Almacén › Repostería.'}
+                </p>
+            </div>
+            <button type="button" onclick="alternarEstadoPlaneacionReposteria()" style="background: #0f131d; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); padding: 7px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                ${enPlan ? 'Cambiar a En Marcha' : 'Volver a Planeación'}
+            </button>
+        </div>
+
+        <!-- KPIs En Vivo Conectados con Almacén -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 18px;">
+            <div style="background: #0f1422; border: 1px solid rgba(244, 114, 182, 0.22); border-radius: 11px; padding: 11px 13px;">
+                <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">En Almacén</span>
+                <div style="font-size: 19px; font-weight: 800; color: #f8fafc; margin-top: 2px;">${snap.totalProductos} <span style="font-size: 11px; color: #f472b6; font-weight: 700;">items</span></div>
+            </div>
+            <div style="background: #0f1422; border: 1px solid rgba(244, 114, 182, 0.22); border-radius: 11px; padding: 11px 13px;">
+                <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Stock Repostería</span>
+                <div style="font-size: 19px; font-weight: 800; color: #fbcfe8; margin-top: 2px;">${snap.totalStock} <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">unids</span></div>
+            </div>
+            <div style="background: #0f1422; border: 1px solid rgba(244, 114, 182, 0.22); border-radius: 11px; padding: 11px 13px;">
+                <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Valor Inventario</span>
+                <div style="font-size: 19px; font-weight: 800; color: #34d399; margin-top: 2px;">$${snap.valorStock.toFixed(2)}</div>
+            </div>
+            <div style="background: #0f1422; border: 1px solid rgba(244, 114, 182, 0.22); border-radius: 11px; padding: 11px 13px;">
+                <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Ideas Anotadas</span>
+                <div style="font-size: 19px; font-weight: 800; color: #fbbf24; margin-top: 2px;">${ideas.length} <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">notas</span></div>
+            </div>
+        </div>
+
+        <!-- Bloque 1: Puente Directo con Almacén -->
+        <div style="background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 13px; padding: 14px; margin-bottom: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                <div>
+                    <h3 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">📦 Conexión en Vivo con Almacén · Repostería</h3>
+                    <span style="font-size: 11.5px; color: #94a3b8;">${snap.totalCategorias} categoría${snap.totalCategorias === 1 ? '' : 's'} de repostería · ${snap.totalVendidos} vendido${snap.totalVendidos === 1 ? '' : 's'}</span>
+                </div>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <button type="button" onclick="abrirAlmacenReposteriaDesdeLabor()" style="border: 1px solid rgba(244, 114, 182, 0.3); background: rgba(236, 72, 153, 0.12); color: #fbcfe8; padding: 6px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                        Ir al apartado en Almacén ➔
+                    </button>
+                </div>
+            </div>
+            ${almacenHtml}
+        </div>
+
+        <!-- Bloque 2: Cuaderno de Notas & Tablero de Ideas -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+            <div style="background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 13px; padding: 14px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <h3 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">📝 Apuntes de Planeación</h3>
+                    <span id="rep-notas-status" style="font-size: 11px; color: #94a3b8;">${notaFechaTxt}</span>
+                </div>
+                <textarea id="rep-notas-planeacion" class="modal-input" rows="6" placeholder="Anota aquí recetas base, cantidades (ej: CMC por litro de leche, sabores de helados, envases, proveedores o metas del proyecto)...">${_escRepHTML(st.notasPlaneacion)}</textarea>
+                <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+                    <button type="button" class="btn-system" onclick="guardarNotasReposteria()" style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: #ffffff; border: none; padding: 8px 14px; font-size: 12px; font-weight: 800; border-radius: 8px; cursor: pointer;">
+                        💾 Guardar Apuntes
+                    </button>
+                </div>
+            </div>
+
+            <div style="background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 13px; padding: 14px;">
+                <h3 style="margin: 0 0 10px 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">💡 Tablero de Ideas</h3>
+                <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);">
+                    <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px;">
+                        <input type="text" id="rep-idea-titulo" class="modal-input" placeholder="Ej: Helado de mantecado / quesillo...">
+                        <select id="rep-idea-categoria" class="modal-input" style="background: #0f131d;">
+                            <option value="🍨 Sabores & Helados">🍨 Helados</option>
+                            <option value="🧪 Insumos & CMC">🧪 Insumos</option>
+                            <option value="🍰 Postres & Recetas">🍰 Postres</option>
+                            <option value="💰 Costos & Precios">💰 Costos</option>
+                            <option value="📦 Empaque & Marca">📦 Empaque</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="rep-idea-detalle" class="modal-input" placeholder="Detalle, ingredientes o precio estimado (opcional)..." style="flex: 1;">
+                        <button type="button" onclick="agregarIdeaReposteria()" style="background: rgba(236, 72, 153, 0.18); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.4); padding: 8px 13px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;">
+                            ➕ Agregar
+                        </button>
+                    </div>
+                </div>
+                ${ideasHtml}
+            </div>
+        </div>
+    `;
+}
+
+if (typeof window !== 'undefined') {
+    window.asegurarEstructuraReposteria = asegurarEstructuraReposteria;
+    window.obtenerSnapshotAlmacenReposteria = obtenerSnapshotAlmacenReposteria;
+    window.cargarSubAppReposteria = cargarSubAppReposteria;
+    window.renderizarSubAppReposteria = renderizarSubAppReposteria;
+    window.alternarEstadoPlaneacionReposteria = alternarEstadoPlaneacionReposteria;
+    window.guardarNotasReposteria = guardarNotasReposteria;
+    window.agregarIdeaReposteria = agregarIdeaReposteria;
+    window.toggleIdeaReposteria = toggleIdeaReposteria;
+    window.eliminarIdeaReposteria = eliminarIdeaReposteria;
+    window.abrirAlmacenReposteriaDesdeLabor = abrirAlmacenReposteriaDesdeLabor;
+    window.abrirNuevoProductoReposteriaDesdeLabor = abrirNuevoProductoReposteriaDesdeLabor;
+}

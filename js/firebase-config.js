@@ -613,6 +613,7 @@ function fusionarEstadosInteligente(local, remoto) {
         'finanzas_ingresos', 'finanzas_gastos', 'finanzas_categoriasGastos', 'finanzas_deudas', 'finanzas_metas', 'finanzas_comparacionesAhorro', 'finanzas_tarjetas', 'finanzas_planificacionCompras',
         'subappBarberia_cortes', 'subappBarberia_clientes', 'subappBarberia_tiposCorte',
         'subappTrainer_alumnos', 'subappTrainer_sesiones', 'subappTrainer_enfoques', 'subappTrainer_sesionesActivas',
+        'subappReposteria_ideas',
         'sueno_registros', 'relacionesIntimas'
     ];
     var allKeys = Array.from(new Set(baseKeys.concat(Object.keys(elL), Object.keys(elR))));
@@ -834,6 +835,22 @@ function fusionarEstadosInteligente(local, remoto) {
                 fusion.subappTrainer.timerActivo = null;
             }
         }
+    }
+    if (local.subappReposteria || remoto.subappReposteria) {
+        var repL = local.subappReposteria || { enPlaneacion: true, notasPlaneacion: '', notasUpdatedAt: 0, ideas: [] };
+        var repR = remoto.subappReposteria || { enPlaneacion: true, notasPlaneacion: '', notasUpdatedAt: 0, ideas: [] };
+        var tsRepL = Number(repL.notasUpdatedAt) || 0;
+        var tsRepR = Number(repR.notasUpdatedAt) || 0;
+        var usarNotaRemota = tsRepR > tsRepL || (!repL.notasPlaneacion && !!repR.notasPlaneacion && tsRepR >= tsRepL);
+        fusion.subappReposteria = Object.assign({}, repR, repL);
+        fusion.subappReposteria.enPlaneacion = (typeof repL.enPlaneacion === 'boolean') ? repL.enPlaneacion : Boolean(repR.enPlaneacion !== false);
+        fusion.subappReposteria.notasPlaneacion = usarNotaRemota ? (repR.notasPlaneacion || '') : (repL.notasPlaneacion || '');
+        fusion.subappReposteria.notasUpdatedAt = Math.max(tsRepL, tsRepR);
+        fusion.subappReposteria.ideas = fusionarColeccionPorId(
+            repL.ideas || [],
+            repR.ideas || [],
+            tombstones.subappReposteria_ideas || []
+        );
     }
 
     // 6.6 LISTAS DE REPRODUCCIÓN DE MÚSICA (SUPERVIVENCIA EN REINSTALACIÓN)

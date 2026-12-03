@@ -1,5 +1,5 @@
 {
-  "version": "11.59",
+  "version": "11.60",
   "fecha": "2026-12-03",
-  "resumen": "Aceleración IA Emily + Puente WhatsApp Auto-PC (v11.59): prioriza red LAN directa (incluido puente nativo Android) antes de MQTT, descarga audios en paralelo en Auto-PC, agrupa las notas de voz en una sola llamada Gemini Flash-Lite (`thinking_level: minimal`) en vez de ráfagas paralelas, añade timeouts/watchdogs anti-cuelgue al stream SSE y muestra progreso vivo paso a paso."
+  "resumen": "Nuevo módulo Repostería conectado con Almacén (v11.60): añade la labor Repostería (en planeación con tablero de ideas, apuntes y vista en vivo del stock dulce) en Labores, crea la pestaña exclusiva 🍨 Repostería y selector de apartado en Almacén para helados, postres e insumos, sincroniza ventas e ingresos con Finanzas/Cloud y actualiza a Emily IA."
 }

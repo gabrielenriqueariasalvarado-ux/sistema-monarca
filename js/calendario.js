@@ -36,7 +36,8 @@ var CALENDARIO_ESTADO = {
 var CAL_LABORES_META_FALLBACK = {
     'LAB-BOOM': { id: 'LAB-BOOM', nombre: 'Boom Solutions', icono: '🚀', color: '#6366f1' },
     'LAB-BARBER': { id: 'LAB-BARBER', nombre: 'Barbería', icono: '💈', color: '#10b981' },
-    'LAB-TRAINER': { id: 'LAB-TRAINER', nombre: 'Personal Trainer', icono: '🏋️', color: '#f59e0b' }
+    'LAB-TRAINER': { id: 'LAB-TRAINER', nombre: 'Personal Trainer', icono: '🏋️', color: '#f59e0b' },
+    'LAB-REPOSTERIA': { id: 'LAB-REPOSTERIA', nombre: 'Repostería', icono: '🍨', color: '#ec4899' }
 };
 
 function normalizarMetaLaborCalendario(laborId) {

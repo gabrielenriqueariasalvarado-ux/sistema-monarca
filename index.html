@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.59">
+    <link rel="stylesheet" href="style.css?v=11.60">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.59</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.60</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.59</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.60</div>
                     </div>
                 </div>
             </div>
@@ -4385,7 +4385,7 @@
                     <div class="labores-hero-icon">💼</div>
                     <div style="min-width: 0;">
                         <h2 style="margin: 0; font-size: 18px; font-weight: 800; color: #f8fafc; letter-spacing: -0.2px;">Gestión de Labores &amp; Oficios</h2>
-                        <span style="font-size: 12px; color: #94a3b8; display: block; line-height: 1.35;">Boom Solutions · Barbería · Personal Trainer</span>
+                        <span style="font-size: 12px; color: #94a3b8; display: block; line-height: 1.35;">Boom Solutions · Barbería · Personal Trainer · Repostería</span>
                     </div>
                 </div>
                 <button class="btn-system labores-cta-btn" onclick="abrirModalRegistroJornada()">
@@ -4412,8 +4412,8 @@
             <!-- PANEL 1: SUB-APPS DE LABORES ACTIVAS -->
             <div id="labores-panel-subapps" class="labores-subpanel">
                 <div class="labores-section-head">
-                    <h3 style="font-size: 14px; font-weight: 800; color: #f8fafc; margin: 0;">Sub-Apps Activas</h3>
-                    <span class="labores-section-pill">3 módulos</span>
+                    <h3 style="font-size: 14px; font-weight: 800; color: #f8fafc; margin: 0;">Sub-Apps de Labores</h3>
+                    <span class="labores-section-pill">4 módulos</span>
                 </div>
                 <div id="contenedor-categorias-labores"></div>
             </div>
@@ -4558,6 +4558,42 @@
             <!-- CONTENEDOR REACTIVO DINÁMICO DE PERSONAL TRAINER -->
             <div id="subapp-trainer-content">
                 <!-- Se inyecta dinámicamente: banner timer, métricas del mes, tabs (alumnos / enfoques / aleatoria / historial) -->
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA: SUB-APP REPOSTERÍA (EN PLANEACIÓN · CONECTADO CON ALMACÉN) -->
+    <div id="vista-subapp-reposteria" class="tab-content">
+        <button class="btn-back-system" onclick="cambiarVista('vista-labores')">
+            <span style="font-size: 16px;">◀</span> VOLVER A LABORES
+        </button>
+
+        <div class="card" style="margin-bottom: 20px; border-top: 3px solid #ec4899;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 14px;">
+                <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 220px;">
+                    <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(236, 72, 153, 0.14); border: 1px solid rgba(244, 114, 182, 0.35); display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0;">
+                        🍨
+                    </div>
+                    <div style="min-width: 0;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <h2 style="margin: 0; font-size: 20px; font-weight: 800; color: #f8fafc; letter-spacing: -0.25px;">Repostería</h2>
+                            <span class="subapp-badge" style="color: #f472b6; border-color: rgba(244, 114, 182, 0.45); background: rgba(236, 72, 153, 0.14);">EN PLANEACIÓN · ALMACÉN</span>
+                        </div>
+                        <span style="font-size: 12px; color: #94a3b8; display: block; margin-top: 2px;">Helados, postres, ideas y stock conectado directamente con Almacén</span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="button" class="btn-system" onclick="abrirAlmacenReposteriaDesdeLabor()" style="font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.05); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.32); padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <span>📦</span> Abrir en Almacén
+                    </button>
+                    <button type="button" class="btn-system" onclick="abrirNuevoProductoReposteriaDesdeLabor()" style="font-size: 12px; font-weight: 800; background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: #ffffff; border: none; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                        <span>🍨</span> + Agregar al Almacén
+                    </button>
+                </div>
+            </div>
+
+            <div id="subapp-reposteria-content">
+                <!-- Se inyecta dinámicamente con estado en planeación, enlace vivo con Almacén y tablero de ideas -->
             </div>
         </div>
     </div>
@@ -4775,13 +4811,19 @@
             </div>
         </div>
 
-        <!-- SELECTOR DE PESTAÑAS (PRODUCTOS EN STOCK, CATEGORÍAS, VENDIDOS) -->
+        <!-- SELECTOR DE PESTAÑAS (PRODUCTOS EN STOCK, REPOSTERÍA, CATEGORÍAS, VENDIDOS) -->
         <div class="tab-category-pill-container inv-tabs-segmented">
             <button type="button" id="tab-btn-inv-productos" class="tab-category-pill inv-seg-tab active" onclick="cambiarTabInventario('productos')">
                 <span class="inv-tab-ico">📦</span>
                 <span class="inv-tab-lbl-full">Productos en Stock</span>
                 <span class="inv-tab-lbl-short">Stock</span>
                 <span id="badge-count-productos" class="inv-tab-count">0</span>
+            </button>
+            <button type="button" id="tab-btn-inv-reposteria" class="tab-category-pill inv-seg-tab is-reposteria" onclick="cambiarTabInventario('reposteria')">
+                <span class="inv-tab-ico">🍨</span>
+                <span class="inv-tab-lbl-full">Repostería</span>
+                <span class="inv-tab-lbl-short">Repostería</span>
+                <span id="badge-count-reposteria" class="inv-tab-count">0</span>
             </button>
             <button type="button" id="tab-btn-inv-categorias" class="tab-category-pill inv-seg-tab" onclick="cambiarTabInventario('categorias')">
                 <span class="inv-tab-ico">🏷️</span>
@@ -4805,8 +4847,13 @@
                         <input type="text" id="inv-filtro-busqueda" class="finanzas-input-clean" placeholder="🔍 Buscar producto, detalle o estado..." oninput="filtrarProductosInventario()" style="width: 100%; box-sizing: border-box; padding: 9px 14px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
                     </div>
                     <div class="inv-filtros-selects" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                        <select id="inv-filtro-apartado" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: auto; max-width: 100%; padding: 9px 12px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
+                            <option value="todos">🏬 Todo el Almacén</option>
+                            <option value="general">🛍️ General / Tienda</option>
+                            <option value="reposteria">🍨 Repostería & Helados</option>
+                        </select>
                         <select id="inv-filtro-tipo" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: auto; max-width: 100%; padding: 9px 12px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
-                            <option value="todos">📦 Todo el inventario</option>
+                            <option value="todos">📦 Todo tipo</option>
                             <option value="catalogo">🛍️ Catálogo</option>
                             <option value="venta_unica">✨ Ventas Únicas</option>
                         </select>
@@ -4825,12 +4872,70 @@
             <div id="contenedor-productos-inventario"></div>
         </div>
 
+        <!-- PANEL 1.5: APARTADO REPOSTERÍA & HELADOS (CONECTADO CON LABORES) -->
+        <div id="panel-inv-reposteria" class="panel-inv-tab" style="display: none;">
+            <div class="card" style="margin-bottom: 16px; border: 1px solid rgba(244, 114, 182, 0.35); background: linear-gradient(145deg, rgba(236, 72, 153, 0.08) 0%, #101626 100%);">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                    <div style="min-width: 0; flex: 1 1 240px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span style="font-size: 20px;">🍨</span>
+                            <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc;">Almacén · Repostería & Heladería</h3>
+                            <span class="badge-reposteria-inv">💼 Conectado con Labores</span>
+                        </div>
+                        <p style="margin: 4px 0 0 0; font-size: 12px; color: #cbd5e1; line-height: 1.4;">
+                            Apartado exclusivo para helados, postres, ingredientes (CMC, leche, saborizantes) y envases. Todo lo que agregues aquí aparece automáticamente en <strong>Labores › Repostería</strong>.
+                        </p>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" class="btn-system" onclick="cambiarVista('vista-subapp-reposteria')" style="background: rgba(255, 255, 255, 0.06); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.32); padding: 8px 13px; font-size: 12px; font-weight: 700; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                            <span>💼</span> Ir a Labores › Repostería
+                        </button>
+                        <button type="button" class="btn-system" onclick="abrirModalNuevaCategoria(null, 'reposteria')" style="background: #0f131d; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.12); padding: 8px 13px; font-size: 12px; font-weight: 700; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                            <span>🏷️</span> + Cat. Repostería
+                        </button>
+                        <button type="button" class="btn-system" onclick="abrirModalNuevoProducto(null, 'catalogo', 'reposteria')" style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: #ffffff; border: none; padding: 8px 15px; font-size: 12.5px; font-weight: 800; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                            <span>🍨</span> + Agregar Helado / Cosa
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mini KPIs exclusivos de Repostería -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 14px;">
+                    <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(244, 114, 182, 0.18); border-radius: 10px; padding: 9px 12px;">
+                        <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Artículos Repostería</span>
+                        <div id="inv-rep-kpi-productos" style="font-size: 17px; font-weight: 800; color: #f8fafc; margin-top: 2px;">0</div>
+                    </div>
+                    <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(244, 114, 182, 0.18); border-radius: 10px; padding: 9px 12px;">
+                        <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Unidades en Stock</span>
+                        <div id="inv-rep-kpi-stock" style="font-size: 17px; font-weight: 800; color: #fbcfe8; margin-top: 2px;">0</div>
+                    </div>
+                    <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(244, 114, 182, 0.18); border-radius: 10px; padding: 9px 12px;">
+                        <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Valor Estimado</span>
+                        <div id="inv-rep-kpi-valor" style="font-size: 17px; font-weight: 800; color: #f472b6; margin-top: 2px;">$0.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom: 16px; padding: 14px 18px;">
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <div style="flex: 1; min-width: 210px;">
+                        <input type="text" id="inv-rep-filtro-busqueda" class="finanzas-input-clean" placeholder="🔍 Buscar helado, postre, sabor o ingrediente..." oninput="filtrarProductosReposteria()" style="width: 100%; box-sizing: border-box; padding: 9px 14px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
+                    </div>
+                    <select id="inv-rep-filtro-categoria" class="finanzas-input-clean" onchange="filtrarProductosReposteria()" style="width: auto; max-width: 100%; padding: 9px 12px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
+                        <option value="todas">🍨 Todas las líneas</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="contenedor-productos-reposteria"></div>
+        </div>
+
         <!-- PANEL 2: CATEGORÍAS -->
         <div id="panel-inv-categorias" class="panel-inv-tab" style="display: none;">
             <div class="card" style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                 <div>
                     <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc;">Gestor de Categorías</h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #6b7280;">Crea líneas de productos (ej: Franela, Pantalón, Gorras) para clasificar tu catálogo.</p>
+                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #6b7280;">Crea líneas de productos (ej: Franela, Helados, Postres, Insumos) para clasificar tu catálogo.</p>
                 </div>
                 <button class="btn-system" onclick="abrirModalNuevaCategoria()" style="background: #111827; color: #ffffff; border: 1px solid #111827; padding: 8px 14px; font-size: 12.5px; font-weight: 700; border-radius: 9px;">
                     <span>🏷️</span> + Crear Categoría
@@ -5349,6 +5454,7 @@
                             <option value="LAB-BOOM">🚀 Boom Solutions</option>
                             <option value="LAB-BARBER">💈 Barbería</option>
                             <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
+                            <option value="LAB-REPOSTERIA">🍨 Repostería</option>
                         </select>
                     </div>
                     <div class="modal-form-group" style="margin-bottom: 0;">
@@ -5469,6 +5575,7 @@
                                 <option value="LAB-BOOM">🚀 Boom Solutions</option>
                                 <option value="LAB-BARBER">💈 Barbería</option>
                                 <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
+                            <option value="LAB-REPOSTERIA">🍨 Repostería</option>
                             </select>
                         </div>
 
@@ -5676,6 +5783,7 @@
                                 <option value="LAB-BOOM">🚀 Boom Solutions</option>
                                 <option value="LAB-BARBER">💈 Barbería</option>
                                 <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
+                            <option value="LAB-REPOSTERIA">🍨 Repostería</option>
                             </select>
                         </div>
 
@@ -7634,6 +7742,20 @@
             <div class="modal-system-body" style="padding: 20px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;">
                 <input type="hidden" id="modal-prod-id">
                 <input type="hidden" id="modal-prod-tipo" value="catalogo">
+                <input type="hidden" id="modal-prod-apartado" value="general">
+
+                <!-- Selector de Apartado en Almacén -->
+                <div style="margin-bottom: 12px;">
+                    <label style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; display: block;">Apartado en Almacén:</label>
+                    <div class="modal-venta-modos" style="margin-bottom: 4px;">
+                        <button type="button" id="btn-prod-apartado-general" class="btn-modal-venta-modo active" onclick="seleccionarApartadoProductoModal('general')">
+                            🛍️ Almacén General
+                        </button>
+                        <button type="button" id="btn-prod-apartado-reposteria" class="btn-modal-venta-modo" onclick="seleccionarApartadoProductoModal('reposteria')">
+                            🍨 Repostería & Helados
+                        </button>
+                    </div>
+                </div>
 
                 <!-- Selector de Modalidad: Catálogo vs Venta Única -->
                 <div style="margin-bottom: 12px;">
@@ -7798,6 +7920,19 @@
             </div>
             <div class="modal-system-body" style="padding: 20px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y;">
                 <input type="hidden" id="modal-cat-id">
+                <input type="hidden" id="modal-cat-apartado" value="general">
+
+                <div style="margin-bottom: 12px;">
+                    <label style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; display: block;">Apartado en Almacén:</label>
+                    <div class="modal-venta-modos" style="margin-bottom: 4px;">
+                        <button type="button" id="btn-cat-apartado-general" class="btn-modal-venta-modo active" onclick="seleccionarApartadoCategoriaModal('general')">
+                            🛍️ Almacén General
+                        </button>
+                        <button type="button" id="btn-cat-apartado-reposteria" class="btn-modal-venta-modo" onclick="seleccionarApartadoCategoriaModal('reposteria')">
+                            🍨 Repostería &amp; Helados
+                        </button>
+                    </div>
+                </div>
 
                 <div class="modal-form-group">
                     <label style="font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 6px; display: block;">Nombre de la Categoría:</label>
@@ -7808,6 +7943,12 @@
                     <label style="font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 6px; display: block;">Icono o Emoji:</label>
                     <input type="text" id="modal-cat-icono" class="modal-input" value="👕" style="font-size: 18px; text-align: center; max-width: 90px; margin-bottom: 8px;">
                     <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <button type="button" class="btn-chip-emoji" onclick="seleccionarEmojiCategoria('🍨')">🍨</button>
+                        <button type="button" class="btn-chip-emoji" onclick="seleccionarEmojiCategoria('🍦')">🍦</button>
+                        <button type="button" class="btn-chip-emoji" onclick="seleccionarEmojiCategoria('🍰')">🍰</button>
+                        <button type="button" class="btn-chip-emoji" onclick="seleccionarEmojiCategoria('🧁')">🧁</button>
+                        <button type="button" class="btn-chip-emoji" onclick="seleccionarEmojiCategoria('🍫')">🍫</button>
+                        <button type="button" class="btn-chip-emoji" onclick="seleccionarEmojiCategoria('🍓')">🍓</button>
                         <button type="button" class="btn-chip-emoji" onclick="seleccionarEmojiCategoria('👕')">👕</button>
                         <button type="button" class="btn-chip-emoji" onclick="seleccionarEmojiCategoria('👖')">👖</button>
                         <button type="button" class="btn-chip-emoji" onclick="seleccionarEmojiCategoria('👟')">👟</button>
@@ -8575,30 +8716,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.59"></script>
-    <script src="js/permisos.js?v=11.59"></script>
-    <script src="js/perfil.js?v=11.59"></script>
-    <script src="js/progresion.js?v=11.59"></script>
-    <script src="js/estado-personal.js?v=11.59"></script>
-    <script src="js/finanzas.js?v=11.59"></script>
-    <script src="js/ideas.js?v=11.59"></script>
-    <script src="js/mqtt-autopc.js?v=11.59"></script>
-    <script src="js/dinamicas.js?v=11.59"></script>
-    <script src="js/calendario.js?v=11.59"></script>
-    <script src="js/inventario.js?v=11.59"></script>
-    <script src="js/reproductor.js?v=11.59"></script>
-    <script src="js/ia-monarca-tools.js?v=11.59"></script>
-    <script src="js/ia.js?v=11.59"></script>
-    <script src="js/jarvis-voz.js?v=11.59"></script>
+    <script src="js/core.js?v=11.60"></script>
+    <script src="js/permisos.js?v=11.60"></script>
+    <script src="js/perfil.js?v=11.60"></script>
+    <script src="js/progresion.js?v=11.60"></script>
+    <script src="js/estado-personal.js?v=11.60"></script>
+    <script src="js/finanzas.js?v=11.60"></script>
+    <script src="js/ideas.js?v=11.60"></script>
+    <script src="js/mqtt-autopc.js?v=11.60"></script>
+    <script src="js/dinamicas.js?v=11.60"></script>
+    <script src="js/calendario.js?v=11.60"></script>
+    <script src="js/inventario.js?v=11.60"></script>
+    <script src="js/reproductor.js?v=11.60"></script>
+    <script src="js/ia-monarca-tools.js?v=11.60"></script>
+    <script src="js/ia.js?v=11.60"></script>
+    <script src="js/jarvis-voz.js?v=11.60"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.59"></script>
+    <script type="module" src="js/firebase-config.js?v=11.60"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.59')
+                navigator.serviceWorker.register('sw.js?v=11.60')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
