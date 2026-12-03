@@ -71,10 +71,17 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.57)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.58)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.57
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.58
             Esta versión nativa incluye:
+            - 🏖️ **Modo Vacaciones Boom & Cero Voces Atrasadas / Audio Pegado (v11.58)**:
+              - **Corrección Definitiva de Hora Atrasada (`07:10 AM` a las `12:45 PM`) y Audio Pegado**: Ventana estricta anti-caducidad (máx. 2 min en `cal-serie` y `fireAtMs` en `AlarmManager` Android), cierre silencioso de avisos pasados al abrir o sincronizar la app, deduplicación por paso entre navegador/APK/Foreground Service, SpeechSynthesis con tiempo real + timeout de seguridad, botón **`🔇 Silenciar voz`** directo en notificaciones Android / Campana y reutilización segura de `AudioContext`.
+              - **Modo Vacaciones & Silencio Boom (`PC ↔ Teléfono`)**: Nuevos controles rápidos en **Labores → Boom Solutions**, **Mi Calendario** (cabecera, detalle del día y Cronograma), **Centro de Notificaciones** y **Emily IA** para pausar turnos `08:00–16:30`, liberar huecos en «Día Full», silenciar solo avisos/voz y cancelar alarmas nativas pendientes al instante.
+            - 🧭 **Organizador Inteligente de Eventos y Alerta «Día Full» (v11.58)**:
+              - **Detección Real de Carga Diaria**: Al ingresar fecha, hora y duración de un evento, analiza en vivo tus compromisos sin duplicar solapamientos (Eventos, turno **Boom Solutions** `08:00–16:30`, **Cronograma Semanal**, **Quests programadas** y tu ventana activa de **Sueño**).
+              - **Alerta de Día Full + Reubicación en 1 Toque**: Cuando el día ya está saturado (`≥85%`) o no cabe ningún hueco continuo, alerta claramente para pasarlo a otro día y ofrece chips de espacios libres recomendados en los próximos días junto al toggle **✨ Auto-organizar**.
+              - **Buscador de Espacios (7 Días) & Emily IA**: Nueva tira visual `🟢 Libre / 🟡 Cargado / 🔴 Full` en **Calendario → Eventos** con filtros de duración y franja horaria + integración completa con **Emily IA** (`auto_ubicar`).
             - 📅 **Aislamiento Mensual Real en Finanzas (v11.57)**:
               - **Cero Gastos ni Ingresos Mezclados de Meses Pasados**: Al pasar de **Noviembre** a **Diciembre** (incluso en vista **Mes Completo**), los gastos ocasionales, préstamos y entradas variables con fecha de otro mes quedan estrictamente en su mes correspondiente y dejan de inflar los totales del mes nuevo.
               - **Reinicio Automático de Recurrentes por Mes (`cobrosPorMes` / `pagosPorMes`)**: Los cobros fijos (sueldo/bonos) y gastos programados (gasolina, alquiler, servicios) mantienen su historial **✅ EN CUENTA / ✅ PAGADO** en meses anteriores y aparecen limpiamente como **⏳ Pendiente** al iniciar un mes nuevo, aislando además los movimientos de tarjetas y Boom Solutions mes por mes.

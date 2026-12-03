@@ -26,7 +26,11 @@ var CALENDARIO_ESTADO = {
     editingCroBaseSig: null,
     silencioEstadoNativo: { active: false, windowKey: '', titulo: '', modoAplicado: '', dndPolicyGranted: true, endMs: 0 },
     silencioCheckAt: 0,
-    ultimoSilencioToastKey: ''
+    ultimoSilencioToastKey: '',
+    buscadorDuracionMin: 60,
+    buscadorFranja: 'todas',
+    buscadorFechaBase: '',
+    confirmarForzadoSig: ''
 };
 
 var CAL_LABORES_META_FALLBACK = {
@@ -161,24 +165,247 @@ function construirTextoVozHoraMonarca(dateOrMs, tituloOpt, minsRestantesOpt) {
     return base;
 }
 
-function anunciarVozHoraMonarca(textoVoz, tonoFallback) {
+var _CAL_VOZ_GUARD_LS_KEY = 'monarca_cal_voz_guard_v1';
+var _MONARCA_VOZ_EMITIDA_MEM = {};
+var _MONARCA_VOZ_CAL_TIMER = null;
+var _MONARCA_TTS_SAFE_TIMER = null;
+var _MONARCA_ULTIMA_VOZ_TS = 0;
+
+function _esBoomCronogramaBloque(b) {
+    if (!b) return false;
+    return b.laborId === 'LAB-BOOM' || /\bboom\b/i.test(String(b.titulo || ''));
+}
+
+function _esFechaEnVacacionesBoomCal(fechaStr) {
+    try {
+        var cfg = (window.APP_STATE && window.APP_STATE.subappBoom && window.APP_STATE.subappBoom.config) || null;
+        if (!cfg || !cfg.vacacionesActivas) return false;
+        var hasta = String(cfg.vacacionesHasta || '').trim();
+        if (!hasta || !fechaStr) return true;
+        return String(fechaStr) <= hasta;
+    } catch (e) {
+        return false;
+    }
+}
+
+function _estanAvisosBoomPausadosCal(fechaStr) {
+    if (_esFechaEnVacacionesBoomCal(fechaStr)) return true;
+    try {
+        var cfg = (window.APP_STATE && window.APP_STATE.subappBoom && window.APP_STATE.subappBoom.config) || null;
+        return Boolean(cfg && cfg.avisosBoomSilenciados);
+    } catch (e) {
+        return false;
+    }
+}
+
+function _marcarYConsultarVozSerieGuardCal(stepKey, ahoraMs, ttlMs) {
+    var ttl = ttlMs || 21600000;
+    if (!stepKey) return false;
+    var ahora = ahoraMs || Date.now();
+    if (_MONARCA_VOZ_EMITIDA_MEM[stepKey] && (ahora - _MONARCA_VOZ_EMITIDA_MEM[stepKey]) < ttl) {
+        return true;
+    }
+    try {
+        var raw = localStorage.getItem(_CAL_VOZ_GUARD_LS_KEY);
+        var map = raw ? JSON.parse(raw) : {};
+        if (map && typeof map === 'object' && map[stepKey] && (ahora - Number(map[stepKey])) < ttl) {
+            _MONARCA_VOZ_EMITIDA_MEM[stepKey] = Number(map[stepKey]);
+            return true;
+        }
+    } catch (e) {}
+    return false;
+}
+
+function _registrarVozSerieGuardCal(stepKey, ahoraMs) {
+    if (!stepKey) return;
+    var ahora = ahoraMs || Date.now();
+    _MONARCA_VOZ_EMITIDA_MEM[stepKey] = ahora;
+    try {
+        var raw = localStorage.getItem(_CAL_VOZ_GUARD_LS_KEY);
+        var map = (raw ? JSON.parse(raw) : {}) || {};
+        if (typeof map !== 'object') map = {};
+        var cutoff = ahora - 172800000;
+        Object.keys(map).forEach(function(k) {
+            if (Number(map[k]) < cutoff) delete map[k];
+        });
+        map[stepKey] = ahora;
+        localStorage.setItem(_CAL_VOZ_GUARD_LS_KEY, JSON.stringify(map));
+    } catch (e) {}
+}
+
+function detenerVozYAlertasCalendario(mostrarToastOpt) {
+    try {
+        window._MONARCA_AUDIO_MUTED_UNTIL = Date.now() + 2500;
+        if (_MONARCA_VOZ_CAL_TIMER) {
+            clearTimeout(_MONARCA_VOZ_CAL_TIMER);
+            _MONARCA_VOZ_CAL_TIMER = null;
+        }
+        if (window._MONARCA_SOUND_CAL_TIMER) {
+            clearTimeout(window._MONARCA_SOUND_CAL_TIMER);
+            window._MONARCA_SOUND_CAL_TIMER = null;
+        }
+        if (_MONARCA_TTS_SAFE_TIMER) {
+            clearTimeout(_MONARCA_TTS_SAFE_TIMER);
+            _MONARCA_TTS_SAFE_TIMER = null;
+        }
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.speechSynthesis.cancel === 'function') {
+            window.speechSynthesis.cancel();
+        }
+        var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+        var monarcaAlarm = plugins ? plugins.MonarcaAlarm : null;
+        if (monarcaAlarm && typeof monarcaAlarm.detenerVozCalendario === 'function') {
+            monarcaAlarm.detenerVozCalendario().catch(function() {});
+        }
+    } catch (e) {}
+    if (mostrarToastOpt && typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('Voz y avisos de horario silenciados', '🔇');
+    }
+}
+
+function toggleVacacionesBoomCalendario(activarOpt, opts) {
+    var opciones = (opts && typeof opts === 'object') ? opts : {};
+    if (!window.APP_STATE) window.APP_STATE = {};
+    if (typeof window.asegurarEstructuraBoom === 'function') {
+        try { window.asegurarEstructuraBoom(); } catch (eEB) {}
+    }
+    if (!APP_STATE.subappBoom || typeof APP_STATE.subappBoom !== 'object') APP_STATE.subappBoom = {};
+    if (!APP_STATE.subappBoom.config || typeof APP_STATE.subappBoom.config !== 'object') APP_STATE.subappBoom.config = {};
+    var cfg = APP_STATE.subappBoom.config;
+
+    if (opciones.soloAvisos) {
+        cfg.avisosBoomSilenciados = (typeof activarOpt === 'boolean') ? activarOpt : !cfg.avisosBoomSilenciados;
+    } else {
+        cfg.vacacionesActivas = (typeof activarOpt === 'boolean') ? activarOpt : !cfg.vacacionesActivas;
+        if ('hasta' in opciones) {
+            cfg.vacacionesHasta = String(opciones.hasta || '').trim();
+        }
+    }
+    cfg.configUpdatedAt = Date.now();
+
+    var pausedNow = Boolean(cfg.vacacionesActivas || cfg.avisosBoomSilenciados);
+    if (pausedNow) {
+        detenerVozYAlertasCalendario(false);
+        try {
+            var boomCroTokens = {};
+            (Array.isArray(APP_STATE.cronogramaSemanal) ? APP_STATE.cronogramaSemanal : []).forEach(function(b) {
+                if (_esBoomCronogramaBloque(b) && b.id) {
+                    var safeBId = String(b.id).replace(/[^A-Za-z0-9_-]/g, '_');
+                    boomCroTokens['alerta-cal-cro-' + b.id] = true;
+                    boomCroTokens['alerta-cal-serie-CRO_' + safeBId] = true;
+                }
+            });
+            var esBoomNotifKey = function(dk) {
+                var s = String(dk || '');
+                if (s.indexOf('alerta-cal-boom-') === 0) return true;
+                if (s.indexOf('alerta-cal-serie-') === 0 && s.toUpperCase().indexOf('BOOM') !== -1) return true;
+                return Object.keys(boomCroTokens).some(function(pref) { return s.indexOf(pref) === 0; });
+            };
+            if (typeof window.limpiarNotificacionesTelefonoPorFiltro === 'function') {
+                window.limpiarNotificacionesTelefonoPorFiltro(esBoomNotifKey);
+            } else {
+                var regTel = JSON.parse(localStorage.getItem('monarca_notifs_telefono_despachadas_v1') || '{}');
+                var keysMap = (regTel && regTel.keys) ? regTel.keys : {};
+                var cancelIds = [];
+                Object.keys(keysMap).forEach(function(dk) {
+                    if (esBoomNotifKey(dk)) {
+                        var recM = keysMap[dk];
+                        if (recM && recM.idNum) cancelIds.push({ id: Number(recM.idNum) });
+                        delete keysMap[dk];
+                    }
+                });
+                localStorage.setItem('monarca_notifs_telefono_despachadas_v1', JSON.stringify(regTel));
+                var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+                var ln = plugins ? plugins.LocalNotifications : null;
+                if (cancelIds.length > 0 && ln && typeof ln.cancel === 'function') {
+                    ln.cancel({ notifications: cancelIds }).catch(function() {});
+                }
+            }
+        } catch (eCleanBoom) {}
+    }
+
+    if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
+    if (typeof programarAlarmasCalendarioNativas === 'function') {
+        try { programarAlarmasCalendarioNativas(); } catch (eProg) {}
+    }
+    if (typeof renderizarCalendario === 'function') {
+        try { renderizarCalendario(); } catch (eRC) {}
+    }
+    if (typeof window.renderizarSubAppBoom === 'function') {
+        try { window.renderizarSubAppBoom(); } catch (eRB) {}
+    }
+    if (typeof window.renderizarLabores === 'function') {
+        try { window.renderizarLabores(); } catch (eRL) {}
+    }
+    if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
+    if (typeof renderizarCentroNotificaciones === 'function') {
+        var modalN = document.getElementById('modal-centro-notificaciones');
+        if (modalN && modalN.style.display === 'flex') renderizarCentroNotificaciones();
+    }
+
+    if (!opciones.silencioso && typeof mostrarToastMonarca === 'function') {
+        if (opciones.soloAvisos) {
+            mostrarToastMonarca(cfg.avisosBoomSilenciados ? 'Avisos y voz de Boom silenciados' : 'Avisos de Boom reactivados', cfg.avisosBoomSilenciados ? '🔇' : '🔔');
+        } else {
+            mostrarToastMonarca(cfg.vacacionesActivas ? 'Modo Vacaciones Boom activado (sin turnos ni avisos)' : 'Vacaciones Boom desactivadas (horario reanudado)', cfg.vacacionesActivas ? '🏖️' : '🚀');
+        }
+    }
+    return cfg;
+}
+
+function anunciarVozHoraMonarca(textoVoz, tonoFallback, opts) {
     var texto = String(textoVoz || '').trim();
-    if (!texto) return;
+    if (!texto) return false;
+    var cfgOpts = (opts && typeof opts === 'object') ? opts : {};
+    var esPrueba = Boolean(cfgOpts.esPrueba);
+    var guardKey = String(cfgOpts.guardKey || '').trim();
+    var fireAtMs = Number(cfgOpts.fireAtMs) || 0;
+    var ahora = Date.now();
+
+    if (!esPrueba) {
+        if (window._MONARCA_AUDIO_MUTED_UNTIL && ahora < window._MONARCA_AUDIO_MUTED_UNTIL) return false;
+        if (fireAtMs > 0 && (ahora - fireAtMs) > 150000) return false;
+        if (guardKey && _marcarYConsultarVozSerieGuardCal(guardKey, ahora, 21600000)) return false;
+        if ((ahora - _MONARCA_ULTIMA_VOZ_TS) < 2500) return false;
+        _MONARCA_ULTIMA_VOZ_TS = ahora;
+        if (guardKey) _registrarVozSerieGuardCal(guardKey, ahora);
+    }
+
     try {
         var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
         var monarcaAlarm = plugins ? plugins.MonarcaAlarm : null;
         if (monarcaAlarm && typeof monarcaAlarm.hablarTexto === 'function') {
-            monarcaAlarm.hablarTexto({ texto: texto }).catch(function() {});
-            return;
+            monarcaAlarm.hablarTexto({
+                texto: texto,
+                guardKey: guardKey,
+                esPrueba: esPrueba,
+                fireAtMs: fireAtMs
+            }).catch(function() {});
+            return true;
         }
     } catch (eN) {}
 
+    if (_MONARCA_VOZ_CAL_TIMER) {
+        clearTimeout(_MONARCA_VOZ_CAL_TIMER);
+        _MONARCA_VOZ_CAL_TIMER = null;
+    }
+    if (_MONARCA_TTS_SAFE_TIMER) {
+        clearTimeout(_MONARCA_TTS_SAFE_TIMER);
+        _MONARCA_TTS_SAFE_TIMER = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.speechSynthesis.cancel === 'function') {
+        try { window.speechSynthesis.cancel(); } catch (eC) {}
+    }
+
     reproducirSonidoCalendario(tonoFallback || 'tono_zen');
     if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function') {
-        setTimeout(function() {
+        _MONARCA_VOZ_CAL_TIMER = setTimeout(function() {
+            _MONARCA_VOZ_CAL_TIMER = null;
             try {
-                if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();
+                if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+                    window.speechSynthesis.cancel();
+                }
                 var utt = new SpeechSynthesisUtterance(texto);
+                window._MONARCA_LAST_UTT = utt;
                 var voices = (typeof window.speechSynthesis.getVoices === 'function') ? (window.speechSynthesis.getVoices() || []) : [];
                 var esVoice = voices.find(function(v) { return v && v.lang && /^es[-_](us|419|mx|ve|es)/i.test(v.lang); })
                     || voices.find(function(v) { return v && v.lang && v.lang.toLowerCase().indexOf('es') === 0; });
@@ -191,10 +418,25 @@ function anunciarVozHoraMonarca(textoVoz, tonoFallback) {
                 utt.rate = 1.0;
                 utt.pitch = 1.02;
                 utt.volume = 1.0;
+                var limpiarTimerTts = function() {
+                    if (_MONARCA_TTS_SAFE_TIMER) {
+                        clearTimeout(_MONARCA_TTS_SAFE_TIMER);
+                        _MONARCA_TTS_SAFE_TIMER = null;
+                    }
+                    if (window._MONARCA_LAST_UTT === utt) window._MONARCA_LAST_UTT = null;
+                };
+                utt.onend = limpiarTimerTts;
+                utt.onerror = limpiarTimerTts;
+                _MONARCA_TTS_SAFE_TIMER = setTimeout(function() {
+                    _MONARCA_TTS_SAFE_TIMER = null;
+                    try { window.speechSynthesis.cancel(); } catch (eSt) {}
+                }, 10000);
                 window.speechSynthesis.speak(utt);
             } catch (eW) {}
         }, 420);
+        return true;
     }
+    return false;
 }
 
 function _calcularPasosSeriePreAvisos(fechaStr, startMs, serieRaw, uidPrefix, titulo, esBoomFallback) {
@@ -783,10 +1025,421 @@ function obtenerCronogramaParaDiaSemana(diaIdx) {
     });
 }
 
-function detectarChoquesEvento(fechaStr, horaInicioStr, duracionMinutos, excludeId) {
+/**
+ * Fusiona intervalos horarios [start, end] solapados o adyacentes en minutos del día
+ * para evitar doble conteo cuando Boom, Cronograma o Eventos coinciden en la misma franja.
+ */
+function _fusionarIntervalosMinCalendario(intervalos) {
+    if (!Array.isArray(intervalos) || intervalos.length === 0) return [];
+    var limpios = [];
+    intervalos.forEach(function(it) {
+        if (!it) return;
+        var s = Number(Array.isArray(it) ? it[0] : it.start);
+        var e = Number(Array.isArray(it) ? it[1] : it.end);
+        if (isNaN(s) || isNaN(e) || e <= s) return;
+        limpios.push({ start: s, end: e });
+    });
+    limpios.sort(function(a, b) {
+        return a.start - b.start || a.end - b.end;
+    });
+    var merged = [];
+    limpios.forEach(function(curr) {
+        if (merged.length === 0 || curr.start > merged[merged.length - 1].end) {
+            merged.push({ start: curr.start, end: curr.end });
+        } else if (curr.end > merged[merged.length - 1].end) {
+            merged[merged.length - 1].end = curr.end;
+        }
+    });
+    return merged;
+}
+
+/**
+ * Obtiene la ventana activa (despierto -> hora habitual de dormir) en minutos del día
+ * usando APP_STATE.sueno y Quests matutinas, con respaldo seguro 06:00–22:00 (16h = 960 min).
+ */
+function _obtenerVentanaActivaDiaCalendario(fechaStr) {
+    var sueno = (window.APP_STATE && APP_STATE.sueno && typeof APP_STATE.sueno === 'object') ? APP_STATE.sueno : {};
+    var fallbackMin = parseHoraAMinutos(sueno.horaDespertarFallback || '06:00');
+    if (fallbackMin === null) fallbackMin = 360;
+
+    var wakeMin = fallbackMin;
+    if (sueno.modoReferencia !== 'manual' && window.APP_STATE && Array.isArray(APP_STATE.questsDiarios)) {
+        var earliestQuest = null;
+        APP_STATE.questsDiarios.forEach(function(q) {
+            if (!q || q.tipoTiempo !== 'programada' || !q.horaActivacion) return;
+            var qm = parseHoraAMinutos(String(q.horaActivacion).slice(0, 5));
+            if (qm !== null && qm >= 240 && qm <= 690) {
+                if (earliestQuest === null || qm < earliestQuest) earliestQuest = qm;
+            }
+        });
+        if (earliestQuest !== null) wakeMin = earliestQuest;
+    }
+
+    wakeMin = Math.max(240, Math.min(720, wakeMin));
+    var metaHoras = Math.min(12, Math.max(4, Number(sueno.metaHoras) || 8));
+    var metaSuenoMin = Math.round(metaHoras * 60);
+    var bedRaw = wakeMin + 1440 - metaSuenoMin;
+    var bedMin = Math.min(1440, Math.max(wakeMin + 360, bedRaw));
+
+    return {
+        fecha: fechaStr || '',
+        inicioMin: wakeMin,
+        finMin: bedMin,
+        horaInicio: formatearMinutosAHora(wakeMin),
+        horaFin: bedMin >= 1440 ? '24:00' : formatearMinutosAHora(bedMin),
+        capacidadMin: Math.max(240, bedMin - wakeMin),
+        metaHorasSueno: metaHoras
+    };
+}
+
+/**
+ * Recolecta todos los bloques horarios comprometidos en una fecha concreta:
+ * Eventos pendientes, turno Boom Solutions (08:00–16:30), Cronograma semanal (no flexible),
+ * Quests diarias programadas y sesiones/cortes con hora explícita.
+ */
+function _obtenerBloquesOcupadosDiaCalendario(fechaStr, excludeId, opts) {
+    opts = opts || {};
+    var bloques = [];
+    if (!fechaStr || fechaStr.length !== 10) return bloques;
+    var hoyClave = opts.hoyClave || _obtenerClaveHoyCalendario();
+    var diaIdx = obtenerIndiceDiaSemana(fechaStr);
+
+    // 1. Eventos agendados pendientes
+    obtenerEventosParaFecha(fechaStr).forEach(function(ev) {
+        if (!ev || ev.completado) return;
+        if (excludeId && String(ev.id) === String(excludeId)) return;
+        if (typeof ev._startMin !== 'number' || typeof ev._endMinRaw !== 'number') return;
+        var eEnd = Math.min(1440, ev._endMinRaw);
+        if (eEnd > ev._startMin) {
+            bloques.push({
+                kind: 'evento',
+                id: ev.id,
+                titulo: ev.titulo || 'Evento',
+                startMin: Math.max(0, ev._startMin),
+                endMin: eEnd
+            });
+        }
+    });
+
+    // 2. Turno Boom Solutions (08:00–16:30) si corresponde, no está cumplido y no está en Vacaciones
+    var enVacBoomDia = _esFechaEnVacacionesBoomCal(fechaStr);
+    if (!enVacBoomDia) {
+        var boomData = obtenerInfoBoomParaDiaCal(fechaStr, opts.mesCacheBoom);
+        var bdi = boomData && boomData.diaInfo ? boomData.diaInfo : null;
+        if (bdi && (bdi.tipo === 'laborable' || bdi.tipo === 'sabado_trabajo') && !bdi.cumplido) {
+            bloques.push({
+                kind: 'boom',
+                id: 'BOOM-' + fechaStr,
+                titulo: 'Turno Boom Solutions',
+                tipoDiaBoom: bdi.tipo,
+                startMin: 480,
+                endMin: 990
+            });
+        }
+    }
+
+    // 3. Cronograma semanal base (omitir bloques flexibles o Boom en vacaciones)
+    obtenerCronogramaParaDiaSemana(diaIdx).forEach(function(b) {
+        if (!b || b.flexible) return;
+        if (enVacBoomDia && _esBoomCronogramaBloque(b)) return;
+        var rStart = parseHoraAMinutos(b.horaInicio);
+        var rEnd = parseHoraAMinutos(b.horaFin);
+        if (rStart === null || rEnd === null || rEnd <= rStart) return;
+        bloques.push({
+            kind: 'rutina',
+            id: b.id || '',
+            titulo: b.titulo || 'Rutina semanal',
+            startMin: rStart,
+            endMin: Math.min(1440, rEnd)
+        });
+    });
+
+    // 4. Quests diarios con hora exacta programada (bloque ligero de 25 min mientras sigan pendientes)
+    obtenerQuestsProgramadasParaFecha(fechaStr, hoyClave).forEach(function(q) {
+        if (!q || q.completado || !q.hora) return;
+        var qStart = parseHoraAMinutos(q.hora);
+        if (qStart === null) return;
+        var qDur = Math.max(15, parseInt(q.duracionMinutos, 10) || 25);
+        bloques.push({
+            kind: 'quest',
+            id: q.id || '',
+            titulo: q.titulo || 'Quest programada',
+            startMin: qStart,
+            endMin: Math.min(1440, qStart + qDur)
+        });
+    });
+
+    // 5. Cortes o sesiones registradas explícitamente con hora en la fecha
+    var cys = obtenerCortesYSesionesDiaCal(fechaStr);
+    (cys.cortes || []).concat(cys.sesiones || []).forEach(function(cs) {
+        if (!cs) return;
+        var hRaw = cs.horaInicio || cs.hora || '';
+        var csStart = parseHoraAMinutos(String(hRaw).slice(0, 5));
+        if (csStart === null) return;
+        var csDur = Math.max(20, parseInt(cs.duracionMinutos, 10) || 45);
+        bloques.push({
+            kind: 'labor_hora',
+            id: cs.id || '',
+            titulo: cs.clienteNombre || cs.alumnoNombre || cs.titulo || 'Sesión agendada',
+            startMin: csStart,
+            endMin: Math.min(1440, csStart + csDur)
+        });
+    });
+
+    return bloques;
+}
+
+function _obtenerMinInicioEfectivoCalendario(fechaStr, ventanaInicioMin, opts) {
+    opts = opts || {};
+    var hoyClave = opts.hoyClave || _obtenerClaveHoyCalendario();
+    if (!fechaStr || fechaStr < hoyClave) return 1440;
+    if (fechaStr > hoyClave) return ventanaInicioMin;
+    var nowMs = (typeof opts.nowMs === 'number' && !isNaN(opts.nowMs))
+        ? opts.nowMs
+        : (typeof window._MONARCA_CAL_NOW_TEST_MS === 'number' ? window._MONARCA_CAL_NOW_TEST_MS : Date.now());
+    var dt = new Date(nowMs);
+    var ahoraMin = dt.getHours() * 60 + dt.getMinutes();
+    var slotAhora = Math.min(1440, Math.ceil((ahoraMin + 5) / 15) * 15);
+    return Math.max(ventanaInicioMin, slotAhora);
+}
+
+/**
+ * Analiza la ocupación total real de un día y determina si está Libre, Cargado o FULL,
+ * además de enumerar todos los huecos continuos donde cabe el evento solicitado.
+ */
+function analizarDisponibilidadDiaCalendario(fechaStr, duracionMinutos, excludeId, opts) {
+    opts = opts || {};
+    var durReq = Math.max(5, parseInt(duracionMinutos, 10) || 60);
+    var hoyClave = opts.hoyClave || _obtenerClaveHoyCalendario();
+    var ventana = _obtenerVentanaActivaDiaCalendario(fechaStr);
+    var bloques = _obtenerBloquesOcupadosDiaCalendario(fechaStr, excludeId, Object.assign({}, opts, { hoyClave: hoyClave }));
+
+    // Intervalos fusionados sobre la ventana activa completa (para calcular carga real %)
+    var intervalosVentana = [];
+    var fuentes = { eventos: 0, boom: false, rutinas: 0, quests: 0, otros: 0 };
+    bloques.forEach(function(b) {
+        if (b.kind === 'evento') fuentes.eventos++;
+        else if (b.kind === 'boom') fuentes.boom = true;
+        else if (b.kind === 'rutina') fuentes.rutinas++;
+        else if (b.kind === 'quest') fuentes.quests++;
+        else fuentes.otros++;
+
+        var s = Math.max(ventana.inicioMin, b.startMin);
+        var e = Math.min(ventana.finMin, b.endMin);
+        if (e > s) intervalosVentana.push({ start: s, end: e });
+    });
+
+    var fusionadosVentana = _fusionarIntervalosMinCalendario(intervalosVentana);
+    var ocupadoMin = 0;
+    fusionadosVentana.forEach(function(iv) { ocupadoMin += (iv.end - iv.start); });
+    var pct = Math.min(100, Math.max(0, Math.round((ocupadoMin / ventana.capacidadMin) * 100)));
+
+    // Calcular huecos continuos disponibles desde el inicio efectivo (para hoy omite horas ya pasadas)
+    var esHoy = (fechaStr === hoyClave);
+    var esPasado = Boolean(fechaStr && fechaStr < hoyClave);
+    var minInicioEf = _obtenerMinInicioEfectivoCalendario(fechaStr, ventana.inicioMin, Object.assign({}, opts, { hoyClave: hoyClave }));
+
+    var huecosTodos = [];
+    if (!esPasado && minInicioEf < ventana.finMin) {
+        var intervalosRest = [];
+        fusionadosVentana.forEach(function(iv) {
+            var s = Math.max(minInicioEf, iv.start);
+            var e = Math.min(ventana.finMin, iv.end);
+            if (e > s) intervalosRest.push({ start: s, end: e });
+        });
+        var cursor = minInicioEf;
+        intervalosRest.forEach(function(iv) {
+            if (iv.start > cursor) {
+                var d = iv.start - cursor;
+                if (d >= 5) {
+                    huecosTodos.push({
+                        startMin: cursor,
+                        endMin: iv.start,
+                        horaInicio: formatearMinutosAHora(cursor),
+                        horaFin: formatearMinutosAHora(iv.start),
+                        duracionMin: d
+                    });
+                }
+            }
+            if (iv.end > cursor) cursor = iv.end;
+        });
+        if (ventana.finMin > cursor) {
+            var dFin = ventana.finMin - cursor;
+            if (dFin >= 5) {
+                huecosTodos.push({
+                    startMin: cursor,
+                    endMin: ventana.finMin,
+                    horaInicio: formatearMinutosAHora(cursor),
+                    horaFin: formatearMinutosAHora(ventana.finMin),
+                    duracionMin: dFin
+                });
+            }
+        }
+    }
+
+    var huecosQueCaben = huecosTodos.filter(function(h) { return h.duracionMin >= durReq; });
+    var mayorHuecoMin = huecosTodos.reduce(function(m, h) { return Math.max(m, h.duracionMin); }, 0);
+    var libreRestanteMin = huecosTodos.reduce(function(acc, h) { return acc + h.duracionMin; }, 0);
+    var libreTotalMin = Math.max(0, ventana.capacidadMin - ocupadoMin);
+
+    var cabeEvento = huecosQueCaben.length > 0;
+    var saturadoPorCarga = pct >= 85;
+    var estaFull = !esPasado && (saturadoPorCarga || !cabeEvento);
+
+    var razonFull = '';
+    if (estaFull) {
+        if (saturadoPorCarga && !cabeEvento) razonFull = 'saturado_y_no_cabe';
+        else if (saturadoPorCarga) razonFull = 'saturado';
+        else razonFull = 'no_cabe';
+    }
+
+    var estado = 'libre';
+    var etiquetaEstado = 'Libre';
+    if (esPasado) {
+        estado = 'pasado';
+        etiquetaEstado = 'Pasado';
+    } else if (estaFull) {
+        estado = 'full';
+        etiquetaEstado = 'Día Full';
+    } else if (pct >= 65 || libreRestanteMin <= Math.max(90, Math.round(durReq * 1.5))) {
+        estado = 'cargado';
+        etiquetaEstado = 'Cargado';
+    }
+
+    return {
+        fecha: fechaStr,
+        esHoy: esHoy,
+        esPasado: esPasado,
+        duracionSolicitadaMin: durReq,
+        ventana: ventana,
+        bloques: bloques,
+        intervalosFusionados: fusionadosVentana,
+        ocupadoMin: ocupadoMin,
+        libreTotalMin: libreTotalMin,
+        libreRestanteMin: libreRestanteMin,
+        porcentajeOcupacion: pct,
+        huecosLibres: huecosQueCaben,
+        huecosTodos: huecosTodos,
+        mayorHuecoMin: mayorHuecoMin,
+        cabeEvento: cabeEvento,
+        estaFull: estaFull,
+        razonFull: razonFull,
+        estado: estado,
+        etiquetaEstado: etiquetaEstado,
+        resumenFuentes: fuentes
+    };
+}
+
+/**
+ * Busca los mejores espacios disponibles en los próximos días (y/o el mismo día si no está full)
+ * para acomodar un evento de `duracionMinutos` sin choques horarios.
+ */
+function buscarMejoresEspaciosCalendario(fechaReferenciaStr, horaPreferidaStr, duracionMinutos, excludeId, opts) {
+    opts = opts || {};
+    var durReq = Math.max(5, parseInt(duracionMinutos, 10) || 60);
+    var hoyClave = opts.hoyClave || _obtenerClaveHoyCalendario();
+    var maxDias = Math.min(45, Math.max(3, parseInt(opts.maxDias, 10) || 21));
+    var maxResultados = Math.min(12, Math.max(1, parseInt(opts.maxResultados, 10) || 6));
+    var franja = String(opts.franja || 'todas');
+    var inicioBusqueda = (fechaReferenciaStr && fechaReferenciaStr >= hoyClave) ? fechaReferenciaStr : hoyClave;
+    var horaPrefMin = parseHoraAMinutos(horaPreferidaStr);
+
+    var franjaMin = 0;
+    var franjaMax = 1440;
+    if (franja === 'manana') { franjaMin = 360; franjaMax = 720; }
+    else if (franja === 'tarde') { franjaMin = 720; franjaMax = 1080; }
+    else if (franja === 'noche') { franjaMin = 1080; franjaMax = 1410; }
+
+    var candidatos = [];
+    var vistos = {};
+    var mesCacheBoom = opts.mesCacheBoom || {};
+
+    for (var d = 0; d < maxDias; d++) {
+        var fStr = sumarDiasAFechaStr(inicioBusqueda, d);
+        var disp = analizarDisponibilidadDiaCalendario(fStr, durReq, excludeId, {
+            hoyClave: hoyClave,
+            nowMs: opts.nowMs,
+            mesCacheBoom: mesCacheBoom
+        });
+        if (!disp || disp.esPasado || disp.huecosLibres.length === 0) continue;
+
+        var esMismoDia = Boolean(fechaReferenciaStr && fStr === fechaReferenciaStr);
+        var slotsEnDia = [];
+
+        disp.huecosLibres.forEach(function(h) {
+            var gStart = Math.max(h.startMin, franjaMin);
+            var gEnd = Math.min(h.endMin, franjaMax);
+            if ((gEnd - gStart) < durReq) return;
+
+            var propuestos = [];
+            if (horaPrefMin !== null && horaPrefMin >= gStart && (horaPrefMin + durReq) <= gEnd) {
+                propuestos.push(horaPrefMin);
+            }
+            propuestos.push(gStart);
+
+            propuestos.forEach(function(iniMin) {
+                var finMin = iniMin + durReq;
+                var hIniStr = formatearMinutosAHora(iniMin);
+                var key = fStr + '|' + hIniStr;
+                if (vistos[key]) return;
+                vistos[key] = true;
+
+                var mismaHora = (horaPrefMin !== null && iniMin === horaPrefMin);
+                // Puntuación más baja = mejor recomendación
+                var score = 0;
+                // Priorizar días que NO están full (<=84%); solo recurrir a días full como último respaldo
+                if (disp.estaFull) score += 5000;
+                else if (disp.estado === 'cargado') score += 450;
+
+                // Balancear proximidad temporal con carga: saltar días Full/Cargados y elegir el día Libre más próximo
+                score += (d * 95);
+                if (esMismoDia && !disp.estaFull) score -= 120;
+                if (mismaHora) score -= 90;
+                else if (horaPrefMin !== null) score += Math.round(Math.abs(iniMin - horaPrefMin) * 0.25);
+
+                score += Math.round(disp.porcentajeOcupacion * 1.2);
+
+                slotsEnDia.push({
+                    fecha: fStr,
+                    fechaLegible: formatearFechaLegibleCorta(fStr),
+                    horaInicio: hIniStr,
+                    horaFin: formatearMinutosAHora(finMin),
+                    duracionMinutos: durReq,
+                    esMismoDia: esMismoDia,
+                    mismaHoraDeseada: mismaHora,
+                    porcentajeOcupacionDia: disp.porcentajeOcupacion,
+                    libreRestanteMinDia: disp.libreRestanteMin,
+                    estadoDia: disp.estado,
+                    diaFull: disp.estaFull,
+                    score: score
+                });
+            });
+        });
+
+        // Guardar máximo 2 mejores opciones por día para ofrecer variedad real entre días
+        slotsEnDia.sort(function(a, b) { return a.score - b.score || a.horaInicio.localeCompare(b.horaInicio); });
+        for (var j = 0; j < Math.min(2, slotsEnDia.length); j++) {
+            candidatos.push(slotsEnDia[j]);
+        }
+    }
+
+    candidatos.sort(function(a, b) {
+        return a.score - b.score || a.fecha.localeCompare(b.fecha) || a.horaInicio.localeCompare(b.horaInicio);
+    });
+
+    var noFull = candidatos.filter(function(c) { return !c.diaFull; });
+    var poolFinal = noFull.length > 0 ? noFull : candidatos;
+    return poolFinal.slice(0, maxResultados);
+}
+
+function detectarChoquesEvento(fechaStr, horaInicioStr, duracionMinutos, excludeId, opts) {
     var result = {
         eventosSolapados: [],
-        rutinasDesplazadas: []
+        rutinasDesplazadas: [],
+        boomSolapado: null,
+        fueraDeSueno: null,
+        disponibilidadDia: null,
+        tieneBloqueo: false
     };
     if (!fechaStr || !horaInicioStr) return result;
 
@@ -795,8 +1448,9 @@ function detectarChoquesEvento(fechaStr, horaInicioStr, duracionMinutos, exclude
     var aStart = calc.startMin;
     var aEnd = calc.endMinRaw;
 
-    // 1. Verificar choques contra otros Eventos en la misma fecha
+    // 1. Verificar choques contra otros Eventos pendientes en la misma fecha
     obtenerEventosParaFecha(fechaStr).forEach(function(ev) {
+        if (!ev || ev.completado) return;
         if (excludeId && String(ev.id) === String(excludeId)) return;
         if (typeof ev._startMin !== 'number' || typeof ev._endMinRaw !== 'number') return;
         if (intervalosSolapan(aStart, aEnd, ev._startMin, ev._endMinRaw)) {
@@ -805,8 +1459,11 @@ function detectarChoquesEvento(fechaStr, horaInicioStr, duracionMinutos, exclude
     });
 
     // 2. Verificar superposición informativa contra Cronograma Semanal de ese día
+    var enVacBoomEv = _esFechaEnVacacionesBoomCal(fechaStr);
     var diaIdx = obtenerIndiceDiaSemana(fechaStr);
     obtenerCronogramaParaDiaSemana(diaIdx).forEach(function(b) {
+        if (!b || b.flexible) return;
+        if (enVacBoomEv && _esBoomCronogramaBloque(b)) return;
         var rStart = parseHoraAMinutos(b.horaInicio);
         var rEnd = parseHoraAMinutos(b.horaFin);
         if (rStart === null || rEnd === null || rEnd <= rStart) return;
@@ -814,6 +1471,40 @@ function detectarChoquesEvento(fechaStr, horaInicioStr, duracionMinutos, exclude
             result.rutinasDesplazadas.push(b);
         }
     });
+
+    // 3. Verificar choque contra turno Boom Solutions (08:00–16:30) si no está en Vacaciones
+    if (!enVacBoomEv) {
+        var boomData = obtenerInfoBoomParaDiaCal(fechaStr);
+        var bdi = boomData && boomData.diaInfo ? boomData.diaInfo : null;
+        if (bdi && (bdi.tipo === 'laborable' || bdi.tipo === 'sabado_trabajo') && !bdi.cumplido) {
+            if (intervalosSolapan(aStart, aEnd, 480, 990)) {
+                result.boomSolapado = {
+                    titulo: 'Turno Boom Solutions',
+                    horaInicio: '08:00',
+                    horaFin: '16:30',
+                    tipo: bdi.tipo
+                };
+            }
+        }
+    }
+
+    // 4. Evaluar carga total del día y ventana de descanso/sueño
+    var disp = analizarDisponibilidadDiaCalendario(fechaStr, calc.duracionMinutos, excludeId, opts);
+    result.disponibilidadDia = disp;
+    if (disp && disp.ventana) {
+        if (aStart < disp.ventana.inicioMin || aEnd > disp.ventana.finMin) {
+            result.fueraDeSueno = {
+                horaDespertar: disp.ventana.horaInicio,
+                horaDormir: disp.ventana.horaFin
+            };
+        }
+    }
+
+    result.tieneBloqueo = Boolean(
+        result.eventosSolapados.length > 0 ||
+        result.boomSolapado ||
+        (disp && disp.estaFull)
+    );
 
     return result;
 }
@@ -914,7 +1605,8 @@ function obtenerInfoBoomParaDiaCal(fechaStr, mesCacheBoom) {
     return {
         mesClave: mesClave,
         diaInfo: diaInfo,
-        pagoBoom: pagoBoom
+        pagoBoom: pagoBoom,
+        enVacaciones: _esFechaEnVacacionesBoomCal(fechaStr)
     };
 }
 
@@ -1121,7 +1813,24 @@ function renderizarCalendario() {
         '</div>';
     }
 
-    var html = silBannerHtml + '<div class="card cal-shell-card" style="margin-bottom: 18px;">' +
+    var vacBoomAct = _esFechaEnVacacionesBoomCal(hoyClave);
+    var soloAvisosSil = Boolean(APP_STATE.subappBoom && APP_STATE.subappBoom.config && APP_STATE.subappBoom.config.avisosBoomSilenciados);
+    var vacCfgCal = (APP_STATE.subappBoom && APP_STATE.subappBoom.config) || {};
+    var vacBannerHtml = '';
+    if (vacBoomAct || soloAvisosSil) {
+        vacBannerHtml = '<div class="cal-vacation-card" style="margin-bottom:10px;">' +
+            '<div style="flex:1; min-width:0;">' +
+                '<div style="font-size:12.5px; font-weight:800; color:#fde68a;">' + (vacBoomAct ? ('🏖️ Vacaciones Boom Solutions Activas' + (vacCfgCal.vacacionesHasta ? (' (hasta ' + calEscHtml(vacCfgCal.vacacionesHasta) + ')') : '')) : '🔇 Avisos y Voz de Boom Silenciados') + '</div>' +
+                '<div style="font-size:11px; color:#cbd5e1; margin-top:2px;">' + (vacBoomAct ? 'Los turnos 08:00–16:30, choques y notificaciones por voz de Boom están deshabilitados.' : 'Tu turno sigue en el horario, pero los avisos y anuncios por voz de Boom no sonarán.') + '</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                '<button type="button" class="cal-mini-link-btn" style="background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.4); color:#6ee7b7;" onclick="' + (vacBoomAct ? 'toggleVacacionesBoomCalendario(false)' : 'toggleVacacionesBoomCalendario(false, { soloAvisos: true })') + '">▶️ Reanudar</button>' +
+                '<button type="button" class="cal-mini-link-btn" onclick="detenerVozYAlertasCalendario(true)" title="Detener cualquier voz o tono en curso">⏹️ Silenciar ahora</button>' +
+            '</div>' +
+        '</div>';
+    }
+
+    var html = silBannerHtml + vacBannerHtml + '<div class="card cal-shell-card" style="margin-bottom: 18px;">' +
         '<div class="cal-module-header">' +
             '<div style="display:flex; align-items:center; gap:12px;">' +
                 '<div class="cal-hero-icon">📅</div>' +
@@ -1130,7 +1839,10 @@ function renderizarCalendario() {
                     '<p style="margin:2px 0 0 0; font-size:12px; color:#94a3b8;">Recordatorios, Eventos, Labores (Boom, Barbería, Trainer), Quests Diarios, Personas y Finanzas en un solo lugar.</p>' +
                 '</div>' +
             '</div>' +
-            '<button type="button" class="btn-system" style="padding: 9px 16px; margin: 0; font-size: 13px;" onclick="abrirModalNuevoEvento(\'' + claveSel + '\')">+ Programar en Calendario</button>' +
+            '<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">' +
+                '<button type="button" class="cal-vacation-chip ' + (vacBoomAct ? 'is-active' : '') + '" onclick="toggleVacacionesBoomCalendario()" title="Activa o desactiva Vacaciones Boom Solutions (pausa turnos y avisos por voz)">' + (vacBoomAct ? '🏖️ En Vacaciones (Activas)' : '🏖️ Vacaciones Boom') + '</button>' +
+                '<button type="button" class="btn-system" style="padding: 9px 16px; margin: 0; font-size: 13px;" onclick="abrirModalNuevoEvento(\'' + claveSel + '\')">+ Programar en Calendario</button>' +
+            '</div>' +
         '</div>' +
 
         '<div class="cal-section-tabs" role="tablist">' +
@@ -1252,7 +1964,7 @@ function renderizarVistaMesCalendario(claveFechaSel, hoyClave) {
         var finanzasDia = mostrarFinanzas ? obtenerFinanzasUnificadasParaDia(anio, mes, d, claveFecha, finMesCache) : [];
 
         var hasLaborDot = mostrarLabores && (
-            (boomInfo && boomInfo.diaInfo && boomInfo.diaInfo.tipo !== 'domingo_libre') ||
+            (boomInfo && !boomInfo.enVacaciones && boomInfo.diaInfo && boomInfo.diaInfo.tipo !== 'domingo_libre') ||
             csDia.cortes.length > 0 ||
             csDia.sesiones.length > 0 ||
             csDia.registrosExtra.length > 0 ||
@@ -1284,7 +1996,8 @@ function renderizarVistaMesCalendario(claveFechaSel, hoyClave) {
         if (mostrarLabores) {
             if (boomInfo && boomInfo.diaInfo && boomInfo.diaInfo.tipo !== 'domingo_libre') {
                 var bd = boomInfo.diaInfo;
-                if (bd.cumplido) laborMini = '<div class="cal-cell-labor-tag is-done" title="Boom Solutions: Jornada 8h cumplida">✓ 8h</div>';
+                if (boomInfo.enVacaciones) laborMini = '<div class="cal-cell-labor-tag is-free" title="Boom Solutions: En Vacaciones">🏖️ Vac</div>';
+                else if (bd.cumplido) laborMini = '<div class="cal-cell-labor-tag is-done" title="Boom Solutions: Jornada 8h cumplida">✓ 8h</div>';
                 else if (bd.tipo === 'sabado_libre') laborMini = '<div class="cal-cell-labor-tag is-free" title="Boom Solutions: Sábado libre">🏖️ Lib</div>';
                 else if (bd.tipo === 'sabado_trabajo') laborMini = '<div class="cal-cell-labor-tag is-sab" title="Boom Solutions: Sábado de trabajo 8h">⚡ 8h</div>';
                 else laborMini = '<div class="cal-cell-labor-tag is-work" title="Boom Solutions: Turno 8:00–16:30">💼 8h</div>';
@@ -1497,6 +2210,7 @@ function renderizarPanelDetalleDia(claveFechaSel, hoyClave, finMesCacheOpt, boom
     // 5. LABORES & JORNADAS DEL DÍA (BOOM SOLUTIONS, BARBERÍA, TRAINER)
     if (mostrarLabores) {
         var boomDia = boomInfo ? boomInfo.diaInfo : null;
+        var boomEnVacDia = Boolean(boomInfo && boomInfo.enVacaciones);
         var mesClaveSel = claveFechaSel.slice(0, 7);
         html += '<div class="cal-day-section-block">' +
             '<div class="cal-day-section-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">' +
@@ -1509,12 +2223,17 @@ function renderizarPanelDetalleDia(claveFechaSel, hoyClave, finMesCacheOpt, boom
             '<div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">';
 
         if (boomDia) {
-            var esDescansoBoom = (boomDia.tipo === 'domingo_libre' || boomDia.tipo === 'sabado_libre');
+            var esDescansoBoom = boomEnVacDia || (boomDia.tipo === 'domingo_libre' || boomDia.tipo === 'sabado_libre');
             var labelBoom = 'Jornada Laboral Boom Solutions · 8:00 AM – 4:30 PM (8.0 hrs)';
             var pillBoomTxt = '💼 8.0h Programada';
             var pillBoomBg = 'rgba(99,102,241,0.18)';
             var pillBoomCol = '#a5b4fc';
-            if (boomDia.tipo === 'sabado_libre') {
+            if (boomEnVacDia && boomDia.tipo !== 'domingo_libre') {
+                labelBoom = 'Boom Solutions en Vacaciones · Sin jornada ni avisos';
+                pillBoomTxt = '🏖️ Vacaciones';
+                pillBoomBg = 'rgba(245,158,11,0.20)';
+                pillBoomCol = '#fcd34d';
+            } else if (boomDia.tipo === 'sabado_libre') {
                 labelBoom = 'Sábado Libre Asignado (Boom Solutions)';
                 pillBoomTxt = '🏖️ Sábado Libre';
                 pillBoomBg = 'rgba(16,185,129,0.18)';
@@ -1535,7 +2254,9 @@ function renderizarPanelDetalleDia(claveFechaSel, hoyClave, finMesCacheOpt, boom
                 pillBoomCol = '#34d399';
             }
 
-            html += '<div class="cal-labor-day-card" style="border-left: 3px solid ' + (boomDia.cumplido ? '#10b981' : (boomDia.tipo === 'sabado_trabajo' ? '#f59e0b' : '#6366f1')) + ';">' +
+            var vacToggleBtn = '<button type="button" class="cal-btn-complete-mini" style="' + (boomEnVacDia ? 'background:rgba(16,185,129,0.2); border-color:rgba(16,185,129,0.4); color:#6ee7b7;' : 'background:rgba(245,158,11,0.18); border-color:rgba(245,158,11,0.4); color:#fcd34d;') + '" onclick="toggleVacacionesBoomCalendario()">' + (boomEnVacDia ? '▶️ Reanudar Boom' : '🏖️ Vacaciones') + '</button>';
+
+            html += '<div class="cal-labor-day-card" style="border-left: 3px solid ' + (boomEnVacDia ? '#f59e0b' : (boomDia.cumplido ? '#10b981' : (boomDia.tipo === 'sabado_trabajo' ? '#f59e0b' : '#6366f1'))) + ';">' +
                 '<div style="flex:1; min-width:0;">' +
                     '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">' +
                         '<span class="cal-pill-badge" style="background:' + pillBoomBg + '; color:' + pillBoomCol + ';">🚀 ' + pillBoomTxt + '</span>' +
@@ -1543,6 +2264,7 @@ function renderizarPanelDetalleDia(claveFechaSel, hoyClave, finMesCacheOpt, boom
                     '<div style="font-size:13.5px; font-weight:700; color:#f8fafc;">' + labelBoom + '</div>' +
                 '</div>' +
                 '<div style="display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0;">' +
+                    vacToggleBtn +
                     (!esDescansoBoom ? '<button type="button" class="cal-btn-complete-mini" style="' + (boomDia.cumplido ? 'background:rgba(16,185,129,0.25); color:#6ee7b7;' : 'background:rgba(99,102,241,0.22); border-color:rgba(129,140,248,0.45); color:#c7d2fe;') + '" onclick="if(typeof toggleCumplidoDiaBoomDesdeCalendario===\'function\') toggleCumplidoDiaBoomDesdeCalendario(\'' + claveFechaSel + '\')">' + (boomDia.cumplido ? '✓ Cumplida (Revertir)' : '✓ Marcar 8.0h') + '</button>' : '') +
                     '<button type="button" class="cal-icon-btn" onclick="if(typeof abrirConfigSabadosBoomDesdeCalendario===\'function\') abrirConfigSabadosBoomDesdeCalendario(\'' + mesClaveSel + '\')" title="Ajustar Sábados Libres y Sueldos Boom">⚙️</button>' +
                 '</div>' +
@@ -1862,7 +2584,8 @@ function renderizarVistaSemanaCalendario(claveFechaSel, hoyClave) {
             var chips = [];
             if (boomDayData && boomDayData.diaInfo) {
                 var bdi = boomDayData.diaInfo;
-                if (bdi.tipo === 'sabado_libre') chips.push('🏖️ Sáb Libre');
+                if (boomDayData.enVacaciones && bdi.tipo !== 'domingo_libre') chips.push('🏖️ Vac Boom');
+                else if (bdi.tipo === 'sabado_libre') chips.push('🏖️ Sáb Libre');
                 else if (bdi.tipo !== 'domingo_libre') chips.push(bdi.cumplido ? '✓ Boom 8h' : '💼 Boom 8h');
             }
             if (csDayData.cortes.length > 0) chips.push('💈 ×' + csDayData.cortes.length);
@@ -1906,7 +2629,9 @@ function renderizarVistaSemanaCalendario(claveFechaSel, hoyClave) {
             : (mostrarPersonal ? rawRec : []);
         var rutinasDia = mostrarPersonal ? obtenerCronogramaParaDiaSemana(diaIdx) : [];
         var questsDia = mostrarQuests ? obtenerQuestsProgramadasParaFecha(fStr, hoyClave) : [];
-        var boomDiaInfo = weekDataByDay[diaIdx] && weekDataByDay[diaIdx].boom ? weekDataByDay[diaIdx].boom.diaInfo : null;
+        var boomDiaObj = weekDataByDay[diaIdx] ? weekDataByDay[diaIdx].boom : null;
+        var boomDiaInfo = boomDiaObj ? boomDiaObj.diaInfo : null;
+        var boomVacCol = _esFechaEnVacacionesBoomCal(fStr) || Boolean(boomDiaObj && boomDiaObj.enVacaciones);
 
         html += '<div class="cal-weekly-day-col ' + (esHoyCol ? 'is-today' : '') + '" style="height:' + (24 * HOUR_HEIGHT) + 'px;">';
 
@@ -1917,7 +2642,7 @@ function renderizarVistaSemanaCalendario(claveFechaSel, hoyClave) {
         }
 
         // 0. Bloque de turno laboral Boom Solutions (08:00 - 16:30 = 480..990 min)
-        var tieneTurnoBoom = !!(mostrarLabores && boomDiaInfo && (boomDiaInfo.tipo === 'laborable' || boomDiaInfo.tipo === 'sabado_trabajo'));
+        var tieneTurnoBoom = !!(mostrarLabores && !boomVacCol && boomDiaInfo && (boomDiaInfo.tipo === 'laborable' || boomDiaInfo.tipo === 'sabado_trabajo'));
         if (tieneTurnoBoom) {
             var bStart = 480;
             var bEnd = 990;
@@ -1938,6 +2663,7 @@ function renderizarVistaSemanaCalendario(claveFechaSel, hoyClave) {
 
         // 1. Pintar bloques del Cronograma Semanal Base
         rutinasDia.forEach(function(b) {
+            if (boomVacCol && _esBoomCronogramaBloque(b)) return;
             var rStart = parseHoraAMinutos(b.horaInicio);
             var rEnd = parseHoraAMinutos(b.horaFin);
             if (rStart === null || rEnd === null || rEnd <= rStart) return;
@@ -2099,14 +2825,111 @@ function renderizarApartadoEventos(hoyClave) {
         porFecha[e.fecha].push(e);
     });
 
+    // Organizador inteligente de capacidad (7 días + mejores huecos)
+    var durReq = Math.max(15, parseInt(CALENDARIO_ESTADO.buscadorDuracionMin, 10) || 60);
+    var franja = CALENDARIO_ESTADO.buscadorFranja || 'todas';
+    var mesCacheBoom = {};
+    var analisisSemana = [];
+    for (var d = 0; d < 7; d++) {
+        var fDia = sumarDiasAFechaStr(hoyClave, d);
+        var dispDia = analizarDisponibilidadDiaCalendario(fDia, durReq, '', { hoyClave: hoyClave, mesCacheBoom: mesCacheBoom });
+        var idxDia = obtenerIndiceDiaSemana(fDia);
+        var mNum = parseInt(fDia.slice(5, 7), 10) || 1;
+        var labelDia = d === 0 ? 'Hoy' : (DIAS_SEMANA_CORTOS[idxDia] || '');
+        var fechaShort = fDia.slice(8, 10) + ' ' + ((typeof MESES_NOMBRES !== 'undefined' && MESES_NOMBRES[mNum - 1]) ? MESES_NOMBRES[mNum - 1].slice(0, 3) : '');
+        var primerHueco = (dispDia.huecosLibres && dispDia.huecosLibres.length > 0) ? dispDia.huecosLibres[0].horaInicio : '09:00';
+        analisisSemana.push({
+            fecha: fDia,
+            labelDia: labelDia,
+            fechaShort: fechaShort,
+            disp: dispDia,
+            primerHueco: primerHueco
+        });
+    }
+
+    var mejoresHuecos = buscarMejoresEspaciosCalendario(hoyClave, '', durReq, '', {
+        franja: franja,
+        maxResultados: 4,
+        hoyClave: hoyClave,
+        mesCacheBoom: mesCacheBoom
+    });
+
+    var durOpciones = [
+        { min: 30, label: '30m' },
+        { min: 60, label: '1h' },
+        { min: 90, label: '1.5h' },
+        { min: 120, label: '2h' },
+        { min: 180, label: '3h' }
+    ];
+    var franjaOpciones = [
+        { val: 'todas', label: 'Cualquier hora' },
+        { val: 'manana', label: '🌅 Mañana' },
+        { val: 'tarde', label: '☀️ Tarde' },
+        { val: 'noche', label: '🌙 Noche' }
+    ];
+
+    var htmlPlanner = '<div class="cal-events-planner-box">' +
+        '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">' +
+            '<div>' +
+                '<div style="font-size:13.5px; font-weight:800; color:#e0f2fe;">🧭 Organizador y Buscador de Espacios Libres</div>' +
+                '<div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">Analiza Boom Solutions, Cronograma, Quests y Eventos para avisar qué días están Full y ubicar huecos reales.</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
+                durOpciones.map(function(op) {
+                    return '<button type="button" class="btn-tab-ubi ' + (durReq === op.min ? 'active' : '') + '" style="padding:4px 9px; font-size:11px;" onclick="CALENDARIO_ESTADO.buscadorDuracionMin=' + op.min + '; renderizarCalendario();">' + op.label + '</button>';
+                }).join('') +
+                '<select class="modal-input" style="padding:4px 8px; font-size:11.5px; width:auto;" onchange="CALENDARIO_ESTADO.buscadorFranja=this.value; renderizarCalendario();">' +
+                    franjaOpciones.map(function(fr) {
+                        return '<option value="' + fr.val + '" ' + (franja === fr.val ? 'selected' : '') + '>' + fr.label + '</option>';
+                    }).join('') +
+                '</select>' +
+            '</div>' +
+        '</div>' +
+        '<div class="cal-day-cap-strip">' +
+            analisisSemana.map(function(item) {
+                var st = item.disp.estado;
+                var ico = st === 'full' ? '🔴' : (st === 'cargado' ? '🟡' : '🟢');
+                var pie = item.disp.estaFull ? 'FULL' : (formatearDuracionLegible(item.disp.libreRestanteMin) + ' lib.');
+                return '<button type="button" class="cal-day-cap-pill is-' + st + '" onclick="abrirModalNuevoEvento(\'' + item.fecha + '\', \'evento\', null, \'' + item.primerHueco + '\', \'\', { duracionMinutos: ' + durReq + ' })" title="Toca para agendar en ' + calEscHtml(item.labelDia + ' ' + item.fechaShort) + '">' +
+                    '<span style="font-size:11px; font-weight:800; color:#f8fafc;">' + calEscHtml(item.labelDia) + '</span>' +
+                    '<span style="font-size:10px; color:#94a3b8;">' + calEscHtml(item.fechaShort) + '</span>' +
+                    '<span style="font-size:11.5px; font-weight:800;">' + ico + ' ' + item.disp.porcentajeOcupacion + '%</span>' +
+                    '<span style="font-size:10px; color:' + (item.disp.estaFull ? '#fca5a5' : '#6ee7b7') + ';">' + calEscHtml(pie) + '</span>' +
+                '</button>';
+            }).join('') +
+        '</div>';
+
+    if (mejoresHuecos.length > 0) {
+        htmlPlanner += '<div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">' +
+            '<div style="font-size:11px; font-weight:700; color:#94a3b8;">✨ Mejores espacios sugeridos para ' + calEscHtml(formatearDuracionLegible(durReq)) + ':</div>' +
+            mejoresHuecos.map(function(slot) {
+                var badgeCarga = slot.diaFull
+                    ? '<span style="color:#fca5a5;">Día lleno</span>'
+                    : '<span style="color:#6ee7b7;">' + slot.porcentajeOcupacionDia + '% ocupado</span>';
+                return '<div class="cal-free-slot-row">' +
+                    '<div style="font-size:12px; color:#e2e8f0;">' +
+                        '<strong>' + (slot.esMismoDia ? 'Hoy · ' : '') + calEscHtml(slot.fechaLegible) + '</strong> · ' +
+                        '<span style="color:#38bdf8; font-weight:800;">' + calEscHtml(slot.horaInicio) + '–' + calEscHtml(slot.horaFin) + '</span> ' +
+                        '<span style="font-size:11px; color:#94a3b8;">(' + badgeCarga + ')</span>' +
+                    '</div>' +
+                    '<button type="button" class="cal-slot-suggestion-chip is-best" onclick="abrirModalNuevoEvento(\'' + slot.fecha + '\', \'evento\', null, \'' + slot.horaInicio + '\', \'\', { duracionMinutos: ' + durReq + ' })">+ Agendar aquí</button>' +
+                '</div>';
+            }).join('') +
+        '</div>';
+    } else {
+        htmlPlanner += '<div class="cal-conflict-banner is-full" style="margin-top:6px; margin-bottom:0;">🚫 No se encontró un hueco libre continuo de <strong>' + calEscHtml(formatearDuracionLegible(durReq)) + '</strong> en esa franja durante los próximos 21 días. Prueba otra duración o franja horaria.</div>';
+    }
+    htmlPlanner += '</div>';
+
     var html = '<div class="card">' +
         '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px;">' +
             '<div>' +
                 '<h3 style="margin:0; font-size:17px; color:#f8fafc;">📆 Eventos & Bloques Agendados</h3>' +
-                '<p style="margin:3px 0 0 0; font-size:12px; color:#94a3b8;">Cálculo automático de hora fin por duración, aviso previo, multi-selección de Personas/Grupos y control de choques horarios.</p>' +
+                '<p style="margin:3px 0 0 0; font-size:12px; color:#94a3b8;">Detección automática de Día Full, búsqueda de espacios libres en otros días y control de choques horarios.</p>' +
             '</div>' +
             '<button type="button" class="btn-system" style="margin:0; padding:8px 14px; font-size:12.5px;" onclick="abrirModalNuevoEvento(null, \'evento\')">+ Nuevo Evento</button>' +
         '</div>' +
+        htmlPlanner +
         '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">' +
             '<button type="button" class="btn-tab-ubi ' + (filtro === 'proximos' ? 'active' : '') + '" onclick="CALENDARIO_ESTADO.filtroEventos=\'proximos\'; renderizarCalendario();">Próximos y Hoy</button>' +
             '<button type="button" class="btn-tab-ubi ' + (filtro === 'pasados' ? 'active' : '') + '" onclick="CALENDARIO_ESTADO.filtroEventos=\'pasados\'; renderizarCalendario();">Anteriores</button>' +
@@ -2194,6 +3017,20 @@ function renderizarApartadoDestacados() {
 
 function renderizarApartadoCronograma() {
     var bloques = Array.isArray(APP_STATE.cronogramaSemanal) ? APP_STATE.cronogramaSemanal : [];
+    var hoyCl = _obtenerClaveHoyCalendario();
+    var vacBoomHoy = _esFechaEnVacacionesBoomCal(hoyCl);
+    var cfgBoom = (APP_STATE.subappBoom && APP_STATE.subappBoom.config) || {};
+    var hastaTxt = cfgBoom.vacacionesHasta ? (' hasta el ' + calEscHtml(cfgBoom.vacacionesHasta)) : '';
+    var vacBanner = vacBoomHoy
+        ? '<div class="cal-vacation-card" style="margin-bottom:12px;">' +
+            '<div style="flex:1; min-width:0;">' +
+                '<div style="font-size:12.5px; font-weight:800; color:#fde68a;">🏖️ Vacaciones Boom Solutions activas' + hastaTxt + '</div>' +
+                '<div style="font-size:11px; color:#cbd5e1; margin-top:2px;">Los bloques y avisos de Boom Solutions están pausados y dejan libre tu agenda.</div>' +
+            '</div>' +
+            '<button type="button" class="cal-mini-link-btn" style="background:rgba(16,185,129,0.18); border-color:rgba(16,185,129,0.4); color:#6ee7b7;" onclick="toggleVacacionesBoomCalendario(false)">▶️ Reanudar Boom</button>' +
+          '</div>'
+        : '';
+
     var html = '<div class="card">' +
         '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px;">' +
             '<div>' +
@@ -2201,10 +3038,12 @@ function renderizarApartadoCronograma() {
                 '<p style="margin:3px 0 0 0; font-size:12px; color:#94a3b8;">Plantilla recurrente de Lunes a Domingo. Si un Evento puntual coincide en una fecha, el Evento tiene prioridad visual sin borrar tu rutina futura.</p>' +
             '</div>' +
             '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+                '<button type="button" class="btn-sync-action btn-sync-light" onclick="toggleVacacionesBoomCalendario()">' + (vacBoomHoy ? '▶️ Quitar Vacaciones Boom' : '🏖️ Vacaciones Boom') + '</button>' +
                 '<button type="button" class="btn-sync-action btn-sync-light" onclick="cambiarSeccionCalendario(\'semana\')">🗓️ Ver en Cuadrícula Horaria</button>' +
                 '<button type="button" class="btn-system" style="margin:0; padding:8px 14px; font-size:12.5px;" onclick="abrirModalNuevoEvento(null, \'cronograma\')">+ Agregar Bloque Base</button>' +
             '</div>' +
         '</div>' +
+        vacBanner +
         '<div class="cal-cronograma-week-grid">';
 
     for (var d = 0; d < 7; d++) {
@@ -2220,12 +3059,16 @@ function renderizarApartadoCronograma() {
             html += '<div style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">';
             delDia.forEach(function(b) {
                 var col = b.color || '#6366f1';
-                var avMin = obtenerMinutosAvisoPrevioCronograma(b);
+                var esBoomCro = _esBoomCronogramaBloque(b);
+                var avMin = (esBoomCro && _estanAvisosBoomPausadosCal(hoyCl)) ? 0 : obtenerMinutosAvisoPrevioCronograma(b);
                 var avTag = avMin > 0 ? (' · <span style="color:#7dd3fc;">🔔 ' + avMin + 'm antes</span>') : '';
                 var autoBadgesCro = _renderBadgesAutomatizacionCal(b);
-                html += '<div class="cal-cronograma-block-card" style="border-left:3px solid ' + col + ';">' +
+                var vacTagCro = (esBoomCro && vacBoomHoy)
+                    ? '<span class="cal-pill-badge" style="background:rgba(245,158,11,0.18); color:#fcd34d; margin-left:4px;">🏖️ Pausado por Vacaciones</span>'
+                    : '';
+                html += '<div class="cal-cronograma-block-card" style="border-left:3px solid ' + col + ';' + ((esBoomCro && vacBoomHoy) ? ' opacity:0.62;' : '') + '">' +
                     '<div style="flex:1; min-width:0;">' +
-                        '<div style="font-size:11px; font-weight:700; color:#94a3b8;">' + calEscHtml(b.horaInicio) + ' – ' + calEscHtml(b.horaFin) + ' · <span style="color:' + col + ';">' + calEscHtml(b.etiqueta || 'Rutina') + '</span>' + avTag + '</div>' +
+                        '<div style="font-size:11px; font-weight:700; color:#94a3b8;">' + calEscHtml(b.horaInicio) + ' – ' + calEscHtml(b.horaFin) + ' · <span style="color:' + col + ';">' + calEscHtml(b.etiqueta || 'Rutina') + '</span>' + avTag + vacTagCro + '</div>' +
                         '<div style="font-size:13px; font-weight:700; color:#f8fafc; margin-top:2px;">' + calEscHtml(b.titulo) + '</div>' +
                         (autoBadgesCro ? '<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:5px;">' + autoBadgesCro + '</div>' : '') +
                     '</div>' +
@@ -2401,13 +3244,173 @@ function seleccionarTipoModalCalendario(tipo) {
     }
 }
 
-function recalcularFinEventoYConflictos() {
+function _esEventoBoomEnModalCal() {
+    var titEl = document.getElementById('cal-ev-titulo');
+    var selTipo = document.getElementById('cal-ev-vincular-tipo');
+    var selLab = document.getElementById('cal-ev-labor');
+    var tit = titEl ? titEl.value.trim() : '';
+    var esLabBoom = Boolean(selTipo && selTipo.value === 'labor' && selLab && selLab.value === 'LAB-BOOM');
+    return esLabBoom || /\bboom\b/i.test(tit);
+}
+
+function _renderizarCargaYAlertasEventoModal(params) {
+    var fechaStr = params.fechaStr || '';
+    var inicioStr = params.inicioStr || '';
+    var calc = params.calc || null;
+    var excludeId = params.excludeId || '';
+    var desdeGuardado = !!params.desdeGuardado;
+
+    var cargaCard = document.getElementById('cal-ev-carga-dia-card');
+    var alertaBox = document.getElementById('cal-ev-conflicto-alerta');
+    var chkAuto = document.getElementById('cal-ev-auto-reubicar');
+    var autoReubicar = !!(chkAuto && chkAuto.checked);
+    var esEventoBoom = _esEventoBoomEnModalCal();
+
+    if (!fechaStr || !calc) {
+        if (cargaCard) { cargaCard.style.display = 'none'; cargaCard.innerHTML = ''; }
+        if (alertaBox) { alertaBox.style.display = 'none'; alertaBox.innerHTML = ''; }
+        return null;
+    }
+
+    var choques = detectarChoquesEvento(fechaStr, inicioStr, calc.duracionMinutos, excludeId);
+    var disp = choques.disponibilidadDia;
+    var sigActual = fechaStr + '|' + inicioStr + '|' + calc.duracionMinutos;
+    if (!desdeGuardado && CALENDARIO_ESTADO.confirmarForzadoSig && CALENDARIO_ESTADO.confirmarForzadoSig !== sigActual) {
+        CALENDARIO_ESTADO.confirmarForzadoSig = '';
+    }
+
+    // 1. Card visual de carga real del día
+    if (cargaCard && disp) {
+        var titDia = disp.esHoy ? 'Carga de Hoy' : ('Carga · ' + formatearFechaLegibleCorta(fechaStr));
+        var libreTxt = disp.esPasado
+            ? 'Fecha pasada'
+            : (disp.libreRestanteMin > 0 ? (formatearDuracionLegible(disp.libreRestanteMin) + ' libres') : 'Sin margen libre');
+        var fuenteBadges = [];
+        if (disp.resumenFuentes.boom) fuenteBadges.push('🚀 Boom 08:00–16:30');
+        if (disp.resumenFuentes.eventos > 0) fuenteBadges.push('📆 ' + disp.resumenFuentes.eventos + ' evento(s)');
+        if (disp.resumenFuentes.rutinas > 0) fuenteBadges.push('🕒 ' + disp.resumenFuentes.rutinas + ' rutina(s)');
+        if (disp.resumenFuentes.quests > 0) fuenteBadges.push('⚔️ ' + disp.resumenFuentes.quests + ' quest(s)');
+        var badgeIcon = disp.estado === 'full' ? '🔴' : (disp.estado === 'cargado' ? '🟡' : '🟢');
+
+        cargaCard.innerHTML =
+            '<div class="cal-day-load-head">' +
+                '<span>📊 ' + calEscHtml(titDia) + ' <span style="color:#94a3b8; font-weight:600;">(' + calEscHtml(disp.ventana.horaInicio + '–' + disp.ventana.horaFin) + ')</span></span>' +
+                '<span class="cal-day-load-badge is-' + disp.estado + '">' + badgeIcon + ' ' + calEscHtml(disp.etiquetaEstado) + ' · ' + disp.porcentajeOcupacion + '%</span>' +
+            '</div>' +
+            '<div class="cal-day-load-track"><div class="cal-day-load-fill is-' + disp.estado + '" style="width:' + disp.porcentajeOcupacion + '%;"></div></div>' +
+            '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:6px; font-size:11px; color:#94a3b8;">' +
+                '<span>Ocupado: <strong style="color:#e2e8f0;">' + calEscHtml(formatearDuracionLegible(disp.ocupadoMin) || '0 min') + '</strong> · Disponible: <strong style="color:' + (disp.estaFull ? '#fca5a5' : '#6ee7b7') + ';">' + calEscHtml(libreTxt) + '</strong></span>' +
+                (fuenteBadges.length > 0 ? '<span style="color:#64748b;">' + calEscHtml(fuenteBadges.join(' · ')) + '</span>' : '') +
+            '</div>';
+        cargaCard.style.display = 'block';
+    }
+
+    // 2. Alertas inteligentes (Día Full, Choques, Boom, Descanso, Rutina) + Sugerencias 1-toque
+    var hayChoqueEvento = choques.eventosSolapados.length > 0;
+    var hayChoqueBoom = Boolean(choques.boomSolapado && !esEventoBoom);
+    var hayDiaFull = Boolean(disp && disp.estaFull);
+    var requiereAlternativa = hayDiaFull || hayChoqueEvento || hayChoqueBoom;
+
+    var sugerencias = [];
+    if (alertaBox) {
+        var msgs = [];
+
+        if (hayDiaFull) {
+            var textoFull = '';
+            if (disp.razonFull === 'saturado_y_no_cabe') {
+                textoFull = '<strong>🚫 Día FULL (' + disp.porcentajeOcupacion + '% ocupado):</strong> este día ya está saturado y no queda ningún hueco libre continuo de <strong>' + calEscHtml(formatearDuracionLegible(calc.duracionMinutos)) + '</strong>. Te conviene agendarlo para otro día.';
+            } else if (disp.razonFull === 'saturado') {
+                textoFull = '<strong>🚫 Día FULL (' + disp.porcentajeOcupacion + '% ocupado):</strong> ya tienes casi todo tu día consumido (solo quedan ' + calEscHtml(formatearDuracionLegible(disp.libreRestanteMin)) + ' libres). Conviene pasarlo a un día con más espacio.';
+            } else {
+                var maxTxt = disp.mayorHuecoMin > 0 ? ('el mayor hueco continuo restante es de ' + formatearDuracionLegible(disp.mayorHuecoMin)) : 'no quedan huecos útiles restantes en ese día';
+                textoFull = '<strong>🚫 Día sin espacio para ' + calEscHtml(formatearDuracionLegible(calc.duracionMinutos)) + ':</strong> ' + calEscHtml(maxTxt) + '. Conviene agendarlo para otro día.';
+            }
+            msgs.push('<div class="cal-conflict-banner is-full">' + textoFull + '</div>');
+        }
+
+        if (hayChoqueEvento) {
+            var nombresEv = choques.eventosSolapados.map(function(e) {
+                return '"' + calEscHtml(e.titulo) + '" (' + calEscHtml(e.horaInicio) + '–' + calEscHtml(e.horaFin || '') + ')';
+            }).join(', ');
+            msgs.push('<div class="cal-conflict-banner is-error">⚠️ <strong>Conflicto con otro Evento:</strong> se solapa con ' + nombresEv + '.</div>');
+        }
+
+        if (hayChoqueBoom) {
+            msgs.push('<div class="cal-conflict-banner is-warn">💼 <strong>Turno Boom Solutions:</strong> entre 08:00 y 16:30 estás en horario laboral. Elige después de las 16:30 o en otro día libre.</div>');
+        }
+
+        if (choques.fueraDeSueno) {
+            msgs.push('<div class="cal-conflict-banner is-warn">😴 <strong>Fuera de tu jornada habitual:</strong> tu ventana activa configurada es ' + calEscHtml(choques.fueraDeSueno.horaDespertar + '–' + choques.fueraDeSueno.horaDormir) + '.</div>');
+        }
+
+        if (choques.rutinasDesplazadas.length > 0) {
+            var nombresRut = choques.rutinasDesplazadas.map(function(r) {
+                return '"' + calEscHtml(r.titulo) + '" (' + calEscHtml(r.horaInicio) + '–' + calEscHtml(r.horaFin) + ')';
+            }).join(', ');
+            msgs.push('<div class="cal-conflict-banner is-info">ℹ️ <strong>Prioridad sobre Cronograma Base:</strong> coincide con ' + nombresRut + '. El Evento tendrá prioridad visual ese día sin alterar tu rutina semanal.</div>');
+        }
+
+        if (requiereAlternativa) {
+            sugerencias = buscarMejoresEspaciosCalendario(fechaStr, inicioStr, calc.duracionMinutos, excludeId, { maxResultados: 4 });
+            var htmlChips = '';
+            if (sugerencias.length > 0) {
+                var mejor = sugerencias[0];
+                var autoGuardarChip = desdeGuardado ? 'true' : 'false';
+                var verboChip = desdeGuardado ? 'Agendar en' : 'Pasar a';
+                htmlChips += '<div class="cal-slot-suggestions-wrap">' +
+                    '<div style="font-size:11.5px; font-weight:700; color:' + (desdeGuardado ? '#fde68a' : '#cbd5e1') + ';">' +
+                        (desdeGuardado ? '📌 Elige cómo resolverlo con 1 toque:' : '✨ Espacios libres recomendados (toca para acomodar):') +
+                    '</div>' +
+                    '<div class="cal-slot-chips-row">' +
+                        sugerencias.map(function(s, idx) {
+                            var esMejor = idx === 0;
+                            var prefDia = s.esMismoDia ? 'Hoy' : s.fechaLegible;
+                            var etiqueta = (esMejor ? ('✨ ' + verboChip + ' ') : '📅 ') + prefDia + ' · ' + s.horaInicio + '–' + s.horaFin + ' (' + s.porcentajeOcupacionDia + '%)';
+                            return '<button type="button" class="cal-slot-suggestion-chip ' + (esMejor ? 'is-best' : '') + '" onclick="aplicarHuecoSugeridoEnModalEvento(\'' + s.fecha + '\', \'' + s.horaInicio + '\', ' + autoGuardarChip + ')">' + calEscHtml(etiqueta) + '</button>';
+                        }).join('');
+                if (desdeGuardado) {
+                    htmlChips += '<button type="button" class="cal-slot-suggestion-chip is-force" onclick="confirmarForzarEventoModal(\'' + calEscHtml(sigActual) + '\')">⚠️ Agendar aquí de todas formas</button>';
+                }
+                htmlChips += '</div>';
+                if (autoReubicar && !desdeGuardado) {
+                    htmlChips += '<div style="font-size:11px; color:#a5b4fc;">✨ Auto-organizar activo: al guardar se agendará automáticamente en <strong>' + calEscHtml((mejor.esMismoDia ? 'Hoy' : mejor.fechaLegible) + ' · ' + mejor.horaInicio + '–' + mejor.horaFin) + '</strong>.</div>';
+                }
+                htmlChips += '</div>';
+            } else {
+                htmlChips += '<div class="cal-conflict-banner is-warn" style="margin-top:6px;">No se encontró un hueco libre continuo en los próximos 21 días para esta duración.' +
+                    (desdeGuardado ? ' <button type="button" class="cal-slot-suggestion-chip is-force" style="margin-left:6px;" onclick="confirmarForzarEventoModal(\'' + calEscHtml(sigActual) + '\')">⚠️ Guardar de todas formas</button>' : '') +
+                    '</div>';
+            }
+            msgs.push(htmlChips);
+        }
+
+        if (msgs.length > 0) {
+            alertaBox.innerHTML = msgs.join('');
+            alertaBox.style.display = 'block';
+        } else {
+            alertaBox.style.display = 'none';
+            alertaBox.innerHTML = '';
+        }
+    }
+
+    return {
+        choques: choques,
+        disponibilidadDia: disp,
+        hayDiaFull: hayDiaFull,
+        hayChoqueEvento: hayChoqueEvento,
+        hayChoqueBoom: hayChoqueBoom,
+        requiereAlternativa: requiereAlternativa,
+        sugerencias: sugerencias,
+        sigActual: sigActual
+    };
+}
+
+function recalcularFinEventoYConflictos(opts) {
     var inFecha = document.getElementById('cal-ev-fecha');
     var inInicio = document.getElementById('cal-ev-inicio');
     var inDurVal = document.getElementById('cal-ev-duracion-val');
     var inDurUnit = document.getElementById('cal-ev-duracion-unit');
     var preview = document.getElementById('cal-ev-hora-fin-preview');
-    var alertaBox = document.getElementById('cal-ev-conflicto-alerta');
     var inEditId = document.getElementById('cal-modal-edit-id');
 
     var fechaStr = inFecha ? inFecha.value : '';
@@ -2426,35 +3429,65 @@ function recalcularFinEventoYConflictos() {
         }
     }
 
-    if (alertaBox) {
-        if (!calc || !fechaStr) {
-            alertaBox.style.display = 'none';
-            alertaBox.innerHTML = '';
-            return;
-        }
-        var excludeId = inEditId ? inEditId.value.trim() : '';
-        var choques = detectarChoquesEvento(fechaStr, inicioStr, calc.duracionMinutos, excludeId);
-        var msgs = [];
-        if (choques.eventosSolapados.length > 0) {
-            var nombresEv = choques.eventosSolapados.map(function(e) {
-                return '"' + calEscHtml(e.titulo) + '" (' + calEscHtml(e.horaInicio) + '–' + calEscHtml(e.horaFin || '') + ')';
-            }).join(', ');
-            msgs.push('<div class="cal-conflict-banner is-error">⚠️ <strong>Conflicto de horario:</strong> se solapa con ' + nombresEv + '.</div>');
-        }
-        if (choques.rutinasDesplazadas.length > 0) {
-            var nombresRut = choques.rutinasDesplazadas.map(function(r) {
-                return '"' + calEscHtml(r.titulo) + '" (' + calEscHtml(r.horaInicio) + '–' + calEscHtml(r.horaFin) + ')';
-            }).join(', ');
-            msgs.push('<div class="cal-conflict-banner is-info">ℹ️ <strong>Prioridad sobre Cronograma Base:</strong> coincide con ' + nombresRut + '. El Evento tendrá prioridad visual ese día sin alterar tu rutina de otras semanas.</div>');
-        }
-        if (msgs.length > 0) {
-            alertaBox.innerHTML = msgs.join('');
-            alertaBox.style.display = 'block';
-        } else {
-            alertaBox.style.display = 'none';
-            alertaBox.innerHTML = '';
-        }
+    var excludeId = inEditId ? inEditId.value.trim() : '';
+    return _renderizarCargaYAlertasEventoModal({
+        fechaStr: fechaStr,
+        inicioStr: inicioStr,
+        calc: calc,
+        excludeId: excludeId,
+        desdeGuardado: Boolean(opts && opts.desdeGuardado)
+    });
+}
+
+function aplicarHuecoSugeridoEnModalEvento(fechaStr, horaInicioStr, autoGuardar) {
+    var inFecha = document.getElementById('cal-ev-fecha');
+    var inInicio = document.getElementById('cal-ev-inicio');
+    if (!inFecha || !inInicio || !fechaStr || !horaInicioStr) return false;
+
+    inFecha.value = fechaStr;
+    inInicio.value = horaInicioStr;
+    CALENDARIO_ESTADO.confirmarForzadoSig = '';
+
+    if (typeof actualizarPreviewSerieModalCal === 'function') actualizarPreviewSerieModalCal('ev');
+    recalcularFinEventoYConflictos();
+
+    if (autoGuardar) {
+        return guardarNuevoEvento({ forzar: false });
     }
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('🗓️ Movido a ' + formatearFechaLegibleCorta(fechaStr) + ' · ' + horaInicioStr, '✨');
+    }
+    return true;
+}
+
+function autoAcomodarEventoEnModal(autoGuardar) {
+    var inFecha = document.getElementById('cal-ev-fecha');
+    var inInicio = document.getElementById('cal-ev-inicio');
+    var inDurVal = document.getElementById('cal-ev-duracion-val');
+    var inDurUnit = document.getElementById('cal-ev-duracion-unit');
+    var inEditId = document.getElementById('cal-modal-edit-id');
+
+    var fechaStr = inFecha ? inFecha.value : '';
+    var inicioStr = inInicio ? inInicio.value : '09:00';
+    var calc = calcularHoraFinDesdeDuracion(inicioStr, inDurVal ? inDurVal.value : 60, inDurUnit ? inDurUnit.value : 'min');
+    var durMin = calc ? calc.duracionMinutos : 60;
+    var excludeId = inEditId ? inEditId.value.trim() : '';
+
+    var sugs = buscarMejoresEspaciosCalendario(fechaStr, inicioStr, durMin, excludeId, { maxResultados: 3 });
+    if (sugs.length === 0) {
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('No hay espacios libres continuos de ' + formatearDuracionLegible(durMin) + ' en los próximos 21 días.', '⚠️');
+        }
+        return null;
+    }
+    var mejor = sugs[0];
+    aplicarHuecoSugeridoEnModalEvento(mejor.fecha, mejor.horaInicio, !!autoGuardar);
+    return mejor;
+}
+
+function confirmarForzarEventoModal(sig) {
+    CALENDARIO_ESTADO.confirmarForzadoSig = String(sig || '');
+    return guardarNuevoEvento({ forzar: true });
 }
 
 function poblarSelectoresAutomatizacionCalendario() {
@@ -2560,7 +3593,7 @@ function probarVozSerieModalCal(prefix) {
     var pasos = _calcularPasosSeriePreAvisos(hoyCl, startMs, Object.assign({}, serieCfg, { activo: true }), 'TEST', tit, false);
     var sample = pasos[1] || pasos[0];
     var frase = (sample && sample.voiceText) ? sample.voiceText : construirTextoVozHoraMonarca(new Date(), tit, 50);
-    anunciarVozHoraMonarca(frase, 'tono_zen');
+    anunciarVozHoraMonarca(frase, 'tono_zen', { esPrueba: true });
     if (typeof mostrarToastMonarca === 'function') {
         mostrarToastMonarca('🔊 ' + frase, '🗣️');
     }
@@ -2884,6 +3917,7 @@ function abrirModalNuevoEvento(fechaPredefinida, tipoInicial, editId, horaPredef
     // Reset estados iniciales
     CALENDARIO_ESTADO.personaIdsSeleccionadosModal = [];
     CALENDARIO_ESTADO.grupoIdsSeleccionadosModal = [];
+    CALENDARIO_ESTADO.confirmarForzadoSig = '';
     var inBuscar = document.getElementById('cal-ev-personas-buscar');
     if (inBuscar) inBuscar.value = '';
 
@@ -2904,6 +3938,8 @@ function abrirModalNuevoEvento(fechaPredefinida, tipoInicial, editId, horaPredef
     document.getElementById('cal-ev-duracion-unit').value = 'min';
     document.getElementById('cal-ev-aviso').value = '30';
     document.getElementById('cal-ev-color').value = '#38bdf8';
+    var chkAutoReub = document.getElementById('cal-ev-auto-reubicar');
+    if (chkAutoReub) chkAutoReub.checked = Boolean(extrasObj && extrasObj.autoReubicar);
     _aplicarConfigAutoAModalCal('ev', {
         silenciarTelefono: laborDefault === 'LAB-BOOM',
         modoSilencio: 'silent',
@@ -2957,8 +3993,19 @@ function abrirModalNuevoEvento(fechaPredefinida, tipoInicial, editId, horaPredef
 
     var tipoDestino = tipoInicial || (CALENDARIO_ESTADO.seccionActiva === 'eventos' ? 'evento' : (CALENDARIO_ESTADO.seccionActiva === 'destacados' ? 'destacado' : (CALENDARIO_ESTADO.seccionActiva === 'cronograma' ? 'cronograma' : 'recordatorio')));
 
-    // Precargar datos si viene prellenado desde otro módulo (ej: Personas)
+    // Precargar datos si viene prellenado desde otro módulo (ej: Personas o Buscador de Huecos)
     if (!editId && extrasObj && typeof extrasObj === 'object') {
+        if (extrasObj.duracionMinutos) {
+            var durExt = Math.max(5, parseInt(extrasObj.duracionMinutos, 10) || 60);
+            if (durExt >= 60 && durExt % 60 === 0) {
+                document.getElementById('cal-ev-duracion-val').value = durExt / 60;
+                document.getElementById('cal-ev-duracion-unit').value = 'horas';
+            } else {
+                document.getElementById('cal-ev-duracion-val').value = durExt;
+                document.getElementById('cal-ev-duracion-unit').value = 'min';
+            }
+            if (typeof recalcularHorasSugeridasModalCal === 'function') recalcularHorasSugeridasModalCal('ev', false);
+        }
         if (extrasObj.titulo) {
             document.getElementById('cal-ev-titulo').value = String(extrasObj.titulo);
             document.getElementById('cal-rec-titulo').value = String(extrasObj.titulo);
@@ -3196,7 +4243,8 @@ function crearGuardarRecordatorioCalendario(opts) {
     return recordatorioGuardado;
 }
 
-function guardarNuevoEvento() {
+function guardarNuevoEvento(opts) {
+    opts = opts || {};
     if (!APP_STATE.calendario) APP_STATE.calendario = [];
     if (!APP_STATE.cronogramaSemanal) APP_STATE.cronogramaSemanal = [];
 
@@ -3205,6 +4253,7 @@ function guardarNuevoEvento() {
     var ahora = Date.now();
 
     var toastCustomMsg = '';
+    var evReubicadoInfo = null;
 
     if (tipo === 'recordatorio') {
         var titulo = document.getElementById('cal-rec-titulo').value.trim();
@@ -3215,8 +4264,8 @@ function guardarNuevoEvento() {
         var recLaborEl = document.getElementById('cal-rec-labor');
         var recLaborId = recLaborEl ? recLaborEl.value : '';
 
-        if (!titulo) { alert('Ingresa el nombre del recordatorio.'); return; }
-        if (!fecha || !hora) { alert('Selecciona fecha y hora exacta para el recordatorio.'); return; }
+        if (!titulo) { alert('Ingresa el nombre del recordatorio.'); return { ok: false, reason: 'missing_title' }; }
+        if (!fecha || !hora) { alert('Selecciona fecha y hora exacta para el recordatorio.'); return { ok: false, reason: 'missing_datetime' }; }
 
         crearGuardarRecordatorioCalendario({
             titulo: titulo,
@@ -3238,24 +4287,69 @@ function guardarNuevoEvento() {
         var evAviso = parseInt(document.getElementById('cal-ev-aviso').value, 10) || 0;
         var evColor = document.getElementById('cal-ev-color').value || '#38bdf8';
 
-        if (!evTitulo) { alert('Ingresa el nombre del evento.'); return; }
-        if (!evFecha || !evInicio) { alert('Selecciona la fecha y hora de inicio del evento.'); return; }
+        if (!evTitulo) { alert('Ingresa el nombre del evento.'); return { ok: false, reason: 'missing_title' }; }
+        if (!evFecha || !evInicio) { alert('Selecciona la fecha y hora de inicio del evento.'); return { ok: false, reason: 'missing_datetime' }; }
 
         var calc = calcularHoraFinDesdeDuracion(evInicio, evDurVal, evDurUnit);
-        if (!calc) { alert('Ingresa una duración válida mayor a 0.'); return; }
+        if (!calc) { alert('Ingresa una duración válida mayor a 0.'); return { ok: false, reason: 'invalid_duration' }; }
 
         var cfgEv = _leerConfigAutoModalCal('ev', evInicio, calc.horaFin, calc.duracionMinutos);
 
-        // Alerta de confirmación si hay choque horario con otro Evento
+        var chkAutoEv = document.getElementById('cal-ev-auto-reubicar');
+        var autoReubicarEv = (opts.autoReubicar !== undefined) ? !!opts.autoReubicar : !!(chkAutoEv && chkAutoEv.checked);
         var choques = detectarChoquesEvento(evFecha, evInicio, calc.duracionMinutos, editId);
-        if (choques.eventosSolapados.length > 0) {
-            var nombresChoque = choques.eventosSolapados.map(function(e) {
-                return '• ' + e.titulo + ' (' + e.horaInicio + '–' + (e.horaFin || '') + ')';
-            }).join('\n');
-            if (!confirm('⚠️ Este evento se solapa en horario con otro evento programado:\n\n' + nombresChoque + '\n\n¿Deseas agendarlo de todas formas?')) {
-                return;
+        var dispEv = choques.disponibilidadDia;
+        var esEvBoom = (cfgEv.laborId === 'LAB-BOOM' || /\bboom\b/i.test(evTitulo));
+        var hayChoqueEv = choques.eventosSolapados.length > 0;
+        var hayChoqueBoomEv = Boolean(choques.boomSolapado && !esEvBoom);
+        var hayDiaFullEv = Boolean(dispEv && dispEv.estaFull);
+        var sigEv = evFecha + '|' + evInicio + '|' + calc.duracionMinutos;
+        var confirmadoForzado = Boolean(opts.forzar) || (CALENDARIO_ESTADO.confirmarForzadoSig === sigEv);
+
+        if (!confirmadoForzado && (hayDiaFullEv || hayChoqueEv || hayChoqueBoomEv)) {
+            if (autoReubicarEv) {
+                var alterns = buscarMejoresEspaciosCalendario(evFecha, evInicio, calc.duracionMinutos, editId, { maxResultados: 3 });
+                if (alterns.length > 0) {
+                    var mejorAlt = alterns[0];
+                    evReubicadoInfo = {
+                        fechaOriginal: evFecha,
+                        horaOriginal: evInicio,
+                        fechaNueva: mejorAlt.fecha,
+                        horaNueva: mejorAlt.horaInicio,
+                        motivo: hayDiaFullEv ? 'dia_full' : 'choque'
+                    };
+                    evFecha = mejorAlt.fecha;
+                    evInicio = mejorAlt.horaInicio;
+                    var inFEl = document.getElementById('cal-ev-fecha');
+                    var inIEl = document.getElementById('cal-ev-inicio');
+                    if (inFEl) inFEl.value = evFecha;
+                    if (inIEl) inIEl.value = evInicio;
+                    calc = calcularHoraFinDesdeDuracion(evInicio, calc.duracionMinutos, 'min') || calc;
+                    cfgEv = _leerConfigAutoModalCal('ev', evInicio, calc.horaFin, calc.duracionMinutos);
+                    toastCustomMsg = '✨ Auto-organizado al próximo espacio libre: ' + formatearFechaLegibleCorta(evFecha) + ' · ' + evInicio + '–' + calc.horaFin;
+                } else {
+                    recalcularFinEventoYConflictos({ desdeGuardado: true });
+                    return { ok: false, blocked: true, reason: 'sin_espacios' };
+                }
+            } else {
+                var estadoPanel = recalcularFinEventoYConflictos({ desdeGuardado: true });
+                var alertaDom = document.getElementById('cal-ev-conflicto-alerta');
+                if (alertaDom && typeof alertaDom.scrollIntoView === 'function') {
+                    alertaDom.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                if (typeof mostrarToastMonarca === 'function') {
+                    mostrarToastMonarca(hayDiaFullEv ? '🚫 Ese día ya está Full. Elige una alternativa sugerida o confirma abajo.' : '⚠️ Hay conflicto de horario. Elige un hueco libre o confirma abajo.', '🚫');
+                }
+                return {
+                    ok: false,
+                    blocked: true,
+                    reason: hayDiaFullEv ? 'dia_full' : 'choque',
+                    sugerencias: estadoPanel ? estadoPanel.sugerencias : []
+                };
             }
         }
+
+        CALENDARIO_ESTADO.confirmarForzadoSig = '';
 
         var fEvDate = parsearClaveFechaLocal(evFecha);
         if (fEvDate) {
@@ -3480,6 +4574,7 @@ function guardarNuevoEvento() {
     if (typeof mostrarToastMonarca === 'function') {
         mostrarToastMonarca(toastCustomMsg || (editId ? 'Calendario actualizado' : 'Guardado en Calendario'), '📅');
     }
+    return { ok: true, reubicado: evReubicadoInfo };
 }
 
 // ==========================================================================
@@ -3581,15 +4676,20 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
     var bloques = obtenerCronogramaParaDiaSemana(diaIdx);
     var lista = [];
     var tieneBloqueBoom08 = false;
+    var enVacacionesBoom = _esFechaEnVacacionesBoomCal(fechaStr);
+    var avisosBoomPausados = _estanAvisosBoomPausadosCal(fechaStr);
     var boomDataDia = obtenerInfoBoomParaDiaCal(fechaStr);
     var boomCumplidoDia = Boolean(boomDataDia && boomDataDia.diaInfo && boomDataDia.diaInfo.cumplido);
 
     bloques.forEach(function(b) {
         if (!b || !b.horaInicio || !b.horaFin) return;
+        var esBloqueBoom = _esBoomCronogramaBloque(b);
+        if (esBloqueBoom && enVacacionesBoom) return;
+
         var rStart = parseHoraAMinutos(b.horaInicio);
         var rEnd = parseHoraAMinutos(b.horaFin);
         if (rStart === null || rEnd === null || rEnd <= rStart) return;
-        if ((b.laborId === 'LAB-BOOM' || /boom/i.test(String(b.titulo || ''))) && rStart >= 450 && rStart <= 510) {
+        if (esBloqueBoom && rStart >= 450 && rStart <= 510) {
             tieneBloqueBoom08 = true;
         }
         var desplazado = eventosDia.some(function(ev) {
@@ -3597,13 +4697,17 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
         });
         if (desplazado) return;
 
-        var avisoMin = obtenerMinutosAvisoPrevioCronograma(b);
+        var avisoMin = (esBloqueBoom && avisosBoomPausados) ? 0 : obtenerMinutosAvisoPrevioCronograma(b);
         var startMs = obtenerFechaHoraMs(fechaStr, b.horaInicio);
         var endMs = obtenerFechaHoraMs(fechaStr, b.horaFin);
         var alertMs = avisoMin > 0 ? (startMs - (avisoMin * 60000)) : NaN;
         var hrsFinB = (Number(b.horasAlFinalizar) > 0)
             ? Number(b.horasAlFinalizar)
             : _calCalcularHorasSugeridasBloque(b.horaInicio, b.horaFin, 0, b.laborId || '');
+        var serieBloque = normalizarSeriePreAvisosCal(b.seriePreAvisos, b.laborId === 'LAB-BOOM' && !b.seriePreAvisosConfigurada);
+        if (esBloqueBoom && avisosBoomPausados) {
+            serieBloque = Object.assign({}, serieBloque, { activo: false });
+        }
         lista.push({
             esBoom: false,
             bloqueRef: b,
@@ -3631,12 +4735,12 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
                 : Boolean(b.skillId || b.laborId),
             horasAlFinalizar: hrsFinB,
             boomCumplidoDia: (b.laborId === 'LAB-BOOM') ? boomCumplidoDia : false,
-            seriePreAvisos: normalizarSeriePreAvisosCal(b.seriePreAvisos, b.laborId === 'LAB-BOOM' && !b.seriePreAvisosConfigurada)
+            seriePreAvisos: serieBloque
         });
     });
 
-    // Turno laboral Boom Solutions (08:00-16:30) si corresponde ese día y no hay ya un bloque Boom en Cronograma
-    if (!tieneBloqueBoom08) {
+    // Turno laboral Boom Solutions (08:00-16:30) si corresponde ese día y no hay ya un bloque Boom ni Vacaciones activas
+    if (!tieneBloqueBoom08 && !enVacacionesBoom) {
         var bdi = boomDataDia && boomDataDia.diaInfo ? boomDataDia.diaInfo : null;
         if (bdi && (bdi.tipo === 'laborable' || bdi.tipo === 'sabado_trabajo') && !bdi.cumplido) {
             var evCubreInicioBoom = eventosDia.some(function(ev) {
@@ -3648,11 +4752,15 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
                     : null;
                 var boomStartMs = obtenerFechaHoraMs(fechaStr, '08:00');
                 var boomEndMs = obtenerFechaHoraMs(fechaStr, '16:30');
-                var boomAvisoMin = CAL_AVISO_PREVIO_DEFAULT_MIN;
+                var boomAvisoMin = avisosBoomPausados ? 0 : CAL_AVISO_PREVIO_DEFAULT_MIN;
                 var hrsCfgBoom = (APP_STATE.subappBoom && APP_STATE.subappBoom.config && Number(APP_STATE.subappBoom.config.horasJornadaNormal)) || 8.0;
                 var serieBoomCfg = (APP_STATE.subappBoom && APP_STATE.subappBoom.config && APP_STATE.subappBoom.config.seriePreAvisos)
                     ? APP_STATE.subappBoom.config.seriePreAvisos
                     : null;
+                var serieBoomFinal = normalizarSeriePreAvisosCal(serieBoomCfg, true);
+                if (avisosBoomPausados) {
+                    serieBoomFinal = Object.assign({}, serieBoomFinal, { activo: false });
+                }
                 lista.push({
                     esBoom: true,
                     bloqueRef: null,
@@ -3667,7 +4775,7 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
                     avisoMin: boomAvisoMin,
                     startMs: boomStartMs,
                     endMs: boomEndMs,
-                    alertMs: boomStartMs - (boomAvisoMin * 60000),
+                    alertMs: boomAvisoMin > 0 ? (boomStartMs - (boomAvisoMin * 60000)) : NaN,
                     yaOkey: Boolean(regDia && regDia.boomAvisoOkey),
                     yaDisparado: Boolean(regDia && regDia.boomAvisoDisparado),
                     silenciarTelefono: true,
@@ -3678,7 +4786,7 @@ function _obtenerOcurrenciasHorarioParaFecha(fechaStr) {
                     preguntarAlTerminar: true,
                     horasAlFinalizar: hrsCfgBoom,
                     boomCumplidoDia: !!bdi.cumplido,
-                    seriePreAvisos: normalizarSeriePreAvisosCal(serieBoomCfg, true)
+                    seriePreAvisos: serieBoomFinal
                 });
             }
         }
@@ -4327,7 +5435,67 @@ function verificarDisparadoresCalendario() {
     sanitizarAutomatizacionesCalendario();
     var ahora = Date.now();
     var huboCambios = false;
+    var yaHabloEnEsteTick = false;
     var nuevosRecordatoriosDisparados = [];
+
+    var procesarPasosSerie = function(pasosList, fechaC, targetStartMs, serieCfg, tituloItem, serOkeyMap, serDispMap, usaNat, esBoomOpt) {
+        if (!Array.isArray(pasosList) || pasosList.length === 0 || isNaN(targetStartMs)) return;
+        var intervalMinS = (serieCfg && parseInt(serieCfg.intervaloMin, 10)) || 10;
+        var graceMs = Math.min(120000, Math.max(45000, intervalMinS * 30000));
+        pasosList.forEach(function(st) {
+            if (!st || (serOkeyMap && serOkeyMap[st.stepKey]) || (serDispMap && serDispMap[st.stepKey])) return;
+            if (ahora < st.timestamp) return;
+
+            var stepWindowEndMs = (st.timestamp < targetStartMs)
+                ? Math.min(st.timestamp + graceMs, targetStartMs - 1000)
+                : (targetStartMs + graceMs);
+
+            if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
+            if (!APP_STATE.registroDiarioCalendario[fechaC]) APP_STATE.registroDiarioCalendario[fechaC] = {};
+            if (!APP_STATE.registroDiarioCalendario[fechaC].serieDisparados) APP_STATE.registroDiarioCalendario[fechaC].serieDisparados = {};
+
+            // Si el paso ya expiró (ej. se abre la app a las 12:45/01:40 PM y el paso era de las 07:xx AM), cerrar en silencio sin voz, timbre ni toast
+            if (ahora > stepWindowEndMs) {
+                APP_STATE.registroDiarioCalendario[fechaC].serieDisparados[st.stepKey] = ahora;
+                if (serDispMap) serDispMap[st.stepKey] = ahora;
+                _registrarVozSerieGuardCal(st.stepKey, ahora);
+                huboCambios = true;
+                return;
+            }
+
+            if (usaNat && (ahora - st.timestamp) < 6000) return;
+
+            APP_STATE.registroDiarioCalendario[fechaC].serieDisparados[st.stepKey] = ahora;
+            if (serDispMap) serDispMap[st.stepKey] = ahora;
+            huboCambios = true;
+
+            if (_marcarYConsultarVozSerieGuardCal(st.stepKey, ahora, 21600000)) return;
+
+            if (st.vozHora) {
+                if (!yaHabloEnEsteTick) {
+                    yaHabloEnEsteTick = true;
+                    var minsRestVivos = Math.max(0, Math.round((targetStartMs - ahora) / 60000));
+                    var textoVozVivo = construirTextoVozHoraMonarca(new Date(ahora), tituloItem, minsRestVivos);
+                    anunciarVozHoraMonarca(textoVozVivo, 'tono_zen', {
+                        guardKey: st.stepKey,
+                        fireAtMs: st.timestamp,
+                        esPrueba: false
+                    });
+                } else {
+                    _registrarVozSerieGuardCal(st.stepKey, ahora);
+                }
+            } else {
+                _registrarVozSerieGuardCal(st.stepKey, ahora);
+                reproducirSonidoCalendario('tono_zen');
+            }
+
+            if (typeof mostrarToastMonarca === 'function') {
+                mostrarToastMonarca(st.title + ' · ' + st.body, st.vozHora ? '🗣️' : (esBoomOpt ? '🚀' : '⏰'));
+            }
+        });
+    };
+
+    var usaNatGlobal = Boolean(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonarcaAlarm && typeof window.Capacitor.Plugins.MonarcaAlarm.sincronizarCalendarioNativo === 'function');
 
     APP_STATE.calendario.forEach(function(item) {
         if (!item) return;
@@ -4348,55 +5516,46 @@ function verificarDisparadoresCalendario() {
             }
         }
 
-        // 2. Serie de pre-avisos escalonados con voz + Aviso previo de Eventos (predeterminado 30 min antes)
+        // 2. Serie de pre-avisos escalonados con voz + Aviso previo de Eventos
         var regDiaEvDisp = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[item.fecha]) || {};
         var serDispMapEv = regDiaEvDisp.serieDisparados || {};
         var serOkeyMapEv = regDiaEvDisp.serieOkey || {};
-        var pasosEv = (item.tipo === 'evento' && !item.completado && item.fecha && (item.horaInicio || item.hora))
-            ? _calcularPasosSeriePreAvisos(item.fecha, obtenerFechaHoraMs(item.fecha, item.horaInicio || item.hora), item.seriePreAvisos, 'EV:' + item.id, item.titulo, false)
+        var evStartMsS = (item.tipo === 'evento' && !item.completado && item.fecha && (item.horaInicio || item.hora))
+            ? obtenerFechaHoraMs(item.fecha, item.horaInicio || item.hora)
+            : NaN;
+        var pasosEv = (!isNaN(evStartMsS))
+            ? _calcularPasosSeriePreAvisos(item.fecha, evStartMsS, item.seriePreAvisos, 'EV:' + item.id, item.titulo, false)
             : [];
 
         if (pasosEv.length > 0) {
-            var evEndMsS = obtenerFechaHoraMs(item.fecha, item.horaInicio || item.hora) + ((parseInt(item.duracionMinutos, 10) || 60) * 60000);
-            pasosEv.forEach(function(st) {
-                if (ahora >= st.timestamp && ahora <= evEndMsS && !serOkeyMapEv[st.stepKey] && !serDispMapEv[st.stepKey]) {
-                    var usaNatEv = Boolean(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonarcaAlarm && typeof window.Capacitor.Plugins.MonarcaAlarm.sincronizarCalendarioNativo === 'function');
-                    if (usaNatEv && (ahora - st.timestamp) < 6000) return;
-                    if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
-                    if (!APP_STATE.registroDiarioCalendario[item.fecha]) APP_STATE.registroDiarioCalendario[item.fecha] = {};
-                    if (!APP_STATE.registroDiarioCalendario[item.fecha].serieDisparados) APP_STATE.registroDiarioCalendario[item.fecha].serieDisparados = {};
-                    APP_STATE.registroDiarioCalendario[item.fecha].serieDisparados[st.stepKey] = ahora;
-                    serDispMapEv[st.stepKey] = ahora;
-                    huboCambios = true;
-                    if (st.vozHora && st.voiceText) {
-                        anunciarVozHoraMonarca(st.voiceText, 'tono_zen');
-                    } else {
-                        reproducirSonidoCalendario('tono_zen');
-                    }
-                    if (typeof mostrarToastMonarca === 'function') {
-                        mostrarToastMonarca(st.title + ' · ' + st.body, st.vozHora ? '🗣️' : '⏰');
-                    }
-                }
-            });
+            procesarPasosSerie(pasosEv, item.fecha, evStartMsS, item.seriePreAvisos, item.titulo, serOkeyMapEv, serDispMapEv, usaNatGlobal, false);
         }
 
         var avisoEvMin = (item.tipo === 'evento') ? obtenerMinutosAvisoPrevioEvento(item) : 0;
         if (item.tipo === 'evento' && !item.completado && !item.avisoDescartado && avisoEvMin > 0 && item.fecha && (item.horaInicio || item.hora)) {
             var hIni = item.horaInicio || item.hora;
-            var startMs = obtenerFechaHoraMs(item.fecha, hIni);
+            var startMs = evStartMsS;
             var durMs = (parseInt(item.duracionMinutos, 10) || 60) * 60000;
             var endMs = startMs + durMs;
             var alertMs = startMs - (avisoEvMin * 60000);
             var cubiertoPorSerieEv = pasosEv.some(function(s) { return !isNaN(alertMs) && Math.abs(s.timestamp - alertMs) <= 60000; });
-            if (!cubiertoPorSerieEv && !isNaN(startMs) && ahora >= alertMs && ahora <= endMs && (!item.avisoDisparadoParaTs || item.avisoDisparadoParaTs < alertMs)) {
-                item.avisoDisparadoParaTs = alertMs;
-                item.avisoDisparadoEn = ahora;
-                item.fechaActualizacion = ahora;
-                huboCambios = true;
-                reproducirSonidoCalendario('tono_zen');
-                if (typeof mostrarToastMonarca === 'function') {
-                    var infoEv = formatearAvisoAnticipadoEvento(startMs, ahora, false);
-                    mostrarToastMonarca(infoEv.prefijoTitulo + ' ' + item.titulo + ' (' + hIni + ')', '📆');
+            if (!cubiertoPorSerieEv && !isNaN(startMs) && ahora >= alertMs && (!item.avisoDisparadoParaTs || item.avisoDisparadoParaTs < alertMs)) {
+                var evPreGraceEnd = Math.min(endMs, startMs + (15 * 60000));
+                if (ahora <= evPreGraceEnd) {
+                    item.avisoDisparadoParaTs = alertMs;
+                    item.avisoDisparadoEn = ahora;
+                    item.fechaActualizacion = ahora;
+                    huboCambios = true;
+                    reproducirSonidoCalendario('tono_zen');
+                    if (typeof mostrarToastMonarca === 'function') {
+                        var infoEv = formatearAvisoAnticipadoEvento(startMs, ahora, false);
+                        mostrarToastMonarca(infoEv.prefijoTitulo + ' ' + item.titulo + ' (' + hIni + ')', '📆');
+                    }
+                } else if (ahora > evPreGraceEnd) {
+                    item.avisoDisparadoParaTs = alertMs;
+                    item.avisoDisparadoEn = ahora;
+                    item.fechaActualizacion = ahora;
+                    huboCambios = true;
                 }
             }
         }
@@ -4405,7 +5564,6 @@ function verificarDisparadoresCalendario() {
     // 3. Aviso previo y Serie con Voz de Bloques del Horario Semanal y Turno Boom
     var hoyClave = _obtenerClaveHoyCalendario();
     var mananaClave = sumarDiasAFechaStr(hoyClave, 1);
-    var usaNatHor = Boolean(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MonarcaAlarm && typeof window.Capacitor.Plugins.MonarcaAlarm.sincronizarCalendarioNativo === 'function');
     [hoyClave, mananaClave].forEach(function(fStr) {
         var regDiaH = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[fStr]) || {};
         var serDispMapH = regDiaH.serieDisparados || {};
@@ -4416,31 +5574,14 @@ function verificarDisparadoresCalendario() {
             var uidPrefH = oc.esBoom ? 'BOOM:BOOM' : ('CRO:' + oc.id);
             var pasosHor = _calcularPasosSeriePreAvisos(fStr, oc.startMs, oc.seriePreAvisos, uidPrefH, oc.titulo, oc.esBoom);
             if (pasosHor.length > 0 && !oc.boomCumplidoDia) {
-                pasosHor.forEach(function(st) {
-                    if (ahora >= st.timestamp && ahora <= oc.endMs && !serOkeyMapH[st.stepKey] && !serDispMapH[st.stepKey]) {
-                        if (usaNatHor && (ahora - st.timestamp) < 6000) return;
-                        if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
-                        if (!APP_STATE.registroDiarioCalendario[fStr]) APP_STATE.registroDiarioCalendario[fStr] = {};
-                        if (!APP_STATE.registroDiarioCalendario[fStr].serieDisparados) APP_STATE.registroDiarioCalendario[fStr].serieDisparados = {};
-                        APP_STATE.registroDiarioCalendario[fStr].serieDisparados[st.stepKey] = ahora;
-                        serDispMapH[st.stepKey] = ahora;
-                        huboCambios = true;
-                        if (st.vozHora && st.voiceText) {
-                            anunciarVozHoraMonarca(st.voiceText, 'tono_zen');
-                        } else {
-                            reproducirSonidoCalendario('tono_zen');
-                        }
-                        if (typeof mostrarToastMonarca === 'function') {
-                            mostrarToastMonarca(st.title + ' · ' + st.body, st.vozHora ? '🗣️' : (oc.esBoom ? '🚀' : '⏰'));
-                        }
-                    }
-                });
+                procesarPasosSerie(pasosHor, fStr, oc.startMs, oc.seriePreAvisos, oc.titulo, serOkeyMapH, serDispMapH, usaNatGlobal, oc.esBoom);
             }
 
             if (oc.yaOkey || oc.yaDisparado || oc.avisoMin <= 0 || isNaN(oc.alertMs)) return;
             var cubiertoPorSerieH = pasosHor.some(function(s) { return Math.abs(s.timestamp - oc.alertMs) <= 60000; });
             if (cubiertoPorSerieH) return;
-            if (ahora >= oc.alertMs && ahora <= oc.endMs) {
+            if (ahora >= oc.alertMs) {
+                var horPreGraceEnd = Math.min(oc.endMs, oc.startMs + (15 * 60000));
                 if (oc.esBoom) {
                     if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
                     if (!APP_STATE.registroDiarioCalendario[fStr]) APP_STATE.registroDiarioCalendario[fStr] = {};
@@ -4450,10 +5591,12 @@ function verificarDisparadoresCalendario() {
                     oc.bloqueRef.fechaActualizacion = ahora;
                 }
                 huboCambios = true;
-                reproducirSonidoCalendario('tono_zen');
-                if (typeof mostrarToastMonarca === 'function') {
-                    var infoHor = formatearAvisoAnticipadoEvento(oc.startMs, ahora, true);
-                    mostrarToastMonarca(infoHor.prefijoTitulo + ' ' + oc.titulo + ' (' + oc.horaInicio + ')', oc.esBoom ? '🚀' : '🗓️');
+                if (ahora <= horPreGraceEnd) {
+                    reproducirSonidoCalendario('tono_zen');
+                    if (typeof mostrarToastMonarca === 'function') {
+                        var infoHor = formatearAvisoAnticipadoEvento(oc.startMs, ahora, true);
+                        mostrarToastMonarca(infoHor.prefijoTitulo + ' ' + oc.titulo + ' (' + oc.horaInicio + ')', oc.esBoom ? '🚀' : '🗓️');
+                    }
                 }
             }
         });
@@ -4490,9 +5633,16 @@ function verificarDisparadoresCalendario() {
 
 function reproducirSonidoCalendario(tipo) {
     try {
+        if (window._MONARCA_AUDIO_MUTED_UNTIL && Date.now() < window._MONARCA_AUDIO_MUTED_UNTIL) return;
+        if (window._MONARCA_SOUND_CAL_TIMER) {
+            clearTimeout(window._MONARCA_SOUND_CAL_TIMER);
+            window._MONARCA_SOUND_CAL_TIMER = null;
+        }
         if (typeof reproducirGolpeAlarmaSintetizada === 'function') {
             reproducirGolpeAlarmaSintetizada(tipo || 'tono_digital');
-            setTimeout(function() {
+            window._MONARCA_SOUND_CAL_TIMER = setTimeout(function() {
+                window._MONARCA_SOUND_CAL_TIMER = null;
+                if (window._MONARCA_AUDIO_MUTED_UNTIL && Date.now() < window._MONARCA_AUDIO_MUTED_UNTIL) return;
                 try { reproducirGolpeAlarmaSintetizada(tipo || 'tono_digital'); } catch(e) {}
             }, 420);
         }
@@ -4678,10 +5828,12 @@ function obtenerAlertasCalendarioActivas() {
             }
         }
 
-        var pushSerieAlertas = function(pasosList, fechaC, serOkeyMap, horaIniStr, horaFinStr, colorHex, vistaDest) {
+        var pushSerieAlertas = function(pasosList, fechaC, serOkeyMap, horaIniStr, horaFinStr, colorHex, vistaDest, eventStartMsOpt) {
             var safeF = String(fechaC).replace(/'/g, "\\'");
+            var evRefStart = Number(eventStartMsOpt);
             pasosList.forEach(function(st) {
-                var endWin = st.timestamp + ((st.minsRestantes + 30) * 60000);
+                var capStart = !isNaN(evRefStart) ? (evRefStart + (15 * 60000)) : (st.timestamp + ((st.minsRestantes + 15) * 60000));
+                var endWin = Math.min(capStart, st.timestamp + (20 * 60000));
                 if (ahora >= st.timestamp && ahora <= endWin && !(serOkeyMap && serOkeyMap[st.stepKey])) {
                     var safeStep = String(st.stepKey).replace(/'/g, "\\'");
                     var safeAId = String(st.alertId).replace(/'/g, "\\'");
@@ -4715,11 +5867,14 @@ function obtenerAlertasCalendarioActivas() {
 
         // 2. Serie escalonada con voz + Avisos previos de Eventos próximos o en curso (predeterminado 30 min antes)
         var regDiaEvA = (APP_STATE.registroDiarioCalendario && APP_STATE.registroDiarioCalendario[item.fecha]) || {};
-        var pasosEvA = (item.tipo === 'evento' && !item.completado && item.fecha && item.horaInicio)
-            ? _calcularPasosSeriePreAvisos(item.fecha, obtenerFechaHoraMs(item.fecha, item.horaInicio), item.seriePreAvisos, 'EV:' + item.id, item.titulo, false)
+        var evStartMsA = (item.tipo === 'evento' && !item.completado && item.fecha && item.horaInicio)
+            ? obtenerFechaHoraMs(item.fecha, item.horaInicio)
+            : NaN;
+        var pasosEvA = (!isNaN(evStartMsA))
+            ? _calcularPasosSeriePreAvisos(item.fecha, evStartMsA, item.seriePreAvisos, 'EV:' + item.id, item.titulo, false)
             : [];
         if (pasosEvA.length > 0) {
-            pushSerieAlertas(pasosEvA, item.fecha, regDiaEvA.serieOkey || {}, item.horaInicio, item.horaFin || '', item.color || '#38bdf8', 'mes');
+            pushSerieAlertas(pasosEvA, item.fecha, regDiaEvA.serieOkey || {}, item.horaInicio, item.horaFin || '', item.color || '#38bdf8', 'mes', evStartMsA);
         }
 
         var avisoEvMin = (item.tipo === 'evento') ? obtenerMinutosAvisoPrevioEvento(item) : 0;
@@ -4782,7 +5937,7 @@ function obtenerAlertasCalendarioActivas() {
             if (pasosHA.length > 0) {
                 var safeFStrH = String(fStr).replace(/'/g, "\\'");
                 pasosHA.forEach(function(st) {
-                    var endWinH = oc.startMs + (30 * 60000);
+                    var endWinH = Math.min(oc.startMs + (15 * 60000), st.timestamp + (20 * 60000));
                     if (ahora >= st.timestamp && ahora <= endWinH && !serOkeyHA[st.stepKey]) {
                         var safeStepH = String(st.stepKey).replace(/'/g, "\\'");
                         var safeAIdH = String(st.alertId).replace(/'/g, "\\'");
@@ -5030,6 +6185,7 @@ function confirmarOkeyAvisoCronograma(bloqueId, fechaClave) {
 
 function confirmarOkeyAvisoBoom(fechaClave) {
     var fClave = String(fechaClave || _obtenerClaveHoyCalendario());
+    detenerVozYAlertasCalendario(false);
     if (window.APP_STATE) {
         if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
         if (!APP_STATE.registroDiarioCalendario[fClave]) APP_STATE.registroDiarioCalendario[fClave] = {};
@@ -5048,6 +6204,7 @@ function confirmarOkeyAvisoBoom(fechaClave) {
 function confirmarOkeySeriePreAvisoCal(stepKey, fechaClave, alertIdOpt) {
     var fClave = String(fechaClave || _obtenerClaveHoyCalendario());
     var sKey = String(stepKey || '');
+    detenerVozYAlertasCalendario(false);
     if (window.APP_STATE && sKey) {
         if (!APP_STATE.registroDiarioCalendario) APP_STATE.registroDiarioCalendario = {};
         if (!APP_STATE.registroDiarioCalendario[fClave]) APP_STATE.registroDiarioCalendario[fClave] = {};
@@ -5445,9 +6602,13 @@ function programarAlarmasCalendarioNativas() {
             }).catch(function() {});
 
             // Cancelar futuras programaciones equivalentes en LocalNotifications para no duplicar en Android
-            if (ln && typeof ln.cancel === 'function') {
+            if (typeof window.limpiarNotificacionesTelefonoPorFiltro === 'function') {
+                window.limpiarNotificacionesTelefonoPorFiltro(function(dk, recM) {
+                    return Boolean(recM && recM.futureAt && (dk.indexOf('alerta-cal-') === 0 || dk.indexOf('alerta-sueno-') === 0));
+                });
+            } else if (ln && typeof ln.cancel === 'function') {
                 try {
-                    var regTel = JSON.parse(localStorage.getItem('monarca_phone_notifs_v1') || '{}');
+                    var regTel = JSON.parse(localStorage.getItem('monarca_notifs_telefono_despachadas_v1') || '{}');
                     var keysMap = regTel.keys || {};
                     var cancelIds = [];
                     Object.keys(keysMap).forEach(function(dk) {
@@ -5457,7 +6618,7 @@ function programarAlarmasCalendarioNativas() {
                             delete keysMap[dk];
                         }
                     });
-                    localStorage.setItem('monarca_phone_notifs_v1', JSON.stringify(regTel));
+                    localStorage.setItem('monarca_notifs_telefono_despachadas_v1', JSON.stringify(regTel));
                     if (cancelIds.length > 0) {
                         ln.cancel({ notifications: cancelIds }).catch(function() {});
                     }
@@ -5609,6 +6770,10 @@ window.confirmarCierreBloqueCalendario = confirmarCierreBloqueCalendario;
 window.posponerCierreBloqueCalendario = posponerCierreBloqueCalendario;
 window.omitirCierreBloqueCalendario = omitirCierreBloqueCalendario;
 window.procesarAccionesCalendarioNativas = procesarAccionesCalendarioNativas;
+window.toggleVacacionesBoomCalendario = toggleVacacionesBoomCalendario;
+window.detenerVozYAlertasCalendario = detenerVozYAlertasCalendario;
+window._esFechaEnVacacionesBoomCal = _esFechaEnVacacionesBoomCal;
+window._estanAvisosBoomPausadosCal = _estanAvisosBoomPausadosCal;
 
 /**
  * Devuelve los candidatos matutinos (03:00 a 13:00) de una fecha dada desde Recordatorios, Eventos y Horario Semanal/Boom.
@@ -5676,4 +6841,11 @@ function obtenerCandidatosMatutinosCalendario(fechaStr) {
 }
 
 window.obtenerCandidatosMatutinosCalendario = obtenerCandidatosMatutinosCalendario;
-
+window.analizarDisponibilidadDiaCalendario = analizarDisponibilidadDiaCalendario;
+window.buscarMejoresEspaciosCalendario = buscarMejoresEspaciosCalendario;
+window.detectarChoquesEvento = detectarChoquesEvento;
+window.aplicarHuecoSugeridoEnModalEvento = aplicarHuecoSugeridoEnModalEvento;
+window.autoAcomodarEventoEnModal = autoAcomodarEventoEnModal;
+window.confirmarForzarEventoModal = confirmarForzarEventoModal;
+window.guardarNuevoEvento = guardarNuevoEvento;
+window.abrirModalNuevoEvento = abrirModalNuevoEvento;

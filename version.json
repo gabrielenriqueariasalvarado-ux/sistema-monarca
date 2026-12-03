@@ -1,5 +1,5 @@
 {
-  "version": "11.57",
+  "version": "11.58",
   "fecha": "2026-12-03",
-  "resumen": "Aislamiento mensual estricto en Finanzas (v11.57): los gastos ocasionales, préstamos e ingresos de meses pasados ya no se filtran al cambiar a un mes nuevo (ej. Diciembre), y los cobros/pagos recurrentes ahora se guardan por mes para reiniciar como Pendiente cada mes nuevo sin borrar el historial ni los saldos reales de tarjetas, junto con desglose de Pagado y Por pagar."
+  "resumen": "Organizador Inteligente «Día Full», Corrección de Voz Atrasada y Modo Vacaciones Boom (v11.58): al crear/editar eventos detecta saturación del día y sugiere otros días; además elimina definitivamente el bug que reproducía avisos matutinos viejos (ej. 07:10 AM a las 12:45 PM) o dejaba el audio/TTS pegado en móvil y PC, e incorpora Modo Vacaciones y silencio de avisos Boom sincronizados."
 }

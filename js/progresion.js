@@ -1921,11 +1921,23 @@ function iniciarSintetizadorAlarmaLoop(tipo) {
     }, 1400);
 }
 
+function _obtenerAudioContextAlarmaMonarca() {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!window._MONARCA_SHARED_AUDIO_CTX || window._MONARCA_SHARED_AUDIO_CTX.state === 'closed') {
+        window._MONARCA_SHARED_AUDIO_CTX = new AudioCtx();
+    }
+    var ctx = window._MONARCA_SHARED_AUDIO_CTX;
+    if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        try { ctx.resume().catch(function() {}); } catch (eR) {}
+    }
+    return ctx;
+}
+
 function reproducirGolpeAlarmaSintetizada(tipo) {
     try {
-        var AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContext) return;
-        var ctx = new AudioContext();
+        var ctx = _obtenerAudioContextAlarmaMonarca();
+        if (!ctx) return;
 
         if (tipo === 'tono_digital') {
             // Beep-Beep digital clásico

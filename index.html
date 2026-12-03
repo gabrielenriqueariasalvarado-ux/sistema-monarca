@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.57">
+    <link rel="stylesheet" href="style.css?v=11.58">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.57</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.58</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.57</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.58</div>
                     </div>
                 </div>
             </div>
@@ -5389,6 +5389,15 @@
                             <div id="cal-ev-hora-fin-preview" class="cal-hora-fin-box">⏱️ --:--</div>
                         </div>
                     </div>
+                    <div id="cal-ev-carga-dia-card" class="cal-day-load-card" style="display: none; margin-bottom: 10px;"></div>
+                    <div id="cal-ev-conflicto-alerta" style="display: none; margin-bottom: 10px;"></div>
+                    <label class="cal-toggle-row cal-auto-toggle" style="margin-bottom: 12px; background: rgba(99, 102, 241, 0.08); border-color: rgba(99, 102, 241, 0.28);">
+                        <input type="checkbox" id="cal-ev-auto-reubicar" onchange="if(typeof recalcularFinEventoYConflictos==='function') recalcularFinEventoYConflictos();" style="width: 16px; height: 16px; accent-color: #818cf8; cursor: pointer;">
+                        <div>
+                            <div class="cal-auto-toggle-title">✨ Auto-organizar si el día está full o choca</div>
+                            <div class="cal-auto-toggle-sub">Al guardar, busca y agenda automáticamente en el próximo espacio libre si ese día ya no cabe.</div>
+                        </div>
+                    </label>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                         <div class="modal-form-group">
                             <label>Aviso Previo (Campana):</label>
@@ -5512,8 +5521,6 @@
                             <div id="cal-ev-horas-hint" style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Se sugerirá automáticamente al finalizar este evento.</div>
                         </div>
                     </div>
-
-                    <div id="cal-ev-conflicto-alerta" style="display: none; margin-bottom: 12px;"></div>
 
                     <div class="modal-form-group">
                         <label style="display:flex; justify-content:space-between; align-items:center;">
@@ -8568,30 +8575,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.57"></script>
-    <script src="js/permisos.js?v=11.57"></script>
-    <script src="js/perfil.js?v=11.57"></script>
-    <script src="js/progresion.js?v=11.57"></script>
-    <script src="js/estado-personal.js?v=11.57"></script>
-    <script src="js/finanzas.js?v=11.57"></script>
-    <script src="js/ideas.js?v=11.57"></script>
-    <script src="js/mqtt-autopc.js?v=11.57"></script>
-    <script src="js/dinamicas.js?v=11.57"></script>
-    <script src="js/calendario.js?v=11.57"></script>
-    <script src="js/inventario.js?v=11.57"></script>
-    <script src="js/reproductor.js?v=11.57"></script>
-    <script src="js/ia-monarca-tools.js?v=11.57"></script>
-    <script src="js/ia.js?v=11.57"></script>
-    <script src="js/jarvis-voz.js?v=11.57"></script>
+    <script src="js/core.js?v=11.58"></script>
+    <script src="js/permisos.js?v=11.58"></script>
+    <script src="js/perfil.js?v=11.58"></script>
+    <script src="js/progresion.js?v=11.58"></script>
+    <script src="js/estado-personal.js?v=11.58"></script>
+    <script src="js/finanzas.js?v=11.58"></script>
+    <script src="js/ideas.js?v=11.58"></script>
+    <script src="js/mqtt-autopc.js?v=11.58"></script>
+    <script src="js/dinamicas.js?v=11.58"></script>
+    <script src="js/calendario.js?v=11.58"></script>
+    <script src="js/inventario.js?v=11.58"></script>
+    <script src="js/reproductor.js?v=11.58"></script>
+    <script src="js/ia-monarca-tools.js?v=11.58"></script>
+    <script src="js/ia.js?v=11.58"></script>
+    <script src="js/jarvis-voz.js?v=11.58"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.57"></script>
+    <script type="module" src="js/firebase-config.js?v=11.58"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.57')
+                navigator.serviceWorker.register('sw.js?v=11.58')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

@@ -667,32 +667,29 @@ var MES_BOOM_ACTUAL = null;
 function asegurarEstructuraBoom() {
     if (!APP_STATE) return;
     if (!APP_STATE.subappBoom || typeof APP_STATE.subappBoom !== 'object') {
-        APP_STATE.subappBoom = {
-            config: {
-                sueldoQuincena1: 0,
-                sueldoQuincena2: 0,
-                bonoDia3: 0,
-                horarioInicio: "08:00",
-                horarioFin: "16:30",
-                breakMinutos: 30,
-                horasJornadaNormal: 8.0,
-                horasJornadaSabado: 8.0
-            },
-            planificaciones: {}
-        };
+        APP_STATE.subappBoom = {};
     }
-    if (!APP_STATE.subappBoom.config) {
-        APP_STATE.subappBoom.config = {
-            sueldoQuincena1: 0,
-            sueldoQuincena2: 0,
-            bonoDia3: 0,
-            horarioInicio: "08:00",
-            horarioFin: "16:30",
-            breakMinutos: 30,
-            horasJornadaNormal: 8.0,
-            horasJornadaSabado: 8.0
-        };
+    if (!APP_STATE.subappBoom.config || typeof APP_STATE.subappBoom.config !== 'object') {
+        APP_STATE.subappBoom.config = {};
     }
+    var cfg = APP_STATE.subappBoom.config;
+    var defaults = {
+        sueldoQuincena1: 0,
+        sueldoQuincena2: 0,
+        bonoDia3: 0,
+        horarioInicio: "08:00",
+        horarioFin: "16:30",
+        breakMinutos: 30,
+        horasJornadaNormal: 8.0,
+        horasJornadaSabado: 8.0,
+        vacacionesActivas: false,
+        vacacionesHasta: "",
+        avisosBoomSilenciados: false,
+        configUpdatedAt: 0
+    };
+    Object.keys(defaults).forEach(function(k) {
+        if (cfg[k] === undefined) cfg[k] = defaults[k];
+    });
     if (!APP_STATE.subappBoom.planificaciones) {
         APP_STATE.subappBoom.planificaciones = {};
     }
@@ -935,6 +932,9 @@ function renderizarSubAppBoom() {
 
     var pctHoras = totalHorasPlanificadas > 0 ? Math.round((totalHorasCumplidas / totalHorasPlanificadas) * 100) : 0;
     var sabadosOk = (totalSabadosLibres === 2);
+    var vacActivas = !!config.vacacionesActivas;
+    var vacHasta = String(config.vacacionesHasta || '').replace(/[^0-9-]/g, '');
+    var avisosSil = !!config.avisosBoomSilenciados;
 
     var html = `
     <!-- BARRA SELECTORA DE MES & ALERTA SÁBADOS -->
@@ -950,6 +950,41 @@ function renderizarSubAppBoom() {
                 <span>Sábados Libres: <strong>${totalSabadosLibres} / 2</strong></span>
             </div>
             ${!sabadosOk ? `<span style="font-size: 11px; color: #fbbf24; font-weight: 700;">(Debes definir exactamente 2 sábados libres)</span>` : ''}
+        </div>
+    </div>
+
+    <!-- PANEL DE VACACIONES Y CONTROL DE AVISOS / VOZ -->
+    <div class="cal-vacation-panel ${vacActivas ? 'is-active' : ''}">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <div style="min-width: 200px; flex: 1;">
+                <div style="font-size: 13.5px; font-weight: 800; color: ${vacActivas ? '#fde68a' : '#f8fafc'}; display: flex; align-items: center; gap: 7px;">
+                    <span>🏖️ Modo Vacaciones &amp; Control de Avisos Boom</span>
+                    ${vacActivas ? '<span style="font-size:10px; padding:2px 8px; border-radius:999px; background:rgba(245,158,11,0.28); color:#fef3c7;">ACTIVO</span>' : ''}
+                </div>
+                <div style="font-size: 11.5px; color: #94a3b8; margin-top: 2px;">
+                    ${vacActivas
+                        ? ('Turnos 08:00–16:30, avisos previos y voz automática de Boom están deshabilitados' + (vacHasta ? (' hasta el ' + vacHasta) : ' hasta que los reactives') + '.')
+                        : 'Actívalo cuando salgas de vacaciones para pausar tus turnos, choques en calendario y avisos de voz.'}
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <label class="cal-vacation-switch-row" for="boom-vacaciones-switch">
+                    <input id="boom-vacaciones-switch" type="checkbox" switch ${vacActivas ? 'checked' : ''} onchange="if(typeof toggleVacacionesBoomCalendario==='function') toggleVacacionesBoomCalendario(this.checked, { hasta: (document.getElementById('boom-vacaciones-hasta')||{}).value || '' })">
+                    <span>🏖️ Estoy de vacaciones</span>
+                </label>
+                <label class="cal-vacation-switch-row" for="boom-silenciar-avisos-switch">
+                    <input id="boom-silenciar-avisos-switch" type="checkbox" switch ${avisosSil ? 'checked' : ''} onchange="if(typeof toggleVacacionesBoomCalendario==='function') toggleVacacionesBoomCalendario(this.checked, { soloAvisos: true })">
+                    <span>🔇 Silenciar avisos/voz</span>
+                </label>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08);">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <label for="boom-vacaciones-hasta" style="font-size: 11.5px; font-weight: 700; color: #cbd5e1;">Hasta (opcional):</label>
+                <input id="boom-vacaciones-hasta" type="date" value="${vacHasta}" style="background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; border-radius: 8px; padding: 5px 8px; font-size: 12px;" onchange="if(typeof toggleVacacionesBoomCalendario==='function'){ var chk=document.getElementById('boom-vacaciones-switch'); toggleVacacionesBoomCalendario(chk ? chk.checked : true, { hasta: this.value }); }">
+                ${vacHasta ? '<button type="button" class="cal-mini-link-btn" onclick="if(typeof toggleVacacionesBoomCalendario===\'function\'){ var chk=document.getElementById(\'boom-vacaciones-switch\'); toggleVacacionesBoomCalendario(chk ? chk.checked : false, { hasta: \'\' }); }">✕ Sin fecha límite</button>' : ''}
+            </div>
+            <button type="button" class="cal-mini-link-btn" style="background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.4); color: #fca5a5;" onclick="if(typeof detenerVozYAlertasCalendario==='function') detenerVozYAlertasCalendario(true)">⏹️ Detener audio/voz ahora</button>
         </div>
     </div>
 
@@ -1510,6 +1545,7 @@ function guardarConfigBoom() {
     APP_STATE.subappBoom.config.sueldoQuincena1 = q1;
     APP_STATE.subappBoom.config.sueldoQuincena2 = q2;
     APP_STATE.subappBoom.config.bonoDia3 = b3;
+    APP_STATE.subappBoom.config.configUpdatedAt = Date.now();
 
     // Aplicar configuración de sábados libres al mes
     var planMes = APP_STATE.subappBoom.planificaciones[MES_BOOM_ACTUAL];

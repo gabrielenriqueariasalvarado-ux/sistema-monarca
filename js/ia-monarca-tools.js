@@ -726,7 +726,9 @@
                     serie_anticipacion_min: { type: 'integer', description: 'Minutos antes del inicio para empezar la serie (ej. 60).' },
                     serie_cantidad: { type: 'integer', description: 'Cantidad de recordatorios en la serie (ej. 6).' },
                     serie_intervalo_min: { type: 'integer', description: 'Intervalo en minutos entre avisos (ej. 10).' },
-                    serie_voz_hora: { type: 'boolean', description: 'Anunciar la hora por voz en cada aviso de la serie.' }
+                    serie_voz_hora: { type: 'boolean', description: 'Anunciar la hora por voz en cada aviso de la serie.' },
+                    auto_ubicar: { type: 'boolean', description: 'Si el día está full o choca en horario, reubica automáticamente el evento al próximo espacio libre compatible.' },
+                    forzar: { type: 'boolean', description: 'Permite guardar el evento aunque el día esté saturado o haya solapamiento.' }
                 },
                 required: ['tipo', 'titulo']
             }
@@ -846,18 +848,21 @@
         {
             type: 'function',
             name: 'monarca_registrar_labor_habilidad',
-            description: 'Suma horas o minutos practicados a una Habilidad registrada (+EXP) o registra una jornada laboral (con honorarios opcionales a Finanzas).',
+            description: 'Suma horas o minutos practicados a una Habilidad registrada (+EXP), registra una jornada laboral (con honorarios opcionales a Finanzas), o activa/desactiva el Modo Vacaciones / silencio de avisos de Boom Solutions.',
             parameters: {
                 type: 'object',
                 properties: {
-                    accion: { type: 'string', enum: ['sumar_horas_habilidad', 'registrar_jornada_laboral'], description: 'Acción a registrar.' },
+                    accion: { type: 'string', enum: ['sumar_horas_habilidad', 'registrar_jornada_laboral', 'configurar_vacaciones_boom'], description: 'Acción a registrar.' },
                     habilidad_nombre_o_id: { type: 'string', description: 'Nombre o ID de la habilidad.' },
                     horas: { type: 'number', description: 'Horas a sumar/trabajar (ej. 1.5).' },
                     minutos: { type: 'integer', description: 'Minutos alternativos si se dio en minutos (ej. 45).' },
                     labor_nombre_o_id: { type: 'string', description: 'Labor (Boom, Barbería, Personal Trainer, etc.) para registrar jornada.' },
                     descripcion: { type: 'string', description: 'Descripción de la jornada laboral.' },
                     honorarios_usd: { type: 'number', description: 'Honorarios opcionales ganados en USD.' },
-                    fecha: { type: 'string', description: 'Fecha YYYY-MM-DD (por defecto hoy).' }
+                    fecha: { type: 'string', description: 'Fecha YYYY-MM-DD (por defecto hoy).' },
+                    vacaciones_activas: { type: 'boolean', description: 'true para activar Vacaciones Boom (pausa turnos y avisos), false para reanudar.' },
+                    hasta_fecha: { type: 'string', description: 'Fecha límite opcional YYYY-MM-DD para Vacaciones Boom ("" si es indefinido).' },
+                    silenciar_avisos: { type: 'boolean', description: 'true para silenciar solo avisos/voz de Boom manteniendo el horario.' }
                 },
                 required: ['accion']
             }
@@ -983,9 +988,20 @@
         for (var i = 0; i < dias; i++) {
             var iso = _sumarDiasISO(inicio, i);
             var data = _obtenerAgendaFecha(iso);
+            var dispIA = (typeof global.analizarDisponibilidadDiaCalendario === 'function')
+                ? global.analizarDisponibilidadDiaCalendario(iso, 60, '')
+                : null;
             resDias.push({
                 fecha: iso,
                 dia_semana: DIAS_SEMANA_ES[_diaSemanaDeISO(iso)] || '',
+                carga_dia: dispIA ? {
+                    estado: dispIA.estado,
+                    esta_full: dispIA.estaFull,
+                    porcentaje_ocupacion: dispIA.porcentajeOcupacion,
+                    ocupado_min: dispIA.ocupadoMin,
+                    libre_restante_min: dispIA.libreRestanteMin,
+                    huecos_libres: (dispIA.huecosLibres || []).map(function(h) { return h.horaInicio + '-' + h.horaFin; })
+                } : null,
                 destacados: (data.destacados || []).map(function(d) { return { id: d.id, titulo: d.titulo, descripcion: d.descripcion || '', persona: d.personaNombre || '' }; }),
                 eventos: (data.eventos || []).map(function(e) { return { id: e.id, titulo: e.titulo, inicio: e.horaInicio || e.hora || '', fin: e.horaFin || '', completado: !!e.completado, silenciar_telefono: !!e.silenciarTelefono, skill: e.skillNombre || e.skillId || '', labor: e.laborId || '', serie_pre_avisos: (e.seriePreAvisos && e.seriePreAvisos.activo) ? e.seriePreAvisos : null, descripcion: e.descripcion || '' }; }),
                 recordatorios: (data.recordatorios || []).map(function(r) { return { id: r.id, titulo: r.titulo, hora: r.hora || '', completado: !!r.completado, persona: r.personaNombre || '' }; }),
@@ -1474,25 +1490,27 @@
             if (!hora) hora = '09:00';
             var durMin = Math.max(5, parseInt(args.duracion_minutos, 10) || 60);
             var avisoMin = (args.aviso_previo_min !== undefined) ? (parseInt(args.aviso_previo_min, 10) || 0) : 30;
-            var horaFin = '';
-            var cruzaMed = false;
-            if (typeof global.calcularHoraFinDesdeDuracion === 'function') {
-                var c = global.calcularHoraFinDesdeDuracion(hora, durMin, 'min');
-                if (c) {
-                    horaFin = c.horaFin;
-                    cruzaMed = !!c.cruzaMedianoche;
+            var _calcFinEvIA = function(hIniStr) {
+                if (typeof global.calcularHoraFinDesdeDuracion === 'function') {
+                    var c = global.calcularHoraFinDesdeDuracion(hIniStr, durMin, 'min');
+                    if (c) return { horaFin: c.horaFin, cruzaMed: !!c.cruzaMedianoche };
                 }
-            } else {
-                var hp = hora.split(':');
+                var hp = String(hIniStr || '09:00').split(':');
                 var totMin = (parseInt(hp[0], 10) || 0) * 60 + (parseInt(hp[1], 10) || 0) + durMin;
-                cruzaMed = totMin >= 1440;
                 var mMod = totMin % 1440;
-                horaFin = String(Math.floor(mMod / 60)).padStart(2, '0') + ':' + String(mMod % 60).padStart(2, '0');
-            }
+                return {
+                    horaFin: String(Math.floor(mMod / 60)).padStart(2, '0') + ':' + String(mMod % 60).padStart(2, '0'),
+                    cruzaMed: totMin >= 1440
+                };
+            };
+
+            var calcFinObj = _calcFinEvIA(hora);
+            var horaFin = calcFinObj.horaFin;
+            var cruzaMed = calcFinObj.cruzaMed;
 
             var choques = (typeof global.detectarChoquesEvento === 'function')
                 ? global.detectarChoquesEvento(fecha, hora, durMin, '')
-                : { eventosSolapados: [] };
+                : { eventosSolapados: [], rutinasDesplazadas: [], boomSolapado: null, disponibilidadDia: null };
 
             var infAuto = (typeof global.inferirAutomatizacionPorTituloCal === 'function')
                 ? global.inferirAutomatizacionPorTituloCal(titulo, hora, horaFin, durMin)
@@ -1502,6 +1520,71 @@
                 ? _buscarEnLista(APP_STATE.habilidades || [], args.skill_nombre_o_id, function(s) { return [s.nombre || '', s.id || '']; })
                 : (infAuto.skillId ? _buscarEnLista(APP_STATE.habilidades || [], infAuto.skillId, function(s) { return [s.id || '', s.nombre || '']; }) : null);
             var evLaborId = args.labor_id ? String(args.labor_id) : (evSkillObj ? '' : (infAuto.laborId || ''));
+            var esEvBoom = (evLaborId === 'LAB-BOOM' || /\bboom\b/i.test(titulo));
+
+            var dispDia = choques.disponibilidadDia || null;
+            var hayDiaFull = Boolean(dispDia && dispDia.estaFull);
+            var hayChoqueEv = (choques.eventosSolapados || []).length > 0;
+            var hayChoqueBoom = Boolean(choques.boomSolapado && !esEvBoom);
+            var reubicadoInfo = null;
+
+            if (!args.forzar && (hayDiaFull || hayChoqueEv || hayChoqueBoom)) {
+                var sugsLibres = (typeof global.buscarMejoresEspaciosCalendario === 'function')
+                    ? global.buscarMejoresEspaciosCalendario(fecha, hora, durMin, '', { maxResultados: 4 })
+                    : [];
+                if (args.auto_ubicar && sugsLibres.length > 0) {
+                    var mejorIA = sugsLibres[0];
+                    reubicadoInfo = {
+                        fecha_original: fecha,
+                        hora_original: hora,
+                        motivo: hayDiaFull ? 'dia_full' : 'choque_horario'
+                    };
+                    fecha = mejorIA.fecha;
+                    hora = mejorIA.horaInicio;
+                    calcFinObj = _calcFinEvIA(hora);
+                    horaFin = calcFinObj.horaFin;
+                    cruzaMed = calcFinObj.cruzaMed;
+                    choques = (typeof global.detectarChoquesEvento === 'function')
+                        ? global.detectarChoquesEvento(fecha, hora, durMin, '')
+                        : { eventosSolapados: [], rutinasDesplazadas: [] };
+                    infAuto = (typeof global.inferirAutomatizacionPorTituloCal === 'function')
+                        ? global.inferirAutomatizacionPorTituloCal(titulo, hora, horaFin, durMin)
+                        : infAuto;
+                } else {
+                    return {
+                        data: {
+                            ok: false,
+                            bloqueado: true,
+                            dia_full: hayDiaFull,
+                            motivo: hayDiaFull ? 'dia_full' : (hayChoqueEv ? 'conflicto_evento' : 'turno_boom'),
+                            mensaje: hayDiaFull
+                                ? ('Ese día (' + fecha + ') ya está FULL (' + dispDia.porcentajeOcupacion + '% ocupado). Conviene agendarlo en otro día.')
+                                : ('El horario ' + hora + '–' + horaFin + ' del ' + fecha + ' choca con compromisos existentes.'),
+                            disponibilidad_dia: dispDia ? {
+                                estado: dispDia.estado,
+                                porcentaje_ocupacion: dispDia.porcentajeOcupacion,
+                                ocupado_min: dispDia.ocupadoMin,
+                                libre_restante_min: dispDia.libreRestanteMin,
+                                razon_full: dispDia.razonFull || ''
+                            } : null,
+                            solapado_con: (choques.eventosSolapados || []).map(function(e) { return e.titulo + ' (' + e.horaInicio + '–' + (e.horaFin || '') + ')'; }),
+                            boom_solapado: hayChoqueBoom ? choques.boomSolapado : null,
+                            sugerencias_libres: sugsLibres.map(function(s) {
+                                return {
+                                    fecha: s.fecha,
+                                    fecha_legible: s.fechaLegible,
+                                    hora_inicio: s.horaInicio,
+                                    hora_fin: s.horaFin,
+                                    ocupacion_dia_pct: s.porcentajeOcupacionDia
+                                };
+                            })
+                        },
+                        vista: 'vista-calendario',
+                        label: hayDiaFull ? 'Día Full detectado' : 'Conflicto horario'
+                    };
+                }
+            }
+
             var evSilenciar = (args.silenciar_telefono !== undefined) ? !!args.silenciar_telefono : Boolean(infAuto.silenciarTelefono || evLaborId === 'LAB-BOOM');
             var evModoSil = (args.modo_silencio === 'vibrate') ? 'vibrate' : 'silent';
             var evPregFin = (args.preguntar_al_terminar !== undefined) ? !!args.preguntar_al_terminar : true;
@@ -1557,7 +1640,7 @@
             };
             APP_STATE.calendario.push(nuevoEv);
             _guardarYRefrescar(['calendario']);
-            _notificarToast('📅 Evento agendado: ' + titulo + ' (' + fecha + ' ' + hora + ')', '📅');
+            _notificarToast((reubicadoInfo ? '✨ Auto-reubicado: ' : '📅 Evento agendado: ') + titulo + ' (' + fecha + ' ' + hora + ')', reubicadoInfo ? '✨' : '📅');
             return {
                 data: {
                     ok: true,
@@ -1567,6 +1650,7 @@
                     fecha: fecha,
                     hora_inicio: hora,
                     hora_fin: horaFin,
+                    auto_reubicado: reubicadoInfo,
                     silenciar_telefono: evSilenciar,
                     skill: nuevoEv.skillNombre || '',
                     labor: evLaborId,
@@ -1575,7 +1659,7 @@
                 },
                 vista: 'vista-calendario',
                 esEscritura: true,
-                label: 'Evento: ' + _recortar(titulo, 24)
+                label: (reubicadoInfo ? 'Auto-agendado: ' : 'Evento: ') + _recortar(titulo, 22)
             };
         }
 
@@ -2251,6 +2335,55 @@
         args = args || {};
         if (!global.APP_STATE) return { data: { ok: false, error: 'APP_STATE no disponible' }, label: 'Error' };
         var accion = String(args.accion || '');
+        if (accion === 'configurar_vacaciones_boom') {
+            var vacAct = (typeof args.vacaciones_activas === 'boolean') ? args.vacaciones_activas : undefined;
+            var silAct = (typeof args.silenciar_avisos === 'boolean') ? args.silenciar_avisos : undefined;
+            var hastaF = (args.hasta_fecha !== undefined) ? String(args.hasta_fecha || '').trim().slice(0, 10) : undefined;
+            var cfgBoomRes = null;
+
+            if (typeof global.toggleVacacionesBoomCalendario === 'function') {
+                if (vacAct !== undefined || hastaF !== undefined) {
+                    var vacOpts = { silencioso: true };
+                    if (hastaF !== undefined) vacOpts.hasta = hastaF;
+                    cfgBoomRes = global.toggleVacacionesBoomCalendario(vacAct, vacOpts);
+                }
+                if (silAct !== undefined) {
+                    cfgBoomRes = global.toggleVacacionesBoomCalendario(silAct, { soloAvisos: true, silencioso: true });
+                }
+                if (vacAct === undefined && hastaF === undefined && silAct === undefined) {
+                    cfgBoomRes = global.toggleVacacionesBoomCalendario(true, { silencioso: true });
+                }
+            } else {
+                if (!APP_STATE.subappBoom || typeof APP_STATE.subappBoom !== 'object') APP_STATE.subappBoom = {};
+                if (!APP_STATE.subappBoom.config || typeof APP_STATE.subappBoom.config !== 'object') APP_STATE.subappBoom.config = {};
+                if (vacAct !== undefined) APP_STATE.subappBoom.config.vacacionesActivas = vacAct;
+                if (hastaF !== undefined) APP_STATE.subappBoom.config.vacacionesHasta = hastaF;
+                if (silAct !== undefined) APP_STATE.subappBoom.config.avisosBoomSilenciados = silAct;
+                APP_STATE.subappBoom.config.configUpdatedAt = Date.now();
+                cfgBoomRes = APP_STATE.subappBoom.config;
+                _guardarYRefrescar(['calendario', 'labores']);
+            }
+
+            var isVacOn = Boolean(cfgBoomRes && cfgBoomRes.vacacionesActivas);
+            var isSilOn = Boolean(cfgBoomRes && cfgBoomRes.avisosBoomSilenciados);
+            var hastaTxt = (cfgBoomRes && cfgBoomRes.vacacionesHasta) ? cfgBoomRes.vacacionesHasta : '';
+            _notificarToast(
+                isVacOn ? ('🏖️ Vacaciones Boom activadas' + (hastaTxt ? (' hasta ' + hastaTxt) : '')) : (isSilOn ? '🔇 Avisos Boom silenciados' : '🚀 Horario Boom activo'),
+                isVacOn ? '🏖️' : (isSilOn ? '🔇' : '🚀')
+            );
+            return {
+                data: {
+                    ok: true,
+                    vacaciones_activas: isVacOn,
+                    hasta_fecha: hastaTxt,
+                    silenciar_avisos: isSilOn
+                },
+                vista: 'vista-calendario',
+                esEscritura: true,
+                label: isVacOn ? 'Vacaciones Boom ON' : (isSilOn ? 'Avisos Boom OFF' : 'Boom Reanudado')
+            };
+        }
+
         var horas = Number(args.horas) || 0;
         var mins = Number(args.minutos) || 0;
         if (!(horas > 0) && mins > 0) horas = Math.round((mins / 60) * 100) / 100;

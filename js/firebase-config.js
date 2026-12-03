@@ -798,10 +798,17 @@ function fusionarEstadosInteligente(local, remoto) {
 
     // 6.5 SUB-APPS LABORALES (BOOM SOLUTIONS & BARBERÍA)
     if (local.subappBoom || remoto.subappBoom) {
-        fusion.subappBoom = Object.assign({}, remoto.subappBoom || {}, local.subappBoom || {});
-        if (local.subappBoom && local.subappBoom.planificaciones) {
-            fusion.subappBoom.planificaciones = Object.assign({}, (remoto.subappBoom ? remoto.subappBoom.planificaciones : {}) || {}, local.subappBoom.planificaciones || {});
-        }
+        var boomL = local.subappBoom || {};
+        var boomR = remoto.subappBoom || {};
+        fusion.subappBoom = Object.assign({}, boomR, boomL);
+        var cfgL = (boomL && boomL.config) ? boomL.config : {};
+        var cfgR = (boomR && boomR.config) ? boomR.config : {};
+        var tsCfgL = Number(cfgL.configUpdatedAt) || 0;
+        var tsCfgR = Number(cfgR.configUpdatedAt) || 0;
+        fusion.subappBoom.config = (tsCfgR > tsCfgL)
+            ? Object.assign({}, cfgL, cfgR)
+            : Object.assign({}, cfgR, cfgL);
+        fusion.subappBoom.planificaciones = Object.assign({}, boomR.planificaciones || {}, boomL.planificaciones || {});
     }
     if (local.subappBarberia || remoto.subappBarberia) {
         var barbL = local.subappBarberia || { clientes: [], cortes: [] };

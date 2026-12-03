@@ -119,7 +119,11 @@ const DEFAULT_STATE = {
             horarioFin: "16:30",
             breakMinutos: 30,
             horasJornadaNormal: 8.0,
-            horasJornadaSabado: 8.0
+            horasJornadaSabado: 8.0,
+            vacacionesActivas: false,
+            vacacionesHasta: "",
+            avisosBoomSilenciados: false,
+            configUpdatedAt: 0
         },
         planificaciones: {}
     },
@@ -2442,7 +2446,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '11.57';
+var MONARCA_APP_VERSION = '11.58';
 var MONARCA_APP_VERSION_FECHA = '2026-12-03';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
@@ -2848,15 +2852,20 @@ function _guardarRegistroNotifsTelefono(reg) {
     _MONARCA_DISPATCH_CACHE = reg;
     try {
         var kList = Object.keys(reg.keys || {});
-        if (kList.length > 150) {
+        if (kList.length > 90) {
             kList.sort(function(a, b) {
                 return ((reg.keys[a] && reg.keys[a].ts) || 0) - ((reg.keys[b] && reg.keys[b].ts) || 0);
             });
-            kList.slice(0, kList.length - 150).forEach(function(oldK) {
+            kList.slice(0, kList.length - 90).forEach(function(oldK) {
                 delete reg.keys[oldK];
             });
         }
-        localStorage.setItem(MONARCA_NOTIFS_DISPATCH_KEY, JSON.stringify(reg));
+        var raw = JSON.stringify(reg);
+        if (typeof MonarcaDB !== 'undefined' && typeof MonarcaDB.safeSetRaw === 'function') {
+            MonarcaDB.safeSetRaw(MONARCA_NOTIFS_DISPATCH_KEY, raw);
+        } else {
+            localStorage.setItem(MONARCA_NOTIFS_DISPATCH_KEY, raw);
+        }
     } catch(e) {}
 }
 
@@ -2999,6 +3008,43 @@ function cancelarNotificacionTelefonoPorAlerta(alertId, idNumOpcional) {
                 }
             }).catch(function() {});
         } catch(e) {}
+    }
+}
+
+function limpiarNotificacionesTelefonoPorFiltro(fnPredicate) {
+    if (typeof fnPredicate !== 'function') return 0;
+    try {
+        var reg = _cargarRegistroNotifsTelefono();
+        var idsParaLimpiar = {};
+        Object.keys(reg.activeAlertIds || {}).forEach(function(aId) {
+            if (fnPredicate(aId, { idNum: reg.activeAlertIds[aId] })) {
+                var num = Number(reg.activeAlertIds[aId]) || obtenerIdNumericoNotifMonarca(aId);
+                if (num) idsParaLimpiar[num] = { id: num };
+                delete reg.activeAlertIds[aId];
+            }
+        });
+        Object.keys(reg.keys || {}).forEach(function(dk) {
+            var entry = reg.keys[dk];
+            if (fnPredicate(dk, entry)) {
+                var num2 = (entry && entry.idNum) ? Number(entry.idNum) : 0;
+                if (num2) idsParaLimpiar[num2] = { id: num2 };
+                delete reg.keys[dk];
+            }
+        });
+        _guardarRegistroNotifsTelefono(reg);
+
+        var cancelArr = Object.keys(idsParaLimpiar).map(function(k) { return idsParaLimpiar[k]; });
+        var plugins = (typeof window !== 'undefined' && window.Capacitor && window.Capacitor.Plugins) ? window.Capacitor.Plugins : null;
+        var ln = plugins ? plugins.LocalNotifications : null;
+        if (cancelArr.length > 0 && ln) {
+            try {
+                if (typeof ln.cancel === 'function') ln.cancel({ notifications: cancelArr }).catch(function() {});
+                if (typeof ln.removeDeliveredNotifications === 'function') ln.removeDeliveredNotifications({ notifications: cancelArr }).catch(function() {});
+            } catch (eLn) {}
+        }
+        return cancelArr.length;
+    } catch (e) {
+        return 0;
     }
 }
 
@@ -3512,6 +3558,10 @@ function despacharNotificacionesTelefonoSiNuevas(alertas) {
             var dKey = String(a._dispatchKey || (alertId + '@' + (a._sortTs || a.titulo || '')));
 
             reg.activeAlertIds[alertId] = idNum;
+            var tipoPhoneA = (a._phoneMeta && a._phoneMeta.monarcaAlertTipo) || a.tipo || 'general';
+            if (tipoPhoneA === 'cal-serie' && a._sortTs && (ahora - Number(a._sortTs)) > 150000) {
+                return;
+            }
             var previa = reg.keys[dKey];
             if (previa) {
                 // Si ya se despachó o si Capacitor ya la programó como alarma futura exacta, no duplicar
@@ -3709,7 +3759,25 @@ function renderizarCentroNotificaciones() {
         txtResumen.textContent = alertas.length + (alertas.length === 1 ? ' notificación activa' : ' notificaciones activas');
     }
 
+    var hoyClaveNotif = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
+    var boomVacActivaNotif = (typeof window._esFechaEnVacacionesBoomCal === 'function')
+        ? window._esFechaEnVacacionesBoomCal(hoyClaveNotif)
+        : Boolean(window.APP_STATE && APP_STATE.subappBoom && APP_STATE.subappBoom.config && APP_STATE.subappBoom.config.vacacionesActivas);
+    var tieneCalNotifs = alertas.some(function(a) { return a && a.id && String(a.id).indexOf('alerta-cal-') === 0; });
+
     var html = '';
+    if (boomVacActivaNotif || tieneCalNotifs || (window.APP_STATE && APP_STATE.subappBoom)) {
+        html += '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:10px 12px; margin-bottom:10px; border-radius:12px; background:' + (boomVacActivaNotif ? 'rgba(245,158,11,0.14)' : 'rgba(255,255,255,0.035)') + '; border:1px solid ' + (boomVacActivaNotif ? 'rgba(245,158,11,0.42)' : 'rgba(255,255,255,0.1)') + ';">' +
+            '<div style="font-size:11.5px; color:' + (boomVacActivaNotif ? '#fde68a' : '#cbd5e1') + '; font-weight:700;">' +
+                (boomVacActivaNotif ? '🏖️ Vacaciones Boom activas · Avisos y turnos pausados' : 'Control rápido de avisos y voz Boom') +
+            '</div>' +
+            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+                '<button type="button" onclick="if(typeof toggleVacacionesBoomCalendario===\'function\') toggleVacacionesBoomCalendario()" style="background:' + (boomVacActivaNotif ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)') + '; border:1px solid ' + (boomVacActivaNotif ? 'rgba(16,185,129,0.45)' : 'rgba(245,158,11,0.45)') + '; color:' + (boomVacActivaNotif ? '#6ee7b7' : '#fcd34d') + '; padding:5px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">' + (boomVacActivaNotif ? '▶️ Reanudar Boom' : '🏖️ Estoy de vacaciones') + '</button>' +
+                '<button type="button" onclick="if(typeof detenerVozYAlertasCalendario===\'function\') detenerVozYAlertasCalendario(true)" style="background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.38); color:#fca5a5; padding:5px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">⏹️ Silenciar voz</button>' +
+            '</div>' +
+        '</div>';
+    }
+
     if (alertas.length === 0) {
         html += '<div style="text-align: center; padding: 28px 16px; color: #94a3b8;">' +
             '<div style="font-size: 32px; margin-bottom: 8px;">✨</div>' +
@@ -3801,6 +3869,7 @@ if (typeof window !== 'undefined') {
     window.asegurarCanalYAccionesNotifMonarca = asegurarCanalYAccionesNotifMonarca;
     window.registrarNotifProgramadaTelefono = registrarNotifProgramadaTelefono;
     window.cancelarNotificacionTelefonoPorAlerta = cancelarNotificacionTelefonoPorAlerta;
+    window.limpiarNotificacionesTelefonoPorFiltro = limpiarNotificacionesTelefonoPorFiltro;
     window.registrarAlertaGeneralMonarca = registrarAlertaGeneralMonarca;
     window.descartarAlertaGeneralMonarca = descartarAlertaGeneralMonarca;
     window.confirmarAlertaOkeySistema = confirmarAlertaOkeySistema;
