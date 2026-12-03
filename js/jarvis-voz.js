@@ -905,13 +905,13 @@ function procesarComandoJarvis(comandoOriginal) {
 
     // 9. AYUDA / COMANDOS
     if (cmd === 'ayuda' || cmd === 'comandos' || cmd === 'que puedes hacer' || cmd === 'que sabes hacer') {
-        var ayudaTxt = 'Ahora estoy conectado con tu app de inteligencia artificial. Hazme cualquier pregunta libre o usa comandos como: ¿Cuál es mi saldo?, Ver inventario, Anota una idea o Ir a cualquier sección.';
+        var ayudaTxt = 'Ahora estoy conectado con tu app de inteligencia artificial y con tu PC vía Auto-PC y OpenClaw. Puedes preguntarme cosas libres, consultar o enviar mensajes de WhatsApp Business previa confirmación, o pedir acciones en tu computadora.';
         mostrarResultadoJarvis(
             '🤖 Comandos + Inteligencia Artificial',
             '• <strong>✦ IA Gemini:</strong> Pregunta cualquier cosa (ej. <em>"Explícame el interés compuesto"</em> o <em>"Planifica mi tarde"</em>) — se responde aquí y se guarda en tu App IA.<br>' +
-            '• <strong>Finanzas:</strong> "¿Cuál es mi saldo?", "Ir a finanzas"<br>' +
-            '• <strong>Inventario:</strong> "Ver inventario", "Nuevo producto", "Stock de [artículo]"<br>' +
-            '• <strong>Notas:</strong> "Anota comprar repuestos"<br>' +
+            '• <strong>💬 WhatsApp Business (vía Auto-PC):</strong> <em>"¿Qué mensajes sin leer tengo?"</em>, <em>"Escríbele a Emilia que voy llegando"</em> (pide confirmación).<br>' +
+            '• <strong>🖥️ PC OpenClaw (vía Auto-PC):</strong> <em>"Revisa cómo está OpenClaw en mi PC"</em> o pide una tarea en tu computadora.<br>' +
+            '• <strong>Finanzas / Inventario / Notas:</strong> "¿Cuál es mi saldo?", "Stock de [artículo]", "Anota comprar repuestos"<br>' +
             '• <strong>Navegación:</strong> "Ir a IA", "Ir a música", "Ir a ejercicios", "Ir a calendario"',
             '<button type="button" class="jarvis-act-btn is-ia" onclick="abrirConversacionIAEnApp()">✦ Abrir App IA</button>',
             true

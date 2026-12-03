@@ -1,5 +1,5 @@
 {
-  "version": "11.49",
-  "fecha": "2026-11-28",
-  "resumen": "Modo Dual Antigravity (⚡ Automático vs 📋 Asistido) + Sueño y Cronograma Inteligente (v11.49): selector Automático/Asistido sincronizado en Perfil, Ideas, MQTT y puente LAN (Automático añade instrucción sin plan y avanza continuo; Asistido pausa ante Implementation Plan, dispara alerta urgente en monarca_autopc_plan_channel_v2 y servicio nativo en segundo plano), más referencia de sueño vinculada a tu primera Quest (-8h exacta), cierre automático al entrenar, silencio automático en Android y serie de 6 pre-avisos TTS."
+  "version": "11.50",
+  "fecha": "2026-12-03",
+  "resumen": "Emily IA & Jarvis Voz conectados con OpenClaw Gateway y WhatsApp Business / wacli vía Auto-PC (v11.50): lectura/búsqueda de chats y mensajes WhatsApp, envío directo con confirmación explícita previa (destinatario + mensaje exacto) y ejecución de comandos/tareas en tu PC Windows mediante OpenClaw a través del túnel cifrado MQTT y puente Wi-Fi LAN de Auto-PC."
 }

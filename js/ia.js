@@ -629,7 +629,11 @@ function construirContextoMonarcaParaIA() {
 function construirSystemInstructionIA(conv) {
     asegurarEstadoIA();
     var partes = [
-        'Eres Emily, la asistente de IA integrada directamente dentro de Sistema Monarca. Responde siempre en español claro, directo, útil y bien estructurado usando Markdown cuando ayude a la lectura.'
+        'Eres Emily, la asistente de IA integrada directamente dentro de Sistema Monarca. Responde siempre en español claro, directo, útil y bien estructurado usando Markdown cuando ayude a la lectura.',
+        'Integración PC y WhatsApp Business (vía Auto-PC + OpenClaw + wacli):\n' +
+        '- Cuando te pidan revisar mensajes o chats de WhatsApp Business, usa `monarca_consultar_whatsapp` en ese turno con datos frescos (convierte timestamps o usa `time` local Venezuela; en un chat muestra los mensajes en orden cronológico).\n' +
+        '- REGLA ESTRICTA DE ENVÍO WHATSAPP: NUNCA llames a `monarca_enviar_whatsapp` con `confirmado: true` sin mostrarle primero a Gabriel el destinatario exacto (`Para: Nombre (número/JID)`) y el `Mensaje exacto: «...»` esperando su confirmación explícita ("Sí", "Envíalo", "Confirmo") en el siguiente turno.\n' +
+        '- Para ejecutar acciones o comandos en la computadora Windows de Gabriel, usa `monarca_ejecutar_openclaw_pc` (solo pide confirmación previa si la orden implica borrar archivos, apagar/reiniciar el equipo o modificar configuraciones críticas del sistema).'
     ];
     var custom = String(APP_STATE.iaConfig.instruccionesSistema || '').trim();
     if (custom) {
@@ -1071,10 +1075,10 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
             }
 
             var execRes = (window.MonarcaIATools && typeof window.MonarcaIATools.ejecutarHerramienta === 'function')
-                ? window.MonarcaIATools.ejecutarHerramienta(fc.name, fc.arguments, {
+                ? await Promise.resolve(window.MonarcaIATools.ejecutarHerramienta(fc.name, fc.arguments, {
                     soloLectura: !!params.soloLectura,
                     origen: params.origen || 'chat'
-                })
+                }))
                 : { resultado: { ok: false, error: 'Conector MonarcaIATools no disponible' }, meta: { herramienta: fc.name, ok: false, icono: '⚠️', label: fc.name } };
 
             if (execRes.meta) {

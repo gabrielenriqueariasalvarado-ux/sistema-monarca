@@ -634,6 +634,38 @@
                 },
                 required: ['vista']
             }
+        },
+        {
+            type: 'function',
+            name: 'monarca_consultar_whatsapp',
+            description: 'Consulta WhatsApp Business en vivo vía Auto-PC + wacli: estado de conexión, chats recientes o no leídos, mensajes de un chat (por nombre/número/JID), búsqueda por palabra clave o transcripción de nota de voz.',
+            parameters: {
+                type: 'object',
+                properties: {
+                    accion: {
+                        type: 'string',
+                        enum: ['estado', 'listar_chats', 'leer_mensajes', 'buscar_mensajes', 'transcribir_audio'],
+                        description: 'Operación de lectura sobre WhatsApp Business.'
+                    },
+                    chat_o_contacto: { type: 'string', description: 'Nombre del contacto/grupo, teléfono (+58...) o JID (@s.whatsapp.net / @g.us).' },
+                    msg_id: { type: 'string', description: 'ID del mensaje de audio/ptt para transcribir_audio.' },
+                    solo_no_leidos: { type: 'boolean', description: 'En listar_chats, devolver solo chats con mensajes sin leer.' },
+                    solo_recibidos: { type: 'boolean', description: 'En leer_mensajes, devolver solo mensajes entrantes.' },
+                    query: { type: 'string', description: 'Filtro de texto para listar_chats o palabra clave específica para buscar_mensajes.' },
+                    limite: { type: 'integer', description: 'Máximo de chats o mensajes (1..40, por defecto 15).' },
+                    idioma: { type: 'string', description: 'Idioma para transcribir_audio (por defecto "es").' }
+                },
+                required: ['accion']
+            }
+        },
+        {
+            type: 'function',
+            name: 'monarca_consultar_openclaw_pc',
+            description: 'Verifica en tiempo real el estado del puente Auto-PC, OpenClaw Gateway (127.0.0.1:18789) y sincronización de WhatsApp (wacli) en tu computadora Windows.',
+            parameters: {
+                type: 'object',
+                properties: {}
+            }
         }
     ];
 
@@ -855,6 +887,32 @@
                     tema_o_nota: { type: 'string', description: 'Tema pendiente o recordatorio sobre esta persona.' }
                 },
                 required: ['accion']
+            }
+        },
+        {
+            type: 'function',
+            name: 'monarca_enviar_whatsapp',
+            description: 'Envía un mensaje de texto por WhatsApp Business usando wacli en tu PC vía Auto-PC. SOLO usar con confirmado=true después de haberle mostrado al usuario destinatario y mensaje exacto y haber recibido su confirmación explícita.',
+            parameters: {
+                type: 'object',
+                properties: {
+                    destinatario: { type: 'string', description: 'Nombre del contacto en agenda/WhatsApp, teléfono (+58...) o JID (@s.whatsapp.net / @g.us).' },
+                    mensaje: { type: 'string', description: 'Texto exacto a enviar por WhatsApp Business.' },
+                    confirmado: { type: 'boolean', description: 'Debe ser true únicamente cuando el usuario ya confirmó el borrador exacto en el turno previo.' }
+                },
+                required: ['destinatario', 'mensaje']
+            }
+        },
+        {
+            type: 'function',
+            name: 'monarca_ejecutar_openclaw_pc',
+            description: 'Envía una orden o tarea al agente OpenClaw Gateway de tu computadora Windows (a través de Auto-PC) para ejecutar comandos, revisar o manipular archivos, scripts o programas en la PC.',
+            parameters: {
+                type: 'object',
+                properties: {
+                    tarea: { type: 'string', description: 'Instrucción completa y clara de la acción o comando a ejecutar en la computadora Windows.' }
+                },
+                required: ['tarea']
             }
         }
     ];
@@ -2469,11 +2527,188 @@
         return { data: { ok: true, id: nuevo.id, nombre: nombre, telefono: telArg }, vista: 'vista-personas', esEscritura: true, label: 'Contacto: ' + _recortar(nombre, 18) };
     }
 
+    async function _invocarOpenClawRpc(rpcAction, params, timeoutMs) {
+        if (!global.MonarcaMQTT || typeof global.MonarcaMQTT.invocarRpcPC !== 'function') {
+            return {
+                ok: false,
+                error: 'El módulo MonarcaMQTT no está cargado o no soporta invocarRpcPC.'
+            };
+        }
+        return await global.MonarcaMQTT.invocarRpcPC(rpcAction, params || {}, { timeoutMs: timeoutMs || 45000 });
+    }
+
+    function _resolverContactoAgendaWhatsApp(query) {
+        var raw = String(query || '').trim();
+        if (!raw || raw.indexOf('@') !== -1 || /^\+?\d[\d\s\-().]{6,20}$/.test(raw)) {
+            return { target: raw, nombre: '' };
+        }
+        var personas = (global.APP_STATE && Array.isArray(global.APP_STATE.agendaPersonas))
+            ? global.APP_STATE.agendaPersonas
+            : [];
+        var encontrado = _buscarEnLista(personas, raw, function(p) { return [p.nombre]; });
+        if (encontrado && encontrado.telefono && String(encontrado.telefono).trim()) {
+            return {
+                target: String(encontrado.telefono).trim(),
+                nombre: String(encontrado.nombre || raw).trim()
+            };
+        }
+        return { target: raw, nombre: '' };
+    }
+
+    async function _execConsultarOpenClawPC() {
+        var res = await _invocarOpenClawRpc('openclaw_status', {}, 20000);
+        if (!res || !res.ok) {
+            return {
+                data: { ok: false, error: (res && res.error) ? res.error : 'Auto-PC no respondió.' },
+                vista: 'vista-ideas',
+                subtab: 'operatividad',
+                label: 'PC desconectada ⚠️'
+            };
+        }
+        return {
+            data: Object.assign({ ok: true, transport: res.transport || 'mqtt' }, res.data || {}),
+            vista: 'vista-ideas',
+            subtab: 'operatividad',
+            label: 'Estado PC / OpenClaw'
+        };
+    }
+
+    async function _execConsultarWhatsApp(args) {
+        args = args || {};
+        var accion = String(args.accion || 'listar_chats').trim().toLowerCase();
+        var ref = _resolverContactoAgendaWhatsApp(args.chat_o_contacto || args.query || '');
+        var rpcMap = {
+            'estado': { cmd: 'wa_status', params: {}, timeout: 20000, lbl: 'Estado WhatsApp' },
+            'listar_chats': {
+                cmd: 'wa_list_chats',
+                params: { unread: !!args.solo_no_leidos, query: String(args.query || ''), limit: args.limite || 20 },
+                timeout: 25000,
+                lbl: 'Chats WhatsApp'
+            },
+            'leer_mensajes': {
+                cmd: 'wa_list_messages',
+                params: { chat: ref.target, limit: args.limite || 15, from_them: !!args.solo_recibidos },
+                timeout: 25000,
+                lbl: 'Mensajes: ' + _recortar(ref.nombre || ref.target || 'Chat', 16)
+            },
+            'buscar_mensajes': {
+                cmd: 'wa_search_messages',
+                params: { query: String(args.query || ''), chat: args.chat_o_contacto ? ref.target : '', limit: args.limite || 15 },
+                timeout: 25000,
+                lbl: 'Búsqueda WhatsApp'
+            },
+            'transcribir_audio': {
+                cmd: 'wa_transcribe_audio',
+                params: { chat: ref.target, msg_id: String(args.msg_id || ''), language: String(args.idioma || 'es') },
+                timeout: 60000,
+                lbl: 'Audio WhatsApp 🎙️'
+            }
+        };
+        var spec = rpcMap[accion];
+        if (!spec) {
+            return { data: { ok: false, error: 'Acción de consulta WhatsApp no válida: ' + accion }, label: 'Acción inválida' };
+        }
+        var res = await _invocarOpenClawRpc(spec.cmd, spec.params, spec.timeout);
+        if (!res || !res.ok) {
+            return {
+                data: {
+                    ok: false,
+                    sessionRevoked: !!(res && res.sessionRevoked),
+                    error: (res && res.error) ? res.error : 'No se pudo consultar WhatsApp vía Auto-PC.'
+                },
+                label: 'Error WhatsApp ⚠️'
+            };
+        }
+        return {
+            data: Object.assign({ ok: true }, res.data || {}),
+            esEscritura: false,
+            label: spec.lbl
+        };
+    }
+
+    async function _execEnviarWhatsApp(args) {
+        args = args || {};
+        var rawDest = String(args.destinatario || '').trim();
+        var msg = String(args.mensaje || '').trim();
+        if (!rawDest || !msg) {
+            return { data: { ok: false, error: 'Falta destinatario o mensaje.' }, label: 'Faltan datos' };
+        }
+        var ref = _resolverContactoAgendaWhatsApp(rawDest);
+        var labelDest = ref.nombre ? (ref.nombre + ' (' + ref.target + ')') : ref.target;
+
+        if (args.confirmado !== true) {
+            return {
+                data: {
+                    ok: false,
+                    requiere_confirmacion: true,
+                    destinatario: ref.target,
+                    destinatario_etiqueta: labelDest,
+                    mensaje: msg,
+                    instrucciones: 'Muestra al usuario Para: ' + labelDest + ' y Mensaje exacto: «' + msg + '» y espera su confirmación explícita antes de volver a llamar con confirmado=true.'
+                },
+                esEscritura: true,
+                label: 'Confirmar WhatsApp 💬'
+            };
+        }
+
+        var res = await _invocarOpenClawRpc('wa_send_text', {
+            to: ref.target,
+            message: msg,
+            confirmado: true
+        }, 35000);
+        if (!res || !res.ok) {
+            return {
+                data: {
+                    ok: false,
+                    requiresConfirmation: !!(res && res.requiresConfirmation),
+                    sessionRevoked: !!(res && res.sessionRevoked),
+                    error: (res && res.error) ? res.error : 'No se pudo enviar el mensaje de WhatsApp.'
+                },
+                esEscritura: true,
+                label: 'Falló WhatsApp ⚠️'
+            };
+        }
+        _notificarToast('💬 WhatsApp enviado a ' + (ref.nombre || ref.target), '💬');
+        return {
+            data: Object.assign({ ok: true, destinatario: ref.nombre || ref.target }, res.data || {}),
+            esEscritura: true,
+            label: 'WhatsApp enviado 💬'
+        };
+    }
+
+    async function _execEjecutarOpenClawPC(args) {
+        args = args || {};
+        var tarea = String(args.tarea || '').trim();
+        if (!tarea) {
+            return { data: { ok: false, error: 'Indica la tarea o comando a ejecutar en tu PC.' }, label: 'Falta tarea PC' };
+        }
+        var res = await _invocarOpenClawRpc('openclaw_run', { prompt: tarea, timeout_sec: 120 }, 135000);
+        if (!res || !res.ok) {
+            return {
+                data: { ok: false, error: (res && res.error) ? res.error : 'OpenClaw no pudo completar la orden en la PC.' },
+                vista: 'vista-ideas',
+                subtab: 'operatividad',
+                esEscritura: true,
+                label: 'Error OpenClaw PC ⚠️'
+            };
+        }
+        _notificarToast('🖥️ Orden completada en tu PC vía OpenClaw', '🖥️');
+        return {
+            data: Object.assign({ ok: true }, res.data || {}),
+            vista: 'vista-ideas',
+            subtab: 'operatividad',
+            esEscritura: true,
+            label: 'PC OpenClaw 🖥️'
+        };
+    }
+
     var EJECUTORES = {
         'monarca_consultar_agenda': { fn: _execConsultarAgenda, icono: '📅', escritura: false },
         'monarca_consultar_finanzas': { fn: _execConsultarFinanzas, icono: '💰', escritura: false },
         'monarca_consultar_modulo': { fn: _execConsultarModulo, icono: '🔍', escritura: false },
         'monarca_navegar_vista': { fn: _execNavegarVista, icono: '🧭', escritura: false },
+        'monarca_consultar_whatsapp': { fn: _execConsultarWhatsApp, icono: '💬', escritura: false },
+        'monarca_consultar_openclaw_pc': { fn: _execConsultarOpenClawPC, icono: '🖥️', escritura: false },
         'monarca_crear_calendario': { fn: _execCrearCalendario, icono: '📅', escritura: true },
         'monarca_gestionar_quest': { fn: _execGestionarQuest, icono: '⚔️', escritura: true },
         'monarca_registrar_finanza': { fn: _execRegistrarFinanza, icono: '💳', escritura: true },
@@ -2483,8 +2718,27 @@
         'monarca_registrar_labor_habilidad': { fn: _execRegistrarLaborHabilidad, icono: '💼', escritura: true },
         'monarca_gestionar_inventario': { fn: _execGestionarInventario, icono: '📦', escritura: true },
         'monarca_girar_ruleta': { fn: _execGirarRuleta, icono: '🎲', escritura: true },
-        'monarca_gestionar_personas': { fn: _execGestionarPersonas, icono: '👥', escritura: true }
+        'monarca_gestionar_personas': { fn: _execGestionarPersonas, icono: '👥', escritura: true },
+        'monarca_enviar_whatsapp': { fn: _execEnviarWhatsApp, icono: '💬', escritura: true },
+        'monarca_ejecutar_openclaw_pc': { fn: _execEjecutarOpenClawPC, icono: '🖥️', escritura: true }
     };
+
+    function _formatearResultadoHerramienta(nombre, spec, res) {
+        res = res || { data: { ok: true }, label: nombre };
+        var ok = !(res.data && res.data.ok === false);
+        return {
+            resultado: res.data || { ok: ok },
+            meta: {
+                herramienta: nombre,
+                ok: ok,
+                icono: ok ? spec.icono : '⚠️',
+                label: res.label || nombre,
+                vista: res.vista || '',
+                subtab: res.subtab || '',
+                esEscritura: !!(res.esEscritura || spec.escritura)
+            }
+        };
+    }
 
     function ejecutarHerramienta(nombre, argsRaw, ctx) {
         ctx = ctx || {};
@@ -2509,20 +2763,18 @@
         if (!argsObj || typeof argsObj !== 'object') argsObj = {};
 
         try {
-            var res = spec.fn(argsObj, ctx) || { data: { ok: true }, label: nombre };
-            var ok = !(res.data && res.data.ok === false);
-            return {
-                resultado: res.data || { ok: ok },
-                meta: {
-                    herramienta: nombre,
-                    ok: ok,
-                    icono: ok ? spec.icono : '⚠️',
-                    label: res.label || nombre,
-                    vista: res.vista || '',
-                    subtab: res.subtab || '',
-                    esEscritura: !!(res.esEscritura || spec.escritura)
-                }
-            };
+            var rawOut = spec.fn(argsObj, ctx);
+            if (rawOut && typeof rawOut.then === 'function') {
+                return rawOut.then(function(resolved) {
+                    return _formatearResultadoHerramienta(nombre, spec, resolved);
+                }).catch(function(errAsync) {
+                    return {
+                        resultado: { ok: false, error: (errAsync && errAsync.message) ? errAsync.message : 'Error asíncrono ejecutando herramienta.' },
+                        meta: { herramienta: nombre, ok: false, icono: '⚠️', label: 'Error en ' + nombre, esEscritura: spec.escritura }
+                    };
+                });
+            }
+            return _formatearResultadoHerramienta(nombre, spec, rawOut);
         } catch (err) {
             return {
                 resultado: { ok: false, error: (err && err.message) ? err.message : 'Error interno ejecutando herramienta.' },
@@ -2537,6 +2789,8 @@
             'monarca_consultar_finanzas': '💰 Consultando Finanzas y Tarjetas...',
             'monarca_consultar_modulo': '🔍 Leyendo módulo de Sistema Monarca...',
             'monarca_navegar_vista': '🧭 Abriendo sección en pantalla...',
+            'monarca_consultar_whatsapp': '💬 Consultando WhatsApp Business vía Auto-PC...',
+            'monarca_consultar_openclaw_pc': '🖥️ Verificando Auto-PC y OpenClaw...',
             'monarca_crear_calendario': '📅 Actualizando tu Calendario...',
             'monarca_gestionar_quest': '⚔️ Actualizando Quests / Rutina...',
             'monarca_registrar_finanza': '💳 Registrando movimiento en Finanzas...',
@@ -2546,7 +2800,9 @@
             'monarca_registrar_labor_habilidad': '💼 Registrando Labor / Habilidad...',
             'monarca_gestionar_inventario': '📦 Actualizando Inventario / Ventas...',
             'monarca_girar_ruleta': '🎲 Girando Ruleta Semanal...',
-            'monarca_gestionar_personas': '👥 Actualizando Agenda de Personas...'
+            'monarca_gestionar_personas': '👥 Actualizando Agenda de Personas...',
+            'monarca_enviar_whatsapp': '💬 Procesando envío WhatsApp Business...',
+            'monarca_ejecutar_openclaw_pc': '🖥️ Ejecutando tarea en tu PC vía OpenClaw...'
         };
         return mapa[nombre] || ('⚡ Ejecutando ' + nombre + '...');
     }

@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.49)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.50)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.49
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.50
             Esta versión nativa incluye:
+            - 🤖 **Emily IA & Jarvis Voz conectados con OpenClaw Gateway y WhatsApp Business (`wacli`) vía Auto-PC (v11.50)**:
+              - **WhatsApp Business en Vivo desde Web/Móvil**: Consulta chats, lee/busca mensajes recientes (en hora local) y envía mensajes mediante `wacli` a través del túnel cifrado **MQTT** / **Wi-Fi LAN** de Auto-PC, mostrando primero destinatario y mensaje exacto esperando tu confirmación explícita (`confirmado: true`).
+              - **Acciones y Comandos en tu PC Windows**: Pide tareas o comandos a **OpenClaw** directamente desde **Emily IA** o **Jarvis Voz** manteniendo **Auto-PC** como único programa de escritorio.
             - 🤖 **Modo Dual de Programación en Antigravity (`⚡ Automático` vs `📋 Asistido`) & Vigilancia Nativa Auto-PC (v11.49)**:
               - **Selector Sincronizado Teléfono ↔ PC**: Cambia entre **`⚡ Automático`** y **`📋 Asistido`** desde **Perfil** o **Ideas / Captura Rápida**, con sincronización en vivo vía **MQTT**, **Wi-Fi LAN** y **Firestore**.
               - **Modo Automático vs Asistido**: En **`⚡ Automático`**, adjunta automáticamente una sola vez la instrucción para ejecutar sin Implementation Plan y avanzar en cola continua; en **`📋 Asistido`**, pausa realmente ante cualquier **Implementation Plan**, envía notificación urgente de alta prioridad al teléfono (`monarca_autopc_plan_channel_v2` + `MonarcaAlarm.notificarPlanAutoPC`), mantiene vigilancia ligera en segundo plano (`MonarcaAutoPCMonitorService`) cuando hay cola activa y protege la alerta frente a snapshots desfasados.

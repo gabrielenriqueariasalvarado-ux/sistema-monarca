@@ -335,6 +335,7 @@
         lastMessageAt: 0,
         lastLatencyMs: null,
         pendingPings: {},
+        pendingRpcs: {},
         pcPresence: null, // { online: boolean, reason, ts, broker }
         lastError: '',
         statusLabel: 'Esperando emparejamiento MQTT...',
@@ -480,6 +481,21 @@
                 if (pEntry.timer) clearTimeout(pEntry.timer);
                 pEntry.resolve({ ok: true, latencyMs: rtt, broker: data.broker || state.activeWsUrl });
                 notifyUiStatusChanged();
+                return;
+            }
+            if (data.type === 'rpc_result' && data.reqId && state.pendingRpcs[data.reqId]) {
+                var rEntry = state.pendingRpcs[data.reqId];
+                delete state.pendingRpcs[data.reqId];
+                if (rEntry.timer) clearTimeout(rEntry.timer);
+                rEntry.resolve({
+                    ok: !!data.ok,
+                    data: data.data !== undefined ? data.data : null,
+                    error: data.error ? String(data.error) : '',
+                    requiresConfirmation: !!data.requiresConfirmation,
+                    sessionRevoked: !!data.sessionRevoked,
+                    elapsedMs: Number(data.elapsedMs) || 0,
+                    transport: 'mqtt'
+                });
                 return;
             }
             if (typeof global.procesarEventoMqttAutoPC === 'function') {
@@ -826,6 +842,96 @@
         });
     }
 
+    async function _invocarRpcLanFallback(rpcAction, params, timeoutMs) {
+        var candidates = [];
+        try {
+            var saved = localStorage.getItem('monarca_autopc_lan_url');
+            if (saved) candidates.push(String(saved).trim().replace(/\/+$/, ''));
+        } catch (e1) {}
+        var isMob = /Android|iPhone|iPad|iPod/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+        if (!isMob && candidates.indexOf('http://127.0.0.1:47621') === -1) {
+            candidates.push('http://127.0.0.1:47621');
+        }
+        var isHttps = typeof location !== 'undefined' && location.protocol === 'https:';
+        var bodyStr = JSON.stringify({ rpcAction: String(rpcAction || ''), params: params || {} });
+
+        for (var i = 0; i < candidates.length; i++) {
+            var base = candidates[i];
+            if (!base) continue;
+            var isLoop = base.indexOf('127.0.0.1') !== -1 || base.indexOf('localhost') !== -1;
+            if (isHttps && base.indexOf('http://') === 0 && !isLoop) continue;
+            try {
+                var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                var timer = ctrl ? setTimeout(function() { ctrl.abort(); }, timeoutMs || 15000) : null;
+                var resp = await fetch(base + '/api/openclaw-rpc', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: bodyStr,
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+                if (timer) clearTimeout(timer);
+                if (resp && resp.ok) {
+                    var parsed = await resp.json().catch(function() { return null; });
+                    if (parsed && typeof parsed === 'object') {
+                        return Object.assign({ transport: 'lan' }, parsed);
+                    }
+                }
+            } catch (eNet) {}
+        }
+        return null;
+    }
+
+    function invocarRpcPC(rpcAction, params, opts) {
+        opts = opts || {};
+        var cleanAction = String(rpcAction || '').trim().toLowerCase();
+        var timeoutMs = Math.max(5000, Math.min(180000, Number(opts.timeoutMs) || 45000));
+        if (!cleanAction) {
+            return Promise.resolve({ ok: false, error: 'Falta rpcAction.' });
+        }
+
+        if (!state.connected) {
+            return _invocarRpcLanFallback(cleanAction, params, timeoutMs).then(function(lanRes) {
+                if (lanRes) return lanRes;
+                return {
+                    ok: false,
+                    error: 'Auto-PC no está conectado (abre Auto-PC en tu PC y verifica el canal MQTT o el Wi-Fi local).'
+                };
+            });
+        }
+
+        return new Promise(function(resolve) {
+            var reqId = 'rpc-' + Date.now() + '-' + randomHex(4);
+            var timer = setTimeout(function() {
+                delete state.pendingRpcs[reqId];
+                _invocarRpcLanFallback(cleanAction, params, 12000).then(function(lanRes) {
+                    if (lanRes) {
+                        resolve(lanRes);
+                    } else {
+                        resolve({
+                            ok: false,
+                            error: 'Tiempo agotado esperando respuesta de Auto-PC / OpenClaw.'
+                        });
+                    }
+                });
+            }, timeoutMs);
+
+            state.pendingRpcs[reqId] = { timer: timer, resolve: resolve };
+            enviarComandoPC('openclaw_rpc', {
+                reqId: reqId,
+                rpcAction: cleanAction,
+                params: params || {}
+            }).then(function(sent) {
+                if (!sent) {
+                    clearTimeout(timer);
+                    delete state.pendingRpcs[reqId];
+                    _invocarRpcLanFallback(cleanAction, params, 12000).then(function(lanRes) {
+                        resolve(lanRes || { ok: false, error: 'No se pudo enviar la orden por MQTT a Auto-PC.' });
+                    });
+                }
+            });
+        });
+    }
+
     // ------------------------------------------------------------------------
     // MODAL DARK GLASS DE CONFIGURACIÓN Y DIAGNÓSTICO MQTT
     // ------------------------------------------------------------------------
@@ -995,6 +1101,7 @@
         cancelarSolicitud: cancelarSolicitud,
         enviarDecisionPlan: enviarDecisionPlan,
         enviarComandoPC: enviarComandoPC,
+        invocarRpcPC: invocarRpcPC,
         probarPing: probarPing,
         abrirModalConfigMQTT: abrirModalConfigMQTT,
         cerrarModalConfigMQTT: cerrarModalConfigMQTT,
