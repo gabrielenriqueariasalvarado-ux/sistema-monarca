@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.55">
+    <link rel="stylesheet" href="style.css?v=11.56">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.55</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.56</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.55</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.56</div>
                     </div>
                 </div>
             </div>
@@ -3308,9 +3308,9 @@
                 </div>
 
                 <div class="modal-form-group">
-                    <label for="modal-plan-abono-tarjeta" style="font-size: 12px; color: #38bdf8; font-weight: 700;">💳 Descontar de Tarjeta / Cuenta (Opcional):</label>
-                    <select id="modal-plan-abono-tarjeta" class="ideas-select" style="width: 100%; background: #0f172a; color: #f8fafc; border-color: rgba(56, 189, 248, 0.35);" onchange="alCambiarInputAbonoPlanificacion()">
-                        <option value="">Caja / Dinero cobrado (sin descontar tarjeta)</option>
+                    <label for="modal-plan-abono-tarjeta" style="font-size: 12px; color: #f87171; font-weight: 700;">💳 ¿De qué Tarjeta / Cuenta se descuenta?</label>
+                    <select id="modal-plan-abono-tarjeta" class="ideas-select" style="width: 100%; background: #0f172a; color: #f8fafc; border-color: rgba(248, 113, 113, 0.35);" onchange="alCambiarInputAbonoPlanificacion()">
+                        <option value="">-- Selecciona tarjeta de donde sale --</option>
                     </select>
                 </div>
 
@@ -5173,7 +5173,7 @@
         </div>
     </div>
 
-    <!-- VISTA 15: CLON IA PERSONAL "YO" (EN DESARROLLO v11.55) -->
+    <!-- VISTA 15: CLON IA PERSONAL "YO" (EN DESARROLLO v11.56) -->
     <div id="vista-yo" class="tab-content">
         <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
             <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
@@ -8567,30 +8567,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.55"></script>
-    <script src="js/permisos.js?v=11.55"></script>
-    <script src="js/perfil.js?v=11.55"></script>
-    <script src="js/progresion.js?v=11.55"></script>
-    <script src="js/estado-personal.js?v=11.55"></script>
-    <script src="js/finanzas.js?v=11.55"></script>
-    <script src="js/ideas.js?v=11.55"></script>
-    <script src="js/mqtt-autopc.js?v=11.55"></script>
-    <script src="js/dinamicas.js?v=11.55"></script>
-    <script src="js/calendario.js?v=11.55"></script>
-    <script src="js/inventario.js?v=11.55"></script>
-    <script src="js/reproductor.js?v=11.55"></script>
-    <script src="js/ia-monarca-tools.js?v=11.55"></script>
-    <script src="js/ia.js?v=11.55"></script>
-    <script src="js/jarvis-voz.js?v=11.55"></script>
+    <script src="js/core.js?v=11.56"></script>
+    <script src="js/permisos.js?v=11.56"></script>
+    <script src="js/perfil.js?v=11.56"></script>
+    <script src="js/progresion.js?v=11.56"></script>
+    <script src="js/estado-personal.js?v=11.56"></script>
+    <script src="js/finanzas.js?v=11.56"></script>
+    <script src="js/ideas.js?v=11.56"></script>
+    <script src="js/mqtt-autopc.js?v=11.56"></script>
+    <script src="js/dinamicas.js?v=11.56"></script>
+    <script src="js/calendario.js?v=11.56"></script>
+    <script src="js/inventario.js?v=11.56"></script>
+    <script src="js/reproductor.js?v=11.56"></script>
+    <script src="js/ia-monarca-tools.js?v=11.56"></script>
+    <script src="js/ia.js?v=11.56"></script>
+    <script src="js/jarvis-voz.js?v=11.56"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.55"></script>
+    <script type="module" src="js/firebase-config.js?v=11.56"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.55')
+                navigator.serviceWorker.register('sw.js?v=11.56')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

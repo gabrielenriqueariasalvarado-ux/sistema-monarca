@@ -4396,8 +4396,19 @@ function pagarCuotaDeudaUI(deudaId, cuotaNum) {
 
     var montoC = Number(targetCuota.monto) || Number(deuda.montoCuota) || 0;
     var yaAbonado = Number(targetCuota.montoAbonado) || 0;
+    var faltanteC = Math.max(0.01, Math.round((montoC - yaAbonado) * 100) / 100);
+
+    var tarjetas = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
+    if (tarjetas.length > 0 && typeof abrirModalAbonoPlanificacion === 'function') {
+        abrirModalAbonoPlanificacion('deuda', deudaId, 'abono', {
+            montoSugeridoUsd: Math.min(Number(deuda.montoRestante) || faltanteC, faltanteC),
+            tituloOverride: 'PAGAR CUOTA #' + targetCuota.num + ' DE ' + (deuda.cuotasTotal || 1),
+            notaSugerida: 'Cuota #' + targetCuota.num + ' de ' + (deuda.cuotasTotal || 1)
+        });
+        return;
+    }
+
     if (yaAbonado > 0.009 && !targetCuota.pagadoDirecto) {
-        var faltanteC = Math.max(0.01, Math.round((montoC - yaAbonado) * 100) / 100);
         if (!Array.isArray(deuda.abonosLibres)) deuda.abonosLibres = [];
         deuda.abonosLibres.push({
             id: 'PLA-' + Date.now(),
@@ -4468,11 +4479,21 @@ function deshacerPagoDeudaUI(id) {
 }
 
 function liquidarDeudaCompletaUI(deudaId) {
-    if (!confirm('¿Deseas marcar todas las cuotas pendientes de esta deuda como pagadas?')) return;
     if (!APP_STATE.finanzas || !APP_STATE.finanzas.deudas) return;
     var deuda = APP_STATE.finanzas.deudas.find(function(d) { return d.id === deudaId; });
     if (!deuda) return;
     normalizarDeuda(deuda);
+
+    var tarjetas = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
+    if (tarjetas.length > 0 && deuda.montoRestante > 0.009 && typeof abrirModalAbonoPlanificacion === 'function') {
+        abrirModalAbonoPlanificacion('deuda', deudaId, 'completo', {
+            tituloOverride: 'LIQUIDAR DEUDA COMPLETA',
+            notaSugerida: 'Liquidación completa'
+        });
+        return;
+    }
+
+    if (!confirm('¿Deseas marcar todas las cuotas pendientes de esta deuda como pagadas?')) return;
 
     var tieneAbonosParciales = (Array.isArray(deuda.abonosLibres) && deuda.abonosLibres.length > 0)
         || (deuda.cuotas || []).some(function(c) { return !c.pagada && Number(c.montoAbonado) > 0.009; });
@@ -7826,7 +7847,7 @@ function poblarSelectsTarjetasFinanzas() {
     rellenarSelect('modal-ingreso-tarjeta', 'Sin tarjeta predeterminada (elegir al cobrar)', false);
     rellenarSelect('modal-cobro-ingreso-tarjeta', 'No asociar a tarjeta (solo registro)', false);
     rellenarSelect('modal-gasto-tarjeta', tarjetas.length > 0 ? '-- Selecciona tarjeta de salida --' : '💵 Efectivo / Sin tarjetas registradas', true);
-    rellenarSelect('modal-plan-abono-tarjeta', 'Caja / Dinero cobrado (sin descontar tarjeta)', false);
+    rellenarSelect('modal-plan-abono-tarjeta', tarjetas.length > 0 ? '-- Selecciona tarjeta de donde sale --' : '💵 Efectivo / Sin tarjetas registradas', true);
 
     if (typeof document !== 'undefined' && typeof construirOpcionesTarjetasHTML === 'function') {
         ['lista-ingreso-tarjetas-split', 'lista-cobro-tarjetas-split'].forEach(function(contId) {
@@ -9332,7 +9353,8 @@ function buscarItemPlanificacionPorClave(tipo, id) {
     return construirItemsPlanificacion(fin).find(function(x) { return x.tipo === tipo && x.id === id; }) || null;
 }
 
-function abrirModalAbonoPlanificacion(tipo, id, modo) {
+function abrirModalAbonoPlanificacion(tipo, id, modo, opts) {
+    opts = opts || {};
     var item = buscarItemPlanificacionPorClave(tipo, id);
     if (!item || item.restanteUsd <= 0) return;
 
@@ -9354,15 +9376,22 @@ function abrirModalAbonoPlanificacion(tipo, id, modo) {
     if (inTipo) inTipo.value = tipo;
     if (inId) inId.value = id;
     if (inModo) inModo.value = modo || 'abono';
+
+    var montoSug = (opts.montoSugeridoUsd != null && Number(opts.montoSugeridoUsd) > 0)
+        ? Math.min(item.restanteUsd, Math.round(Number(opts.montoSugeridoUsd) * 100) / 100)
+        : ((modo === 'completo') ? item.restanteUsd : ((item.tipo === 'deuda' && item.proxCuotaMonto > 0) ? Math.min(item.restanteUsd, item.proxCuotaMonto) : item.restanteUsd));
+
     if (tit) {
-        tit.textContent = modo === 'completo'
-            ? (tipo === 'compra' ? 'COMPRAR ÍTEM PLANEADO' : 'PAGAR TOTAL PENDIENTE')
-            : 'ABONAR A PLANIFICACIÓN';
+        tit.textContent = opts.tituloOverride
+            ? String(opts.tituloOverride)
+            : (modo === 'completo'
+                ? (tipo === 'compra' ? 'COMPRAR ÍTEM PLANEADO' : (tipo === 'deuda' ? 'LIQUIDAR DEUDA PENDIENTE' : 'PAGAR TOTAL PENDIENTE'))
+                : (tipo === 'deuda' ? 'ABONAR / PAGAR DEUDA' : 'ABONAR A PLANIFICACIÓN'));
     }
     if (btnConf) {
         btnConf.textContent = modo === 'completo'
-            ? (tipo === 'compra' ? '✓ Confirmar Compra ($' + item.restanteUsd.toFixed(2) + ')' : '✓ Pagar Completo ($' + item.restanteUsd.toFixed(2) + ')')
-            : '✓ Registrar Abono';
+            ? (tipo === 'compra' ? '✓ Confirmar Compra ($' + item.restanteUsd.toFixed(2) + ')' : '✓ Pagar y Descontar ($' + item.restanteUsd.toFixed(2) + ')')
+            : '✓ Confirmar y Descontar';
     }
     if (resEl) {
         resEl.innerHTML = '<strong>' + item.icono + ' ' + escaparHTML(item.titulo) + '</strong><br>' +
@@ -9370,19 +9399,28 @@ function abrirModalAbonoPlanificacion(tipo, id, modo) {
     }
     if (selMon) selMon.value = 'USD';
     if (inMonto) {
-        var sugerido = (modo === 'completo') ? item.restanteUsd : ((item.tipo === 'deuda' && item.proxCuotaMonto > 0) ? Math.min(item.restanteUsd, item.proxCuotaMonto) : item.restanteUsd);
-        inMonto.value = Number(sugerido).toFixed(2);
+        inMonto.value = Number(montoSug).toFixed(2);
     }
+
+    var tarjetas = asegurarArrayTarjetasFinanzas();
     if (selTarj) {
-        var tarjetas = asegurarArrayTarjetasFinanzas();
-        selTarj.value = (tipo === 'gasto' && (APP_STATE.finanzas.gastos || []).some(function(g) { return g.id === id && g.tarjetaId && tarjetas.some(function(t) { return t.id === g.tarjetaId; }); }))
-            ? (APP_STATE.finanzas.gastos.find(function(g) { return g.id === id; }).tarjetaId)
-            : '';
+        var linkedGastoTarj = (tipo === 'gasto' && (APP_STATE.finanzas.gastos || []).find(function(g) { return g.id === id; }));
+        var linkedId = linkedGastoTarj && linkedGastoTarj.tarjetaId ? linkedGastoTarj.tarjetaId : '';
+        if (linkedId && (linkedId === '__EFECTIVO__' || tarjetas.some(function(t) { return t.id === linkedId; }))) {
+            selTarj.value = linkedId;
+        } else if (tarjetas.length === 1) {
+            selTarj.value = tarjetas[0].id;
+        } else {
+            selTarj.value = '';
+        }
     }
-    if (inNota) inNota.value = '';
+    if (inNota) inNota.value = opts.notaSugerida ? String(opts.notaSugerida) : '';
 
     alCambiarInputAbonoPlanificacion();
     modal.style.display = 'flex';
+    if (selTarj && tarjetas.length > 1 && !selTarj.value) {
+        setTimeout(function() { try { selTarj.focus(); } catch (e) {} }, 60);
+    }
 }
 
 function cerrarModalAbonoPlanificacion() {
@@ -9418,7 +9456,7 @@ function autocompletarMontoAbonoPlan(factor) {
 
 function obtenerTasaReferenciaAbonoPlan(tarjetaId) {
     var cache = leerCacheTasasBCV();
-    if (tarjetaId) {
+    if (tarjetaId && tarjetaId !== '__EFECTIVO__') {
         var t = asegurarArrayTarjetasFinanzas().find(function(x) { return x.id === tarjetaId; });
         if (t) return obtenerTasaParaTarjeta(t.tasaTipo, cache);
     }
@@ -9457,17 +9495,28 @@ function alCambiarInputAbonoPlanificacion() {
         ? (' (' + formatearTasaBsDisplay(usdAplicado * tasaInfo.valor, 2) + ' a ' + escaparHTML(tasaInfo.label) + ' ' + Number(tasaInfo.valor).toFixed(2) + ')')
         : '';
 
+    var tarjetasDisp = asegurarArrayTarjetasFinanzas();
     var trjMsg = '';
-    if (trjId) {
-        var t = asegurarArrayTarjetasFinanzas().find(function(x) { return x.id === trjId; });
+    if (trjId === '__EFECTIVO__') {
+        trjMsg = '<br><span style="color:#cbd5e1;">💵 Se registrará pagado en <strong>Efectivo / Caja</strong> (sin tocar saldo de tus tarjetas).</span>';
+    } else if (trjId) {
+        var t = tarjetasDisp.find(function(x) { return x.id === trjId; });
         if (t) {
             var est = calcularEstadoTarjetaEnVivo(t);
+            var nomTrj = escaparHTML(construirTituloTarjeta(t));
             if (est.monedaBase === 'USD') {
-                trjMsg = '<br>Saldrán <strong style="color:#fbbf24;">-$' + usdAplicado.toFixed(2) + ' USDT</strong> de ' + escaparHTML(construirTituloTarjeta(t)) + '.';
+                var quedaU = Math.max(0, Math.round((est.saldoUsd - usdAplicado) * 100) / 100);
+                var avisoU = usdAplicado > est.saldoUsd + 0.01 ? (' · <span style="color:#fbbf24;">⚠️ Saldo actual: $' + est.saldoUsd.toFixed(2) + '</span>') : (' · Quedará <strong style="color:#e2e8f0;">$' + quedaU.toFixed(2) + ' USDT</strong>');
+                trjMsg = '<br>Saldrán <strong style="color:#f87171;">-$' + usdAplicado.toFixed(2) + ' USDT</strong> de ' + nomTrj + avisoU;
             } else {
-                trjMsg = '<br>Saldrán <strong style="color:#7dd3fc;">-' + formatearTasaBsDisplay(usdAplicado * est.tasaActual, 2) + '</strong> de ' + escaparHTML(construirTituloTarjeta(t)) + '.';
+                var bsSale = (mon === 'VES' && usdEq <= item.restanteUsd + 0.005) ? Math.round(montoIn * 100) / 100 : Math.round((usdAplicado * est.tasaActual) * 100) / 100;
+                var quedaB = Math.max(0, Math.round((est.saldoBs - bsSale) * 100) / 100);
+                var avisoB = bsSale > est.saldoBs + 0.01 ? (' · <span style="color:#fbbf24;">⚠️ Saldo actual: ' + formatearTasaBsDisplay(est.saldoBs, 2) + '</span>') : (' · Quedará <strong style="color:#e2e8f0;">' + formatearTasaBsDisplay(quedaB, 2) + '</strong>');
+                trjMsg = '<br>Saldrán <strong style="color:#f87171;">-' + formatearTasaBsDisplay(bsSale, 2) + '</strong> de ' + nomTrj + avisoB;
             }
         }
+    } else if (tarjetasDisp.length > 0) {
+        trjMsg = '<br><span style="color:#fbbf24; font-weight:700;">⚠️ Elige arriba de qué tarjeta/cuenta se descuenta el dinero (o Efectivo).</span>';
     }
 
     prev.innerHTML = 'Abono: <strong style="color:#34d399;">$' + usdAplicado.toFixed(2) + '</strong>' + msgTasa +
@@ -9494,6 +9543,14 @@ function confirmarAbonoPlanificacion() {
 
     if (isNaN(montoIn) || montoIn <= 0) {
         alert('Ingresa un monto mayor a 0.');
+        if (inMonto) inMonto.focus();
+        return;
+    }
+
+    var tarjetasDisp = asegurarArrayTarjetasFinanzas();
+    if (tarjetasDisp.length > 0 && !trjId) {
+        alert('Selecciona de qué tarjeta o cuenta se descuenta este pago/abono (o elige Efectivo / Sin tarjeta).');
+        if (selTarj) selTarj.focus();
         return;
     }
 
@@ -9513,22 +9570,33 @@ function confirmarAbonoPlanificacion() {
     var now = Date.now();
     var abonoId = 'PLA-' + now;
     var movCard = null;
-    if (trjId && typeof aplicarMovimientoEnTarjeta === 'function') {
-        movCard = aplicarMovimientoEnTarjeta(trjId, 'retiro', usdAplicado, 'USD', (tipo === 'compra' ? 'Compra: ' : 'Abono: ') + item.titulo, abonoId);
+    var realTrjId = (trjId && trjId !== '__EFECTIVO__') ? trjId : '';
+    var trjObj = realTrjId ? tarjetasDisp.find(function(x) { return x.id === realTrjId; }) : null;
+    if (realTrjId && typeof aplicarMovimientoEnTarjeta === 'function') {
+        var estTrj = trjObj ? calcularEstadoTarjetaEnVivo(trjObj) : null;
+        var usarVesDirecto = (mon === 'VES' && estTrj && estTrj.monedaBase === 'VES' && usdEq <= item.restanteUsd + 0.005);
+        var valMov = usarVesDirecto ? Math.round(montoIn * 100) / 100 : usdAplicado;
+        var monMov = usarVesDirecto ? 'VES' : 'USD';
+        var prefNota = tipo === 'compra' ? 'Compra: ' : (tipo === 'deuda' ? 'Pago deuda: ' : 'Abono: ');
+        movCard = aplicarMovimientoEnTarjeta(realTrjId, 'retiro', valMov, monMov, prefNota + item.titulo, abonoId);
         if (!movCard) {
-            alert('No se pudo descontar de la tarjeta seleccionada.');
+            alert('No se pudo descontar de la tarjeta seleccionada (verifica la tasa de cambio o el saldo).');
             return;
         }
     }
 
     var tasaUsada = movCard ? movCard.tasaUsada : (tasaInfo.valor || 0);
+    var bsRegistrado = (mon === 'VES' && movCard && movCard.monedaBase === 'VES')
+        ? Math.round(montoIn * 100) / 100
+        : (tasaUsada > 0 ? Math.round((usdAplicado * tasaUsada) * 100) / 100 : 0);
+
     var abonoObj = {
         id: abonoId,
         montoUsd: usdAplicado,
-        montoBs: tasaUsada > 0 ? Math.round((usdAplicado * tasaUsada) * 100) / 100 : 0,
+        montoBs: bsRegistrado,
         tasaUsada: tasaUsada,
         tasaLabel: tasaInfo.label || 'BCV USD',
-        tarjetaId: trjId || null,
+        tarjetaId: realTrjId || null,
         deltaNativo: movCard ? movCard.deltaNativo : 0,
         deltaUsdRef: movCard ? movCard.deltaUsdRef : 0,
         nota: nota || (usdAplicado >= item.restanteUsd - 0.009 ? (tipo === 'compra' ? 'Compra realizada' : 'Pago total') : 'Abono parcial'),
@@ -9562,6 +9630,12 @@ function confirmarAbonoPlanificacion() {
     MonarcaDB.save(APP_STATE);
     cerrarModalAbonoPlanificacion();
     renderizarFinanzas(APP_STATE.finanzas);
+    if (typeof renderizarPulsoDiarioHome === 'function') renderizarPulsoDiarioHome();
+
+    if (typeof mostrarToastMonarca === 'function') {
+        var descTxt = trjObj ? (' · descontado de ' + construirTituloTarjeta(trjObj)) : ' (Efectivo/Caja)';
+        mostrarToastMonarca('Pago/abono $' + usdAplicado.toFixed(2) + descTxt, '💳');
+    }
 }
 
 function revertirAbonoPlanificacion(tipo, id, abonoId) {

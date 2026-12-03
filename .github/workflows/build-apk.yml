@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.55)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.56)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.55
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.56
             Esta versión nativa incluye:
+            - 💳 **Descuento Real de Tarjeta al Abonar o Pagar Deudas (v11.56)**:
+              - **Selección Explícita de Tarjeta Obligatoria**: Al abonar, pagar cuotas o liquidar una deuda, ya no queda marcado sin descuento por defecto; ahora te pide elegir de qué tarjeta/cuenta sale el dinero (o **Efectivo / Sin tarjeta** explícito) mostrando el saldo restante en tiempo real.
+              - **Cuotas Fijas & Liquidaciones Completas Conectadas a Tarjetas**: Tanto **Pagar Cuota** como **Liquidar Todo** en deudas por cuotas ahora abren el selector de tarjeta para descontar el saldo real (con soporte exacto en USD o Bs.).
             - ⚡ **Captura Rápida de Finanzas en Bs. + Descuento Directo en Tarjeta (v11.55)**:
               - **Bolívares (`Bs.`) o Dólares (`$ USD`) + Conversión al Instante**: Cambia en un toque entre **`Bs.`** y **`$ USD`** (con tasa **BCV**, **Paralelo** o **Euro BCV**), viendo al momento cuánto equivale en `$ USD` y cómo queda el saldo de tu tarjeta.
               - **Descuento Automático en Tarjeta + Precisión Exacta en Bs.**: Selecciona tu tarjeta (**Venezuela**, **Provincial**, **Todoticket**, **Binance**) o **Efectivo** directamente desde la Captura Rápida; los gastos ingresados en Bolívares sobre cuentas en Bs. descuentan el monto exacto en Bolívares sin redondeos intermedios, y el **Freno de Impulso** compara siempre sobre el equivalente real en `$ USD`.

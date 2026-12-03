@@ -1,5 +1,5 @@
 {
-  "version": "11.55",
+  "version": "11.56",
   "fecha": "2026-12-03",
-  "resumen": "Captura Rápida de Gastos en Bs. + conversión a $ en vivo y descuento directo de tarjeta (v11.55): añadido selector Bs./$ USD y tasa (BCV/Paralelo/Euro), vista previa equivalente en $ y saldo restante, Freno de Impulso calculado sobre USD real, descuento exacto en Bolívares para cuentas VES, selector de tarjetas, atajos de 1 toque (Comida/Desayuno/Mercado/Gasolina) y autocategorización."
+  "resumen": "Descuento obligatorio de tarjeta al abonar o pagar deudas (v11.56): ahora tanto los abonos/liquidaciones como el pago de cuotas fijas preguntan de qué tarjeta o cuenta descontar el dinero (o Efectivo explícito) y descuentan el saldo real de esa tarjeta en USD o Bs. exactos."
 }
