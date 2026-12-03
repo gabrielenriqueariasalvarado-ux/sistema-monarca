@@ -249,6 +249,39 @@ function convertirMontoFinanzasAUsd(montoInput, moneda, tasaModo) {
     return { valido: true, usd: Math.round(val * 100) / 100, bs: bsEq, tasaUsada: tasaInfo.valor || 0, tasaLabel: tasaInfo.label, monedaOrigen: 'USD' };
 }
 
+function obtenerMesClaveVistaFinanzas() {
+    var fechaMes = (typeof obtenerFechaMesFinanzas === 'function') ? obtenerFechaMesFinanzas() : new Date();
+    return fechaMes.getFullYear() + '-' + String(fechaMes.getMonth() + 1).padStart(2, '0');
+}
+
+function obtenerMesClaveFechaFinanzas(val) {
+    if (!val) return '';
+    if (typeof val === 'string') {
+        var s = val.trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s) || /^\d{4}-\d{2}$/.test(s)) {
+            return s.slice(0, 7);
+        }
+        var dStr = new Date(s);
+        if (!isNaN(dStr.getTime())) {
+            return dStr.getFullYear() + '-' + String(dStr.getMonth() + 1).padStart(2, '0');
+        }
+        if (/^\d{4}-\d{2}/.test(s)) return s.slice(0, 7);
+        return '';
+    }
+    var d = new Date(val);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+function _mesAnteriorClaveFinanzas(mesClave) {
+    var base = (typeof mesClave === 'string' && /^\d{4}-\d{2}/.test(mesClave)) ? mesClave.slice(0, 7) : obtenerMesClaveFechaFinanzas(new Date());
+    var parts = base.split('-');
+    var y = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10) - 1;
+    var dt = new Date(y, m - 1, 1);
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+}
+
 function esItemRecurrenteMensualReal(item, esGasto) {
     if (!item) return false;
     if (esGasto) {
@@ -281,6 +314,311 @@ function esItemRecurrenteMensualReal(item, esGasto) {
         return false;
     }
     return true;
+}
+
+function _inferirMesItemNoRecurrenteFinanzas(item, esGasto) {
+    if (!item) return '';
+    var m = obtenerMesClaveFechaFinanzas(item.fecha);
+    if (m) return m;
+    var idStr = String(item.id || '');
+    var boomM = /^ING-BOOM-(\d{4}-\d{2})/.exec(idStr);
+    if (boomM) return boomM[1];
+    m = obtenerMesClaveFechaFinanzas(esGasto ? item.fechaPago : item.fechaCobro);
+    if (m) return m;
+    m = obtenerMesClaveFechaFinanzas(item.timestamp || item.fechaCreacion);
+    if (m) return m;
+    var idTsM = /^(?:ING|GAS|DEUDA)-(\d{12,14})/.exec(idStr);
+    if (idTsM) {
+        m = obtenerMesClaveFechaFinanzas(Number(idTsM[1]));
+        if (m) return m;
+    }
+    return '';
+}
+
+function resolverFechaMovEnMesFinanzas(item, esGasto, anioActivo, mesActivo) {
+    var mesClave = anioActivo + '-' + String(mesActivo + 1).padStart(2, '0');
+    var totalDiasMes = new Date(anioActivo, mesActivo + 1, 0).getDate();
+    var esRec = esItemRecurrenteMensualReal(item, esGasto);
+    if (esRec) {
+        var excMap = (item && item.excepcionesMes && typeof item.excepcionesMes === 'object') ? item.excepcionesMes : null;
+        if (excMap) {
+            var keysExc = Object.keys(excMap);
+            for (var i = 0; i < keysExc.length; i++) {
+                var fDest = excMap[keysExc[i]];
+                if (typeof fDest === 'string' && fDest.length >= 10 && fDest.slice(0, 7) === mesClave) {
+                    return {
+                        aplica: true,
+                        fechaISO: fDest.slice(0, 10),
+                        esRecurrente: true,
+                        esExcepcion: true,
+                        excMesTxt: fDest.slice(0, 10),
+                        mesOrigenRegla: keysExc[i]
+                    };
+                }
+            }
+            if (typeof excMap[mesClave] === 'string' && excMap[mesClave].length >= 7 && excMap[mesClave].slice(0, 7) !== mesClave) {
+                return { aplica: false, fechaISO: '', esRecurrente: true, esExcepcion: true, excMesTxt: '', mesOrigenRegla: mesClave };
+            }
+        }
+        var diaRec = Math.min(Math.max(1, parseInt(item && item.dia, 10) || (esGasto ? 16 : 15)), totalDiasMes);
+        var fRec = anioActivo + '-' + String(mesActivo + 1).padStart(2, '0') + '-' + String(diaRec).padStart(2, '0');
+        return {
+            aplica: true,
+            fechaISO: fRec,
+            esRecurrente: true,
+            esExcepcion: false,
+            excMesTxt: '',
+            mesOrigenRegla: mesClave
+        };
+    }
+
+    var mesItem = _inferirMesItemNoRecurrenteFinanzas(item, esGasto);
+    if (mesItem && mesItem !== mesClave) {
+        return { aplica: false, fechaISO: '', esRecurrente: false, esExcepcion: false, excMesTxt: '', mesOrigenRegla: mesClave };
+    }
+    if (!mesItem) {
+        return { aplica: false, fechaISO: '', esRecurrente: false, esExcepcion: false, excMesTxt: '', mesOrigenRegla: mesClave };
+    }
+    var diaSolo = Math.min(Math.max(1, parseInt(item && item.dia, 10) || 15), totalDiasMes);
+    var fExact = (item && item.fecha && typeof item.fecha === 'string' && item.fecha.length >= 10)
+        ? item.fecha.slice(0, 10)
+        : (anioActivo + '-' + String(mesActivo + 1).padStart(2, '0') + '-' + String(diaSolo).padStart(2, '0'));
+    return {
+        aplica: true,
+        fechaISO: fExact,
+        esRecurrente: false,
+        esExcepcion: false,
+        excMesTxt: '',
+        mesOrigenRegla: mesClave
+    };
+}
+
+function _sincronizarEspejoEstadoHoyItemFinanzas(item, esGasto) {
+    if (!item || !esItemRecurrenteMensualReal(item, esGasto)) return;
+    var hoyMes = obtenerMesClaveFechaFinanzas(new Date());
+    if (esGasto) {
+        var mapG = (item.pagosPorMes && typeof item.pagosPorMes === 'object') ? item.pagosPorMes : {};
+        var regHoyG = mapG[hoyMes];
+        item.pagado = !!(regHoyG && regHoyG.pagado);
+        item.montoAbonado = regHoyG ? (Number(regHoyG.montoAbonado) || 0) : 0;
+        if (regHoyG && regHoyG.fechaPago) item.fechaPago = regHoyG.fechaPago;
+        else delete item.fechaPago;
+    } else {
+        var mapI = (item.cobrosPorMes && typeof item.cobrosPorMes === 'object') ? item.cobrosPorMes : {};
+        var regHoyI = mapI[hoyMes];
+        item.cobrado = !!(regHoyI && regHoyI.cobrado);
+        if (item.cobrado && regHoyI && regHoyI.montoCobrado !== null && regHoyI.montoCobrado !== undefined) {
+            item.montoCobrado = regHoyI.montoCobrado;
+        } else {
+            delete item.montoCobrado;
+        }
+        if (item.cobrado && regHoyI && regHoyI.fechaCobro) item.fechaCobro = regHoyI.fechaCobro;
+        else delete item.fechaCobro;
+    }
+}
+
+function _migrarEstadoMensualItemFinanzas(item, esGasto) {
+    if (!item || !esItemRecurrenteMensualReal(item, esGasto)) return;
+    var hoyMes = obtenerMesClaveFechaFinanzas(new Date());
+    var mesAnt = _mesAnteriorClaveFinanzas(hoyMes);
+
+    if (esGasto) {
+        if (item.pagosPorMes && typeof item.pagosPorMes === 'object') return;
+        item.pagosPorMes = {};
+        if (Array.isArray(item.abonos) && item.abonos.length > 0) {
+            item.abonos.forEach(function(ab) {
+                if (!ab) return;
+                var mKey = obtenerMesClaveFechaFinanzas(ab.fecha) || obtenerMesClaveFechaFinanzas(item.fechaPago) || obtenerMesClaveFechaFinanzas(item.timestamp) || mesAnt;
+                if (!item.pagosPorMes[mKey]) {
+                    item.pagosPorMes[mKey] = {
+                        pagado: false,
+                        montoAbonado: 0,
+                        fechaPago: '',
+                        abonos: [],
+                        tarjetaId: item.tarjetaId || null,
+                        tarjetasMovs: [],
+                        tarjetaDeltaNativo: 0,
+                        tarjetaDeltaUsdRef: 0
+                    };
+                }
+                item.pagosPorMes[mKey].abonos.push(ab);
+            });
+            var totalG = Math.max(0, Number(item.monto) || 0);
+            Object.keys(item.pagosPorMes).forEach(function(mk) {
+                var rG = item.pagosPorMes[mk];
+                var sumA = 0;
+                (rG.abonos || []).forEach(function(a) { sumA += (Number(a.montoUsd) || 0); });
+                rG.montoAbonado = Math.min(totalG, Math.round(sumA * 100) / 100);
+                rG.pagado = (rG.montoAbonado >= totalG - 0.009 && totalG > 0);
+                if (rG.pagado && !rG.fechaPago) {
+                    var ultAb = rG.abonos[rG.abonos.length - 1];
+                    rG.fechaPago = (ultAb && ultAb.fecha) ? ultAb.fecha : (item.fechaPago || '');
+                }
+            });
+            item.abonos = [];
+        } else if (item.pagado) {
+            var mesPago = obtenerMesClaveFechaFinanzas(item.fechaPago) ||
+                obtenerMesClaveFechaFinanzas(item.fecha) ||
+                obtenerMesClaveFechaFinanzas(item.timestamp) ||
+                obtenerMesClaveFechaFinanzas(item.fechaActualizacion) ||
+                mesAnt;
+            item.pagosPorMes[mesPago] = {
+                pagado: true,
+                montoAbonado: Number(item.montoAbonado) || Number(item.monto) || 0,
+                fechaPago: item.fechaPago || '',
+                abonos: [],
+                tarjetaId: item.tarjetaId || null,
+                tarjetasMovs: Array.isArray(item.tarjetasMovs) ? item.tarjetasMovs.slice() : [],
+                tarjetaDeltaNativo: item.tarjetaDeltaNativo || 0,
+                tarjetaDeltaUsdRef: item.tarjetaDeltaUsdRef || 0
+            };
+            if (mesPago !== hoyMes) {
+                item.tarjetasMovs = [];
+                delete item.tarjetaDeltaNativo;
+                delete item.tarjetaDeltaUsdRef;
+            }
+        }
+        _sincronizarEspejoEstadoHoyItemFinanzas(item, true);
+        return;
+    }
+
+    if (item.cobrosPorMes && typeof item.cobrosPorMes === 'object') return;
+    item.cobrosPorMes = {};
+    if (item.cobrado) {
+        var mesCob = obtenerMesClaveFechaFinanzas(item.fechaCobro) ||
+            obtenerMesClaveFechaFinanzas(item.fecha) ||
+            obtenerMesClaveFechaFinanzas(item.timestamp) ||
+            obtenerMesClaveFechaFinanzas(item.fechaActualizacion) ||
+            mesAnt;
+        item.cobrosPorMes[mesCob] = {
+            cobrado: true,
+            montoCobrado: (item.montoCobrado !== undefined && item.montoCobrado !== null && item.montoCobrado !== '')
+                ? Number(item.montoCobrado)
+                : (Number(item.monto) || 0),
+            fechaCobro: item.fechaCobro || '',
+            tarjetaId: item.tarjetaId || null,
+            tarjetasMovs: Array.isArray(item.tarjetasMovs) ? item.tarjetasMovs.slice() : [],
+            tarjetasDistribucion: Array.isArray(item.tarjetasDistribucion) ? item.tarjetasDistribucion.slice() : [],
+            tarjetaDeltaNativo: item.tarjetaDeltaNativo || 0,
+            tarjetaDeltaUsdRef: item.tarjetaDeltaUsdRef || 0
+        };
+        if (mesCob !== hoyMes) {
+            item.tarjetasMovs = [];
+            delete item.tarjetaDeltaNativo;
+            delete item.tarjetaDeltaUsdRef;
+        }
+    }
+    _sincronizarEspejoEstadoHoyItemFinanzas(item, false);
+}
+
+function obtenerEstadoCobroIngresoEnMes(item, mesClave) {
+    if (!item) {
+        return { cobrado: false, montoCobrado: null, fechaCobro: '', tarjetaId: null, tarjetasMovs: [], tarjetasDistribucion: [], tarjetaDeltaNativo: 0, tarjetaDeltaUsdRef: 0 };
+    }
+    if (!esItemRecurrenteMensualReal(item, false)) {
+        return {
+            cobrado: !!item.cobrado,
+            montoCobrado: (item.montoCobrado !== undefined && item.montoCobrado !== null && item.montoCobrado !== '') ? Number(item.montoCobrado) : null,
+            fechaCobro: item.fechaCobro || '',
+            tarjetaId: item.tarjetaId || null,
+            tarjetasMovs: Array.isArray(item.tarjetasMovs) ? item.tarjetasMovs : [],
+            tarjetasDistribucion: Array.isArray(item.tarjetasDistribucion) ? item.tarjetasDistribucion : [],
+            tarjetaDeltaNativo: item.tarjetaDeltaNativo || 0,
+            tarjetaDeltaUsdRef: item.tarjetaDeltaUsdRef || 0
+        };
+    }
+    _migrarEstadoMensualItemFinanzas(item, false);
+    var mKey = (mesClave && /^\d{4}-\d{2}/.test(mesClave)) ? mesClave.slice(0, 7) : obtenerMesClaveVistaFinanzas();
+    var reg = (item.cobrosPorMes && item.cobrosPorMes[mKey]) ? item.cobrosPorMes[mKey] : null;
+    if (!reg || !reg.cobrado) {
+        return {
+            cobrado: false,
+            montoCobrado: null,
+            fechaCobro: '',
+            tarjetaId: item.tarjetaId || null,
+            tarjetasMovs: [],
+            tarjetasDistribucion: Array.isArray(item.tarjetasDistribucion) ? item.tarjetasDistribucion : [],
+            tarjetaDeltaNativo: 0,
+            tarjetaDeltaUsdRef: 0
+        };
+    }
+    return reg;
+}
+
+function obtenerORegistrarCobroMesIngresoFinanzas(item, mesClave) {
+    if (!item || !esItemRecurrenteMensualReal(item, false)) return item;
+    _migrarEstadoMensualItemFinanzas(item, false);
+    var mKey = (mesClave && /^\d{4}-\d{2}/.test(mesClave)) ? mesClave.slice(0, 7) : obtenerMesClaveVistaFinanzas();
+    if (!item.cobrosPorMes || typeof item.cobrosPorMes !== 'object') item.cobrosPorMes = {};
+    if (!item.cobrosPorMes[mKey] || typeof item.cobrosPorMes[mKey] !== 'object') {
+        item.cobrosPorMes[mKey] = {
+            cobrado: false,
+            montoCobrado: null,
+            fechaCobro: '',
+            tarjetaId: item.tarjetaId || null,
+            tarjetasMovs: [],
+            tarjetasDistribucion: Array.isArray(item.tarjetasDistribucion) ? item.tarjetasDistribucion.slice() : [],
+            tarjetaDeltaNativo: 0,
+            tarjetaDeltaUsdRef: 0
+        };
+    }
+    return item.cobrosPorMes[mKey];
+}
+
+function obtenerEstadoPagoGastoEnMes(gasto, mesClave) {
+    if (!gasto) {
+        return { pagado: false, montoAbonado: 0, fechaPago: '', abonos: [], tarjetaId: null, tarjetasMovs: [], tarjetaDeltaNativo: 0, tarjetaDeltaUsdRef: 0 };
+    }
+    if (!esItemRecurrenteMensualReal(gasto, true)) {
+        return {
+            pagado: !!gasto.pagado,
+            montoAbonado: Number(gasto.montoAbonado) || (gasto.pagado ? (Number(gasto.monto) || 0) : 0),
+            fechaPago: gasto.fechaPago || '',
+            abonos: Array.isArray(gasto.abonos) ? gasto.abonos : [],
+            tarjetaId: gasto.tarjetaId || null,
+            tarjetasMovs: Array.isArray(gasto.tarjetasMovs) ? gasto.tarjetasMovs : [],
+            tarjetaDeltaNativo: gasto.tarjetaDeltaNativo || 0,
+            tarjetaDeltaUsdRef: gasto.tarjetaDeltaUsdRef || 0
+        };
+    }
+    _migrarEstadoMensualItemFinanzas(gasto, true);
+    var mKey = (mesClave && /^\d{4}-\d{2}/.test(mesClave)) ? mesClave.slice(0, 7) : obtenerMesClaveVistaFinanzas();
+    var reg = (gasto.pagosPorMes && gasto.pagosPorMes[mKey]) ? gasto.pagosPorMes[mKey] : null;
+    if (!reg) {
+        return {
+            pagado: false,
+            montoAbonado: 0,
+            fechaPago: '',
+            abonos: [],
+            tarjetaId: gasto.tarjetaId || null,
+            tarjetasMovs: [],
+            tarjetaDeltaNativo: 0,
+            tarjetaDeltaUsdRef: 0
+        };
+    }
+    if (!Array.isArray(reg.abonos)) reg.abonos = [];
+    return reg;
+}
+
+function obtenerORegistrarPagoMesGastoFinanzas(gasto, mesClave) {
+    if (!gasto || !esItemRecurrenteMensualReal(gasto, true)) return gasto;
+    _migrarEstadoMensualItemFinanzas(gasto, true);
+    var mKey = (mesClave && /^\d{4}-\d{2}/.test(mesClave)) ? mesClave.slice(0, 7) : obtenerMesClaveVistaFinanzas();
+    if (!gasto.pagosPorMes || typeof gasto.pagosPorMes !== 'object') gasto.pagosPorMes = {};
+    if (!gasto.pagosPorMes[mKey] || typeof gasto.pagosPorMes[mKey] !== 'object') {
+        gasto.pagosPorMes[mKey] = {
+            pagado: false,
+            montoAbonado: 0,
+            fechaPago: '',
+            abonos: [],
+            tarjetaId: gasto.tarjetaId || null,
+            tarjetasMovs: [],
+            tarjetaDeltaNativo: 0,
+            tarjetaDeltaUsdRef: 0
+        };
+    }
+    if (!Array.isArray(gasto.pagosPorMes[mKey].abonos)) gasto.pagosPorMes[mKey].abonos = [];
+    return gasto.pagosPorMes[mKey];
 }
 
 function sanearDatosFinanzasRecurrentesYCategorias(f) {
@@ -318,6 +656,9 @@ function sanearDatosFinanzasRecurrentesYCategorias(f) {
                 item.fecha = ymB + '-' + String(Math.min(31, Math.max(1, dRegB))).padStart(2, '0');
             }
         }
+        if (esItemRecurrenteMensualReal(item, false)) {
+            _migrarEstadoMensualItemFinanzas(item, false);
+        }
     });
 
     (f.gastos || []).forEach(function(item) {
@@ -328,6 +669,9 @@ function sanearDatosFinanzasRecurrentesYCategorias(f) {
             if (!isNaN(dFechaG) && !isNaN(dRegG) && dFechaG !== dRegG) {
                 item.fecha = '';
             }
+        }
+        if (esItemRecurrenteMensualReal(item, true)) {
+            _migrarEstadoMensualItemFinanzas(item, true);
         }
     });
 }
@@ -491,7 +835,7 @@ function clasificarOrigenIngreso(item) {
     }
 
     // 5. Entrada Fija General
-    if (tipoRaw === 'fija' || item.dia !== undefined) {
+    if (tipoRaw === 'fija' || (!tipoRaw && !item.fecha && item.dia !== undefined)) {
         return {
             tipoDestino: 'fija',
             origen: 'general',
@@ -615,12 +959,16 @@ function seleccionarTipoIngresoModal(tipo) {
     }
 }
 
-function construirBadgesTarjetasMovHTML(item) {
+function construirBadgesTarjetasMovHTML(item, estMesOpt) {
     if (!item || typeof asegurarArrayTarjetasFinanzas !== 'function') return '';
     var tarjetas = asegurarArrayTarjetasFinanzas();
-    var dist = Array.isArray(item.tarjetasMovs) && item.tarjetasMovs.length > 0
-        ? item.tarjetasMovs
+    var srcMovs = (estMesOpt && Array.isArray(estMesOpt.tarjetasMovs) && estMesOpt.tarjetasMovs.length > 0)
+        ? estMesOpt.tarjetasMovs
+        : (!estMesOpt && Array.isArray(item.tarjetasMovs) && item.tarjetasMovs.length > 0 ? item.tarjetasMovs : null);
+    var srcDist = (estMesOpt && Array.isArray(estMesOpt.tarjetasDistribucion) && estMesOpt.tarjetasDistribucion.length > 0)
+        ? estMesOpt.tarjetasDistribucion
         : (Array.isArray(item.tarjetasDistribucion) && item.tarjetasDistribucion.length > 0 ? item.tarjetasDistribucion : null);
+    var dist = srcMovs || srcDist;
 
     if (dist && dist.length > 0) {
         return dist.map(function(row) {
@@ -632,12 +980,13 @@ function construirBadgesTarjetasMovHTML(item) {
             return '<span class="badge-tarjeta-mov">💳 ' + escaparHTML(nomT) + txtM + '</span>';
         }).join('');
     }
-    if (item.tarjetaId && item.tarjetaId !== '__EFECTIVO__') {
-        var tSingle = tarjetas.find(function(x) { return x.id === item.tarjetaId; });
+    var trjIdBadge = (estMesOpt && estMesOpt.tarjetaId) ? estMesOpt.tarjetaId : item.tarjetaId;
+    if (trjIdBadge && trjIdBadge !== '__EFECTIVO__') {
+        var tSingle = tarjetas.find(function(x) { return x.id === trjIdBadge; });
         var nomS = tSingle ? construirTituloTarjeta(tSingle) : 'Tarjeta';
         return '<span class="badge-tarjeta-mov">💳 ' + escaparHTML(nomS) + '</span>';
     }
-    if (item.tarjetaId === '__EFECTIVO__') {
+    if (trjIdBadge === '__EFECTIVO__') {
         return '<span class="badge-cat" style="background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25);">💵 Efectivo</span>';
     }
     return '';
@@ -694,31 +1043,34 @@ function renderizarFinanzas(fin) {
     }
 
     var mesClaveVista = anioActivo + '-' + String(mesActivo + 1).padStart(2, '0');
-    function coincideQuincena(dia, fechaStr, itemRef) {
-        if (itemRef && itemRef.excepcionesMes && itemRef.excepcionesMes[mesClaveVista]) {
-            fechaStr = itemRef.excepcionesMes[mesClaveVista];
-        } else if (itemRef && esItemRecurrenteMensualReal(itemRef, itemRef.tipo === 'programado' || !!itemRef.categoria)) {
-            fechaStr = '';
+    function coincideQuincena(dia, fechaStr, itemRef, esGastoOpt) {
+        if (itemRef) {
+            var esGastoRef = (typeof esGastoOpt === 'boolean')
+                ? esGastoOpt
+                : (itemRef.tipo === 'programado' || itemRef.tipo === 'ocasional' || (itemRef.concepto !== undefined && itemRef.fuente === undefined));
+            var infoMesRef = resolverFechaMovEnMesFinanzas(itemRef, esGastoRef, anioActivo, mesActivo);
+            if (!infoMesRef.aplica) return false;
+            fechaStr = infoMesRef.fechaISO;
+        } else {
+            var fechaLimpia = (fechaStr && typeof fechaStr === 'string') ? fechaStr.trim() : '';
+            if (fechaLimpia && fechaLimpia.length >= 7) {
+                var mChk = obtenerMesClaveFechaFinanzas(fechaLimpia);
+                if (mChk && mChk !== mesClaveVista) return false;
+            } else if (dia === null || dia === undefined) {
+                return false;
+            }
         }
         if (vq === 'mes') return true;
         if (semanaActivaObj) {
             // 1. Si viene con fecha ISO (YYYY-MM-DD), comparar con el rango exacto de la semana
-            if (fechaStr && typeof fechaStr === 'string' && fechaStr.length >= 10) {
-                return fechaStr >= semanaActivaObj.claveIni && fechaStr <= semanaActivaObj.claveFin;
+            var fechaISOChk = (fechaStr && typeof fechaStr === 'string' && fechaStr.length >= 10) ? fechaStr.slice(0, 10) : '';
+            if (fechaISOChk) {
+                return fechaISOChk >= semanaActivaObj.claveIni && fechaISOChk <= semanaActivaObj.claveFin;
             }
             // 2. Si solo tiene día numérico (ej: 5, 15, 30), evaluar si ese día está en los 7 días de la semana
             var d = parseInt(dia, 10);
             if (!isNaN(d) && semanaActivaObj.dias) {
                 return semanaActivaObj.dias.indexOf(d) !== -1;
-            }
-            if (fechaStr && typeof fechaStr === 'string' && fechaStr.indexOf('-') !== -1) {
-                var partes = fechaStr.split('-');
-                if (partes.length >= 3) {
-                    var dPart = parseInt(partes[2], 10);
-                    if (!isNaN(dPart) && semanaActivaObj.dias) {
-                        return semanaActivaObj.dias.indexOf(dPart) !== -1;
-                    }
-                }
             }
         }
         return true;
@@ -765,15 +1117,19 @@ function renderizarFinanzas(fin) {
 
     (f.ingresos || []).forEach(function(item) {
         var m = Number(item.monto) || 0;
+        var infoMesIng = resolverFechaMovEnMesFinanzas(item, false, anioActivo, mesActivo);
+        if (!infoMesIng.aplica) return;
+
         totIngresosMes += m;
 
-        var aplicaVista = coincideQuincena(item.dia, item.fecha, item);
+        var aplicaVista = coincideQuincena(item.dia, infoMesIng.fechaISO, item, false);
         if (!aplicaVista) return;
 
         totIngresosVista += m;
-        var estaCobrado = !!item.cobrado;
-        var montoRealCobrado = (estaCobrado && item.montoCobrado !== undefined && item.montoCobrado !== null && item.montoCobrado !== "")
-            ? Number(item.montoCobrado)
+        var estCobroIng = obtenerEstadoCobroIngresoEnMes(item, mesClaveVista);
+        var estaCobrado = !!estCobroIng.cobrado;
+        var montoRealCobrado = (estaCobrado && estCobroIng.montoCobrado !== undefined && estCobroIng.montoCobrado !== null && estCobroIng.montoCobrado !== "")
+            ? Number(estCobroIng.montoCobrado)
             : m;
 
         if (estaCobrado) {
@@ -784,9 +1140,9 @@ function renderizarFinanzas(fin) {
 
         var badgeCobroHtml = estaCobrado
             ? `<span class="badge-ingreso-cobrado" title="Cobro registrado">✅ EN CUENTA ($${montoRealCobrado.toFixed(2)})</span>
-               <button class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI('${item.id}')" title="Desmarcar dinero en cuenta">↩</button>`
+               <button class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI('${item.id}', '${mesClaveVista}')" title="Desmarcar dinero en cuenta">↩</button>`
             : `<span class="badge-ingreso-pendiente">⏳ Pendiente</span>
-               <button class="btn-cobrar-ingreso" onclick="cobrarIngresoUI('${item.id}')" title="Sumar este dinero a mi cuenta real">💰 Sumar a Cuenta</button>`;
+               <button class="btn-cobrar-ingreso" onclick="cobrarIngresoUI('${item.id}', '${mesClaveVista}')" title="Sumar este dinero a mi cuenta real">💰 Sumar a Cuenta</button>`;
 
         var infoOrigen = clasificarOrigenIngreso(item);
         item.tipo = infoOrigen.tipoDestino;
@@ -801,23 +1157,24 @@ function renderizarFinanzas(fin) {
             : `<div class="finanzas-tx-monto monto-positivo">+$${(estaCobrado ? montoRealCobrado : m).toFixed(2)}</div>`;
 
         var fechaStr = item.fecha || ('Día ' + (item.dia || 15));
-        var esRecIng = esItemRecurrenteMensualReal(item, false);
-        var fechaEffIng = resolverFechaEfectivaMovFinanzas(item, esRecIng, anioActivo, mesActivo);
-        var excMesIng = (esRecIng && item.excepcionesMes && typeof item.excepcionesMes[mesClaveVista] === 'string') ? item.excepcionesMes[mesClaveVista] : '';
+        var esRecIng = infoMesIng.esRecurrente;
+        var fechaEffIng = infoMesIng.fechaISO;
+        var excMesIng = infoMesIng.excMesTxt || '';
         var retIng = !estaCobrado ? retrasoMap['ingreso:' + item.id] : null;
+        if (retIng && retIng.mesOrigenRegla && retIng.mesOrigenRegla !== mesClaveVista) retIng = null;
         var clsOverdueIng = retIng ? ' is-overdue' : '';
         var badgeRetrasoIngHtml = retIng
             ? `<span class="cuota-badge-vencida">🚨 Retrasado · ${retIng.diasRetraso}d</span>`
             : '';
-        var tarjetasIngHtml = construirBadgesTarjetasMovHTML(item);
+        var tarjetasIngHtml = construirBadgesTarjetasMovHTML(item, estCobroIng);
         var badgeConvIngHtml = (item.monedaOrigen === 'VES' && item.montoOriginalBs > 0)
             ? `<span class="badge-cat" style="background: rgba(56, 189, 248, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2);">Bs. ${Number(item.montoOriginalBs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`
             : '';
         var btnCobroWaIngHtml = (typeof generarBotonCobroWhatsAppIngresoHTML === 'function')
-            ? generarBotonCobroWhatsAppIngresoHTML(item, fechaEffIng, infoOrigen)
+            ? generarBotonCobroWhatsAppIngresoHTML(item, fechaEffIng, infoOrigen, null, mesClaveVista)
             : '';
         var btnReprogIngHtml = !estaCobrado
-            ? `<button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza('ingreso', '${item.id}', '', '${retIng ? retIng.mesOrigenRegla : mesClaveVista}', '${retIng ? retIng.fechaISO : fechaEffIng}', ${esRecIng ? 'true' : 'false'})" title="Reprogramar fecha">📅 Reprogramar</button>`
+            ? `<button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza('ingreso', '${item.id}', '', '${retIng ? retIng.mesOrigenRegla : infoMesIng.mesOrigenRegla}', '${retIng ? retIng.fechaISO : fechaEffIng}', ${esRecIng ? 'true' : 'false'})" title="Reprogramar fecha">📅 Reprogramar</button>`
             : '';
         var btnEditIngHtml = `<button type="button" class="btn-edit-mov-fin" onclick="editarIngresoFinanzasUI('${item.id}')" title="Editar / asignar tarjetas">✏️</button>`;
 
@@ -957,7 +1314,7 @@ function renderizarFinanzas(fin) {
     var resDineroRealEl = document.getElementById('resumen-dinero-real');
     if (resDineroRealEl) resDineroRealEl.innerText = '$' + ingresosCobradosVista.toFixed(2);
     var resPorCobrarTxt = document.getElementById('resumen-por-cobrar-txt');
-    if (resPorCobrarTxt) resPorCobrarTxt.innerText = 'Pendiente: $' + ingresosPendientesVista.toFixed(2);
+    if (resPorCobrarTxt) resPorCobrarTxt.innerText = 'Por cobrar: $' + ingresosPendientesVista.toFixed(2);
 
     // 3. Gastos (Programados vs Ocasionales, Pilares 50/40/10 y Categorías)
     var totGastos = 0;
@@ -993,11 +1350,16 @@ function renderizarFinanzas(fin) {
     var filtroG = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.filtroGastos) || 'todos';
 
     (f.gastos || []).forEach(function(item) {
-        if (!coincideQuincena(item.dia, item.fecha, item)) return;
+        if (!coincideQuincena(item.dia, item.fecha, item, true)) return;
 
+        var estAbPre = (typeof normalizarAbonosGasto === 'function')
+            ? normalizarAbonosGasto(item, mesClaveVista)
+            : { total: Number(item.monto) || 0, abonado: Number(item.montoAbonado) || 0 };
+        var estPagoPre = obtenerEstadoPagoGastoEnMes(item, mesClaveVista);
         var m = Number(item.monto) || 0;
         totGastos += m;
-        if (item.pagado) totGastosPagados += m;
+        if (estPagoPre.pagado) totGastosPagados += m;
+        else if (estAbPre.abonado > 0) totGastosPagados += Math.min(m, estAbPre.abonado);
 
         var esOcas = item.tipo === 'ocasional';
         if (esOcas) {
@@ -1074,17 +1436,20 @@ function renderizarFinanzas(fin) {
 
             grupo.items.forEach(function(gasto) {
                 var estAbG = (typeof normalizarAbonosGasto === 'function')
-                    ? normalizarAbonosGasto(gasto)
+                    ? normalizarAbonosGasto(gasto, mesClaveVista)
                     : { total: Number(gasto.monto) || 0, abonado: Number(gasto.montoAbonado) || 0 };
+                var estPagoG = obtenerEstadoPagoGastoEnMes(gasto, mesClaveVista);
+                var infoMesG = resolverFechaMovEnMesFinanzas(gasto, true, anioActivo, mesActivo);
                 var gm = Number(gasto.monto) || 0;
                 var gDia = gasto.dia || 16;
                 var esOcasG = gasto.tipo === 'ocasional';
                 var pilarG = obtenerPilarGasto(gasto);
-                var estaPagadoG = !!gasto.pagado;
-                var esRecG = esItemRecurrenteMensualReal(gasto, true);
-                var fechaEffG = resolverFechaEfectivaMovFinanzas(gasto, esRecG, anioActivo, mesActivo);
-                var excMesG = (esRecG && gasto.excepcionesMes && typeof gasto.excepcionesMes[mesClaveVista] === 'string') ? gasto.excepcionesMes[mesClaveVista] : '';
+                var estaPagadoG = !!estPagoG.pagado;
+                var esRecG = infoMesG.esRecurrente;
+                var fechaEffG = infoMesG.fechaISO;
+                var excMesG = infoMesG.excMesTxt || '';
                 var retG = !estaPagadoG ? retrasoMap['gasto:' + gasto.id] : null;
+                if (retG && retG.mesOrigenRegla && retG.mesOrigenRegla !== mesClaveVista) retG = null;
                 var clsOverdueG = retG ? ' is-overdue' : '';
 
                 var badgeTipoHtml = esOcasG
@@ -1102,7 +1467,7 @@ function renderizarFinanzas(fin) {
                 else if (pilarG === 'caprichos') badgePilarHtml = `<span class="badge-pilar-caprichos">🎉 10% Caprichos</span>`;
                 else badgePilarHtml = `<span class="badge-pilar-gastos">🏠 40% Fijos</span>`;
 
-                var tarjetasGasHtml = construirBadgesTarjetasMovHTML(gasto);
+                var tarjetasGasHtml = construirBadgesTarjetasMovHTML(gasto, estPagoG);
                 var badgeConvGasHtml = (gasto.monedaOrigen === 'VES' && gasto.montoOriginalBs > 0)
                     ? `<span class="badge-cat" style="background: rgba(56, 189, 248, 0.1); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.2);">Bs. ${Number(gasto.montoOriginalBs).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>`
                     : '';
@@ -1121,9 +1486,9 @@ function renderizarFinanzas(fin) {
 
                 var badgePagoHtml = estaPagadoG
                     ? `<span class="badge-ingreso-cobrado">✅ PAGADO</span>
-                       <button class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerPagoGastoUI('${gasto.id}')" title="Desmarcar pago">↩</button>`
-                    : `<button class="btn-pagar-deuda" onclick="pagarGastoUI('${gasto.id}')" title="Marcar como pagado / debitado">💳 Marcar Pagado</button>
-                       <button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza('gasto', '${gasto.id}', '', '${retG ? retG.mesOrigenRegla : mesClaveVista}', '${retG ? retG.fechaISO : fechaEffG}', ${esRecG ? 'true' : 'false'})" title="Reprogramar fecha">📅 Reprogramar</button>`;
+                       <button class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerPagoGastoUI('${gasto.id}', '${mesClaveVista}')" title="Desmarcar pago">↩</button>`
+                    : `<button class="btn-pagar-deuda" onclick="pagarGastoUI('${gasto.id}', '${mesClaveVista}')" title="Marcar como pagado / debitado">💳 Marcar Pagado</button>
+                       <button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza('gasto', '${gasto.id}', '', '${retG ? retG.mesOrigenRegla : infoMesG.mesOrigenRegla}', '${retG ? retG.fechaISO : fechaEffG}', ${esRecG ? 'true' : 'false'})" title="Reprogramar fecha">📅 Reprogramar</button>`;
 
                 htmlGrupos += `
                     <div class="finanzas-tx-item${clsOverdueG}" style="background: rgba(255, 255, 255, 0.02); margin-bottom: 6px; ${estaPagadoG ? 'opacity: 0.85;' : ''}">
@@ -1172,6 +1537,11 @@ function renderizarFinanzas(fin) {
     if (totalGasEl) totalGasEl.innerText = '$' + totGastos.toFixed(2);
     var resGasEl = document.getElementById('resumen-total-gastos');
     if (resGasEl) resGasEl.innerText = '$' + totGastos.toFixed(2);
+    var totGastosPorPagar = Math.max(0, Math.round((totGastos - totGastosPagados) * 100) / 100);
+    var resPorPagarEl = document.getElementById('resumen-por-pagar-txt');
+    if (resPorPagarEl) {
+        resPorPagarEl.innerText = 'Pagado: $' + totGastosPagados.toFixed(2) + ' · Por pagar: $' + totGastosPorPagar.toFixed(2);
+    }
 
     // 4. Regla 50 / 40 / 10 (EXCLUSIVA para días de cobro: 15 y último día de cada mes)
     var ultimoDiaMes = new Date(anioActivo, mesActivo + 1, 0).getDate();
@@ -1181,16 +1551,19 @@ function renderizarFinanzas(fin) {
 
     (f.ingresos || []).forEach(function(item) {
         if (!item) return;
-        var esRec = esItemRecurrenteMensualReal(item, false);
-        var fechaEff = resolverFechaEfectivaMovFinanzas(item, esRec, anioActivo, mesActivo);
+        var infoRegla = resolverFechaMovEnMesFinanzas(item, false, anioActivo, mesActivo);
+        if (!infoRegla.aplica) return;
+        var esRec = infoRegla.esRecurrente;
+        var fechaEff = infoRegla.fechaISO;
         if (!fechaEff || typeof fechaEff !== 'string' || fechaEff.slice(0, 7) !== mesClaveVista) return;
 
         var diaEff = parseInt(fechaEff.slice(8, 10), 10);
         if (isNaN(diaEff)) return;
 
         var mPlan = Number(item.monto) || 0;
-        var mUsar = (item.cobrado && item.montoCobrado !== undefined && item.montoCobrado !== null && item.montoCobrado !== '')
-            ? (Number(item.montoCobrado) || 0)
+        var estCobRegla = obtenerEstadoCobroIngresoEnMes(item, mesClaveVista);
+        var mUsar = (estCobRegla.cobrado && estCobRegla.montoCobrado !== undefined && estCobRegla.montoCobrado !== null && estCobRegla.montoCobrado !== '')
+            ? (Number(estCobRegla.montoCobrado) || 0)
             : mPlan;
         if (mUsar <= 0) return;
 
@@ -1276,9 +1649,17 @@ function renderizarFinanzas(fin) {
     } else if (corteSeleccionado !== 'auto') {
         var rInvC = 0, rGasC = 0, rCapC = 0;
         var enRangoCorte = function(diaVal, fechaVal, itemObj, esGasto) {
-            var esR = itemObj ? esItemRecurrenteMensualReal(itemObj, !!esGasto) : false;
-            var fEff = itemObj ? resolverFechaEfectivaMovFinanzas(itemObj, esR, anioActivo, mesActivo) : String(fechaVal || '');
-            if (fEff && fEff.length >= 7 && fEff.slice(0, 7) !== mesClaveVista) return false;
+            var fEff = '';
+            if (itemObj) {
+                var infoRC = resolverFechaMovEnMesFinanzas(itemObj, !!esGasto, anioActivo, mesActivo);
+                if (!infoRC.aplica) return false;
+                fEff = infoRC.fechaISO;
+            } else {
+                var fRaw = String(fechaVal || '');
+                var mRC = obtenerMesClaveFechaFinanzas(fRaw);
+                if (!mRC || mRC !== mesClaveVista) return false;
+                fEff = fRaw.slice(0, 10);
+            }
             if (corteEfectivo === 'ambos') return true;
             var dN = fEff && fEff.length >= 10 ? parseInt(fEff.slice(8, 10), 10) : (parseInt(diaVal, 10) || 15);
             if (corteEfectivo === 'dia15') return dN >= 1 && dN <= 15;
@@ -2602,15 +2983,16 @@ function editarIngresoFinanzasUI(id) {
 
     seleccionarTipoIngresoModal(tipoDest);
 
-    var distRows = Array.isArray(item.tarjetasMovs) && item.tarjetasMovs.length > 0
-        ? item.tarjetasMovs.map(function(r) { return { tarjetaId: r.tarjetaId, montoUsd: r.montoUsd || r.deltaUsdRef || 0 }; })
+    var estIngEd = obtenerEstadoCobroIngresoEnMes(item, obtenerMesClaveVistaFinanzas());
+    var distRows = Array.isArray(estIngEd.tarjetasMovs) && estIngEd.tarjetasMovs.length > 0
+        ? estIngEd.tarjetasMovs.map(function(r) { return { tarjetaId: r.tarjetaId, montoUsd: r.montoUsd || r.deltaUsdRef || 0 }; })
         : (Array.isArray(item.tarjetasDistribucion) && item.tarjetasDistribucion.length > 0 ? item.tarjetasDistribucion : null);
 
     if (distRows && distRows.length > 1) {
         establecerModoSplitTarjetasModal('ingreso', true, distRows);
     } else {
         establecerModoSplitTarjetasModal('ingreso', false);
-        var trjUni = (distRows && distRows.length === 1) ? distRows[0].tarjetaId : (item.tarjetaId || '');
+        var trjUni = (distRows && distRows.length === 1) ? distRows[0].tarjetaId : (estIngEd.tarjetaId || item.tarjetaId || '');
         if (selTrj) selTrj.value = trjUni || '';
     }
 
@@ -2702,9 +3084,13 @@ function confirmarAgregarIngreso() {
         var exist = APP_STATE.finanzas.ingresos.find(function(x) { return x && x.id === editId; });
         if (!exist) return;
 
-        // Si ya estaba cobrado, revertir movimientos previos en tarjetas antes de actualizar distribución
-        if (exist.cobrado) {
-            revertirTarjetasMovimientoFinanzas(exist, true);
+        var mesVistaIng = obtenerMesClaveVistaFinanzas();
+        var eraRecIngEd = esItemRecurrenteMensualReal(exist, false);
+        var estPrevIngEd = obtenerEstadoCobroIngresoEnMes(exist, mesVistaIng);
+
+        // Si ya estaba cobrado en este mes, revertir movimientos previos en tarjetas antes de actualizar distribución
+        if (estPrevIngEd.cobrado) {
+            revertirTarjetasMovimientoFinanzas(exist, true, eraRecIngEd ? mesVistaIng : null);
         }
 
         exist.fuente = f;
@@ -2727,10 +3113,21 @@ function confirmarAgregarIngreso() {
         exist.tipo = infoEdit.tipoDestino;
         if (infoEdit.origen === 'labor') exist.origenLabor = infoEdit.origenId;
 
-        if (exist.cobrado) {
-            exist.montoCobrado = m;
+        var esRecIngAhora = esItemRecurrenteMensualReal(exist, false);
+        if (estPrevIngEd.cobrado) {
             var distAplicar = tarjetasDistribucion.length > 0 ? tarjetasDistribucion : (tarjetaIdUnica ? [{ tarjetaId: tarjetaIdUnica, montoUsd: m }] : []);
-            aplicarTarjetasMovimientoFinanzas(exist, true, distAplicar, f);
+            if (esRecIngAhora) {
+                var regMesIngEd = obtenerORegistrarCobroMesIngresoFinanzas(exist, mesVistaIng);
+                regMesIngEd.cobrado = true;
+                regMesIngEd.montoCobrado = m;
+                regMesIngEd.tarjetasDistribucion = tarjetasDistribucion.slice();
+                regMesIngEd.tarjetaId = tarjetaIdUnica;
+                aplicarTarjetasMovimientoFinanzas(exist, true, distAplicar, f, mesVistaIng);
+                _sincronizarEspejoEstadoHoyItemFinanzas(exist, false);
+            } else {
+                exist.montoCobrado = m;
+                aplicarTarjetasMovimientoFinanzas(exist, true, distAplicar, f);
+            }
         }
         exist.fechaActualizacion = nowIng;
 
@@ -2788,8 +3185,16 @@ function confirmarAgregarIngreso() {
     }
 }
 
-function aplicarTarjetasMovimientoFinanzas(item, esIngreso, listaDistribucion, conceptoNota) {
+function aplicarTarjetasMovimientoFinanzas(item, esIngreso, listaDistribucion, conceptoNota, mesClaveOpt) {
     if (!item || !Array.isArray(listaDistribucion) || listaDistribucion.length === 0 || typeof aplicarMovimientoEnTarjeta !== 'function') return [];
+    var esRec = (typeof esItemRecurrenteMensualReal === 'function') ? esItemRecurrenteMensualReal(item, !esIngreso) : false;
+    var mesKey = (esRec && mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt)) ? mesClaveOpt.slice(0, 7) : '';
+    var destReg = item;
+    if (mesKey) {
+        destReg = esIngreso
+            ? obtenerORegistrarCobroMesIngresoFinanzas(item, mesKey)
+            : obtenerORegistrarPagoMesGastoFinanzas(item, mesKey);
+    }
     var modo = esIngreso ? 'ingreso' : 'retiro';
     var movsAplicados = [];
     var tarjetasDisp = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
@@ -2806,7 +3211,7 @@ function aplicarTarjetasMovimientoFinanzas(item, esIngreso, listaDistribucion, c
             }
         }
         if (valMov <= 0) return;
-        var refMov = item.id + (listaDistribucion.length > 1 ? (':TRJ:' + idx) : '');
+        var refMov = item.id + (mesKey ? (':' + mesKey) : '') + (listaDistribucion.length > 1 ? (':TRJ:' + idx) : '');
         var resMov = aplicarMovimientoEnTarjeta(row.tarjetaId, modo, valMov, monMov, conceptoNota || 'Movimiento Finanzas', refMov);
         if (resMov) {
             movsAplicados.push({
@@ -2818,36 +3223,46 @@ function aplicarTarjetasMovimientoFinanzas(item, esIngreso, listaDistribucion, c
             });
         }
     });
-    item.tarjetasMovs = movsAplicados;
+    destReg.tarjetasMovs = movsAplicados;
     if (movsAplicados.length === 1) {
-        item.tarjetaId = movsAplicados[0].tarjetaId;
-        item.tarjetaDeltaNativo = movsAplicados[0].deltaNativo;
-        item.tarjetaDeltaUsdRef = movsAplicados[0].deltaUsdRef;
+        destReg.tarjetaId = movsAplicados[0].tarjetaId;
+        destReg.tarjetaDeltaNativo = movsAplicados[0].deltaNativo;
+        destReg.tarjetaDeltaUsdRef = movsAplicados[0].deltaUsdRef;
+        if (mesKey) item.tarjetaId = movsAplicados[0].tarjetaId;
     } else if (movsAplicados.length > 1) {
-        delete item.tarjetaId;
-        delete item.tarjetaDeltaNativo;
-        delete item.tarjetaDeltaUsdRef;
+        if (!mesKey) delete item.tarjetaId;
+        delete destReg.tarjetaDeltaNativo;
+        delete destReg.tarjetaDeltaUsdRef;
     }
     return movsAplicados;
 }
 
-function revertirTarjetasMovimientoFinanzas(item, fueIngreso) {
+function revertirTarjetasMovimientoFinanzas(item, fueIngreso, mesClaveOpt) {
     if (!item || typeof revertirMovimientoEnTarjeta !== 'function') return;
-    if (Array.isArray(item.tarjetasMovs) && item.tarjetasMovs.length > 0) {
-        item.tarjetasMovs.forEach(function(mv) {
+    var esRec = (typeof esItemRecurrenteMensualReal === 'function') ? esItemRecurrenteMensualReal(item, !fueIngreso) : false;
+    var srcReg = item;
+    if (esRec) {
+        var mesKey = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt)) ? mesClaveOpt.slice(0, 7) : obtenerMesClaveVistaFinanzas();
+        srcReg = fueIngreso
+            ? obtenerEstadoCobroIngresoEnMes(item, mesKey)
+            : obtenerEstadoPagoGastoEnMes(item, mesKey);
+        if (!srcReg || srcReg === item) return;
+    }
+    if (Array.isArray(srcReg.tarjetasMovs) && srcReg.tarjetasMovs.length > 0) {
+        srcReg.tarjetasMovs.forEach(function(mv) {
             if (mv && mv.tarjetaId && mv.deltaNativo) {
                 revertirMovimientoEnTarjeta(mv.tarjetaId, fueIngreso, mv.deltaNativo, mv.deltaUsdRef, mv.refMovimientoId || item.id);
             }
         });
-        item.tarjetasMovs = [];
-        delete item.tarjetaDeltaNativo;
-        delete item.tarjetaDeltaUsdRef;
+        srcReg.tarjetasMovs = [];
+        delete srcReg.tarjetaDeltaNativo;
+        delete srcReg.tarjetaDeltaUsdRef;
         return;
     }
-    if (item.tarjetaId && item.tarjetaDeltaNativo) {
-        revertirMovimientoEnTarjeta(item.tarjetaId, fueIngreso, item.tarjetaDeltaNativo, item.tarjetaDeltaUsdRef, item.id);
-        delete item.tarjetaDeltaNativo;
-        delete item.tarjetaDeltaUsdRef;
+    if (srcReg.tarjetaId && srcReg.tarjetaDeltaNativo) {
+        revertirMovimientoEnTarjeta(srcReg.tarjetaId, fueIngreso, srcReg.tarjetaDeltaNativo, srcReg.tarjetaDeltaUsdRef, item.id);
+        delete srcReg.tarjetaDeltaNativo;
+        delete srcReg.tarjetaDeltaUsdRef;
     }
 }
 
@@ -2989,8 +3404,9 @@ function editarGastoFinanzasUI(id) {
     if (selMon) selMon.value = 'USD';
     if (selTasa) selTasa.value = g.tasaTipo || 'bcv';
     if (inM) inM.value = Number(g.monto || 0).toFixed(2);
-    if (selTrjG) selTrjG.value = g.tarjetaId || '';
-    if (chkDesc) chkDesc.checked = !!g.pagado;
+    var estGasEd = obtenerEstadoPagoGastoEnMes(g, obtenerMesClaveVistaFinanzas());
+    if (selTrjG) selTrjG.value = estGasEd.tarjetaId || g.tarjetaId || '';
+    if (chkDesc) chkDesc.checked = !!estGasEd.pagado;
 
     seleccionarTipoGastoModal(g.tipo === 'ocasional' ? 'ocasional' : 'programado');
     alCambiarCategoriaEnModalGasto();
@@ -3132,16 +3548,19 @@ function confirmarAgregarGasto() {
     if (editId) {
         targetGasto = APP_STATE.finanzas.gastos.find(function(x) { return x && x.id === editId; });
         if (!targetGasto) return;
-        if (targetGasto.pagado) {
-            if (Array.isArray(targetGasto.abonos) && targetGasto.abonos.length > 0) {
-                targetGasto.abonos.forEach(function(ab) {
+        var mesVistaG = obtenerMesClaveVistaFinanzas();
+        var eraRecG = esItemRecurrenteMensualReal(targetGasto, true);
+        var estPrevG = obtenerEstadoPagoGastoEnMes(targetGasto, mesVistaG);
+        if (estPrevG.pagado || (Array.isArray(estPrevG.abonos) && estPrevG.abonos.length > 0)) {
+            if (Array.isArray(estPrevG.abonos) && estPrevG.abonos.length > 0) {
+                estPrevG.abonos.forEach(function(ab) {
                     if (ab.tarjetaId && ab.deltaNativo && typeof revertirMovimientoEnTarjeta === 'function') {
                         revertirMovimientoEnTarjeta(ab.tarjetaId, false, ab.deltaNativo, ab.deltaUsdRef, ab.id);
                     }
                 });
-                targetGasto.abonos = [];
+                estPrevG.abonos = [];
             }
-            revertirTarjetasMovimientoFinanzas(targetGasto, false);
+            revertirTarjetasMovimientoFinanzas(targetGasto, false, eraRecG ? mesVistaG : null);
         }
         targetGasto.tipo = tipo;
         targetGasto.categoria = c;
@@ -3160,21 +3579,44 @@ function confirmarAgregarGasto() {
         targetGasto.telefonoPrestamo = telPres;
         targetGasto.tipoDevolucionPrestamo = modDev;
         targetGasto.cuotasPrestamo = partesPrestamo;
-        targetGasto.pagado = descontarAhora;
-        targetGasto.montoAbonado = descontarAhora ? m : 0;
-        if (descontarAhora) {
-            targetGasto.fechaPago = targetGasto.fechaPago || new Date().toISOString();
-            if (trjGId && trjGId !== '__EFECTIVO__') {
-                var movEdit = aplicarTarjetasMovimientoFinanzas(targetGasto, false, [{ tarjetaId: trjGId, montoUsd: m }], (esPres ? 'Préstamo: ' : 'Gasto: ') + cp);
-                if (!movEdit || movEdit.length === 0) {
-                    targetGasto.pagado = false;
-                    targetGasto.montoAbonado = 0;
-                    delete targetGasto.fechaPago;
-                    alert("Guardado pendiente: no hay tasa API cargada para convertir y descontar de esa tarjeta en Bs.");
+        var esRecGAhora = esItemRecurrenteMensualReal(targetGasto, true);
+        if (esRecGAhora) {
+            var regMesEdG = obtenerORegistrarPagoMesGastoFinanzas(targetGasto, mesVistaG);
+            regMesEdG.pagado = descontarAhora;
+            regMesEdG.montoAbonado = descontarAhora ? m : 0;
+            regMesEdG.tarjetaId = trjGId || null;
+            if (descontarAhora) {
+                regMesEdG.fechaPago = regMesEdG.fechaPago || new Date().toISOString();
+                if (trjGId && trjGId !== '__EFECTIVO__') {
+                    var movEditRec = aplicarTarjetasMovimientoFinanzas(targetGasto, false, [{ tarjetaId: trjGId, montoUsd: m }], (esPres ? 'Préstamo: ' : 'Gasto: ') + cp, mesVistaG);
+                    if (!movEditRec || movEditRec.length === 0) {
+                        regMesEdG.pagado = false;
+                        regMesEdG.montoAbonado = 0;
+                        regMesEdG.fechaPago = '';
+                        alert("Guardado pendiente: no hay tasa API cargada para convertir y descontar de esa tarjeta en Bs.");
+                    }
                 }
+            } else {
+                regMesEdG.fechaPago = '';
             }
+            _sincronizarEspejoEstadoHoyItemFinanzas(targetGasto, true);
         } else {
-            delete targetGasto.fechaPago;
+            targetGasto.pagado = descontarAhora;
+            targetGasto.montoAbonado = descontarAhora ? m : 0;
+            if (descontarAhora) {
+                targetGasto.fechaPago = targetGasto.fechaPago || new Date().toISOString();
+                if (trjGId && trjGId !== '__EFECTIVO__') {
+                    var movEdit = aplicarTarjetasMovimientoFinanzas(targetGasto, false, [{ tarjetaId: trjGId, montoUsd: m }], (esPres ? 'Préstamo: ' : 'Gasto: ') + cp);
+                    if (!movEdit || movEdit.length === 0) {
+                        targetGasto.pagado = false;
+                        targetGasto.montoAbonado = 0;
+                        delete targetGasto.fechaPago;
+                        alert("Guardado pendiente: no hay tasa API cargada para convertir y descontar de esa tarjeta en Bs.");
+                    }
+                }
+            } else {
+                delete targetGasto.fechaPago;
+            }
         }
         targetGasto.fechaActualizacion = nowGas;
 
@@ -3240,7 +3682,26 @@ function confirmarAgregarGasto() {
             fechaActualizacion: nowGas
         };
 
-        if (descontarAhora && trjGId && trjGId !== '__EFECTIVO__') {
+        var esRecNewG = esItemRecurrenteMensualReal(targetGasto, true);
+        var mesVistaNewG = obtenerMesClaveVistaFinanzas();
+        if (esRecNewG) {
+            targetGasto.pagosPorMes = {};
+            var regNewG = obtenerORegistrarPagoMesGastoFinanzas(targetGasto, mesVistaNewG);
+            regNewG.pagado = descontarAhora;
+            regNewG.montoAbonado = descontarAhora ? m : 0;
+            regNewG.fechaPago = descontarAhora ? (targetGasto.fechaPago || new Date().toISOString()) : '';
+            regNewG.tarjetaId = trjGId || null;
+            if (descontarAhora && trjGId && trjGId !== '__EFECTIVO__') {
+                var movNewRec = aplicarTarjetasMovimientoFinanzas(targetGasto, false, [{ tarjetaId: trjGId, montoUsd: m }], (esPres ? 'Préstamo a ' + personaPres : ('Gasto: ' + cp)), mesVistaNewG);
+                if (!movNewRec || movNewRec.length === 0) {
+                    regNewG.pagado = false;
+                    regNewG.montoAbonado = 0;
+                    regNewG.fechaPago = '';
+                    alert("Guardado pendiente: no hay tasa API cargada para convertir y descontar de esa tarjeta en Bs.");
+                }
+            }
+            _sincronizarEspejoEstadoHoyItemFinanzas(targetGasto, true);
+        } else if (descontarAhora && trjGId && trjGId !== '__EFECTIVO__') {
             var movNew = aplicarTarjetasMovimientoFinanzas(targetGasto, false, [{ tarjetaId: trjGId, montoUsd: m }], (esPres ? 'Préstamo a ' + personaPres : ('Gasto: ' + cp)));
             if (!movNew || movNew.length === 0) {
                 targetGasto.pagado = false;
@@ -3287,13 +3748,17 @@ function confirmarAgregarGasto() {
     renderizarFinanzas(APP_STATE.finanzas);
 }
 
-function pagarGastoUI(id) {
+function pagarGastoUI(id, mesClaveOpt) {
     if (!APP_STATE.finanzas || !APP_STATE.finanzas.gastos) return;
+    var mesClave = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt)) ? mesClaveOpt.slice(0, 7) : obtenerMesClaveVistaFinanzas();
     var tarjetas = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
     for (var i = 0; i < APP_STATE.finanzas.gastos.length; i++) {
         var g = APP_STATE.finanzas.gastos[i];
         if (g.id === id) {
-            if (!g.pagado && (!g.tarjetaId || g.tarjetaId === '') && tarjetas.length > 0) {
+            var esRecG = esItemRecurrenteMensualReal(g, true);
+            var estPagoMes = obtenerEstadoPagoGastoEnMes(g, mesClave);
+            var trjPrefG = estPagoMes.tarjetaId || g.tarjetaId || '';
+            if (!estPagoMes.pagado && (!trjPrefG || trjPrefG === '') && tarjetas.length > 0) {
                 if (typeof abrirModalAbonoPlanificacion === 'function') {
                     var existeEnPlan = (typeof buscarItemPlanificacionPorClave === 'function') ? buscarItemPlanificacionPorClave('gasto', g.id) : null;
                     if (existeEnPlan) {
@@ -3311,34 +3776,38 @@ function pagarGastoUI(id) {
                 }
             }
             var estG = (typeof normalizarAbonosGasto === 'function')
-                ? normalizarAbonosGasto(g)
+                ? normalizarAbonosGasto(g, mesClave)
                 : { restante: Number(g.monto) || 0, abonado: 0 };
-            if (!g.pagado) {
+            if (!estPagoMes.pagado) {
                 var montoRest = estG.restante;
-                if (Array.isArray(g.abonos) && g.abonos.length > 0 && montoRest > 0.009) {
+                var regDest = esRecG ? obtenerORegistrarPagoMesGastoFinanzas(g, mesClave) : g;
+                var arrAbDest = Array.isArray(regDest.abonos) ? regDest.abonos : [];
+                if (arrAbDest.length > 0 && montoRest > 0.009) {
                     var abId = 'PLA-' + Date.now();
-                    var movPart = (g.tarjetaId && g.tarjetaId !== '__EFECTIVO__' && typeof aplicarMovimientoEnTarjeta === 'function')
-                        ? aplicarMovimientoEnTarjeta(g.tarjetaId, 'retiro', montoRest, 'USD', 'Liquidación gasto: ' + (g.concepto || g.categoria || 'Pago'), abId)
+                    var movPart = (trjPrefG && trjPrefG !== '__EFECTIVO__' && typeof aplicarMovimientoEnTarjeta === 'function')
+                        ? aplicarMovimientoEnTarjeta(trjPrefG, 'retiro', montoRest, 'USD', 'Liquidación gasto: ' + (g.concepto || g.categoria || 'Pago'), abId)
                         : null;
-                    g.abonos.push({
+                    arrAbDest.push({
                         id: abId,
                         montoUsd: montoRest,
                         montoBs: movPart ? (movPart.tasaUsada * montoRest) : 0,
                         tasaUsada: movPart ? movPart.tasaUsada : 0,
-                        tarjetaId: (g.tarjetaId && g.tarjetaId !== '__EFECTIVO__') ? g.tarjetaId : null,
+                        tarjetaId: (trjPrefG && trjPrefG !== '__EFECTIVO__') ? trjPrefG : null,
                         deltaNativo: movPart ? movPart.deltaNativo : 0,
                         deltaUsdRef: movPart ? movPart.deltaUsdRef : 0,
                         nota: 'Liquidación gasto',
                         fecha: new Date().toISOString()
                     });
-                    normalizarAbonosGasto(g);
+                    regDest.abonos = arrAbDest;
+                    normalizarAbonosGasto(g, mesClave);
                 } else {
-                    g.pagado = true;
-                    g.montoAbonado = Number(g.monto) || 0;
-                    g.fechaPago = new Date().toISOString();
-                    if (g.tarjetaId && g.tarjetaId !== '__EFECTIVO__' && Number(g.monto) > 0 && typeof aplicarMovimientoEnTarjeta === 'function') {
-                        aplicarTarjetasMovimientoFinanzas(g, false, [{ tarjetaId: g.tarjetaId, montoUsd: Number(g.monto) }], 'Gasto: ' + (g.concepto || g.categoria || 'Pago'));
+                    regDest.pagado = true;
+                    regDest.montoAbonado = Number(g.monto) || 0;
+                    regDest.fechaPago = new Date().toISOString();
+                    if (trjPrefG && trjPrefG !== '__EFECTIVO__' && Number(g.monto) > 0 && typeof aplicarMovimientoEnTarjeta === 'function') {
+                        aplicarTarjetasMovimientoFinanzas(g, false, [{ tarjetaId: trjPrefG, montoUsd: Number(g.monto) }], 'Gasto: ' + (g.concepto || g.categoria || 'Pago'), esRecG ? mesClave : null);
                     }
+                    if (esRecG) _sincronizarEspejoEstadoHoyItemFinanzas(g, true);
                 }
                 g.fechaActualizacion = Date.now();
             }
@@ -3349,23 +3818,31 @@ function pagarGastoUI(id) {
     renderizarFinanzas(APP_STATE.finanzas);
 }
 
-function deshacerPagoGastoUI(id) {
+function deshacerPagoGastoUI(id, mesClaveOpt) {
     if (!APP_STATE.finanzas || !APP_STATE.finanzas.gastos) return;
+    var mesClave = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt)) ? mesClaveOpt.slice(0, 7) : obtenerMesClaveVistaFinanzas();
     for (var i = 0; i < APP_STATE.finanzas.gastos.length; i++) {
         var g = APP_STATE.finanzas.gastos[i];
         if (g.id === id) {
-            if (Array.isArray(g.abonos) && g.abonos.length > 0) {
-                g.abonos.forEach(function(ab) {
+            var esRecG = esItemRecurrenteMensualReal(g, true);
+            var regDest = esRecG ? obtenerORegistrarPagoMesGastoFinanzas(g, mesClave) : g;
+            if (Array.isArray(regDest.abonos) && regDest.abonos.length > 0) {
+                regDest.abonos.forEach(function(ab) {
                     if (ab.tarjetaId && ab.deltaNativo && typeof revertirMovimientoEnTarjeta === 'function') {
                         revertirMovimientoEnTarjeta(ab.tarjetaId, false, ab.deltaNativo, ab.deltaUsdRef, ab.id);
                     }
                 });
-                g.abonos = [];
+                regDest.abonos = [];
             }
-            revertirTarjetasMovimientoFinanzas(g, false);
-            g.pagado = false;
-            g.montoAbonado = 0;
-            delete g.fechaPago;
+            revertirTarjetasMovimientoFinanzas(g, false, esRecG ? mesClave : null);
+            regDest.pagado = false;
+            regDest.montoAbonado = 0;
+            if (esRecG) {
+                regDest.fechaPago = '';
+                _sincronizarEspejoEstadoHoyItemFinanzas(g, true);
+            } else {
+                delete regDest.fechaPago;
+            }
             g.fechaActualizacion = Date.now();
             break;
         }
@@ -3914,14 +4391,19 @@ function actualizarPreviewCobroTarjeta() {
     }
 }
 
-function cobrarIngresoUI(id) {
+function cobrarIngresoUI(id, mesClaveOpt) {
     if (!APP_STATE.finanzas || !APP_STATE.finanzas.ingresos) return;
     var item = APP_STATE.finanzas.ingresos.find(function(x) { return x.id === id; });
     if (!item) return;
 
+    var mesClave = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt)) ? mesClaveOpt.slice(0, 7) : obtenerMesClaveVistaFinanzas();
+    var esRecIng = esItemRecurrenteMensualReal(item, false);
+    var estMesC = obtenerEstadoCobroIngresoEnMes(item, mesClave);
+
     var modal = document.getElementById('modal-confirmar-cobro-ingreso');
     if (modal) {
         if (typeof poblarSelectsTarjetasFinanzas === 'function') poblarSelectsTarjetasFinanzas();
+        if (modal.dataset) modal.dataset.mesClaveCobro = mesClave;
 
         var inId = document.getElementById('modal-cobro-ingreso-id');
         var elTitulo = document.getElementById('modal-cobro-ingreso-titulo');
@@ -3931,8 +4413,8 @@ function cobrarIngresoUI(id) {
 
         var tit = item.fuente || item.concepto || item.nombre || 'Entrada Fija';
         var mProy = Number(item.monto) || 0;
-        var mDefecto = (item.montoCobrado !== undefined && item.montoCobrado !== null && item.montoCobrado !== "")
-            ? Number(item.montoCobrado)
+        var mDefecto = (estMesC.cobrado && estMesC.montoCobrado !== undefined && estMesC.montoCobrado !== null && estMesC.montoCobrado !== "")
+            ? Number(estMesC.montoCobrado)
             : mProy;
 
         if (inId) inId.value = id;
@@ -3941,15 +4423,15 @@ function cobrarIngresoUI(id) {
         if (inReal) inReal.value = mDefecto.toFixed(2);
 
         var tarjetas = asegurarArrayTarjetasFinanzas();
-        var distPre = Array.isArray(item.tarjetasMovs) && item.tarjetasMovs.length > 0
-            ? item.tarjetasMovs.map(function(r) { return { tarjetaId: r.tarjetaId, montoUsd: r.montoUsd || r.deltaUsdRef || 0 }; })
+        var distPre = Array.isArray(estMesC.tarjetasMovs) && estMesC.tarjetasMovs.length > 0
+            ? estMesC.tarjetasMovs.map(function(r) { return { tarjetaId: r.tarjetaId, montoUsd: r.montoUsd || r.deltaUsdRef || 0 }; })
             : (Array.isArray(item.tarjetasDistribucion) && item.tarjetasDistribucion.length > 0 ? item.tarjetasDistribucion : null);
 
         if (distPre && distPre.length > 1) {
             establecerModoSplitTarjetasModal('cobro', true, distPre);
         } else {
             establecerModoSplitTarjetasModal('cobro', false);
-            var idPre = (distPre && distPre.length === 1) ? distPre[0].tarjetaId : (item.tarjetaId || '');
+            var idPre = (distPre && distPre.length === 1) ? distPre[0].tarjetaId : (estMesC.tarjetaId || item.tarjetaId || '');
             if (selTarj) {
                 var existeTarj = idPre && tarjetas.some(function(x) { return x.id === idPre; });
                 selTarj.value = existeTarj ? idPre : '';
@@ -3967,8 +4449,16 @@ function cobrarIngresoUI(id) {
         return;
     }
 
-    item.cobrado = true;
-    item.fechaCobro = new Date().toISOString();
+    if (esRecIng) {
+        var regFallback = obtenerORegistrarCobroMesIngresoFinanzas(item, mesClave);
+        regFallback.cobrado = true;
+        regFallback.montoCobrado = Number(item.monto) || 0;
+        regFallback.fechaCobro = new Date().toISOString();
+        _sincronizarEspejoEstadoHoyItemFinanzas(item, false);
+    } else {
+        item.cobrado = true;
+        item.fechaCobro = new Date().toISOString();
+    }
     MonarcaDB.save(APP_STATE);
     renderizarFinanzas(APP_STATE.finanzas);
 }
@@ -4012,7 +4502,12 @@ function ejecutarCobroIngresoReal() {
     var inId = document.getElementById('modal-cobro-ingreso-id');
     var inReal = document.getElementById('modal-cobro-ingreso-real');
     var selTarj = document.getElementById('modal-cobro-ingreso-tarjeta');
+    var modalCobroEl = document.getElementById('modal-confirmar-cobro-ingreso');
     if (!inId || !inReal) return;
+
+    var mesClaveCobro = (modalCobroEl && modalCobroEl.dataset && modalCobroEl.dataset.mesClaveCobro && /^\d{4}-\d{2}/.test(modalCobroEl.dataset.mesClaveCobro))
+        ? modalCobroEl.dataset.mesClaveCobro.slice(0, 7)
+        : obtenerMesClaveVistaFinanzas();
 
     var id = inId.value;
     var montoVal = parseFloat(inReal.value);
@@ -4049,8 +4544,8 @@ function ejecutarCobroIngresoReal() {
         var idFinanza = partes[2];
 
         if (typeof asegurarEstructuraBoom === 'function') asegurarEstructuraBoom();
+        var mesKey = (typeof MES_BOOM_ACTUAL !== 'undefined' && MES_BOOM_ACTUAL) ? MES_BOOM_ACTUAL : mesClaveCobro;
         if (APP_STATE.subappBoom && APP_STATE.subappBoom.planificaciones) {
-            var mesKey = (typeof MES_BOOM_ACTUAL !== 'undefined') ? MES_BOOM_ACTUAL : new Date().toISOString().slice(0, 7);
             var planMes = APP_STATE.subappBoom.planificaciones[mesKey];
             if (planMes) {
                 if (!planMes.pagosCobrados) planMes.pagosCobrados = {};
@@ -4082,21 +4577,45 @@ function ejecutarCobroIngresoReal() {
         if (!Array.isArray(APP_STATE.finanzas.ingresos)) APP_STATE.finanzas.ingresos = [];
 
         var existe = APP_STATE.finanzas.ingresos.find(function(x) { return x.id === idFinanza; });
-        var mesActualStr = (typeof MES_BOOM_ACTUAL !== 'undefined') ? MES_BOOM_ACTUAL : new Date().toISOString().slice(0, 7);
+        var mesActualStr = mesKey;
         var fechaCobro = mesActualStr + '-' + String(diaCobro).padStart(2, '0');
         var targetBoomItem = existe;
 
         if (targetBoomItem) {
-            revertirTarjetasMovimientoFinanzas(targetBoomItem, true);
-            targetBoomItem.cobrado = true;
+            var esRecBoom = esItemRecurrenteMensualReal(targetBoomItem, false);
+            revertirTarjetasMovimientoFinanzas(targetBoomItem, true, esRecBoom ? mesKey : null);
             targetBoomItem.tipo = 'fija';
             targetBoomItem.categoria = "Sueldos & Pagos Programados";
             targetBoomItem.fuente = concepto;
             targetBoomItem.monto = montoProy;
-            targetBoomItem.montoCobrado = montoVal;
             targetBoomItem.dia = diaCobro;
-            targetBoomItem.fecha = fechaCobro;
-            targetBoomItem.fechaCobro = new Date().toISOString();
+            targetBoomItem.tarjetasDistribucion = distCobro.slice();
+
+            if (esRecBoom) {
+                var regBoomMes = obtenerORegistrarCobroMesIngresoFinanzas(targetBoomItem, mesKey);
+                regBoomMes.cobrado = true;
+                regBoomMes.montoCobrado = montoVal;
+                regBoomMes.fechaCobro = new Date().toISOString();
+                regBoomMes.tarjetasDistribucion = distCobro.slice();
+                if (distCobro.length > 0 && montoVal > 0) {
+                    aplicarTarjetasMovimientoFinanzas(targetBoomItem, true, distCobro, concepto, mesKey);
+                } else {
+                    regBoomMes.tarjetaId = null;
+                    regBoomMes.tarjetasMovs = [];
+                }
+                _sincronizarEspejoEstadoHoyItemFinanzas(targetBoomItem, false);
+            } else {
+                targetBoomItem.cobrado = true;
+                targetBoomItem.montoCobrado = montoVal;
+                targetBoomItem.fecha = fechaCobro;
+                targetBoomItem.fechaCobro = new Date().toISOString();
+                if (distCobro.length > 0 && montoVal > 0) {
+                    aplicarTarjetasMovimientoFinanzas(targetBoomItem, true, distCobro, concepto);
+                } else {
+                    delete targetBoomItem.tarjetaId;
+                    targetBoomItem.tarjetasMovs = [];
+                }
+            }
         } else {
             targetBoomItem = {
                 id: idFinanza,
@@ -4108,17 +4627,17 @@ function ejecutarCobroIngresoReal() {
                 dia: diaCobro,
                 fecha: fechaCobro,
                 cobrado: true,
+                origenLabor: "LAB-BOOM",
                 fechaCobro: new Date().toISOString()
             };
             APP_STATE.finanzas.ingresos.push(targetBoomItem);
-        }
-
-        targetBoomItem.tarjetasDistribucion = distCobro.slice();
-        if (distCobro.length > 0 && montoVal > 0) {
-            aplicarTarjetasMovimientoFinanzas(targetBoomItem, true, distCobro, concepto);
-        } else {
-            delete targetBoomItem.tarjetaId;
-            targetBoomItem.tarjetasMovs = [];
+            targetBoomItem.tarjetasDistribucion = distCobro.slice();
+            if (distCobro.length > 0 && montoVal > 0) {
+                aplicarTarjetasMovimientoFinanzas(targetBoomItem, true, distCobro, concepto);
+            } else {
+                delete targetBoomItem.tarjetaId;
+                targetBoomItem.tarjetasMovs = [];
+            }
         }
 
         MonarcaDB.save(APP_STATE);
@@ -4133,19 +4652,35 @@ function ejecutarCobroIngresoReal() {
     var item = APP_STATE.finanzas.ingresos.find(function(x) { return x.id === id; });
     if (!item) return;
 
-    revertirTarjetasMovimientoFinanzas(item, true);
+    var esRecStd = esItemRecurrenteMensualReal(item, false);
+    revertirTarjetasMovimientoFinanzas(item, true, esRecStd ? mesClaveCobro : null);
 
-    item.cobrado = true;
-    item.montoCobrado = montoVal;
-    item.fechaCobro = new Date().toISOString();
     item.tarjetasDistribucion = distCobro.slice();
+    var titMov = item.fuente || item.concepto || item.nombre || 'Cobro Finanzas';
 
-    if (distCobro.length > 0 && montoVal > 0) {
-        var titMov = item.fuente || item.concepto || item.nombre || 'Cobro Finanzas';
-        aplicarTarjetasMovimientoFinanzas(item, true, distCobro, titMov);
+    if (esRecStd) {
+        var regStd = obtenerORegistrarCobroMesIngresoFinanzas(item, mesClaveCobro);
+        regStd.cobrado = true;
+        regStd.montoCobrado = montoVal;
+        regStd.fechaCobro = new Date().toISOString();
+        regStd.tarjetasDistribucion = distCobro.slice();
+        if (distCobro.length > 0 && montoVal > 0) {
+            aplicarTarjetasMovimientoFinanzas(item, true, distCobro, titMov, mesClaveCobro);
+        } else {
+            regStd.tarjetaId = null;
+            regStd.tarjetasMovs = [];
+        }
+        _sincronizarEspejoEstadoHoyItemFinanzas(item, false);
     } else {
-        delete item.tarjetaId;
-        item.tarjetasMovs = [];
+        item.cobrado = true;
+        item.montoCobrado = montoVal;
+        item.fechaCobro = new Date().toISOString();
+        if (distCobro.length > 0 && montoVal > 0) {
+            aplicarTarjetasMovimientoFinanzas(item, true, distCobro, titMov);
+        } else {
+            delete item.tarjetaId;
+            item.tarjetasMovs = [];
+        }
     }
 
     // Sincronizar con Boom Solutions si este ingreso corresponde a Boom
@@ -4154,28 +4689,30 @@ function ejecutarCobroIngresoReal() {
     if ((idStrB.indexOf('boom') !== -1 || descBoom.indexOf('boom') !== -1 || item.origenLabor === 'LAB-BOOM') && typeof asegurarEstructuraBoom === 'function') {
         asegurarEstructuraBoom();
         if (APP_STATE.subappBoom && APP_STATE.subappBoom.planificaciones) {
-            var mesKey = (typeof MES_BOOM_ACTUAL !== 'undefined') ? MES_BOOM_ACTUAL : new Date().toISOString().slice(0, 7);
-            var planMes = APP_STATE.subappBoom.planificaciones[mesKey];
-            if (planMes) {
-                if (!planMes.pagosCobrados) planMes.pagosCobrados = {};
-                if (!planMes.montosRealesCobrados) planMes.montosRealesCobrados = {};
+            var mesKeySync = esRecStd
+                ? mesClaveCobro
+                : ((item.fecha && String(item.fecha).length >= 7) ? String(item.fecha).slice(0, 7) : ((typeof MES_BOOM_ACTUAL !== 'undefined' && MES_BOOM_ACTUAL) ? MES_BOOM_ACTUAL : mesClaveCobro));
+            var planMesSync = APP_STATE.subappBoom.planificaciones[mesKeySync];
+            if (planMesSync) {
+                if (!planMesSync.pagosCobrados) planMesSync.pagosCobrados = {};
+                if (!planMesSync.montosRealesCobrados) planMesSync.montosRealesCobrados = {};
 
-                var tipoPago = 'quincena1';
+                var tipoPagoS = 'quincena1';
                 var dNum = Number(item.dia);
                 if (isNaN(dNum) && item.fecha) {
                     var sp = item.fecha.split('-');
                     if (sp.length === 3) dNum = Number(sp[2]);
                 }
                 if (descBoom.indexOf('bono') !== -1 || descBoom.indexOf('cesta') !== -1 || dNum <= 5) {
-                    tipoPago = 'bono3';
+                    tipoPagoS = 'bono3';
                 } else if (dNum > 15 || descBoom.indexOf('quincena 2') !== -1 || descBoom.indexOf('quincena2') !== -1) {
-                    tipoPago = 'quincena2';
+                    tipoPagoS = 'quincena2';
                 } else {
-                    tipoPago = 'quincena1';
+                    tipoPagoS = 'quincena1';
                 }
 
-                planMes.pagosCobrados[tipoPago] = true;
-                planMes.montosRealesCobrados[tipoPago] = montoVal;
+                planMesSync.pagosCobrados[tipoPagoS] = true;
+                planMesSync.montosRealesCobrados[tipoPagoS] = montoVal;
             }
         }
     }
@@ -4199,16 +4736,27 @@ function ejecutarCobroIngresoReal() {
     if (typeof renderizarSubAppBoom === 'function') renderizarSubAppBoom();
 }
 
-function deshacerCobroIngresoUI(id) {
+function deshacerCobroIngresoUI(id, mesClaveOpt) {
+    var mesClave = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt)) ? mesClaveOpt.slice(0, 7) : obtenerMesClaveVistaFinanzas();
     solicitarReversionCobro("¿Estás seguro de que deseas revertir este cobro y devolverlo a estado pendiente?", function() {
         if (!APP_STATE.finanzas || !APP_STATE.finanzas.ingresos) return;
         for (var i = 0; i < APP_STATE.finanzas.ingresos.length; i++) {
             if (APP_STATE.finanzas.ingresos[i].id === id) {
                 var item = APP_STATE.finanzas.ingresos[i];
-                revertirTarjetasMovimientoFinanzas(item, true);
-                item.cobrado = false;
-                delete item.montoCobrado;
-                delete item.fechaCobro;
+                var esRecIng = esItemRecurrenteMensualReal(item, false);
+                revertirTarjetasMovimientoFinanzas(item, true, esRecIng ? mesClave : null);
+                if (esRecIng) {
+                    var regCobRev = obtenerORegistrarCobroMesIngresoFinanzas(item, mesClave);
+                    regCobRev.cobrado = false;
+                    regCobRev.montoCobrado = null;
+                    regCobRev.fechaCobro = '';
+                    regCobRev.tarjetasMovs = [];
+                    _sincronizarEspejoEstadoHoyItemFinanzas(item, false);
+                } else {
+                    item.cobrado = false;
+                    delete item.montoCobrado;
+                    delete item.fechaCobro;
+                }
 
                 if (item.ventaId && item.cuotaId && APP_STATE.inventario && Array.isArray(APP_STATE.inventario.ventas)) {
                     var vObj = APP_STATE.inventario.ventas.find(function(v) { return v.id === item.ventaId; });
@@ -4224,8 +4772,10 @@ function deshacerCobroIngresoUI(id) {
                 var descB = ((item.fuente || item.concepto || item.descripcion || '') + ' ' + (item.categoria || '')).toLowerCase();
                 var idStrB = String(item.id || '').toLowerCase();
                 if ((idStrB.indexOf('boom') !== -1 || descB.indexOf('boom') !== -1 || item.origenLabor === 'LAB-BOOM') && APP_STATE.subappBoom && APP_STATE.subappBoom.planificaciones) {
-                    var mesKey = (typeof MES_BOOM_ACTUAL !== 'undefined') ? MES_BOOM_ACTUAL : new Date().toISOString().slice(0, 7);
-                    var planMes = APP_STATE.subappBoom.planificaciones[mesKey];
+                    var mesKeyRev = esRecIng
+                        ? mesClave
+                        : ((item.fecha && String(item.fecha).length >= 7) ? String(item.fecha).slice(0, 7) : ((typeof MES_BOOM_ACTUAL !== 'undefined' && MES_BOOM_ACTUAL) ? MES_BOOM_ACTUAL : mesClave));
+                    var planMes = APP_STATE.subappBoom.planificaciones[mesKeyRev];
                     if (planMes) {
                         var tipoPago = 'quincena1';
                         var dNum = Number(item.dia);
@@ -5008,24 +5558,31 @@ function eliminarRegistroFinanzasUI(id, tipo) {
         registrarTombstone(coleccionTombstone, id);
     }
 
+    var mesVistaDel = obtenerMesClaveVistaFinanzas();
     if (tipo === 'ingreso' && APP_STATE.finanzas.ingresos) {
         var ingObj = APP_STATE.finanzas.ingresos.find(function(x) { return x && x.id === id; });
-        if (ingObj && ingObj.cobrado) {
-            revertirTarjetasMovimientoFinanzas(ingObj, true);
+        if (ingObj) {
+            var esRecDelI = esItemRecurrenteMensualReal(ingObj, false);
+            var estDelI = obtenerEstadoCobroIngresoEnMes(ingObj, mesVistaDel);
+            if (estDelI.cobrado) {
+                revertirTarjetasMovimientoFinanzas(ingObj, true, esRecDelI ? mesVistaDel : null);
+            }
         }
         APP_STATE.finanzas.ingresos = APP_STATE.finanzas.ingresos.filter(function(x) { return x.id !== id; });
     } else if (tipo === 'gasto' && APP_STATE.finanzas.gastos) {
         var gasObj = APP_STATE.finanzas.gastos.find(function(x) { return x && x.id === id; });
         if (gasObj) {
-            if (Array.isArray(gasObj.abonos) && gasObj.abonos.length > 0) {
-                gasObj.abonos.forEach(function(ab) {
+            var esRecDelG = esItemRecurrenteMensualReal(gasObj, true);
+            var estDelG = obtenerEstadoPagoGastoEnMes(gasObj, mesVistaDel);
+            if (Array.isArray(estDelG.abonos) && estDelG.abonos.length > 0) {
+                estDelG.abonos.forEach(function(ab) {
                     if (ab && ab.tarjetaId && ab.deltaNativo && typeof revertirMovimientoEnTarjeta === 'function') {
                         revertirMovimientoEnTarjeta(ab.tarjetaId, false, ab.deltaNativo, ab.deltaUsdRef, ab.id);
                     }
                 });
             }
-            if (gasObj.pagado) {
-                revertirTarjetasMovimientoFinanzas(gasObj, false);
+            if (estDelG.pagado) {
+                revertirTarjetasMovimientoFinanzas(gasObj, false, esRecDelG ? mesVistaDel : null);
             }
             if (gasObj.esPrestamo && Array.isArray(APP_STATE.finanzas.ingresos)) {
                 APP_STATE.finanzas.ingresos = APP_STATE.finanzas.ingresos.filter(function(ig) {
@@ -5557,33 +6114,32 @@ function resolverOcurrenciasFinanzasMes(fin, anio, mes) {
         }
     }
 
-    function expandirItemRecurrenteOFijo(item, esRecurrente, construirEntrada) {
+    function expandirItemRecurrenteOFijo(item, esRecurrente, construirEntrada, esGastoFlag) {
         if (esRecurrente) {
             var excMap = (item.excepcionesMes && typeof item.excepcionesMes === 'object') ? item.excepcionesMes : null;
+            var movedIntoHere = false;
             if (excMap) {
                 Object.keys(excMap).forEach(function(mesOrigKey) {
                     var fechaDest = excMap[mesOrigKey];
                     if (typeof fechaDest === 'string' && fechaDest.slice(0, 7) === mesClave) {
+                        movedIntoHere = true;
                         var diaDest = parseInt(fechaDest.slice(8, 10), 10) || 1;
                         agregarEnDia(fechaDest.slice(0, 10), construirEntrada(fechaDest.slice(0, 10), diaDest, true, mesOrigKey));
                     }
                 });
             }
-            if (!excMap || !excMap[mesClave]) {
+            var movedOutOfHere = (excMap && typeof excMap[mesClave] === 'string' && excMap[mesClave].length >= 7 && excMap[mesClave].slice(0, 7) !== mesClave);
+            if (!movedIntoHere && !movedOutOfHere && (!excMap || !excMap[mesClave])) {
                 var diaBase = Math.min(Math.max(1, parseInt(item.dia, 10) || 15), totalDiasMes);
                 var fechaBase = obtenerClaveFechaISOFinanzas(anio, mes, diaBase);
                 agregarEnDia(fechaBase, construirEntrada(fechaBase, diaBase, false, mesClave));
             }
-        } else if (item.fecha && typeof item.fecha === 'string' && item.fecha.length >= 10) {
-            if (item.fecha.slice(0, 7) === mesClave) {
-                var fExact = item.fecha.slice(0, 10);
-                var diaExact = parseInt(fExact.slice(8, 10), 10) || 1;
-                agregarEnDia(fExact, construirEntrada(fExact, diaExact, false, mesClave));
+        } else {
+            var infoNoRec = resolverFechaMovEnMesFinanzas(item, !!esGastoFlag, anio, mes);
+            if (infoNoRec.aplica && infoNoRec.fechaISO && infoNoRec.fechaISO.slice(0, 7) === mesClave) {
+                var diaEx = parseInt(infoNoRec.fechaISO.slice(8, 10), 10) || 1;
+                agregarEnDia(infoNoRec.fechaISO, construirEntrada(infoNoRec.fechaISO, diaEx, false, mesClave));
             }
-        } else if (item.dia) {
-            var diaSolo = Math.min(Math.max(1, parseInt(item.dia, 10) || 15), totalDiasMes);
-            var fechaFallback = obtenerClaveFechaISOFinanzas(anio, mes, diaSolo);
-            agregarEnDia(fechaFallback, construirEntrada(fechaFallback, diaSolo, false, mesClave));
         }
     }
 
@@ -5591,9 +6147,10 @@ function resolverOcurrenciasFinanzasMes(fin, anio, mes) {
     (f.ingresos || []).forEach(function(item) {
         var info = clasificarOrigenIngreso(item);
         var monto = Number(item.monto) || 0;
-        var cobrado = !!item.cobrado;
-        var montoMostrar = (cobrado && item.montoCobrado !== undefined && item.montoCobrado !== null && item.montoCobrado !== "")
-            ? Number(item.montoCobrado)
+        var estCobCal = obtenerEstadoCobroIngresoEnMes(item, mesClave);
+        var cobrado = !!estCobCal.cobrado;
+        var montoMostrar = (cobrado && estCobCal.montoCobrado !== undefined && estCobCal.montoCobrado !== null && estCobCal.montoCobrado !== "")
+            ? Number(estCobCal.montoCobrado)
             : monto;
         var esRecurrente = esItemRecurrenteMensualReal(item, false);
 
@@ -5617,13 +6174,14 @@ function resolverOcurrenciasFinanzasMes(fin, anio, mes) {
                 mesOrigenRegla: mesOrigKey,
                 esCreditoAlmacen: !!(item.ventaId && item.cuotaId)
             };
-        });
+        }, false);
     });
 
     // 2. Pagos (Gastos Programados y Ocasionales)
     (f.gastos || []).forEach(function(item) {
         var monto = Number(item.monto) || 0;
-        var pagado = !!item.pagado;
+        var estPagCal = obtenerEstadoPagoGastoEnMes(item, mesClave);
+        var pagado = !!estPagCal.pagado;
         var esRecurrente = esItemRecurrenteMensualReal(item, true);
 
         expandirItemRecurrenteOFijo(item, esRecurrente, function(fechaDest, diaDest, esExcepcion, mesOrigKey) {
@@ -5645,7 +6203,7 @@ function resolverOcurrenciasFinanzasMes(fin, anio, mes) {
                 esExcepcion: esExcepcion,
                 mesOrigenRegla: mesOrigKey
             };
-        });
+        }, true);
     });
 
     // 3. Pagos de Cuotas de Deudas (omitiendo flexibles a tu ritmo)
@@ -6313,11 +6871,13 @@ function obtenerRetrasosFinanzas(fin) {
 
     // 1. Cobros retrasados (Ingresos fijos del mes vigente, variables o créditos Almacén vencidos sin cobrar)
     (f.ingresos || []).forEach(function(item) {
-        if (!item || !item.id || item.cobrado) return;
+        if (!item || !item.id) return;
         var info = clasificarOrigenIngreso(item);
         var esRecurrente = esItemRecurrenteMensualReal(item, false);
         var fechaEff = resolverFechaEfectivaMovFinanzas(item, esRecurrente, hoyAnio, hoyMes);
         if (!fechaEff || fechaEff >= hoyISO) return;
+        var estCobRet = obtenerEstadoCobroIngresoEnMes(item, fechaEff.slice(0, 7));
+        if (estCobRet.cobrado) return;
 
         var dias = Math.max(1, calcularDiasDiferenciaISOFinanzas(hoyISO, fechaEff));
         cobros.push({
@@ -6340,10 +6900,12 @@ function obtenerRetrasosFinanzas(fin) {
 
     // 2. Pagos retrasados (Gastos programados u ocasionales vencidos sin pagar)
     (f.gastos || []).forEach(function(item) {
-        if (!item || !item.id || item.pagado) return;
+        if (!item || !item.id) return;
         var esRecurrente = esItemRecurrenteMensualReal(item, true);
         var fechaEff = resolverFechaEfectivaMovFinanzas(item, esRecurrente, hoyAnio, hoyMes);
         if (!fechaEff || fechaEff >= hoyISO) return;
+        var estPagRet = obtenerEstadoPagoGastoEnMes(item, fechaEff.slice(0, 7));
+        if (estPagRet.pagado) return;
 
         var dias = Math.max(1, calcularDiasDiferenciaISOFinanzas(hoyISO, fechaEff));
         pagos.push({
@@ -8602,32 +9164,38 @@ function asegurarArrayComprasPlanificacion() {
     return APP_STATE.finanzas.planificacionCompras;
 }
 
-function normalizarAbonosGasto(g) {
+function normalizarAbonosGasto(g, mesClaveOpt) {
     if (!g) return { total: 0, abonado: 0, restante: 0 };
     var total = Math.max(0, Number(g.monto) || 0);
-    if (!Array.isArray(g.abonos)) g.abonos = [];
+    var esRec = esItemRecurrenteMensualReal(g, true);
+    var mesClave = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt)) ? mesClaveOpt.slice(0, 7) : obtenerMesClaveVistaFinanzas();
+    var target = esRec ? obtenerORegistrarPagoMesGastoFinanzas(g, mesClave) : g;
+    if (!Array.isArray(target.abonos)) target.abonos = [];
 
-    if (g.abonos.length > 0) {
+    if (target.abonos.length > 0) {
         var sumAb = 0;
-        g.abonos.forEach(function(ab) {
+        target.abonos.forEach(function(ab) {
             sumAb += (Number(ab.montoUsd) || 0);
         });
-        g.montoAbonado = Math.min(total, Math.round(sumAb * 100) / 100);
-        if (g.montoAbonado >= total - 0.009 && total > 0) {
-            g.pagado = true;
-            if (!g.fechaPago) g.fechaPago = new Date().toISOString();
+        target.montoAbonado = Math.min(total, Math.round(sumAb * 100) / 100);
+        if (target.montoAbonado >= total - 0.009 && total > 0) {
+            target.pagado = true;
+            if (!target.fechaPago) target.fechaPago = new Date().toISOString();
         } else {
-            g.pagado = false;
-            delete g.fechaPago;
+            target.pagado = false;
+            if (esRec) target.fechaPago = '';
+            else delete target.fechaPago;
         }
     } else {
-        g.montoAbonado = g.pagado ? total : 0;
+        target.montoAbonado = target.pagado ? total : 0;
     }
 
-    var restante = Math.max(0, Math.round((total - g.montoAbonado) * 100) / 100);
+    if (esRec) _sincronizarEspejoEstadoHoyItemFinanzas(g, true);
+
+    var restante = Math.max(0, Math.round((total - target.montoAbonado) * 100) / 100);
     return {
         total: Math.round(total * 100) / 100,
-        abonado: g.montoAbonado,
+        abonado: target.montoAbonado,
         restante: restante
     };
 }
@@ -8685,20 +9253,20 @@ function obtenerDisponibleParaPlanificacion(fin, cacheOpt) {
     var pendientePorCobrarMesUsd = 0;
 
     (f.ingresos || []).forEach(function(item) {
-        var esRec = esItemRecurrenteMensualReal(item, false);
-        if (!itemPerteneceAMesActivoPlan(item.fecha, esRec, anioActivo, mesActivo)) return;
+        if (!resolverFechaMovEnMesFinanzas(item, false, anioActivo, mesActivo).aplica) return;
         var m = Number(item.monto) || 0;
-        if (item.cobrado) {
-            var realM = (item.montoCobrado !== undefined && item.montoCobrado !== null && item.montoCobrado !== '')
-                ? Number(item.montoCobrado)
+        var estCobP = obtenerEstadoCobroIngresoEnMes(item, mesClave);
+        if (estCobP.cobrado) {
+            var realM = (estCobP.montoCobrado !== undefined && estCobP.montoCobrado !== null && estCobP.montoCobrado !== '')
+                ? Number(estCobP.montoCobrado)
                 : m;
             cobradoMesTotalUsd += realM;
             var credTarj = 0;
-            if (Array.isArray(item.tarjetasMovs) && item.tarjetasMovs.length > 0) {
-                item.tarjetasMovs.forEach(function(mv) {
+            if (Array.isArray(estCobP.tarjetasMovs) && estCobP.tarjetasMovs.length > 0) {
+                estCobP.tarjetasMovs.forEach(function(mv) {
                     credTarj += (Number(mv && (mv.montoUsd || mv.deltaUsdRef)) || 0);
                 });
-            } else if (item.tarjetaId && item.tarjetaId !== '__EFECTIVO__') {
+            } else if (estCobP.tarjetaId && estCobP.tarjetaId !== '__EFECTIVO__') {
                 credTarj = realM;
             }
             var remSinTarj = Math.max(0, Math.round((realM - credTarj) * 100) / 100);
@@ -8710,24 +9278,26 @@ function obtenerDisponibleParaPlanificacion(fin, cacheOpt) {
 
     var ejecutadoSinTarjetaUsd = 0;
     (f.gastos || []).forEach(function(g) {
-        if (Array.isArray(g.abonos) && g.abonos.length > 0) {
-            g.abonos.forEach(function(ab) {
-                if ((!ab.tarjetaId || ab.tarjetaId === '__EFECTIVO__') && (!ab.fecha || String(ab.fecha).slice(0, 7) === mesClave)) {
+        if (!resolverFechaMovEnMesFinanzas(g, true, anioActivo, mesActivo).aplica) return;
+        var estPagP = obtenerEstadoPagoGastoEnMes(g, mesClave);
+        if (Array.isArray(estPagP.abonos) && estPagP.abonos.length > 0) {
+            estPagP.abonos.forEach(function(ab) {
+                if ((!ab.tarjetaId || ab.tarjetaId === '__EFECTIVO__') && (!ab.fecha || obtenerMesClaveFechaFinanzas(ab.fecha) === mesClave)) {
                     ejecutadoSinTarjetaUsd += (Number(ab.montoUsd) || 0);
                 }
             });
-        } else if (g.pagado) {
+        } else if (estPagP.pagado) {
             var debTarj = 0;
-            if (Array.isArray(g.tarjetasMovs) && g.tarjetasMovs.length > 0) {
-                g.tarjetasMovs.forEach(function(mv) {
+            if (Array.isArray(estPagP.tarjetasMovs) && estPagP.tarjetasMovs.length > 0) {
+                estPagP.tarjetasMovs.forEach(function(mv) {
                     debTarj += (Number(mv && (mv.montoUsd || mv.deltaUsdRef)) || 0);
                 });
-            } else if (g.tarjetaId && g.tarjetaId !== '__EFECTIVO__') {
+            } else if (estPagP.tarjetaId && estPagP.tarjetaId !== '__EFECTIVO__') {
                 debTarj = Number(g.monto) || 0;
             }
             var remGasSinTarj = Math.max(0, Math.round(((Number(g.monto) || 0) - debTarj) * 100) / 100);
-            var fP = g.fechaPago || g.fecha || '';
-            if (remGasSinTarj > 0 && (!fP || String(fP).slice(0, 7) === mesClave)) {
+            var fP = estPagP.fechaPago || g.fecha || '';
+            if (remGasSinTarj > 0 && (!fP || obtenerMesClaveFechaFinanzas(fP) === mesClave)) {
                 ejecutadoSinTarjetaUsd += remGasSinTarj;
             }
         }
@@ -8778,12 +9348,18 @@ function construirEtiquetaPrioridadPlan(prio) {
 
 function construirItemsPlanificacion(fin) {
     var f = fin || (APP_STATE && APP_STATE.finanzas) || DEFAULT_STATE.finanzas;
+    var fechaMesPlan = (typeof obtenerFechaMesFinanzas === 'function') ? obtenerFechaMesFinanzas() : new Date();
+    var anioPlan = fechaMesPlan.getFullYear();
+    var mesIdxPlan = fechaMesPlan.getMonth();
+    var mesClavePlan = anioPlan + '-' + String(mesIdxPlan + 1).padStart(2, '0');
     var items = [];
 
     // 1. Gastos Programados
     (f.gastos || []).forEach(function(g, idx) {
         if (g.tipo === 'ocasional') return;
-        var est = normalizarAbonosGasto(g);
+        if (!resolverFechaMovEnMesFinanzas(g, true, anioPlan, mesIdxPlan).aplica) return;
+        var est = normalizarAbonosGasto(g, mesClavePlan);
+        var estPagPlan = obtenerEstadoPagoGastoEnMes(g, mesClavePlan);
         var prio = g.planPrioridad || 'alta';
         var orden = (g.planOrden != null) ? Number(g.planOrden) : (100 + idx);
         items.push({
@@ -8800,8 +9376,8 @@ function construirItemsPlanificacion(fin) {
             totalUsd: est.total,
             abonadoUsd: est.abonado,
             restanteUsd: est.restante,
-            completo: !!g.pagado,
-            abonos: Array.isArray(g.abonos) ? g.abonos : []
+            completo: !!estPagPlan.pagado,
+            abonos: Array.isArray(estPagPlan.abonos) ? estPagPlan.abonos : []
         });
     });
 
@@ -9604,12 +10180,15 @@ function confirmarAbonoPlanificacion() {
     };
 
     var fin = APP_STATE.finanzas;
+    var mesPlanAb = obtenerMesClaveVistaFinanzas();
     if (tipo === 'gasto') {
         var g = (fin.gastos || []).find(function(x) { return x.id === id; });
         if (!g) return;
-        if (!Array.isArray(g.abonos)) g.abonos = [];
-        g.abonos.push(abonoObj);
-        normalizarAbonosGasto(g);
+        var esRecAbG = esItemRecurrenteMensualReal(g, true);
+        var targetAbG = esRecAbG ? obtenerORegistrarPagoMesGastoFinanzas(g, mesPlanAb) : g;
+        if (!Array.isArray(targetAbG.abonos)) targetAbG.abonos = [];
+        targetAbG.abonos.push(abonoObj);
+        normalizarAbonosGasto(g, mesPlanAb);
         g.fechaActualizacion = now;
     } else if (tipo === 'deuda') {
         var d = (fin.deudas || []).find(function(x) { return x.id === id; });
@@ -9643,10 +10222,15 @@ function revertirAbonoPlanificacion(tipo, id, abonoId) {
     var fin = APP_STATE.finanzas;
     var obj = null;
     var arr = null;
+    var mesPlanRev = obtenerMesClaveVistaFinanzas();
 
     if (tipo === 'gasto') {
         obj = (fin.gastos || []).find(function(x) { return x.id === id; });
-        arr = obj && obj.abonos;
+        if (obj && esItemRecurrenteMensualReal(obj, true)) {
+            arr = obtenerORegistrarPagoMesGastoFinanzas(obj, mesPlanRev).abonos;
+        } else {
+            arr = obj && obj.abonos;
+        }
     } else if (tipo === 'deuda') {
         obj = (fin.deudas || []).find(function(x) { return x.id === id; });
         arr = obj && obj.abonosLibres;
@@ -9665,8 +10249,12 @@ function revertirAbonoPlanificacion(tipo, id, abonoId) {
 
     var filtrado = arr.filter(function(x) { return x.id !== abonoId; });
     if (tipo === 'gasto') {
-        obj.abonos = filtrado;
-        normalizarAbonosGasto(obj);
+        if (esItemRecurrenteMensualReal(obj, true)) {
+            obtenerORegistrarPagoMesGastoFinanzas(obj, mesPlanRev).abonos = filtrado;
+        } else {
+            obj.abonos = filtrado;
+        }
+        normalizarAbonosGasto(obj, mesPlanRev);
     } else if (tipo === 'deuda') {
         obj.abonosLibres = filtrado;
         normalizarDeuda(obj);
@@ -9681,6 +10269,17 @@ function revertirAbonoPlanificacion(tipo, id, abonoId) {
 }
 
 if (typeof window !== 'undefined') {
+    window.obtenerMesClaveVistaFinanzas = obtenerMesClaveVistaFinanzas;
+    window.obtenerMesClaveFechaFinanzas = obtenerMesClaveFechaFinanzas;
+    window.esItemRecurrenteMensualReal = esItemRecurrenteMensualReal;
+    window.resolverFechaMovEnMesFinanzas = resolverFechaMovEnMesFinanzas;
+    window.obtenerEstadoCobroIngresoEnMes = obtenerEstadoCobroIngresoEnMes;
+    window.obtenerORegistrarCobroMesIngresoFinanzas = obtenerORegistrarCobroMesIngresoFinanzas;
+    window.obtenerEstadoPagoGastoEnMes = obtenerEstadoPagoGastoEnMes;
+    window.obtenerORegistrarPagoMesGastoFinanzas = obtenerORegistrarPagoMesGastoFinanzas;
+    window.sanearDatosFinanzasRecurrentesYCategorias = sanearDatosFinanzasRecurrentesYCategorias;
+    window._sincronizarEspejoEstadoHoyItemFinanzas = _sincronizarEspejoEstadoHoyItemFinanzas;
+    window._inferirMesItemNoRecurrenteFinanzas = _inferirMesItemNoRecurrenteFinanzas;
     window.renderizarPlanificacionFinanzas = renderizarPlanificacionFinanzas;
     window.cambiarFiltroPlanificacionUI = cambiarFiltroPlanificacionUI;
     window.moverPrioridadItemPlanificacion = moverPrioridadItemPlanificacion;
@@ -9935,12 +10534,16 @@ function _esMensajePlantillaViejaCobroWA(txt) {
         /\$\d+(?:\.\d{2})?\s*USD/i.test(s);
 }
 
-function evaluarEstadoCobroWhatsAppIngreso(item, fechaEffIng, infoOrigen, hoyISO) {
-    if (!item || item.cobrado) return null;
+function evaluarEstadoCobroWhatsAppIngreso(item, fechaEffIng, infoOrigen, hoyISO, mesClaveOpt) {
+    if (!item) return null;
+    var hoy = (hoyISO && String(hoyISO).length >= 10) ? String(hoyISO).slice(0, 10) : obtenerHoyISOFinanzas();
+    var mKeyWa = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt))
+        ? mesClaveOpt.slice(0, 7)
+        : ((fechaEffIng && String(fechaEffIng).length >= 7) ? String(fechaEffIng).slice(0, 7) : hoy.slice(0, 7));
+    if (obtenerEstadoCobroIngresoEnMes(item, mKeyWa).cobrado) return null;
     var info = infoOrigen || clasificarOrigenIngreso(item);
     if (!info || (info.tipoDestino !== 'aleatoria' && info.tipoDestino !== 'almacen')) return null;
 
-    var hoy = (hoyISO && String(hoyISO).length >= 10) ? String(hoyISO).slice(0, 10) : obtenerHoyISOFinanzas();
     var hoyAnio = parseInt(hoy.slice(0, 4), 10);
     var hoyMes = parseInt(hoy.slice(5, 7), 10) - 1;
     var esRec = esItemRecurrenteMensualReal(item, false);
@@ -10231,9 +10834,14 @@ function construirMensajeCobroWhatsAppFinanzas(item, tono, opts) {
     return cuerpo;
 }
 
-function generarBotonCobroWhatsAppIngresoHTML(item, fechaEffIng, infoOrigen, hoyISO) {
-    if (!item || !item.id || item.cobrado) return '';
-    var estado = evaluarEstadoCobroWhatsAppIngreso(item, fechaEffIng, infoOrigen, hoyISO);
+function generarBotonCobroWhatsAppIngresoHTML(item, fechaEffIng, infoOrigen, hoyISO, mesClaveOpt) {
+    if (!item || !item.id) return '';
+    var hoyWa = (hoyISO && String(hoyISO).length >= 10) ? String(hoyISO).slice(0, 10) : obtenerHoyISOFinanzas();
+    var mKeyBtn = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt))
+        ? mesClaveOpt.slice(0, 7)
+        : ((fechaEffIng && String(fechaEffIng).length >= 7) ? String(fechaEffIng).slice(0, 7) : hoyWa.slice(0, 7));
+    if (obtenerEstadoCobroIngresoEnMes(item, mKeyBtn).cobrado) return '';
+    var estado = evaluarEstadoCobroWhatsAppIngreso(item, fechaEffIng, infoOrigen, hoyWa, mKeyBtn);
 
     if (estado && estado.activo) {
         var clsExtra = estado.yaRecordadoHoy ? ' is-sent-today' : (estado.esAtrasado ? ' is-overdue' : '');
@@ -10259,15 +10867,17 @@ function obtenerCobrosProximosWhatsAppFinanzas(fin) {
     var hoyISO = obtenerHoyISOFinanzas();
     var hoyAnio = parseInt(hoyISO.slice(0, 4), 10);
     var hoyMes = parseInt(hoyISO.slice(5, 7), 10) - 1;
+    var hoyMesClave = hoyISO.slice(0, 7);
     var lista = [];
 
     (f.ingresos || []).forEach(function(item) {
-        if (!item || !item.id || item.cobrado) return;
+        if (!item || !item.id) return;
+        if (obtenerEstadoCobroIngresoEnMes(item, hoyMesClave).cobrado) return;
         var info = clasificarOrigenIngreso(item);
         if (info.tipoDestino !== 'aleatoria' && info.tipoDestino !== 'almacen') return;
         var esRec = esItemRecurrenteMensualReal(item, false);
         var fechaEff = resolverFechaEfectivaMovFinanzas(item, esRec, hoyAnio, hoyMes);
-        var estado = evaluarEstadoCobroWhatsAppIngreso(item, fechaEff, info, hoyISO);
+        var estado = evaluarEstadoCobroWhatsAppIngreso(item, fechaEff, info, hoyISO, hoyMesClave);
         if (!estado || estado.diasFaltantes < 0 || estado.diasFaltantes > 3) return;
         lista.push({
             item: item,

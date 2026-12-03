@@ -416,13 +416,38 @@
             });
 
             var mesActual = hoyISO.slice(0, 7);
-            var ingMes = (fin.ingresos || []).filter(function(x) { return x && (!x.fecha || String(x.fecha).slice(0, 7) === mesActual || x.tipo === 'fija'); });
+            if (typeof global.sanearDatosFinanzasRecurrentesYCategorias === 'function') {
+                global.sanearDatosFinanzasRecurrentesYCategorias(fin);
+            }
+            var mAnio = parseInt(mesActual.slice(0, 4), 10);
+            var mIdx = parseInt(mesActual.slice(5, 7), 10) - 1;
+            var ingMes = (fin.ingresos || []).filter(function(x) {
+                if (!x) return false;
+                if (typeof global.resolverFechaMovEnMesFinanzas === 'function') {
+                    return global.resolverFechaMovEnMesFinanzas(x, false, mAnio, mIdx).aplica;
+                }
+                return (!x.fecha || String(x.fecha).slice(0, 7) === mesActual || x.tipo === 'fija');
+            });
             var ingCobrado = 0, ingPend = 0;
-            ingMes.forEach(function(i) { var val = Number(i.cobrado ? (i.montoCobrado || i.monto) : i.monto) || 0; if (i.cobrado) ingCobrado += val; else ingPend += val; });
+            ingMes.forEach(function(i) {
+                var estC = (typeof global.obtenerEstadoCobroIngresoEnMes === 'function') ? global.obtenerEstadoCobroIngresoEnMes(i, mesActual) : i;
+                var val = Number(estC.cobrado ? (estC.montoCobrado != null ? estC.montoCobrado : i.monto) : i.monto) || 0;
+                if (estC.cobrado) ingCobrado += val; else ingPend += val;
+            });
 
-            var gasMes = (fin.gastos || []).filter(function(x) { return x && (!x.fecha || String(x.fecha).slice(0, 7) === mesActual || x.tipo === 'programado'); });
+            var gasMes = (fin.gastos || []).filter(function(x) {
+                if (!x) return false;
+                if (typeof global.resolverFechaMovEnMesFinanzas === 'function') {
+                    return global.resolverFechaMovEnMesFinanzas(x, true, mAnio, mIdx).aplica;
+                }
+                return (!x.fecha || String(x.fecha).slice(0, 7) === mesActual || x.tipo === 'programado');
+            });
             var gasPagado = 0, gasPend = 0;
-            gasMes.forEach(function(g) { var val = Number(g.monto) || 0; if (g.pagado) gasPagado += val; else gasPend += val; });
+            gasMes.forEach(function(g) {
+                var estP = (typeof global.obtenerEstadoPagoGastoEnMes === 'function') ? global.obtenerEstadoPagoGastoEnMes(g, mesActual) : g;
+                var val = Number(g.monto) || 0;
+                if (estP.pagado) gasPagado += val; else gasPend += val;
+            });
 
             var deudasAct = (fin.deudas || []).filter(function(d) { return d && !d.pagada; });
             var metasFin = Array.isArray(fin.metas) ? fin.metas : [];
@@ -993,7 +1018,12 @@
         var st = global.APP_STATE || {};
         var fin = st.finanzas || {};
         var seccion = (args && args.seccion) ? String(args.seccion) : 'resumen';
-        var mes = (args && args.mes) ? String(args.mes).slice(0, 7) : _hoyISO().slice(0, 7);
+        var mes = (args && args.mes)
+            ? String(args.mes).slice(0, 7)
+            : ((typeof global.obtenerMesClaveVistaFinanzas === 'function') ? global.obtenerMesClaveVistaFinanzas() : _hoyISO().slice(0, 7));
+        if (typeof global.sanearDatosFinanzasRecurrentesYCategorias === 'function') {
+            global.sanearDatosFinanzasRecurrentesYCategorias(fin);
+        }
         var busq = _norm(args && args.busqueda);
         var lim = Math.min(60, Math.max(1, parseInt(args && args.limite, 10) || 20));
         var tasas = (typeof global.leerCacheTasasBCV === 'function') ? (global.leerCacheTasasBCV() || {}) : {};
@@ -1016,8 +1046,15 @@
             };
         });
 
+        var mesAnioQ = parseInt(mes.slice(0, 4), 10);
+        var mesIdxQ = parseInt(mes.slice(5, 7), 10) - 1;
         var fitText = function(txt) { return !busq || _norm(txt).indexOf(busq) !== -1; };
-        var fitMes = function(it) { return !args || !args.mes || !it.fecha || String(it.fecha).slice(0, 7) === mes; };
+        var fitMes = function(it, esGas) {
+            if (typeof global.resolverFechaMovEnMesFinanzas === 'function' && !isNaN(mesAnioQ) && !isNaN(mesIdxQ)) {
+                return global.resolverFechaMovEnMesFinanzas(it, !!esGas, mesAnioQ, mesIdxQ).aplica;
+            }
+            return !args || !args.mes || !it.fecha || String(it.fecha).slice(0, 7) === mes;
+        };
 
         var resp = {
             ok: true,
@@ -1028,10 +1065,16 @@
 
         if (seccion === 'resumen' || seccion === 'tarjetas' || seccion === 'todo') resp.tarjetas = cards;
         if (seccion === 'resumen' || seccion === 'ingresos' || seccion === 'todo') {
-            resp.ingresos = (fin.ingresos || []).filter(function(i) { return i && fitMes(i) && fitText((i.fuente || '') + ' ' + (i.categoria || '')); }).slice(-lim).reverse();
+            resp.ingresos = (fin.ingresos || []).filter(function(i) { return i && fitMes(i, false) && fitText((i.fuente || '') + ' ' + (i.categoria || '')); }).slice(-lim).reverse().map(function(i) {
+                var estC = (typeof global.obtenerEstadoCobroIngresoEnMes === 'function') ? global.obtenerEstadoCobroIngresoEnMes(i, mes) : i;
+                return Object.assign({}, i, { cobrado: !!estC.cobrado, montoCobrado: estC.montoCobrado, fechaCobro: estC.fechaCobro || i.fechaCobro });
+            });
         }
         if (seccion === 'resumen' || seccion === 'gastos' || seccion === 'todo') {
-            resp.gastos = (fin.gastos || []).filter(function(g) { return g && fitMes(g) && fitText((g.concepto || '') + ' ' + (g.categoria || '')); }).slice(-lim).reverse();
+            resp.gastos = (fin.gastos || []).filter(function(g) { return g && fitMes(g, true) && fitText((g.concepto || '') + ' ' + (g.categoria || '')); }).slice(-lim).reverse().map(function(g) {
+                var estP = (typeof global.obtenerEstadoPagoGastoEnMes === 'function') ? global.obtenerEstadoPagoGastoEnMes(g, mes) : g;
+                return Object.assign({}, g, { pagado: !!estP.pagado, montoAbonado: estP.montoAbonado, fechaPago: estP.fechaPago || g.fechaPago });
+            });
         }
         if (seccion === 'resumen' || seccion === 'deudas' || seccion === 'todo') resp.deudas = (fin.deudas || []).slice(0, lim);
         if (seccion === 'resumen' || seccion === 'metas' || seccion === 'todo') resp.metas = (fin.metas || []).slice(0, lim);

@@ -71,10 +71,14 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.56)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.57)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.56
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.57
             Esta versión nativa incluye:
+            - 📅 **Aislamiento Mensual Real en Finanzas (v11.57)**:
+              - **Cero Gastos ni Ingresos Mezclados de Meses Pasados**: Al pasar de **Noviembre** a **Diciembre** (incluso en vista **Mes Completo**), los gastos ocasionales, préstamos y entradas variables con fecha de otro mes quedan estrictamente en su mes correspondiente y dejan de inflar los totales del mes nuevo.
+              - **Reinicio Automático de Recurrentes por Mes (`cobrosPorMes` / `pagosPorMes`)**: Los cobros fijos (sueldo/bonos) y gastos programados (gasolina, alquiler, servicios) mantienen su historial **✅ EN CUENTA / ✅ PAGADO** en meses anteriores y aparecen limpiamente como **⏳ Pendiente** al iniciar un mes nuevo, aislando además los movimientos de tarjetas y Boom Solutions mes por mes.
+              - **Control Detallado en Cuenta, Por Cobrar y Por Pagar**: Nueva vista clara de **Pagado vs Por pagar** junto al resumen de **Por cobrar** y tu dinero real en cuentas.
             - 💳 **Descuento Real de Tarjeta al Abonar o Pagar Deudas (v11.56)**:
               - **Selección Explícita de Tarjeta Obligatoria**: Al abonar, pagar cuotas o liquidar una deuda, ya no queda marcado sin descuento por defecto; ahora te pide elegir de qué tarjeta/cuenta sale el dinero (o **Efectivo / Sin tarjeta** explícito) mostrando el saldo restante en tiempo real.
               - **Cuotas Fijas & Liquidaciones Completas Conectadas a Tarjetas**: Tanto **Pagar Cuota** como **Liquidar Todo** en deudas por cuotas ahora abren el selector de tarjeta para descontar el saldo real (con soporte exacto en USD o Bs.).

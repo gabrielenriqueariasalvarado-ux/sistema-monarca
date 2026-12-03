@@ -1,5 +1,5 @@
 {
-  "version": "11.56",
+  "version": "11.57",
   "fecha": "2026-12-03",
-  "resumen": "Descuento obligatorio de tarjeta al abonar o pagar deudas (v11.56): ahora tanto los abonos/liquidaciones como el pago de cuotas fijas preguntan de qué tarjeta o cuenta descontar el dinero (o Efectivo explícito) y descuentan el saldo real de esa tarjeta en USD o Bs. exactos."
+  "resumen": "Aislamiento mensual estricto en Finanzas (v11.57): los gastos ocasionales, préstamos e ingresos de meses pasados ya no se filtran al cambiar a un mes nuevo (ej. Diciembre), y los cobros/pagos recurrentes ahora se guardan por mes para reiniciar como Pendiente cada mes nuevo sin borrar el historial ni los saldos reales de tarjetas, junto con desglose de Pagado y Por pagar."
 }

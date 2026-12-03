@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.56">
+    <link rel="stylesheet" href="style.css?v=11.57">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.56</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.57</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.56</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.57</div>
                     </div>
                 </div>
             </div>
@@ -1867,6 +1867,7 @@
                         <div class="metric-card-ideas" style="border-top: 2px solid #f87171;">
                             <div class="metric-num" id="resumen-total-gastos" style="color: #f87171;">$0.00</div>
                             <div class="metric-title">Gastos del Período</div>
+                            <div style="font-size: 10px; color: #64748b; margin-top: 2px;" id="resumen-por-pagar-txt">Pagado: $0.00 · Por pagar: $0.00</div>
                         </div>
                         <div class="metric-card-ideas" style="border-top: 2px solid #fbbf24;">
                             <div class="metric-num" id="resumen-total-deudas" style="color: #fbbf24;">$0.00</div>
@@ -5173,7 +5174,7 @@
         </div>
     </div>
 
-    <!-- VISTA 15: CLON IA PERSONAL "YO" (EN DESARROLLO v11.56) -->
+    <!-- VISTA 15: CLON IA PERSONAL "YO" (EN DESARROLLO v11.57) -->
     <div id="vista-yo" class="tab-content">
         <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
             <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
@@ -8567,30 +8568,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.56"></script>
-    <script src="js/permisos.js?v=11.56"></script>
-    <script src="js/perfil.js?v=11.56"></script>
-    <script src="js/progresion.js?v=11.56"></script>
-    <script src="js/estado-personal.js?v=11.56"></script>
-    <script src="js/finanzas.js?v=11.56"></script>
-    <script src="js/ideas.js?v=11.56"></script>
-    <script src="js/mqtt-autopc.js?v=11.56"></script>
-    <script src="js/dinamicas.js?v=11.56"></script>
-    <script src="js/calendario.js?v=11.56"></script>
-    <script src="js/inventario.js?v=11.56"></script>
-    <script src="js/reproductor.js?v=11.56"></script>
-    <script src="js/ia-monarca-tools.js?v=11.56"></script>
-    <script src="js/ia.js?v=11.56"></script>
-    <script src="js/jarvis-voz.js?v=11.56"></script>
+    <script src="js/core.js?v=11.57"></script>
+    <script src="js/permisos.js?v=11.57"></script>
+    <script src="js/perfil.js?v=11.57"></script>
+    <script src="js/progresion.js?v=11.57"></script>
+    <script src="js/estado-personal.js?v=11.57"></script>
+    <script src="js/finanzas.js?v=11.57"></script>
+    <script src="js/ideas.js?v=11.57"></script>
+    <script src="js/mqtt-autopc.js?v=11.57"></script>
+    <script src="js/dinamicas.js?v=11.57"></script>
+    <script src="js/calendario.js?v=11.57"></script>
+    <script src="js/inventario.js?v=11.57"></script>
+    <script src="js/reproductor.js?v=11.57"></script>
+    <script src="js/ia-monarca-tools.js?v=11.57"></script>
+    <script src="js/ia.js?v=11.57"></script>
+    <script src="js/jarvis-voz.js?v=11.57"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.56"></script>
+    <script type="module" src="js/firebase-config.js?v=11.57"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.56')
+                navigator.serviceWorker.register('sw.js?v=11.57')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

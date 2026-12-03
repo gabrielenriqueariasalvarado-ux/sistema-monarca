@@ -798,6 +798,9 @@ function cambiarMesBoom(delta) {
 
 function sincronizarBoomConFinanzas() {
     asegurarEstructuraBoom();
+    if (typeof sanearDatosFinanzasRecurrentesYCategorias === 'function' && APP_STATE && APP_STATE.finanzas) {
+        sanearDatosFinanzasRecurrentesYCategorias(APP_STATE.finanzas);
+    }
     var planMes = APP_STATE.subappBoom.planificaciones[MES_BOOM_ACTUAL];
     if (!planMes) return;
     if (!planMes.pagosCobrados) planMes.pagosCobrados = {};
@@ -805,11 +808,23 @@ function sincronizarBoomConFinanzas() {
 
     if (!APP_STATE.finanzas || !Array.isArray(APP_STATE.finanzas.ingresos)) return;
 
+    var partesMesB = String(MES_BOOM_ACTUAL || '').split('-');
+    var anioB = parseInt(partesMesB[0], 10);
+    var mesIdxB = parseInt(partesMesB[1], 10) - 1;
+    var vinculadosTipo = { bono3: false, quincena1: false, quincena2: false };
+    var cobradosMesTipo = { bono3: false, quincena1: false, quincena2: false };
+
     APP_STATE.finanzas.ingresos.forEach(function(ig) {
         var desc = ((ig.fuente || ig.concepto || ig.descripcion || ig.nombre || '') + ' ' + (ig.categoria || '')).toLowerCase();
         var idStr = String(ig.id || '').toLowerCase();
         var esBoom = idStr.indexOf('boom') !== -1 || desc.indexOf('boom') !== -1 || ig.origenLabor === 'LAB-BOOM';
         if (!esBoom) return;
+
+        if (typeof resolverFechaMovEnMesFinanzas === 'function' && !isNaN(anioB) && !isNaN(mesIdxB)) {
+            if (!resolverFechaMovEnMesFinanzas(ig, false, anioB, mesIdxB).aplica) return;
+        } else if (ig.fecha && String(ig.fecha).length >= 7 && String(ig.fecha).slice(0, 7) !== MES_BOOM_ACTUAL) {
+            return;
+        }
 
         var tipoPago = null;
         var dia = Number(ig.dia);
@@ -827,13 +842,26 @@ function sincronizarBoomConFinanzas() {
         }
 
         if (!tipoPago) return;
+        vinculadosTipo[tipoPago] = true;
 
-        if (ig.cobrado) {
+        var estCobB = (typeof obtenerEstadoCobroIngresoEnMes === 'function')
+            ? obtenerEstadoCobroIngresoEnMes(ig, MES_BOOM_ACTUAL)
+            : { cobrado: !!ig.cobrado, montoCobrado: ig.montoCobrado };
+
+        if (estCobB.cobrado) {
+            cobradosMesTipo[tipoPago] = true;
             planMes.pagosCobrados[tipoPago] = true;
-            var realVal = (ig.montoCobrado !== undefined && ig.montoCobrado !== null && ig.montoCobrado !== '')
-                ? Number(ig.montoCobrado)
+            var realVal = (estCobB.montoCobrado !== undefined && estCobB.montoCobrado !== null && estCobB.montoCobrado !== '')
+                ? Number(estCobB.montoCobrado)
                 : Number(ig.monto);
             planMes.montosRealesCobrados[tipoPago] = realVal;
+        }
+    });
+
+    ['bono3', 'quincena1', 'quincena2'].forEach(function(tp) {
+        if (vinculadosTipo[tp] && !cobradosMesTipo[tp] && planMes.pagosCobrados[tp]) {
+            planMes.pagosCobrados[tp] = false;
+            delete planMes.montosRealesCobrados[tp];
         }
     });
 }
@@ -1249,8 +1277,11 @@ function abrirModalCobroBoom(tipoPago) {
 
     var distBoom = null;
     if (ingresoExistente) {
-        if (Array.isArray(ingresoExistente.tarjetasMovs) && ingresoExistente.tarjetasMovs.length > 0) {
-            distBoom = ingresoExistente.tarjetasMovs.map(function(r) { return { tarjetaId: r.tarjetaId, montoUsd: r.montoUsd || r.deltaUsdRef || 0 }; });
+        var estMesBoomPref = (typeof obtenerEstadoCobroIngresoEnMes === 'function')
+            ? obtenerEstadoCobroIngresoEnMes(ingresoExistente, MES_BOOM_ACTUAL)
+            : ingresoExistente;
+        if (Array.isArray(estMesBoomPref.tarjetasMovs) && estMesBoomPref.tarjetasMovs.length > 0) {
+            distBoom = estMesBoomPref.tarjetasMovs.map(function(r) { return { tarjetaId: r.tarjetaId, montoUsd: r.montoUsd || r.deltaUsdRef || 0 }; });
         } else if (Array.isArray(ingresoExistente.tarjetasDistribucion) && ingresoExistente.tarjetasDistribucion.length > 0) {
             distBoom = ingresoExistente.tarjetasDistribucion;
         }
@@ -1296,6 +1327,11 @@ function revertirCobroBoom(tipoPago) {
                 var d = ((ig.fuente || ig.concepto || ig.descripcion || '') + ' ' + (ig.categoria || '')).toLowerCase();
                 var esB = ig.id === idFinanza || String(ig.id || '').toLowerCase().indexOf('boom') !== -1 || d.indexOf('boom') !== -1;
                 if (!esB) return;
+                var esRecB = (typeof esItemRecurrenteMensualReal === 'function') ? esItemRecurrenteMensualReal(ig, false) : false;
+                if (!esRecB && ig.id !== idFinanza) {
+                    var mesIgB = (typeof _inferirMesItemNoRecurrenteFinanzas === 'function') ? _inferirMesItemNoRecurrenteFinanzas(ig, false) : (ig.fecha ? String(ig.fecha).slice(0, 7) : '');
+                    if (mesIgB && mesIgB !== MES_BOOM_ACTUAL) return;
+                }
                 var dia = Number(ig.dia);
                 if (isNaN(dia) && ig.fecha) {
                     var p = ig.fecha.split('-');
@@ -1305,12 +1341,24 @@ function revertirCobroBoom(tipoPago) {
                                (tipoPago === 'quincena1' && (d.indexOf('quincena 1') !== -1 || (dia > 5 && dia <= 15))) ||
                                (tipoPago === 'quincena2' && (d.indexOf('quincena 2') !== -1 || dia > 15));
                 if (coincide) {
-                    if (ig.cobrado && typeof revertirTarjetasMovimientoFinanzas === 'function') {
-                        revertirTarjetasMovimientoFinanzas(ig, true);
+                    var estMesB = (typeof obtenerEstadoCobroIngresoEnMes === 'function')
+                        ? obtenerEstadoCobroIngresoEnMes(ig, MES_BOOM_ACTUAL)
+                        : ig;
+                    if (estMesB.cobrado && typeof revertirTarjetasMovimientoFinanzas === 'function') {
+                        revertirTarjetasMovimientoFinanzas(ig, true, MES_BOOM_ACTUAL);
                     }
-                    ig.cobrado = false;
-                    delete ig.montoCobrado;
-                    delete ig.fechaCobro;
+                    if (esRecB && typeof obtenerORegistrarCobroMesIngresoFinanzas === 'function') {
+                        var regMesRev = obtenerORegistrarCobroMesIngresoFinanzas(ig, MES_BOOM_ACTUAL);
+                        regMesRev.cobrado = false;
+                        regMesRev.montoCobrado = null;
+                        regMesRev.fechaCobro = '';
+                        regMesRev.tarjetasMovs = [];
+                        if (typeof _sincronizarEspejoEstadoHoyItemFinanzas === 'function') _sincronizarEspejoEstadoHoyItemFinanzas(ig, false);
+                    } else {
+                        ig.cobrado = false;
+                        delete ig.montoCobrado;
+                        delete ig.fechaCobro;
+                    }
                 }
             });
         }
