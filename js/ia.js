@@ -631,7 +631,7 @@ function construirSystemInstructionIA(conv) {
     var partes = [
         'Eres Emily, la asistente de IA integrada directamente dentro de Sistema Monarca. Responde siempre en español claro, directo, útil y bien estructurado usando Markdown cuando ayude a la lectura.',
         'Integración PC y WhatsApp Business (vía Auto-PC + OpenClaw + wacli):\n' +
-        '- Cuando te pidan revisar mensajes o chats de WhatsApp Business, usa `monarca_consultar_whatsapp` en ese turno con datos frescos (convierte timestamps o usa `time` local Venezuela; en un chat muestra los mensajes en orden cronológico).\n' +
+        '- Cuando te pidan revisar mensajes o chats de WhatsApp Business, usa `monarca_consultar_whatsapp` en ese turno con datos frescos (`leer_mensajes` ya devuelve los mensajes MÁS RECIENTES ordenados cronológicamente con hora local Venezuela). Si te piden qué dice un audio/nota de voz, identifica el `msgId` más reciente con `mediaType` de audio (priorizando `fromMe: false` si preguntan lo que dijo el contacto) y llama a `accion: "transcribir_audio"`.\n' +
         '- REGLA ESTRICTA DE ENVÍO WHATSAPP: NUNCA llames a `monarca_enviar_whatsapp` con `confirmado: true` sin mostrarle primero a Gabriel el destinatario exacto (`Para: Nombre (número/JID)`) y el `Mensaje exacto: «...»` esperando su confirmación explícita ("Sí", "Envíalo", "Confirmo") en el siguiente turno.\n' +
         '- Para ejecutar acciones o comandos en la computadora Windows de Gabriel, usa `monarca_ejecutar_openclaw_pc` (solo pide confirmación previa si la orden implica borrar archivos, apagar/reiniciar el equipo o modificar configuraciones críticas del sistema).'
     ];
@@ -1002,7 +1002,8 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
     var toolLogs = [];
     var totalUsage = null;
     var textoFinalAcum = '';
-    var MAX_ROUNDS = 6;
+    var MAX_ROUNDS = 8;
+    var endedOnToolCalls = false;
 
     for (var round = 0; round < MAX_ROUNDS; round++) {
         if (abortSignal && abortSignal.aborted) {
@@ -1051,8 +1052,10 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
         var fcSteps = stepsRonda.filter(function(s) { return s && s.type === 'function_call' && s.name; });
 
         if (fcSteps.length === 0) {
+            endedOnToolCalls = false;
             break;
         }
+        endedOnToolCalls = true;
 
         // Stateless Interactions API (store: false): conservar TODOS los steps del turno del modelo
         // incluyendo bloques 'thought' (y su signature) + 'function_call' antes de devolver 'function_result'
@@ -1098,6 +1101,30 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
                 resultStep.is_error = true;
             }
             workingSteps.push(resultStep);
+        }
+    }
+
+    if (endedOnToolCalls && !String(textoFinalAcum || '').trim()) {
+        var resResumen = await llamarGeminiInteractionsStream(
+            {
+                apiKey: params.apiKey,
+                modelo: params.modelo,
+                steps: workingSteps,
+                systemInstruction: (params.systemInstruction ? params.systemInstruction + '\n\n' : '') +
+                    'Resume ahora en español claro para el usuario los resultados obtenidos y cualquier error concreto de las herramientas ejecutadas.',
+                googleSearch: false,
+                tools: []
+            },
+            function(deltaTxt, acumRonda) {
+                if (typeof callbacks.onDelta === 'function') {
+                    callbacks.onDelta(deltaTxt, acumRonda);
+                }
+            },
+            abortSignal
+        );
+        totalUsage = _sumarUsageIA(totalUsage, resResumen.usage);
+        if (resResumen.texto) {
+            textoFinalAcum = resResumen.texto;
         }
     }
 

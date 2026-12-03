@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.50)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.51)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.50
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.51
             Esta versión nativa incluye:
+            - 🎙️ **Lectura Cronológica Reciente & Transcripción Completa de Audios WhatsApp (v11.51)**:
+              - **Mensajes Más Recientes Siempre al Día**: Corregida la consulta de chats para priorizar los últimos mensajes en orden cronológico y detectar de inmediato notas de voz entrantes.
+              - **Transcripción Fiable + Respuesta Garantizada**: Ampliado el tiempo límite para notas de voz OpenClaw (`130 s`) y añadido turno final de resumen en `Emily IA` para evitar respuestas vacías cuando finaliza múltiples herramientas.
             - 🤖 **Emily IA & Jarvis Voz conectados con OpenClaw Gateway y WhatsApp Business (`wacli`) vía Auto-PC (v11.50)**:
               - **WhatsApp Business en Vivo desde Web/Móvil**: Consulta chats, lee/busca mensajes recientes (en hora local) y envía mensajes mediante `wacli` a través del túnel cifrado **MQTT** / **Wi-Fi LAN** de Auto-PC, mostrando primero destinatario y mensaje exacto esperando tu confirmación explícita (`confirmado: true`).
               - **Acciones y Comandos en tu PC Windows**: Pide tareas o comandos a **OpenClaw** directamente desde **Emily IA** o **Jarvis Voz** manteniendo **Auto-PC** como único programa de escritorio.

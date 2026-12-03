@@ -1,5 +1,5 @@
 {
-  "version": "11.50",
+  "version": "11.51",
   "fecha": "2026-12-03",
-  "resumen": "Emily IA & Jarvis Voz conectados con OpenClaw Gateway y WhatsApp Business / wacli vía Auto-PC (v11.50): lectura/búsqueda de chats y mensajes WhatsApp, envío directo con confirmación explícita previa (destinatario + mensaje exacto) y ejecución de comandos/tareas en tu PC Windows mediante OpenClaw a través del túnel cifrado MQTT y puente Wi-Fi LAN de Auto-PC."
+  "resumen": "Corrección de lectura reciente y transcripción de notas de voz WhatsApp (v11.51): Emily IA lee los mensajes MÁS RECIENTES de cada chat en orden cronológico, amplía la espera para notas de voz OpenClaw a 130 s y garantiza respuesta de texto resumida al finalizar rondas de herramientas sin quedar en silencio."
 }

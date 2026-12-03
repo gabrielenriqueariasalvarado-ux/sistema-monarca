@@ -638,7 +638,7 @@
         {
             type: 'function',
             name: 'monarca_consultar_whatsapp',
-            description: 'Consulta WhatsApp Business en vivo vía Auto-PC + wacli: estado de conexión, chats recientes o no leídos, mensajes de un chat (por nombre/número/JID), búsqueda por palabra clave o transcripción de nota de voz.',
+            description: 'Consulta WhatsApp Business en vivo vía Auto-PC + wacli: estado de conexión, chats recientes o no leídos, mensajes MÁS RECIENTES de un chat (en orden cronológico, por nombre/número/JID), búsqueda por palabra clave o transcripción de nota de voz.',
             parameters: {
                 type: 'object',
                 properties: {
@@ -648,9 +648,9 @@
                         description: 'Operación de lectura sobre WhatsApp Business.'
                     },
                     chat_o_contacto: { type: 'string', description: 'Nombre del contacto/grupo, teléfono (+58...) o JID (@s.whatsapp.net / @g.us).' },
-                    msg_id: { type: 'string', description: 'ID del mensaje de audio/ptt para transcribir_audio.' },
+                    msg_id: { type: 'string', description: 'ID exacto (msgId) de una nota de voz (mediaType audio/ptt) devuelto por leer_mensajes para transcribir_audio.' },
                     solo_no_leidos: { type: 'boolean', description: 'En listar_chats, devolver solo chats con mensajes sin leer.' },
-                    solo_recibidos: { type: 'boolean', description: 'En leer_mensajes, devolver solo mensajes entrantes.' },
+                    solo_recibidos: { type: 'boolean', description: 'En leer_mensajes, devolver solo mensajes entrantes (fromMe=false).' },
                     query: { type: 'string', description: 'Filtro de texto para listar_chats o palabra clave específica para buscar_mensajes.' },
                     limite: { type: 'integer', description: 'Máximo de chats o mensajes (1..40, por defecto 15).' },
                     idioma: { type: 'string', description: 'Idioma para transcribir_audio (por defecto "es").' }
@@ -2599,8 +2599,8 @@
             },
             'transcribir_audio': {
                 cmd: 'wa_transcribe_audio',
-                params: { chat: ref.target, msg_id: String(args.msg_id || ''), language: String(args.idioma || 'es') },
-                timeout: 60000,
+                params: { chat: ref.target, msg_id: String(args.msg_id || ''), language: String(args.idioma || 'es'), timeout_sec: 110 },
+                timeout: 130000,
                 lbl: 'Audio WhatsApp 🎙️'
             }
         };
