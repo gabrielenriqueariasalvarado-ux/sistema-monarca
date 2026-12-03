@@ -337,6 +337,7 @@
         pendingPings: {},
         pendingRpcs: {},
         pcPresence: null, // { online: boolean, reason, ts, broker }
+        lanBridgeUrls: [],
         lastError: '',
         statusLabel: 'Esperando emparejamiento MQTT...',
         clientId: 'monarca-web-' + randomHex(8),
@@ -459,6 +460,17 @@
         }
 
         if (topic === t.telemetry) {
+            if (Array.isArray(data.lanBridgeUrls) && data.lanBridgeUrls.length > 0) {
+                state.lanBridgeUrls = data.lanBridgeUrls.filter(Boolean).map(function(u) {
+                    return String(u || '').trim().replace(/\/+$/, '');
+                }).filter(Boolean);
+                try {
+                    var firstLan = state.lanBridgeUrls[0];
+                    if (firstLan && firstLan.indexOf('127.0.0.1') === -1 && firstLan.indexOf('localhost') === -1 && !localStorage.getItem('monarca_autopc_lan_url')) {
+                        localStorage.setItem('monarca_autopc_lan_url', firstLan);
+                    }
+                } catch (eLanStore) {}
+            }
             if (typeof global.procesarTelemetriaMqttAutoPC === 'function') {
                 global.procesarTelemetriaMqttAutoPC(data);
             }
@@ -842,27 +854,125 @@
         });
     }
 
-    async function _invocarRpcLanFallback(rpcAction, params, timeoutMs) {
-        var candidates = [];
+    var _lastLanMissAt = 0;
+
+    function _normalizeLanBase(raw) {
+        var clean = String(raw || '').trim().replace(/\/+$/, '');
+        if (!clean) return '';
+        if (!/^https?:\/\//i.test(clean)) clean = 'http://' + clean;
+        if (/^https?:\/\/[^:/]+$/i.test(clean)) clean += ':47621';
+        return clean;
+    }
+
+    function _obtenerPluginPuenteLocalRPC() {
+        try {
+            var p = global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.MonarcaLocalBridge;
+            if (p && typeof p.postToAutoPC === 'function') return p;
+        } catch (e) {}
+        return null;
+    }
+
+    function _collectLanCandidates(explicitUrl) {
+        var list = [];
+        var seen = {};
+        function add(val) {
+            var norm = _normalizeLanBase(val);
+            if (norm && !seen[norm]) {
+                seen[norm] = true;
+                list.push(norm);
+            }
+        }
+        if (explicitUrl) add(explicitUrl);
+        if (global.MONARCA_AUTOPC_BRIDGE_URL) add(global.MONARCA_AUTOPC_BRIDGE_URL);
         try {
             var saved = localStorage.getItem('monarca_autopc_lan_url');
-            if (saved) candidates.push(String(saved).trim().replace(/\/+$/, ''));
+            if (saved) add(saved);
         } catch (e1) {}
-        var isMob = /Android|iPhone|iPad|iPod/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
-        if (!isMob && candidates.indexOf('http://127.0.0.1:47621') === -1) {
-            candidates.push('http://127.0.0.1:47621');
+        if (Array.isArray(state.lanBridgeUrls)) {
+            state.lanBridgeUrls.forEach(add);
         }
-        var isHttps = typeof location !== 'undefined' && location.protocol === 'https:';
-        var bodyStr = JSON.stringify({ rpcAction: String(rpcAction || ''), params: params || {} });
+        if (global.AUTOPC_TELEMETRIA_PC && Array.isArray(global.AUTOPC_TELEMETRIA_PC.lanBridgeUrls)) {
+            global.AUTOPC_TELEMETRIA_PC.lanBridgeUrls.forEach(add);
+        }
+        var isMob = /Android|iPhone|iPad|iPod/i.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
+        if (!isMob) {
+            add('http://127.0.0.1:47621');
+        }
+        return list;
+    }
 
+    function _persistWorkingLanUrl(base) {
+        if (!base || base.indexOf('127.0.0.1') !== -1 || base.indexOf('localhost') !== -1) return;
+        try { localStorage.setItem('monarca_autopc_lan_url', base); } catch (e) {}
+    }
+
+    async function _probeLanStatusFetch(base, probeMs) {
+        if (typeof fetch !== 'function') return false;
+        try {
+            var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+            var tid = ctrl ? setTimeout(function() { ctrl.abort(); }, probeMs || 900) : null;
+            var resp = await fetch(base + '/status', {
+                method: 'GET',
+                signal: ctrl ? ctrl.signal : undefined
+            });
+            if (tid) clearTimeout(tid);
+            if (!resp || !resp.ok) return false;
+            var j = await resp.json().catch(function() { return null; });
+            return Boolean(j && j.ok && j.app === 'Auto-PC');
+        } catch (eProbe) {
+            return false;
+        }
+    }
+
+    async function _invocarRpcViaLan(rpcAction, params, timeoutMs, opts) {
+        opts = opts || {};
+        var candidates = _collectLanCandidates(opts.lanUrl);
+        if (candidates.length === 0) return null;
+
+        var bodyStr = JSON.stringify({ rpcAction: String(rpcAction || ''), params: params || {} });
+        var plugin = _obtenerPluginPuenteLocalRPC();
+        var rpcReadTimeout = Math.max(4000, Math.min(60000, Number(timeoutMs) || 25000));
+
+        if (plugin) {
+            for (var pIdx = 0; pIdx < candidates.length; pIdx++) {
+                var pBase = candidates[pIdx];
+                try {
+                    var rNat = await plugin.postToAutoPC({
+                        url: pBase,
+                        path: '/api/openclaw-rpc',
+                        payload: bodyStr,
+                        timeoutMs: rpcReadTimeout
+                    });
+                    if (rNat && Number(rNat.status) === 400 && String(rNat.body || '').indexOf('unsupported_format') !== -1) {
+                        // APK anterior sin soporte de path=/api/openclaw-rpc; pasar a fallback HTTP/MQTT sin demora
+                        break;
+                    }
+                    if (rNat && typeof rNat.body === 'string' && rNat.body.trim()) {
+                        var parsedNat = null;
+                        try { parsedNat = JSON.parse(rNat.body); } catch (eJ) {}
+                        if (parsedNat && typeof parsedNat === 'object' && typeof parsedNat.ok === 'boolean') {
+                            _persistWorkingLanUrl(rNat.url || pBase);
+                            _lastLanMissAt = 0;
+                            return Object.assign({ transport: 'lan_native' }, parsedNat);
+                        }
+                    }
+                } catch (eNat) {}
+            }
+        }
+
+        if (typeof fetch !== 'function') return null;
+        var isHttps = typeof location !== 'undefined' && location.protocol === 'https:';
         for (var i = 0; i < candidates.length; i++) {
             var base = candidates[i];
-            if (!base) continue;
             var isLoop = base.indexOf('127.0.0.1') !== -1 || base.indexOf('localhost') !== -1;
             if (isHttps && base.indexOf('http://') === 0 && !isLoop) continue;
+            if (!opts.skipProbe && !isLoop && state.connected) {
+                var reachable = await _probeLanStatusFetch(base, 950);
+                if (!reachable) continue;
+            }
             try {
                 var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-                var timer = ctrl ? setTimeout(function() { ctrl.abort(); }, timeoutMs || 15000) : null;
+                var timer = ctrl ? setTimeout(function() { ctrl.abort(); }, rpcReadTimeout) : null;
                 var resp = await fetch(base + '/api/openclaw-rpc', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -870,9 +980,11 @@
                     signal: ctrl ? ctrl.signal : undefined
                 });
                 if (timer) clearTimeout(timer);
-                if (resp && resp.ok) {
+                if (resp) {
                     var parsed = await resp.json().catch(function() { return null; });
-                    if (parsed && typeof parsed === 'object') {
+                    if (parsed && typeof parsed === 'object' && typeof parsed.ok === 'boolean') {
+                        _persistWorkingLanUrl(base);
+                        _lastLanMissAt = 0;
                         return Object.assign({ transport: 'lan' }, parsed);
                     }
                 }
@@ -881,39 +993,25 @@
         return null;
     }
 
-    function invocarRpcPC(rpcAction, params, opts) {
-        opts = opts || {};
-        var cleanAction = String(rpcAction || '').trim().toLowerCase();
-        var timeoutMs = Math.max(5000, Math.min(180000, Number(opts.timeoutMs) || 45000));
-        if (!cleanAction) {
-            return Promise.resolve({ ok: false, error: 'Falta rpcAction.' });
-        }
-
-        if (!state.connected) {
-            return _invocarRpcLanFallback(cleanAction, params, timeoutMs).then(function(lanRes) {
-                if (lanRes) return lanRes;
-                return {
-                    ok: false,
-                    error: 'Auto-PC no está conectado (abre Auto-PC en tu PC y verifica el canal MQTT o el Wi-Fi local).'
-                };
-            });
-        }
-
+    function _invocarRpcMqttDirecto(cleanAction, params, mqttTimeoutMs, allowLanFallback) {
         return new Promise(function(resolve) {
             var reqId = 'rpc-' + Date.now() + '-' + randomHex(4);
             var timer = setTimeout(function() {
                 delete state.pendingRpcs[reqId];
-                _invocarRpcLanFallback(cleanAction, params, 12000).then(function(lanRes) {
-                    if (lanRes) {
-                        resolve(lanRes);
-                    } else {
-                        resolve({
+                if (allowLanFallback) {
+                    _invocarRpcViaLan(cleanAction, params, 10000, { skipProbe: true }).then(function(lanRes) {
+                        resolve(lanRes || {
                             ok: false,
                             error: 'Tiempo agotado esperando respuesta de Auto-PC / OpenClaw.'
                         });
-                    }
-                });
-            }, timeoutMs);
+                    });
+                } else {
+                    var offlineHint = (state.pcPresence && state.pcPresence.online === false)
+                        ? 'Auto-PC figura desconectado en tu PC (' + (state.pcPresence.reason || 'offline') + '). Abre Auto-PC o conéctate al mismo Wi-Fi.'
+                        : 'Tiempo agotado esperando respuesta de Auto-PC / OpenClaw.';
+                    resolve({ ok: false, error: offlineHint });
+                }
+            }, mqttTimeoutMs);
 
             state.pendingRpcs[reqId] = { timer: timer, resolve: resolve };
             enviarComandoPC('openclaw_rpc', {
@@ -924,12 +1022,49 @@
                 if (!sent) {
                     clearTimeout(timer);
                     delete state.pendingRpcs[reqId];
-                    _invocarRpcLanFallback(cleanAction, params, 12000).then(function(lanRes) {
-                        resolve(lanRes || { ok: false, error: 'No se pudo enviar la orden por MQTT a Auto-PC.' });
-                    });
+                    resolve({ ok: false, error: 'No se pudo enviar la orden por MQTT a Auto-PC.' });
                 }
             });
         });
+    }
+
+    async function invocarRpcPC(rpcAction, params, opts) {
+        opts = opts || {};
+        var cleanAction = String(rpcAction || '').trim().toLowerCase();
+        var timeoutMs = Math.max(3000, Math.min(180000, Number(opts.timeoutMs) || 45000));
+        if (!cleanAction) {
+            return { ok: false, error: 'Falta rpcAction.' };
+        }
+
+        var onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+        var preferLan = opts.preferLan !== false;
+        var lanRecentlyMissed = (Date.now() - _lastLanMissAt) < 15000;
+        var lanCandidates = _collectLanCandidates(opts.lanUrl);
+        var lanAttempted = false;
+
+        if (preferLan && lanCandidates.length > 0 && (!state.connected || !lanRecentlyMissed)) {
+            lanAttempted = true;
+            if (onProgress) {
+                try { onProgress('📡 Consultando Auto-PC por red local...'); } catch (eP1) {}
+            }
+            var lanFirst = await _invocarRpcViaLan(cleanAction, params, Math.min(timeoutMs, 30000), opts);
+            if (lanFirst) return lanFirst;
+            _lastLanMissAt = Date.now();
+        }
+
+        if (!state.connected) {
+            return {
+                ok: false,
+                error: 'Auto-PC no está conectado (abre Auto-PC en tu PC y verifica el canal MQTT o el Wi-Fi local).'
+            };
+        }
+
+        if (onProgress) {
+            try { onProgress('☁️ Consultando Auto-PC vía MQTT en vivo...'); } catch (eP2) {}
+        }
+        var pcExplicitlyOffline = Boolean(state.pcPresence && state.pcPresence.online === false);
+        var effectiveMqttTimeout = pcExplicitlyOffline ? Math.min(timeoutMs, 4500) : timeoutMs;
+        return await _invocarRpcMqttDirecto(cleanAction, params, effectiveMqttTimeout, !lanAttempted);
     }
 
     // ------------------------------------------------------------------------

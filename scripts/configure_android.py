@@ -5622,6 +5622,7 @@ public class MonarcaLocalBridgePlugin extends Plugin {
     @PluginMethod
     public void postToAutoPC(PluginCall call) {
         String rawUrl = String.valueOf(call.getString("url", "")).trim();
+        String rawPath = String.valueOf(call.getString("path", "")).trim();
         String payload = call.getString("payload", "");
         int timeoutMs = call.getInt("timeoutMs", 5000);
 
@@ -5637,13 +5638,25 @@ public class MonarcaLocalBridgePlugin extends Plugin {
         executor.execute(() -> {
             HttpURLConnection conn = null;
             String cleanBase = rawUrl.replaceAll("/+$", "");
-            String endpoint = cleanBase.endsWith("/emily-batch") ? cleanBase : (cleanBase + "/emily-batch");
+            String endpoint;
+            if (!rawPath.isEmpty() && rawPath.startsWith("/")) {
+                endpoint = cleanBase + rawPath;
+            } else if (
+                cleanBase.endsWith("/emily-batch") ||
+                cleanBase.endsWith("/api/openclaw-rpc") ||
+                cleanBase.endsWith("/api/plan-decision") ||
+                cleanBase.endsWith("/api/execution-mode")
+            ) {
+                endpoint = cleanBase;
+            } else {
+                endpoint = cleanBase + "/emily-batch";
+            }
             try {
                 URL url = new URL(endpoint);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
-                conn.setConnectTimeout(Math.min(timeoutMs, 2500));
+                conn.setConnectTimeout(Math.max(800, Math.min(timeoutMs, 2500)));
                 conn.setReadTimeout(timeoutMs);
                 conn.setUseCaches(false);
                 conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");

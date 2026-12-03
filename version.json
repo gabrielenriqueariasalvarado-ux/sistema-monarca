@@ -1,5 +1,5 @@
 {
-  "version": "11.58",
+  "version": "11.59",
   "fecha": "2026-12-03",
-  "resumen": "Organizador Inteligente «Día Full», Corrección de Voz Atrasada y Modo Vacaciones Boom (v11.58): al crear/editar eventos detecta saturación del día y sugiere otros días; además elimina definitivamente el bug que reproducía avisos matutinos viejos (ej. 07:10 AM a las 12:45 PM) o dejaba el audio/TTS pegado en móvil y PC, e incorpora Modo Vacaciones y silencio de avisos Boom sincronizados."
+  "resumen": "Aceleración IA Emily + Puente WhatsApp Auto-PC (v11.59): prioriza red LAN directa (incluido puente nativo Android) antes de MQTT, descarga audios en paralelo en Auto-PC, agrupa las notas de voz en una sola llamada Gemini Flash-Lite (`thinking_level: minimal`) en vez de ráfagas paralelas, añade timeouts/watchdogs anti-cuelgue al stream SSE y muestra progreso vivo paso a paso."
 }

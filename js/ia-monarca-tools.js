@@ -663,7 +663,7 @@
         {
             type: 'function',
             name: 'monarca_consultar_whatsapp',
-            description: 'Consulta WhatsApp Business en vivo vía Auto-PC + wacli: estado de conexión, chats recientes o no leídos, mensajes MÁS RECIENTES de un chat (incluyendo transcripción automática de las notas de voz recientes para resúmenes completos), búsqueda por palabra clave o transcripción de una nota de voz específica.',
+            description: 'Consulta WhatsApp Business en vivo vía Auto-PC + wacli: estado de conexión, chats recientes o no leídos, mensajes MÁS RECIENTES de un chat (incluyendo transcripción automática en lote de hasta 4 notas de voz recientes no cacheadas para resúmenes completos en un solo paso), búsqueda por palabra clave o transcripción de una nota de voz puntual.',
             parameters: {
                 type: 'object',
                 properties: {
@@ -673,7 +673,7 @@
                         description: 'Operación de lectura sobre WhatsApp Business.'
                     },
                     chat_o_contacto: { type: 'string', description: 'Nombre del contacto/grupo, teléfono (+58...) o JID (@s.whatsapp.net / @g.us).' },
-                    msg_id: { type: 'string', description: 'ID exacto (msgId) de una nota de voz para transcribir_audio; si se omite, transcribe automáticamente la nota de voz más reciente del chat.' },
+                    msg_id: { type: 'string', description: 'ID exacto (msgId) de una nota de voz para transcribir_audio; úsalo solo si el usuario pide un audio antiguo que quedó sin transcribir.' },
                     incluir_audios: { type: 'boolean', description: 'En leer_mensajes, escucha y transcribe automáticamente las notas de voz recientes incluidas (por defecto true).' },
                     solo_no_leidos: { type: 'boolean', description: 'En listar_chats, devolver solo chats con mensajes sin leer.' },
                     solo_recibidos: { type: 'boolean', description: 'En leer_mensajes, devolver solo mensajes entrantes (fromMe=false).' },
@@ -2730,14 +2730,15 @@
         return { data: { ok: true, id: nuevo.id, nombre: nombre, telefono: telArg }, vista: 'vista-personas', esEscritura: true, label: 'Contacto: ' + _recortar(nombre, 18) };
     }
 
-    async function _invocarOpenClawRpc(rpcAction, params, timeoutMs) {
+    async function _invocarOpenClawRpc(rpcAction, params, timeoutMs, opts) {
         if (!global.MonarcaMQTT || typeof global.MonarcaMQTT.invocarRpcPC !== 'function') {
             return {
                 ok: false,
                 error: 'El módulo MonarcaMQTT no está cargado o no soporta invocarRpcPC.'
             };
         }
-        return await global.MonarcaMQTT.invocarRpcPC(rpcAction, params || {}, { timeoutMs: timeoutMs || 45000 });
+        var callOpts = Object.assign({ timeoutMs: timeoutMs || 35000 }, opts || {});
+        return await global.MonarcaMQTT.invocarRpcPC(rpcAction, params || {}, callOpts);
     }
 
     function _resolverContactoAgendaWhatsApp(query) {
@@ -2819,13 +2820,164 @@
         return chunks.join('\n').trim();
     }
 
+    function _resolverModelosTranscripcion(ctx) {
+        var pref = (ctx && ctx.modelo) ? String(ctx.modelo) : '';
+        var modelos = ['gemini-3.5-flash-lite'];
+        var fallback = (pref && pref !== 'gemini-3.5-flash-lite') ? pref : 'gemini-3.8-flash';
+        if (modelos.indexOf(fallback) === -1) modelos.push(fallback);
+        return modelos;
+    }
+
+    function _resolverThinkingConfigTranscripcion(modelo) {
+        var supportsMinimal = (modelo === 'gemini-3.5-flash-lite' || modelo === 'gemini-3.6-flash' || modelo === 'gemini-3.1-flash-lite');
+        return { thinking_level: supportsMinimal ? 'minimal' : 'low' };
+    }
+
+    async function _fetchGeminiWithTimeout(url, fetchOpts, timeoutMs, externalSignal) {
+        if (externalSignal && externalSignal.aborted) {
+            var ab0 = new Error('Aborted');
+            ab0.name = 'AbortError';
+            throw ab0;
+        }
+        var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+        var timedOut = false;
+        var onExtAbort = null;
+        var tid = null;
+        if (ctrl) {
+            tid = setTimeout(function() {
+                timedOut = true;
+                try { ctrl.abort(); } catch (e0) {}
+            }, timeoutMs || 18000);
+            if (externalSignal) {
+                onExtAbort = function() {
+                    try { ctrl.abort(); } catch (e1) {}
+                };
+                externalSignal.addEventListener('abort', onExtAbort, { once: true });
+            }
+        }
+        try {
+            return await fetch(url, Object.assign({}, fetchOpts || {}, {
+                signal: ctrl ? ctrl.signal : externalSignal
+            }));
+        } catch (err) {
+            if (externalSignal && externalSignal.aborted) {
+                var ab1 = new Error('Aborted');
+                ab1.name = 'AbortError';
+                throw ab1;
+            }
+            if (timedOut) {
+                var toErr = new Error('Gemini request timed out');
+                toErr.name = 'TimeoutError';
+                throw toErr;
+            }
+            throw err;
+        } finally {
+            if (tid) clearTimeout(tid);
+            if (externalSignal && onExtAbort) {
+                try { externalSignal.removeEventListener('abort', onExtAbort); } catch (e2) {}
+            }
+        }
+    }
+
+    function _extraerMapaTranscripcionesJson(rawTxt) {
+        var map = {};
+        var clean = String(rawTxt || '').trim();
+        if (!clean) return map;
+        clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+        try {
+            var parsed = JSON.parse(clean);
+            var list = Array.isArray(parsed && parsed.transcripts) ? parsed.transcripts : (Array.isArray(parsed) ? parsed : []);
+            for (var i = 0; i < list.length; i++) {
+                var it = list[i];
+                if (!it || typeof it !== 'object') continue;
+                var mid = String(it.msgId || it.id || '').trim();
+                var txt = String(it.text || it.transcript || '').trim();
+                if (mid && txt) map[mid] = txt;
+            }
+        } catch (eJson) {}
+        return map;
+    }
+
+    async function _transcribirLoteAudiosViaGemini(entries, ctx, language) {
+        var apiKey = _resolverApiKeyGeminiTools(ctx);
+        if (!apiKey || !Array.isArray(entries) || entries.length === 0 || typeof fetch !== 'function') return {};
+        var modelos = _resolverModelosTranscripcion(ctx);
+        var lang = String(language || 'es').trim() || 'es';
+        var esEs = lang.toLowerCase().indexOf('es') === 0;
+        var instrTxt = esEs
+            ? 'Transcribe literalmente en español cada nota de voz adjunta, con puntuación natural y sin inventar contenido. Si un audio solo tiene silencio o ruido ininteligible, pon "[inaudible]". Devuelve exactamente un JSON con "transcripts": [{ "msgId": "...", "text": "..." }] respetando cada msgId.'
+            : 'Transcribe verbatim in ' + lang + ' each attached voice note without inventing content. Use "[inaudible]" if silent/unintelligible. Return JSON { "transcripts": [{ "msgId": "...", "text": "..." }] } matching each msgId.';
+
+        var inputParts = [{ type: 'text', text: instrTxt }];
+        for (var k = 0; k < entries.length; k++) {
+            var en = entries[k];
+            if (!en || !en.b64 || !en.item || !en.item.msgId) continue;
+            inputParts.push({ type: 'text', text: 'AUDIO_' + (k + 1) + ' msgId=' + en.item.msgId });
+            inputParts.push({ type: 'audio', data: en.b64, mime_type: en.mime || 'audio/ogg' });
+        }
+        if (inputParts.length <= 1) return {};
+
+        for (var i = 0; i < modelos.length; i++) {
+            try {
+                var resp = await _fetchGeminiWithTimeout(
+                    'https://generativelanguage.googleapis.com/v1beta/interactions',
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-goog-api-key': apiKey
+                        },
+                        body: JSON.stringify({
+                            model: modelos[i],
+                            store: false,
+                            generation_config: _resolverThinkingConfigTranscripcion(modelos[i]),
+                            input: inputParts,
+                            response_format: {
+                                type: 'text',
+                                mime_type: 'application/json',
+                                schema: {
+                                    type: 'object',
+                                    properties: {
+                                        transcripts: {
+                                            type: 'array',
+                                            items: {
+                                                type: 'object',
+                                                properties: {
+                                                    msgId: { type: 'string' },
+                                                    text: { type: 'string' }
+                                                },
+                                                required: ['msgId', 'text']
+                                            }
+                                        }
+                                    },
+                                    required: ['transcripts']
+                                }
+                            }
+                        })
+                    },
+                    24000,
+                    ctx && ctx.abortSignal
+                );
+                if (resp && resp.ok) {
+                    var parsed = await resp.json().catch(function() { return null; });
+                    var rawTxt = _extraerTextoSimpleInteraction(parsed);
+                    var map = _extraerMapaTranscripcionesJson(rawTxt);
+                    if (Object.keys(map).length > 0) return map;
+                }
+                if (resp && (resp.status === 503 || resp.status === 429 || resp.status === 500 || resp.status === 502 || resp.status === 504)) {
+                    continue;
+                }
+            } catch (eNet) {
+                if (eNet && eNet.name === 'AbortError') throw eNet;
+            }
+        }
+        return {};
+    }
+
     async function _transcribirAudioViaGeminiInteractions(b64, mimeType, ctx, language) {
         var apiKey = _resolverApiKeyGeminiTools(ctx);
         if (!apiKey || !b64 || typeof fetch !== 'function') return '';
-        var baseModel = (ctx && ctx.modelo) ? String(ctx.modelo) : 'gemini-3.8-flash';
-        var altModel = (baseModel === 'gemini-3.5-flash-lite') ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
-        var modelos = [baseModel];
-        if (altModel !== baseModel) modelos.push(altModel);
+        var modelos = _resolverModelosTranscripcion(ctx);
         var lang = String(language || 'es').trim() || 'es';
         var promptTxt = lang.toLowerCase().indexOf('es') === 0
             ? 'Transcribe literalmente en español lo que se dice en esta nota de voz, con puntuación natural y sin inventar contenido. Si solo hay silencio o ruido ininteligible, responde exactamente [inaudible].'
@@ -2833,22 +2985,27 @@
 
         for (var i = 0; i < modelos.length; i++) {
             try {
-                var resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-goog-api-key': apiKey
+                var resp = await _fetchGeminiWithTimeout(
+                    'https://generativelanguage.googleapis.com/v1beta/interactions',
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-goog-api-key': apiKey
+                        },
+                        body: JSON.stringify({
+                            model: modelos[i],
+                            store: false,
+                            generation_config: _resolverThinkingConfigTranscripcion(modelos[i]),
+                            input: [
+                                { type: 'text', text: promptTxt },
+                                { type: 'audio', data: b64, mime_type: mimeType || 'audio/ogg' }
+                            ]
+                        })
                     },
-                    body: JSON.stringify({
-                        model: modelos[i],
-                        store: false,
-                        input: [
-                            { type: 'text', text: promptTxt },
-                            { type: 'audio', data: b64, mime_type: mimeType || 'audio/ogg' }
-                        ]
-                    }),
-                    signal: ctx && ctx.abortSignal ? ctx.abortSignal : undefined
-                });
+                    18000,
+                    ctx && ctx.abortSignal
+                );
                 if (resp && resp.ok) {
                     var parsed = await resp.json().catch(function() { return null; });
                     var txt = _extraerTextoSimpleInteraction(parsed);
@@ -2872,7 +3029,7 @@
             if (!m || typeof m !== 'object') continue;
             var b64 = m.audioBase64 ? String(m.audioBase64) : '';
             var mime = m.audioMime ? String(m.audioMime) : 'audio/ogg';
-            if (b64) {
+            if (b64 && !m.transcript) {
                 delete m.audioBase64;
                 delete m.audioMime;
                 porTranscribir.push({ item: m, b64: b64, mime: mime });
@@ -2883,35 +3040,81 @@
         }
         if (porTranscribir.length === 0) return 0;
 
+        if (ctx && typeof ctx.onProgress === 'function') {
+            try { ctx.onProgress('🎙️ Transcribiendo ' + porTranscribir.length + ' nota(s) de voz con Gemini...'); } catch (ePr) {}
+        }
+
         var nuevos = [];
-        await Promise.all(porTranscribir.map(async function(entry) {
-            var item = entry.item;
-            if (!entry.b64 || item.transcript) return;
-            var txt = await _transcribirAudioViaGeminiInteractions(entry.b64, entry.mime, ctx, language);
-            if (!txt && item.msgId) {
-                var fb = await _invocarOpenClawRpc('wa_transcribe_audio', {
-                    chat: jid,
-                    msg_id: item.msgId,
-                    language: language || 'es',
-                    timeout_sec: 110
-                }, 130000);
-                if (fb && fb.ok && fb.data && fb.data.text) {
-                    txt = String(fb.data.text).trim();
+        var faltantes = porTranscribir;
+
+        if (porTranscribir.length >= 2) {
+            var mapaLote = await _transcribirLoteAudiosViaGemini(porTranscribir, ctx, language);
+            faltantes = [];
+            for (var bIdx = 0; bIdx < porTranscribir.length; bIdx++) {
+                var en = porTranscribir[bIdx];
+                var mid = en.item && en.item.msgId ? String(en.item.msgId) : '';
+                var txtBatch = mid && mapaLote[mid] ? String(mapaLote[mid]).trim() : '';
+                if (txtBatch) {
+                    en.item.transcript = txtBatch;
+                    en.item.text = '[Nota de voz ' + (en.item.fromMe ? 'tuya' : 'recibida') + ']: ' + txtBatch;
+                    nuevos.push({ msgId: mid, text: txtBatch });
+                } else {
+                    faltantes.push(en);
                 }
             }
-            if (txt) {
-                item.transcript = txt;
-                item.text = '[Nota de voz ' + (item.fromMe ? 'tuya' : 'recibida') + ']: ' + txt;
-                if (item.msgId) {
-                    nuevos.push({ msgId: item.msgId, text: txt });
+        }
+
+        if (faltantes.length > 0) {
+            var acotarIndiv = faltantes.slice(0, 3);
+            await Promise.all(acotarIndiv.map(async function(entry) {
+                var item = entry.item;
+                if (!entry.b64 || item.transcript) return;
+                var txt = await _transcribirAudioViaGeminiInteractions(entry.b64, entry.mime, ctx, language);
+                if (!txt && acotarIndiv.length === 1 && item.msgId) {
+                    var fb = await _invocarOpenClawRpc('wa_transcribe_audio', {
+                        chat: jid,
+                        msg_id: item.msgId,
+                        language: language || 'es',
+                        timeout_sec: 35
+                    }, 42000, { onProgress: ctx && ctx.onProgress });
+                    if (fb && fb.ok && fb.data && fb.data.text) {
+                        txt = String(fb.data.text).trim();
+                    }
                 }
-            }
-        }));
+                if (txt) {
+                    item.transcript = txt;
+                    item.text = '[Nota de voz ' + (item.fromMe ? 'tuya' : 'recibida') + ']: ' + txt;
+                    if (item.msgId) {
+                        nuevos.push({ msgId: item.msgId, text: txt });
+                    }
+                }
+            }));
+        }
 
         if (nuevos.length > 0) {
-            _invocarOpenClawRpc('wa_save_transcripts', { items: nuevos }, 8000).catch(function() {});
+            _invocarOpenClawRpc('wa_save_transcripts', { items: nuevos }, 8000, { onProgress: null }).catch(function() {});
         }
         return nuevos.length;
+    }
+
+    function _compactarMensajesParaIA(messages) {
+        if (!Array.isArray(messages)) return [];
+        return messages.map(function(m) {
+            if (!m || typeof m !== 'object') return m;
+            var out = {
+                fromMe: !!m.fromMe,
+                time: m.time || '',
+                text: String(m.text || '').slice(0, 1500)
+            };
+            if (m.senderName && !m.fromMe) out.senderName = m.senderName;
+            if (m.mediaType) out.mediaType = m.mediaType;
+            var esAudioSinTxt = (m.mediaType === 'audio' || m.mediaType === 'ptt') && !m.transcript;
+            if (esAudioSinTxt && m.msgId) {
+                out.msgId = m.msgId;
+                out.audioSinTranscribir = true;
+            }
+            return out;
+        });
     }
 
     async function _execConsultarWhatsApp(args, ctx) {
@@ -2920,6 +3123,7 @@
         var accion = String(args.accion || 'listar_chats').trim().toLowerCase();
         var ref = _resolverContactoAgendaWhatsApp(args.chat_o_contacto || args.query || '');
         var hasApiKey = !!_resolverApiKeyGeminiTools(ctx);
+        var rpcOpts = { onProgress: ctx.onProgress };
 
         if (accion === 'transcribir_audio') {
             var reqFast = hasApiKey;
@@ -2928,9 +3132,9 @@
                 msg_id: String(args.msg_id || ''),
                 from_them: !!args.solo_recibidos,
                 language: String(args.idioma || 'es'),
-                timeout_sec: 110,
+                timeout_sec: 45,
                 return_audio_only: reqFast
-            }, reqFast ? 45000 : 130000);
+            }, reqFast ? 25000 : 50000, rpcOpts);
 
             if (!firstRes || !firstRes.ok) {
                 return {
@@ -2944,6 +3148,9 @@
             }
             var d = firstRes.data || {};
             if (d.audioBase64 && !d.text) {
+                if (ctx && typeof ctx.onProgress === 'function') {
+                    try { ctx.onProgress('🎙️ Transcribiendo nota de voz con Gemini...'); } catch (eP3) {}
+                }
                 var b64Fast = String(d.audioBase64);
                 var mimeFast = String(d.audioMime || 'audio/ogg');
                 delete d.audioBase64;
@@ -2959,8 +3166,8 @@
                         chat: d.chatJid || ref.target,
                         msg_id: String(d.msgId || args.msg_id || ''),
                         language: String(args.idioma || 'es'),
-                        timeout_sec: 110
-                    }, 130000);
+                        timeout_sec: 45
+                    }, 52000, rpcOpts);
                     if (!cliFb || !cliFb.ok) {
                         return {
                             data: {
@@ -2983,11 +3190,11 @@
 
         var incluirAudios = (accion === 'leer_mensajes') ? (args.incluir_audios !== false) : false;
         var rpcMap = {
-            'estado': { cmd: 'wa_status', params: {}, timeout: 20000, lbl: 'Estado WhatsApp' },
+            'estado': { cmd: 'wa_status', params: {}, timeout: 15000, lbl: 'Estado WhatsApp' },
             'listar_chats': {
                 cmd: 'wa_list_chats',
                 params: { unread: !!args.solo_no_leidos, query: String(args.query || ''), limit: args.limite || 20 },
-                timeout: 25000,
+                timeout: 18000,
                 lbl: 'Chats WhatsApp'
             },
             'leer_mensajes': {
@@ -2996,15 +3203,17 @@
                     chat: ref.target,
                     limit: args.limite || 20,
                     from_them: !!args.solo_recibidos,
-                    include_audio_data: incluirAudios && hasApiKey
+                    include_audio_data: incluirAudios && hasApiKey,
+                    max_audios: 4,
+                    max_audio_b64_bytes: 360000
                 },
-                timeout: (incluirAudios && hasApiKey) ? 45000 : 25000,
+                timeout: (incluirAudios && hasApiKey) ? 32000 : 20000,
                 lbl: 'Mensajes: ' + _recortar(ref.nombre || ref.target || 'Chat', 16)
             },
             'buscar_mensajes': {
                 cmd: 'wa_search_messages',
                 params: { query: String(args.query || ''), chat: args.chat_o_contacto ? ref.target : '', limit: args.limite || 15 },
-                timeout: 25000,
+                timeout: 20000,
                 lbl: 'Búsqueda WhatsApp'
             }
         };
@@ -3012,7 +3221,7 @@
         if (!spec) {
             return { data: { ok: false, error: 'Acción de consulta WhatsApp no válida: ' + accion }, label: 'Acción inválida' };
         }
-        var res = await _invocarOpenClawRpc(spec.cmd, spec.params, spec.timeout);
+        var res = await _invocarOpenClawRpc(spec.cmd, spec.params, spec.timeout, rpcOpts);
         if (!res || !res.ok) {
             return {
                 data: {
@@ -3023,12 +3232,16 @@
                 label: 'Error WhatsApp ⚠️'
             };
         }
-        var outData = res.data || {};
+        var outData = Object.assign({}, res.data || {});
+        if (res.transport) {
+            outData.transport = res.transport;
+        }
         if (accion === 'leer_mensajes' && Array.isArray(outData.messages)) {
             var nuevosCount = await _enriquecerMensajesConAudios(outData.chatJid || ref.target, outData.messages, ctx, String(args.idioma || 'es'));
             if (nuevosCount > 0) {
                 outData.audiosTranscritos = nuevosCount;
             }
+            outData.messages = _compactarMensajesParaIA(outData.messages);
         }
         return {
             data: Object.assign({ ok: true }, outData),

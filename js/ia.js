@@ -631,7 +631,7 @@ function construirSystemInstructionIA(conv) {
     var partes = [
         'Eres Emily, la asistente de IA integrada directamente dentro de Sistema Monarca. Responde siempre en español claro, directo, útil y bien estructurado usando Markdown cuando ayude a la lectura.',
         'Integración PC y WhatsApp Business (vía Auto-PC + OpenClaw + wacli):\n' +
-        '- LECTURA Y AUDIOS: Cuando te pidan revisar o resumir una conversación de WhatsApp Business (o qué dice un audio), usa `monarca_consultar_whatsapp` con `accion: "leer_mensajes"` (`limite: 20` si quieres contexto completo). `leer_mensajes` trae los mensajes MÁS RECIENTES ordenados cronológicamente (hora local Venezuela) y escucha/transcribe automáticamente las notas de voz recientes (`[Nota de voz ...]: ...`), así que tu resumen debe incluir tanto mensajes de texto como lo dicho en los audios. Usa `transcribir_audio` solo si un audio específico quedó sin transcribir o piden uno muy antiguo.\n' +
+        '- LECTURA Y AUDIOS: Cuando te pidan revisar o resumir una conversación de WhatsApp Business (o qué dice un audio), usa `monarca_consultar_whatsapp` con `accion: "leer_mensajes"` (`limite: 20` si quieres contexto completo). `leer_mensajes` trae los mensajes MÁS RECIENTES en orden cronológico (hora local Venezuela) y transcribe automáticamente en lote las notas de voz recientes (`[Nota de voz ...]: ...`), así que resume directamente texto y audios sin hacer llamadas extra redundantes. Usa `transcribir_audio` únicamente si el usuario pide un audio específico marcado con `audioSinTranscribir: true` o muy antiguo.\n' +
         '- REDACCIÓN "COMO SI FUERA GABRIEL" Y VARIOS MENSAJES: SÍ tienes la facultad de redactar respuestas imitando el estilo de Gabriel. Cuando te pida responder "como lo diría yo" o "en varios mensajes" (sin darte el texto literal), lee primero los mensajes recientes del chat (incluidos los suyos `fromMe: true`) para captar su tono real con esa persona (naturalidad, jerga venezolana, brevedad, emojis si los usa) y REDACTA tú misma el borrador exacto (usando una lista de 2 a 4 mensajes cortos cuando pida varios mensajes o quede más natural).\n' +
         '- CONFIRMACIÓN OBLIGATORIA ANTES DE ENVIAR: Muestra siempre a Gabriel el destinatario (`Para: Nombre (número/JID)`) y el/los mensaje(s) exacto(s) propuestos, y espera su confirmación explícita ("Sí", "Envíalo", "Confirmo") antes de llamar a `monarca_enviar_whatsapp` con `confirmado: true` (pasa `mensajes: [...]` si son varios mensajes seguidos o `mensaje: "..."` si es uno). Tras enviar, Auto-PC intenta marcar automáticamente ese chat como visto.\n' +
         '- MARCAR COMO VISTO / LEÍDO: Si te piden marcar un chat o mensajes recientes como vistos/leídos, usa `monarca_marcar_whatsapp_leido`. Informa honestamente el resultado devuelto: si `localOnly` es `true` o `receiptsSent` es `0`, aclara exactamente qué reportó `wacli` (p. ej., que lo marcó leído en `wacli` local pero WhatsApp Business en el teléfono puede conservar la insignia si no había recibos entrantes pendientes o depende de app-state sync).\n' +
@@ -737,7 +737,7 @@ function formatearErrorGeminiIA(status, bodyText, modelo) {
         return '🚫 Acceso denegado por Gemini API (403): ' + (msgRaw || 'verifica permisos y restricciones de tu API Key.');
     }
     if (status === 429 || low.indexOf('quota') !== -1 || low.indexOf('rate limit') !== -1) {
-        return '⏳ Límite temporal de solicitudes alcanzado (429). Espera unos segundos o cambia a **Gemini 3.5 Flash-Lite** en ⚙️ Configurar API.';
+        return '⏳ Límite temporal de solicitudes alcanzado (429). Espera unos segundos o cambia temporalmente entre **Gemini 3.5 Flash-Lite** y **Gemini 3.8 Flash**.';
     }
     if (status === 503 || low.indexOf('high demand') !== -1 || low.indexOf('unavailable') !== -1 || low.indexOf('overloaded') !== -1) {
         return '⏳ Servidores de **' + modelo + '** momentáneamente saturados (503). Toca **Regenerar** o cambia entre **Gemini 3.8 Flash** y **Gemini 3.5 Flash-Lite** en el selector superior.';
@@ -782,12 +782,24 @@ function _resolverIntentosModeloIA(modelo) {
     var alterno = (base === 'gemini-3.5-flash-lite') ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
     var intentos = [
         { modelo: base, delayMs: 0 },
-        { modelo: base, delayMs: 900 }
+        { modelo: base, delayMs: 800 }
     ];
     if (alterno !== base) {
         intentos.push({ modelo: alterno, delayMs: 400 });
     }
     return intentos;
+}
+
+function _resolverThinkingLevelIA(modelo, modo) {
+    var m = String(modelo || 'gemini-3.8-flash');
+    var soportaMinimal = (m === 'gemini-3.5-flash-lite' || m === 'gemini-3.6-flash' || m === 'gemini-3.1-flash-lite');
+    if (modo === 'resumen') {
+        return soportaMinimal ? 'minimal' : 'low';
+    }
+    if (modo === 'herramientas') {
+        return 'low';
+    }
+    return soportaMinimal ? 'minimal' : 'low';
 }
 
 function _esperarAbortableIA(ms, abortSignal) {
@@ -816,6 +828,60 @@ function _esperarAbortableIA(ms, abortSignal) {
     });
 }
 
+function _crearControladorWatchdogIA(externalSignal, timeoutMs, maxTotalMs) {
+    var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var state = { timedOut: false, reason: '' };
+    var idleTimer = null;
+    var maxTimer = null;
+    var onExtAbort = null;
+
+    function trip(reason) {
+        if (state.timedOut) return;
+        state.timedOut = true;
+        state.reason = reason || 'timeout';
+        if (ctrl) {
+            try { ctrl.abort(); } catch (e0) {}
+        }
+    }
+
+    function armIdle(ms) {
+        if (!ctrl) return;
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = setTimeout(function() { trip('idle'); }, ms || timeoutMs || 28000);
+    }
+
+    if (ctrl) {
+        if (externalSignal) {
+            if (externalSignal.aborted) {
+                try { ctrl.abort(); } catch (eA) {}
+            } else {
+                onExtAbort = function() {
+                    try { ctrl.abort(); } catch (eB) {}
+                };
+                externalSignal.addEventListener('abort', onExtAbort, { once: true });
+            }
+        }
+        armIdle(timeoutMs || 28000);
+        if (maxTotalMs && maxTotalMs > 0) {
+            maxTimer = setTimeout(function() { trip('total'); }, maxTotalMs);
+        }
+    }
+
+    return {
+        signal: ctrl ? ctrl.signal : externalSignal,
+        state: state,
+        touch: function(nextIdleMs) { armIdle(nextIdleMs || timeoutMs || 28000); },
+        cleanup: function() {
+            if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+            if (maxTimer) { clearTimeout(maxTimer); maxTimer = null; }
+            if (externalSignal && onExtAbort) {
+                try { externalSignal.removeEventListener('abort', onExtAbort); } catch (eC) {}
+                onExtAbort = null;
+            }
+        }
+    };
+}
+
 async function llamarGeminiInteractionsStream(params, onDelta, abortSignal) {
     var apiKey = params.apiKey;
     var modeloPrincipal = params.modelo || 'gemini-3.8-flash';
@@ -841,19 +907,27 @@ async function llamarGeminiInteractionsStream(params, onDelta, abortSignal) {
     var intentos = _resolverIntentosModeloIA(modeloPrincipal);
     var resp = null;
     var modeloUsado = modeloPrincipal;
+    var activeWatchdog = null;
+
     for (var iInt = 0; iInt < intentos.length; iInt++) {
         var cfgInt = intentos[iInt];
         modeloUsado = cfgInt.modelo;
         if (cfgInt.delayMs > 0) {
             if (typeof params.onRetryStatus === 'function') {
                 var avisoRetry = (cfgInt.modelo !== modeloPrincipal)
-                    ? ('🔄 ' + modeloPrincipal + ' saturado, cambiando temporalmente a ' + cfgInt.modelo + '...')
+                    ? ('🔄 ' + modeloPrincipal + ' saturado/lento, cambiando temporalmente a ' + cfgInt.modelo + '...')
                     : ('🔄 Reintentando conexión con ' + cfgInt.modelo + '...');
                 params.onRetryStatus(avisoRetry);
             }
             await _esperarAbortableIA(cfgInt.delayMs, abortSignal);
         }
         body.model = modeloUsado;
+        body.generation_config = {
+            thinking_level: _resolverThinkingLevelIA(modeloUsado, params.thinkingMode || (toolsList.length > 0 ? 'herramientas' : 'resumen'))
+        };
+
+        if (activeWatchdog) activeWatchdog.cleanup();
+        activeWatchdog = _crearControladorWatchdogIA(abortSignal, 26000, 90000);
         try {
             resp = await fetch(MONARCA_IA_ENDPOINT + '?alt=sse', {
                 method: 'POST',
@@ -862,11 +936,22 @@ async function llamarGeminiInteractionsStream(params, onDelta, abortSignal) {
                     'x-goog-api-key': apiKey
                 },
                 body: JSON.stringify(body),
-                signal: abortSignal
+                signal: activeWatchdog.signal
             });
         } catch (netErr) {
-            if (netErr && netErr.name === 'AbortError') throw netErr;
-            if (iInt < intentos.length - 1) continue;
+            var fueTimeout = activeWatchdog.state.timedOut;
+            activeWatchdog.cleanup();
+            activeWatchdog = null;
+            if (abortSignal && abortSignal.aborted) throw netErr;
+            if (iInt < intentos.length - 1) {
+                if (fueTimeout && typeof params.onRetryStatus === 'function') {
+                    params.onRetryStatus('⏱️ Gemini tardó en responder, reintentando...');
+                }
+                continue;
+            }
+            if (fueTimeout) {
+                throw new Error('⏱️ La conexión con Gemini excedió el tiempo de espera. Toca **Regenerar** o cambia de modelo arriba.');
+            }
             throw new Error('🌐 No se pudo conectar con los servidores de Google Gemini. Verifica tu conexión a internet o prueba de nuevo en unos segundos.');
         }
 
@@ -878,6 +963,8 @@ async function llamarGeminiInteractionsStream(params, onDelta, abortSignal) {
         }
         var errTxt = '';
         try { errTxt = await resp.text(); } catch (e) {}
+        activeWatchdog.cleanup();
+        activeWatchdog = null;
         var esTransitorio = (resp.status === 503 || resp.status === 502 || resp.status === 504 || resp.status === 500 || resp.status === 429);
         if (esTransitorio && iInt < intentos.length - 1) {
             continue;
@@ -888,16 +975,20 @@ async function llamarGeminiInteractionsStream(params, onDelta, abortSignal) {
     var contentType = (resp.headers && resp.headers.get('content-type')) ? String(resp.headers.get('content-type')).toLowerCase() : '';
     // Fallback limpio si la respuesta llegó como JSON completo en vez de SSE
     if (contentType.indexOf('application/json') !== -1 || !resp.body || typeof resp.body.getReader !== 'function') {
-        var jsonData = await resp.json();
-        var rootJ = (jsonData && jsonData.interaction && typeof jsonData.interaction === 'object') ? jsonData.interaction : jsonData;
-        var fullTxt = extraerTextoDeInteractionJson(jsonData);
-        if (fullTxt && typeof onDelta === 'function') onDelta(fullTxt, fullTxt);
-        return {
-            texto: fullTxt,
-            usage: (rootJ && rootJ.usage) || null,
-            status: (rootJ && rootJ.status) || 'completed',
-            steps: Array.isArray(rootJ && rootJ.steps) ? rootJ.steps : []
-        };
+        try {
+            var jsonData = await resp.json();
+            var rootJ = (jsonData && jsonData.interaction && typeof jsonData.interaction === 'object') ? jsonData.interaction : jsonData;
+            var fullTxt = extraerTextoDeInteractionJson(jsonData);
+            if (fullTxt && typeof onDelta === 'function') onDelta(fullTxt, fullTxt);
+            return {
+                texto: fullTxt,
+                usage: (rootJ && rootJ.usage) || null,
+                status: (rootJ && rootJ.status) || 'completed',
+                steps: Array.isArray(rootJ && rootJ.steps) ? rootJ.steps : []
+            };
+        } finally {
+            if (activeWatchdog) activeWatchdog.cleanup();
+        }
     }
 
     var reader = resp.body.getReader();
@@ -982,8 +1073,12 @@ async function llamarGeminiInteractionsStream(params, onDelta, abortSignal) {
                 if (typeof onDelta === 'function') onDelta(d.text, acumulado);
             } else if (d.type === 'arguments_delta' || d.type === 'arguments') {
                 if (!tr.type) tr.type = 'function_call';
-                var chunkArg = (typeof d.arguments === 'string') ? d.arguments : (typeof d.partial_arguments === 'string' ? d.partial_arguments : '');
-                tr._argsStr = (tr._argsStr || '') + chunkArg;
+                if (d.arguments && typeof d.arguments === 'object') {
+                    tr.arguments = d.arguments;
+                } else {
+                    var chunkArg = (typeof d.arguments === 'string') ? d.arguments : (typeof d.partial_arguments === 'string' ? d.partial_arguments : '');
+                    tr._argsStr = (tr._argsStr || '') + chunkArg;
+                }
             } else if (d.type === 'thought_signature' && d.signature) {
                 if (!tr.type) tr.type = 'thought';
                 tr.signature = d.signature;
@@ -1018,18 +1113,34 @@ async function llamarGeminiInteractionsStream(params, onDelta, abortSignal) {
         }
     }
 
-    while (true) {
-        var chunk = await reader.read();
-        if (chunk.done) break;
-        buffer += decoder.decode(chunk.value, { stream: true });
-        var partes = buffer.split('\n');
-        buffer = partes.pop();
-        for (var i = 0; i < partes.length; i++) {
-            procesarLineaSSE(partes[i]);
+    try {
+        while (true) {
+            if (activeWatchdog) activeWatchdog.touch(30000);
+            var chunk = await reader.read();
+            if (chunk.done) break;
+            buffer += decoder.decode(chunk.value, { stream: true });
+            var partes = buffer.split('\n');
+            buffer = partes.pop();
+            for (var i = 0; i < partes.length; i++) {
+                procesarLineaSSE(partes[i]);
+            }
         }
-    }
-    if (buffer.trim()) {
-        procesarLineaSSE(buffer);
+        if (buffer.trim()) {
+            procesarLineaSSE(buffer);
+        }
+    } catch (streamErr) {
+        var stalledOut = Boolean(activeWatchdog && activeWatchdog.state.timedOut && !(abortSignal && abortSignal.aborted));
+        if (stalledOut) {
+            if (acumulado.trim()) {
+                interactionStatus = 'partial_timeout';
+            } else {
+                throw new Error('⏱️ Gemini tardó demasiado sin enviar respuesta. Toca **Regenerar** o cambia de modelo arriba.');
+            }
+        } else {
+            throw streamErr;
+        }
+    } finally {
+        if (activeWatchdog) activeWatchdog.cleanup();
     }
 
     var finalSteps;
@@ -1157,7 +1268,12 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
                     origen: params.origen || 'chat',
                     apiKey: params.apiKey,
                     modelo: params.modelo,
-                    abortSignal: abortSignal
+                    abortSignal: abortSignal,
+                    onProgress: function(progresoTxt) {
+                        if (progresoTxt && typeof callbacks.onToolStatus === 'function') {
+                            callbacks.onToolStatus(String(progresoTxt), toolLogs.slice());
+                        }
+                    }
                 }))
                 : { resultado: { ok: false, error: 'Conector MonarcaIATools no disponible' }, meta: { herramienta: fc.name, ok: false, icono: '⚠️', label: fc.name } };
 
@@ -1165,7 +1281,8 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
                 toolLogs.push(execRes.meta);
             }
             if (typeof callbacks.onToolStatus === 'function') {
-                callbacks.onToolStatus('', toolLogs.slice());
+                var nombreModTxt = obtenerInfoModeloIA(params.modelo).nombre;
+                callbacks.onToolStatus('✦ Analizando resultados con ' + nombreModTxt + '...', toolLogs.slice());
             }
 
             var resultStep = {
@@ -1191,6 +1308,7 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
                     'Resume ahora en español claro para el usuario los resultados obtenidos y cualquier error concreto de las herramientas ejecutadas.',
                 googleSearch: false,
                 tools: [],
+                thinkingMode: 'resumen',
                 onRetryStatus: function(avisoTxt) {
                     if (typeof callbacks.onToolStatus === 'function') {
                         callbacks.onToolStatus(avisoTxt || '', toolLogs.slice());
@@ -1306,6 +1424,7 @@ async function enviarMensajeIA(textoDirecto) {
             {
                 onDelta: function(_delta, acumulado) {
                     msgBot.texto = acumulado;
+                    msgBot.estadoHerramienta = '';
                     _actualizarBurbujaStreamingIA(msgBot.id, acumulado, msgBot.estadoHerramienta, msgBot.herramientasUsadas);
                 },
                 onToolStatus: function(estadoTxt, logsParciales) {
@@ -2417,6 +2536,7 @@ async function enviarPreguntaDesdeJarvisIA(preguntaTexto, opts) {
             {
                 onDelta: function(delta, acumulado) {
                     msgBot.texto = acumulado;
+                    msgBot.estadoHerramienta = '';
                     if (typeof opts.onDelta === 'function') opts.onDelta(acumulado, conv.id, delta);
                 },
                 onToolStatus: function(estadoTxt, logsParciales) {
