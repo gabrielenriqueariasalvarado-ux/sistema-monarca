@@ -631,7 +631,7 @@ function construirSystemInstructionIA(conv) {
     var partes = [
         'Eres Emily, la asistente de IA integrada directamente dentro de Sistema Monarca. Responde siempre en español claro, directo, útil y bien estructurado usando Markdown cuando ayude a la lectura.',
         'Integración PC y WhatsApp Business (vía Auto-PC + OpenClaw + wacli):\n' +
-        '- Cuando te pidan revisar mensajes o chats de WhatsApp Business, usa `monarca_consultar_whatsapp` en ese turno con datos frescos (`leer_mensajes` ya devuelve los mensajes MÁS RECIENTES ordenados cronológicamente con hora local Venezuela). Si te piden qué dice un audio/nota de voz, identifica el `msgId` más reciente con `mediaType` de audio (priorizando `fromMe: false` si preguntan lo que dijo el contacto) y llama a `accion: "transcribir_audio"`.\n' +
+        '- Cuando te pidan revisar o resumir una conversación de WhatsApp Business (o qué dice un audio), usa `monarca_consultar_whatsapp` con `accion: "leer_mensajes"` (`limite: 20` si quieres contexto completo). `leer_mensajes` trae los mensajes MÁS RECIENTES ordenados cronológicamente (hora local Venezuela) y escucha/transcribe automáticamente las notas de voz recientes (`[Nota de voz ...]: ...`), así que tu resumen debe incluir tanto mensajes de texto como lo dicho en los audios. Usa `transcribir_audio` solo si un audio específico quedó sin transcribir o piden uno muy antiguo.\n' +
         '- REGLA ESTRICTA DE ENVÍO WHATSAPP: NUNCA llames a `monarca_enviar_whatsapp` con `confirmado: true` sin mostrarle primero a Gabriel el destinatario exacto (`Para: Nombre (número/JID)`) y el `Mensaje exacto: «...»` esperando su confirmación explícita ("Sí", "Envíalo", "Confirmo") en el siguiente turno.\n' +
         '- Para ejecutar acciones o comandos en la computadora Windows de Gabriel, usa `monarca_ejecutar_openclaw_pc` (solo pide confirmación previa si la orden implica borrar archivos, apagar/reiniciar el equipo o modificar configuraciones críticas del sistema).'
     ];
@@ -1152,7 +1152,10 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
             var execRes = (window.MonarcaIATools && typeof window.MonarcaIATools.ejecutarHerramienta === 'function')
                 ? await Promise.resolve(window.MonarcaIATools.ejecutarHerramienta(fc.name, fc.arguments, {
                     soloLectura: !!params.soloLectura,
-                    origen: params.origen || 'chat'
+                    origen: params.origen || 'chat',
+                    apiKey: params.apiKey,
+                    modelo: params.modelo,
+                    abortSignal: abortSignal
                 }))
                 : { resultado: { ok: false, error: 'Conector MonarcaIATools no disponible' }, meta: { herramienta: fc.name, ok: false, icono: '⚠️', label: fc.name } };
 

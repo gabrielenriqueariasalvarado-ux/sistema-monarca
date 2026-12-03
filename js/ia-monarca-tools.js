@@ -638,7 +638,7 @@
         {
             type: 'function',
             name: 'monarca_consultar_whatsapp',
-            description: 'Consulta WhatsApp Business en vivo vía Auto-PC + wacli: estado de conexión, chats recientes o no leídos, mensajes MÁS RECIENTES de un chat (en orden cronológico, por nombre/número/JID), búsqueda por palabra clave o transcripción de nota de voz.',
+            description: 'Consulta WhatsApp Business en vivo vía Auto-PC + wacli: estado de conexión, chats recientes o no leídos, mensajes MÁS RECIENTES de un chat (incluyendo transcripción automática de las notas de voz recientes para resúmenes completos), búsqueda por palabra clave o transcripción de una nota de voz específica.',
             parameters: {
                 type: 'object',
                 properties: {
@@ -648,11 +648,12 @@
                         description: 'Operación de lectura sobre WhatsApp Business.'
                     },
                     chat_o_contacto: { type: 'string', description: 'Nombre del contacto/grupo, teléfono (+58...) o JID (@s.whatsapp.net / @g.us).' },
-                    msg_id: { type: 'string', description: 'ID exacto (msgId) de una nota de voz (mediaType audio/ptt) devuelto por leer_mensajes para transcribir_audio.' },
+                    msg_id: { type: 'string', description: 'ID exacto (msgId) de una nota de voz para transcribir_audio; si se omite, transcribe automáticamente la nota de voz más reciente del chat.' },
+                    incluir_audios: { type: 'boolean', description: 'En leer_mensajes, escucha y transcribe automáticamente las notas de voz recientes incluidas (por defecto true).' },
                     solo_no_leidos: { type: 'boolean', description: 'En listar_chats, devolver solo chats con mensajes sin leer.' },
                     solo_recibidos: { type: 'boolean', description: 'En leer_mensajes, devolver solo mensajes entrantes (fromMe=false).' },
                     query: { type: 'string', description: 'Filtro de texto para listar_chats o palabra clave específica para buscar_mensajes.' },
-                    limite: { type: 'integer', description: 'Máximo de chats o mensajes (1..40, por defecto 15).' },
+                    limite: { type: 'integer', description: 'Máximo de chats o mensajes (1..40, por defecto 20 en leer_mensajes).' },
                     idioma: { type: 'string', description: 'Idioma para transcribir_audio (por defecto "es").' }
                 },
                 required: ['accion']
@@ -2573,10 +2574,212 @@
         };
     }
 
-    async function _execConsultarWhatsApp(args) {
+    function _resolverApiKeyGeminiTools(ctx) {
+        if (ctx && ctx.apiKey && String(ctx.apiKey).trim()) {
+            return String(ctx.apiKey).trim();
+        }
+        try {
+            if (typeof localStorage !== 'undefined') {
+                var lk = String(localStorage.getItem('monarca_ia_gemini_api_key') || '').trim();
+                if (lk) return lk;
+            }
+        } catch (e) {}
+        if (global.APP_STATE && global.APP_STATE.iaConfig && global.APP_STATE.iaConfig.apiKeyCloud) {
+            return String(global.APP_STATE.iaConfig.apiKeyCloud).trim();
+        }
+        return '';
+    }
+
+    function _extraerTextoSimpleInteraction(jsonData) {
+        var root = (jsonData && jsonData.interaction && typeof jsonData.interaction === 'object') ? jsonData.interaction : jsonData;
+        if (!root || typeof root !== 'object') return '';
+        var chunks = [];
+        var steps = Array.isArray(root.steps) ? root.steps : [];
+        for (var i = 0; i < steps.length; i++) {
+            var st = steps[i];
+            if (!st || (st.type && st.type !== 'model_output')) continue;
+            var content = Array.isArray(st.content) ? st.content : [];
+            for (var j = 0; j < content.length; j++) {
+                var part = content[j];
+                if (part && part.type === 'text' && typeof part.text === 'string' && part.text.trim()) {
+                    chunks.push(part.text.trim());
+                }
+            }
+        }
+        if (chunks.length > 0) return chunks.join('\n').trim();
+        var outputs = Array.isArray(root.outputs) ? root.outputs : [];
+        for (var k = 0; k < outputs.length; k++) {
+            var out = outputs[k];
+            if (out && out.type === 'text' && typeof out.text === 'string' && out.text.trim()) {
+                chunks.push(out.text.trim());
+            }
+        }
+        return chunks.join('\n').trim();
+    }
+
+    async function _transcribirAudioViaGeminiInteractions(b64, mimeType, ctx, language) {
+        var apiKey = _resolverApiKeyGeminiTools(ctx);
+        if (!apiKey || !b64 || typeof fetch !== 'function') return '';
+        var baseModel = (ctx && ctx.modelo) ? String(ctx.modelo) : 'gemini-3.8-flash';
+        var altModel = (baseModel === 'gemini-3.5-flash-lite') ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
+        var modelos = [baseModel];
+        if (altModel !== baseModel) modelos.push(altModel);
+        var lang = String(language || 'es').trim() || 'es';
+        var promptTxt = lang.toLowerCase().indexOf('es') === 0
+            ? 'Transcribe literalmente en español lo que se dice en esta nota de voz, con puntuación natural y sin inventar contenido. Si solo hay silencio o ruido ininteligible, responde exactamente [inaudible].'
+            : 'Transcribe verbatim in ' + lang + ' what is spoken in this voice note. If only silence or unintelligible noise, reply exactly [inaudible].';
+
+        for (var i = 0; i < modelos.length; i++) {
+            try {
+                var resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-goog-api-key': apiKey
+                    },
+                    body: JSON.stringify({
+                        model: modelos[i],
+                        store: false,
+                        input: [
+                            { type: 'text', text: promptTxt },
+                            { type: 'audio', data: b64, mime_type: mimeType || 'audio/ogg' }
+                        ]
+                    }),
+                    signal: ctx && ctx.abortSignal ? ctx.abortSignal : undefined
+                });
+                if (resp && resp.ok) {
+                    var parsed = await resp.json().catch(function() { return null; });
+                    var txt = _extraerTextoSimpleInteraction(parsed);
+                    if (txt) return txt;
+                }
+                if (resp && (resp.status === 503 || resp.status === 429 || resp.status === 500 || resp.status === 502 || resp.status === 504)) {
+                    continue;
+                }
+            } catch (eNet) {
+                if (eNet && eNet.name === 'AbortError') throw eNet;
+            }
+        }
+        return '';
+    }
+
+    async function _enriquecerMensajesConAudios(jid, messages, ctx, language) {
+        if (!Array.isArray(messages) || messages.length === 0) return 0;
+        var porTranscribir = [];
+        for (var i = 0; i < messages.length; i++) {
+            var m = messages[i];
+            if (!m || typeof m !== 'object') continue;
+            var b64 = m.audioBase64 ? String(m.audioBase64) : '';
+            var mime = m.audioMime ? String(m.audioMime) : 'audio/ogg';
+            if (b64) {
+                delete m.audioBase64;
+                delete m.audioMime;
+                porTranscribir.push({ item: m, b64: b64, mime: mime });
+            } else {
+                delete m.audioBase64;
+                delete m.audioMime;
+            }
+        }
+        if (porTranscribir.length === 0) return 0;
+
+        var nuevos = [];
+        await Promise.all(porTranscribir.map(async function(entry) {
+            var item = entry.item;
+            if (!entry.b64 || item.transcript) return;
+            var txt = await _transcribirAudioViaGeminiInteractions(entry.b64, entry.mime, ctx, language);
+            if (!txt && item.msgId) {
+                var fb = await _invocarOpenClawRpc('wa_transcribe_audio', {
+                    chat: jid,
+                    msg_id: item.msgId,
+                    language: language || 'es',
+                    timeout_sec: 110
+                }, 130000);
+                if (fb && fb.ok && fb.data && fb.data.text) {
+                    txt = String(fb.data.text).trim();
+                }
+            }
+            if (txt) {
+                item.transcript = txt;
+                item.text = '[Nota de voz ' + (item.fromMe ? 'tuya' : 'recibida') + ']: ' + txt;
+                if (item.msgId) {
+                    nuevos.push({ msgId: item.msgId, text: txt });
+                }
+            }
+        }));
+
+        if (nuevos.length > 0) {
+            _invocarOpenClawRpc('wa_save_transcripts', { items: nuevos }, 8000).catch(function() {});
+        }
+        return nuevos.length;
+    }
+
+    async function _execConsultarWhatsApp(args, ctx) {
         args = args || {};
+        ctx = ctx || {};
         var accion = String(args.accion || 'listar_chats').trim().toLowerCase();
         var ref = _resolverContactoAgendaWhatsApp(args.chat_o_contacto || args.query || '');
+        var hasApiKey = !!_resolverApiKeyGeminiTools(ctx);
+
+        if (accion === 'transcribir_audio') {
+            var reqFast = hasApiKey;
+            var firstRes = await _invocarOpenClawRpc('wa_transcribe_audio', {
+                chat: ref.target,
+                msg_id: String(args.msg_id || ''),
+                from_them: !!args.solo_recibidos,
+                language: String(args.idioma || 'es'),
+                timeout_sec: 110,
+                return_audio_only: reqFast
+            }, reqFast ? 45000 : 130000);
+
+            if (!firstRes || !firstRes.ok) {
+                return {
+                    data: {
+                        ok: false,
+                        sessionRevoked: !!(firstRes && firstRes.sessionRevoked),
+                        error: (firstRes && firstRes.error) ? firstRes.error : 'No se pudo transcribir la nota de voz.'
+                    },
+                    label: 'Error WhatsApp ⚠️'
+                };
+            }
+            var d = firstRes.data || {};
+            if (d.audioBase64 && !d.text) {
+                var b64Fast = String(d.audioBase64);
+                var mimeFast = String(d.audioMime || 'audio/ogg');
+                delete d.audioBase64;
+                delete d.audioMime;
+                var txtFast = await _transcribirAudioViaGeminiInteractions(b64Fast, mimeFast, ctx, String(args.idioma || 'es'));
+                if (txtFast) {
+                    d.text = txtFast;
+                    if (d.msgId) {
+                        _invocarOpenClawRpc('wa_save_transcripts', { items: [{ msgId: d.msgId, text: txtFast }] }, 8000).catch(function() {});
+                    }
+                } else {
+                    var cliFb = await _invocarOpenClawRpc('wa_transcribe_audio', {
+                        chat: d.chatJid || ref.target,
+                        msg_id: String(d.msgId || args.msg_id || ''),
+                        language: String(args.idioma || 'es'),
+                        timeout_sec: 110
+                    }, 130000);
+                    if (!cliFb || !cliFb.ok) {
+                        return {
+                            data: {
+                                ok: false,
+                                sessionRevoked: !!(cliFb && cliFb.sessionRevoked),
+                                error: (cliFb && cliFb.error) ? cliFb.error : 'No se pudo transcribir la nota de voz.'
+                            },
+                            label: 'Error WhatsApp ⚠️'
+                        };
+                    }
+                    d = cliFb.data || {};
+                }
+            }
+            return {
+                data: Object.assign({ ok: true }, d),
+                esEscritura: false,
+                label: 'Audio WhatsApp 🎙️'
+            };
+        }
+
+        var incluirAudios = (accion === 'leer_mensajes') ? (args.incluir_audios !== false) : false;
         var rpcMap = {
             'estado': { cmd: 'wa_status', params: {}, timeout: 20000, lbl: 'Estado WhatsApp' },
             'listar_chats': {
@@ -2587,8 +2790,13 @@
             },
             'leer_mensajes': {
                 cmd: 'wa_list_messages',
-                params: { chat: ref.target, limit: args.limite || 15, from_them: !!args.solo_recibidos },
-                timeout: 25000,
+                params: {
+                    chat: ref.target,
+                    limit: args.limite || 20,
+                    from_them: !!args.solo_recibidos,
+                    include_audio_data: incluirAudios && hasApiKey
+                },
+                timeout: (incluirAudios && hasApiKey) ? 45000 : 25000,
                 lbl: 'Mensajes: ' + _recortar(ref.nombre || ref.target || 'Chat', 16)
             },
             'buscar_mensajes': {
@@ -2596,12 +2804,6 @@
                 params: { query: String(args.query || ''), chat: args.chat_o_contacto ? ref.target : '', limit: args.limite || 15 },
                 timeout: 25000,
                 lbl: 'Búsqueda WhatsApp'
-            },
-            'transcribir_audio': {
-                cmd: 'wa_transcribe_audio',
-                params: { chat: ref.target, msg_id: String(args.msg_id || ''), language: String(args.idioma || 'es'), timeout_sec: 110 },
-                timeout: 130000,
-                lbl: 'Audio WhatsApp 🎙️'
             }
         };
         var spec = rpcMap[accion];
@@ -2619,8 +2821,15 @@
                 label: 'Error WhatsApp ⚠️'
             };
         }
+        var outData = res.data || {};
+        if (accion === 'leer_mensajes' && Array.isArray(outData.messages)) {
+            var nuevosCount = await _enriquecerMensajesConAudios(outData.chatJid || ref.target, outData.messages, ctx, String(args.idioma || 'es'));
+            if (nuevosCount > 0) {
+                outData.audiosTranscritos = nuevosCount;
+            }
+        }
         return {
-            data: Object.assign({ ok: true }, res.data || {}),
+            data: Object.assign({ ok: true }, outData),
             esEscritura: false,
             label: spec.lbl
         };

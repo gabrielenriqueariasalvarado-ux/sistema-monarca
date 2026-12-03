@@ -1,5 +1,5 @@
 {
-  "version": "11.52",
+  "version": "11.53",
   "fecha": "2026-12-03",
-  "resumen": "Reintento automático y respaldo ante saturación 503 de Gemini (v11.52): si Gemini 3.5 Flash-Lite o 3.8 Flash responden 503 por alta demanda tras ejecutar herramientas (ej. WhatsApp o PC), Emily reintenta automáticamente y alterna temporalmente al modelo gratuito disponible sin perder tu consulta."
+  "resumen": "Resúmenes con audios WhatsApp incluidos al instante (v11.53): al pedir el resumen de un chat, Emily IA descarga y escucha automáticamente las notas de voz recientes en paralelo (~1-3 s vía AudioContent + caché local en Auto-PC) sin requerir msgId manual ni errores por espera larga."
 }
