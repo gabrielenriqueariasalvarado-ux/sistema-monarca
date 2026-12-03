@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.54">
+    <link rel="stylesheet" href="style.css?v=11.55">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.54</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.55</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.54</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.55</div>
                     </div>
                 </div>
             </div>
@@ -2303,6 +2303,7 @@
                         <select id="modal-ingreso-tasa-tipo" class="ideas-select" onchange="actualizarPreviewMonedaIngreso()" style="display: none; flex: 1; min-width: 96px;">
                             <option value="bcv">BCV</option>
                             <option value="paralelo">Paralelo</option>
+                            <option value="eur">Euro</option>
                         </select>
                     </div>
                     <div id="modal-ingreso-conv-preview" class="fin-conv-preview" style="display: none;"></div>
@@ -2611,6 +2612,7 @@
                         <select id="modal-gasto-tasa-tipo" class="ideas-select" onchange="alCambiarMontoGastoModal()" style="display: none; flex: 1; min-width: 96px;">
                             <option value="bcv">BCV</option>
                             <option value="paralelo">Paralelo</option>
+                            <option value="eur">Euro</option>
                         </select>
                     </div>
                     <div id="modal-gasto-conv-preview" class="fin-conv-preview" style="display: none;"></div>
@@ -2667,7 +2669,7 @@
 
                 <div class="modal-form-group" id="grupo-gasto-tarjeta-wrap">
                     <label for="modal-gasto-tarjeta" style="font-size: 12px; font-weight: 700; color: #f87171;">💳 Tarjeta / Cuenta de donde sale el dinero:</label>
-                    <select id="modal-gasto-tarjeta" class="ideas-select" style="width: 100%; background: #0f172a; color: #f8fafc; border-color: rgba(248, 113, 113, 0.35);">
+                    <select id="modal-gasto-tarjeta" class="ideas-select" onchange="if (typeof alCambiarTarjetaEnModalGasto === 'function') alCambiarTarjetaEnModalGasto()" style="width: 100%; background: #0f172a; color: #f8fafc; border-color: rgba(248, 113, 113, 0.35);">
                         <option value="">-- Selecciona de qué tarjeta sale --</option>
                     </select>
                     <label style="display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; cursor: pointer; font-size: 11.5px; color: #cbd5e1; line-height: 1.35;">
@@ -5171,7 +5173,7 @@
         </div>
     </div>
 
-    <!-- VISTA 15: CLON IA PERSONAL "YO" (EN DESARROLLO v11.54) -->
+    <!-- VISTA 15: CLON IA PERSONAL "YO" (EN DESARROLLO v11.55) -->
     <div id="vista-yo" class="tab-content">
         <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
             <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
@@ -6587,37 +6589,71 @@
 
                 <!-- 1. CAPTURA DE FINANZA (DE PRIMERO) -->
                 <div id="asistente-sec-finanza">
-                    <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-                        <select id="asistente-fin-tipo" class="finanzas-input-clean" onchange="alCambiarTipoAsistenteFinanza()" style="flex: 1; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.12); color: #f8fafc; border-radius: 10px; padding: 10px; font-size: 13px; font-weight: 700;">
+                    <div class="asistente-fin-toprow">
+                        <select id="asistente-fin-tipo" class="finanzas-input-clean asistente-fin-tipo-sel" onchange="alCambiarTipoAsistenteFinanza()">
                             <option value="gasto">🔴 Gasto</option>
                             <option value="ingreso">🟢 Ingreso</option>
                         </select>
-                        <input type="number" id="asistente-fin-monto" class="finanzas-input-clean" placeholder="Monto ($)..." min="0.01" step="0.01" oninput="alCambiarMontoAsistenteFinanza(this.value)" style="flex: 1.2; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.12); color: #f8fafc; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 800;">
-                    </div>
-                    <div style="margin-bottom: 12px;">
-                        <input type="text" id="asistente-fin-concepto" class="finanzas-input-clean" placeholder="Concepto del gasto o ingreso..." style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.12); color: #f8fafc; border-radius: 10px; padding: 10px 14px; width: 100%; box-sizing: border-box; font-size: 13.5px;">
+                        <div class="asistente-moneda-pills" role="group" aria-label="Moneda del monto">
+                            <button type="button" id="btn-asistente-mon-ves" class="asistente-mon-pill is-active" onclick="seleccionarMonedaAsistenteFinanza('VES')">Bs.</button>
+                            <button type="button" id="btn-asistente-mon-usd" class="asistente-mon-pill" onclick="seleccionarMonedaAsistenteFinanza('USD')">$ USD</button>
+                        </div>
+                        <input type="hidden" id="asistente-fin-moneda" value="VES">
+                        <select id="asistente-fin-tasa-tipo" class="finanzas-input-clean asistente-fin-tasa-sel" onchange="alCambiarMontoAsistenteFinanza()" title="Tasa de cambio">
+                            <option value="bcv">BCV</option>
+                            <option value="paralelo">Paralelo</option>
+                            <option value="eur">Euro</option>
+                        </select>
                     </div>
 
-                    <!-- Freno de Impulso en Asistente Rápido -->
-                    <div id="contenedor-freno-impulso-asistente" style="display: none; margin-bottom: 12px;"></div>
+                    <div class="asistente-monto-wrap">
+                        <span id="asistente-fin-monto-prefijo" class="asistente-monto-prefix">Bs.</span>
+                        <input type="number" id="asistente-fin-monto" class="asistente-monto-input" placeholder="0.00" min="0.01" step="0.01" inputmode="decimal" oninput="alCambiarMontoAsistenteFinanza(this.value)">
+                    </div>
+                    <div id="asistente-fin-conv-preview" class="fin-conv-preview asistente-conv-preview" style="display: none;"></div>
 
-                    <!-- Campos específicos para Gasto (Categoría y Pilar Regla 50/40/10) -->
+                    <div style="margin-top: 10px; margin-bottom: 10px;">
+                        <input type="text" id="asistente-fin-concepto" class="finanzas-input-clean asistente-fin-text-input" placeholder="Concepto (ej: Comida, Almuerzo, Mercado...)" oninput="alCambiarConceptoAsistenteFinanza(this.value)">
+                        <div id="asistente-fin-quick-concepts" class="asistente-quick-chips-row">
+                            <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Comida', 'Alimentación')">🍔 Comida</button>
+                            <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Desayuno / Café', 'Alimentación')">🥐 Desayuno</button>
+                            <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Compras / Mercado', 'Alimentación')">🛒 Mercado</button>
+                            <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Gasolina', 'Moto & Transporte')">⛽ Gasolina</button>
+                        </div>
+                    </div>
+
+                    <div id="asistente-fin-tarjeta-wrap" class="asistente-fin-card-box">
+                        <label id="label-asistente-fin-tarjeta" for="asistente-fin-tarjeta" class="asistente-field-lbl" style="color: #f87171;">💳 Descontar de Tarjeta / Cuenta:</label>
+                        <select id="asistente-fin-tarjeta" class="finanzas-input-clean asistente-fin-select-full" onchange="alCambiarTarjetaAsistenteFinanza()">
+                            <option value="">-- Selecciona Tarjeta / Cuenta --</option>
+                        </select>
+                        <label class="asistente-check-inline">
+                            <input type="checkbox" id="asistente-fin-aplicar-ahora" checked onchange="alCambiarMontoAsistenteFinanza()">
+                            <span id="texto-asistente-fin-aplicar-ahora">Descontar automáticamente de la tarjeta al guardar</span>
+                        </label>
+                    </div>
+
+                    <!-- Campos específicos para Gasto (Categoría con chips rápidos y Pilar 50/40/10) -->
                     <div id="asistente-fin-extra-gasto">
-                        <div style="margin-bottom: 12px;">
-                            <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block;">Categoría del Gasto:</label>
-                            <select id="asistente-fin-categoria" class="finanzas-input-clean" onchange="alCambiarCategoriaAsistenteFinanza()" style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.12); color: #f8fafc; border-radius: 10px; padding: 10px 12px; width: 100%; box-sizing: border-box; font-size: 13px;">
+                        <div style="margin-bottom: 10px;">
+                            <label for="asistente-fin-categoria" class="asistente-field-lbl">Categoría del Gasto:</label>
+                            <div id="asistente-fin-cat-chips" class="asistente-quick-chips-row" style="margin-top: 0; margin-bottom: 6px;"></div>
+                            <select id="asistente-fin-categoria" class="finanzas-input-clean asistente-fin-select-full" onchange="alCambiarCategoriaAsistenteFinanza(true)">
                                 <!-- Poblado dinámicamente con categorías del usuario -->
                             </select>
                         </div>
-                        <div style="margin-bottom: 16px;">
-                            <label style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block;">Pilar de la Regla 50 / 40 / 10:</label>
-                            <select id="asistente-fin-pilar" class="finanzas-input-clean" style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.12); color: #f8fafc; border-radius: 10px; padding: 10px 12px; width: 100%; box-sizing: border-box; font-size: 13px;">
+                        <div style="margin-bottom: 12px;">
+                            <label for="asistente-fin-pilar" class="asistente-field-lbl">Pilar de la Regla 50 / 40 / 10:</label>
+                            <select id="asistente-fin-pilar" class="finanzas-input-clean asistente-fin-select-full">
                                 <option value="gastos">🏠 40% Gastos Fijos y Necesidades</option>
                                 <option value="inversion">🚀 50% Inversión y Multiplicación</option>
                                 <option value="caprichos">🎉 10% Caprichos y Ocio</option>
                             </select>
                         </div>
                     </div>
+
+                    <!-- Freno de Impulso en Asistente Rápido (siempre calculado sobre el equivalente en USD) -->
+                    <div id="contenedor-freno-impulso-asistente" style="display: none; margin-bottom: 10px;"></div>
                 </div>
 
                 <!-- 2. CAPTURA DE IDEA (ESPEJO DE BANCO DE IDEAS) -->
@@ -8531,30 +8567,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.54"></script>
-    <script src="js/permisos.js?v=11.54"></script>
-    <script src="js/perfil.js?v=11.54"></script>
-    <script src="js/progresion.js?v=11.54"></script>
-    <script src="js/estado-personal.js?v=11.54"></script>
-    <script src="js/finanzas.js?v=11.54"></script>
-    <script src="js/ideas.js?v=11.54"></script>
-    <script src="js/mqtt-autopc.js?v=11.54"></script>
-    <script src="js/dinamicas.js?v=11.54"></script>
-    <script src="js/calendario.js?v=11.54"></script>
-    <script src="js/inventario.js?v=11.54"></script>
-    <script src="js/reproductor.js?v=11.54"></script>
-    <script src="js/ia-monarca-tools.js?v=11.54"></script>
-    <script src="js/ia.js?v=11.54"></script>
-    <script src="js/jarvis-voz.js?v=11.54"></script>
+    <script src="js/core.js?v=11.55"></script>
+    <script src="js/permisos.js?v=11.55"></script>
+    <script src="js/perfil.js?v=11.55"></script>
+    <script src="js/progresion.js?v=11.55"></script>
+    <script src="js/estado-personal.js?v=11.55"></script>
+    <script src="js/finanzas.js?v=11.55"></script>
+    <script src="js/ideas.js?v=11.55"></script>
+    <script src="js/mqtt-autopc.js?v=11.55"></script>
+    <script src="js/dinamicas.js?v=11.55"></script>
+    <script src="js/calendario.js?v=11.55"></script>
+    <script src="js/inventario.js?v=11.55"></script>
+    <script src="js/reproductor.js?v=11.55"></script>
+    <script src="js/ia-monarca-tools.js?v=11.55"></script>
+    <script src="js/ia.js?v=11.55"></script>
+    <script src="js/jarvis-voz.js?v=11.55"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.54"></script>
+    <script type="module" src="js/firebase-config.js?v=11.55"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.54')
+                navigator.serviceWorker.register('sw.js?v=11.55')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

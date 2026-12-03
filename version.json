@@ -1,5 +1,5 @@
 {
-  "version": "11.54",
+  "version": "11.55",
   "fecha": "2026-12-03",
-  "resumen": "WhatsApp visto + respuestas como tú en varios mensajes + nueva App \"Yo\" En Desarrollo (v11.54): añadido monarca_marcar_whatsapp_leido (wacli chats mark-read --receipts), marcado automático al enviar, soporte de varios mensajes consecutivos redactados con tu estilo (con confirmación previa) y tarjeta/vista \"Yo · En Desarrollo\" en Apps."
+  "resumen": "Captura Rápida de Gastos en Bs. + conversión a $ en vivo y descuento directo de tarjeta (v11.55): añadido selector Bs./$ USD y tasa (BCV/Paralelo/Euro), vista previa equivalente en $ y saldo restante, Freno de Impulso calculado sobre USD real, descuento exacto en Bolívares para cuentas VES, selector de tarjetas, atajos de 1 toque (Comida/Desayuno/Mercado/Gasolina) y autocategorización."
 }

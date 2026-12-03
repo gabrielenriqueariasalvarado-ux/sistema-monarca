@@ -71,10 +71,14 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.54)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.55)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.54
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.55
             Esta versión nativa incluye:
+            - ⚡ **Captura Rápida de Finanzas en Bs. + Descuento Directo en Tarjeta (v11.55)**:
+              - **Bolívares (`Bs.`) o Dólares (`$ USD`) + Conversión al Instante**: Cambia en un toque entre **`Bs.`** y **`$ USD`** (con tasa **BCV**, **Paralelo** o **Euro BCV**), viendo al momento cuánto equivale en `$ USD` y cómo queda el saldo de tu tarjeta.
+              - **Descuento Automático en Tarjeta + Precisión Exacta en Bs.**: Selecciona tu tarjeta (**Venezuela**, **Provincial**, **Todoticket**, **Binance**) o **Efectivo** directamente desde la Captura Rápida; los gastos ingresados en Bolívares sobre cuentas en Bs. descuentan el monto exacto en Bolívares sin redondeos intermedios, y el **Freno de Impulso** compara siempre sobre el equivalente real en `$ USD`.
+              - **Atajos de 1 Toque & Autocategorización Inteligente**: Chips rápidos (**🍔 Comida**, **🥐 Desayuno**, **🛒 Mercado**, **⛽ Gasolina**), píldoras de categoría y detección automática de categoría y pilar `50/40/10` mientras escribes.
             - 💬 **WhatsApp Visto + Respuestas Como Tú en Varios Mensajes + App «Yo» En Desarrollo (v11.54)**:
               - **Marcar Como Visto (`monarca_marcar_whatsapp_leido`) + Visto Automático al Responder**: Emily IA ya puede marcar chats como leídos/vistos mediante `wacli chats mark-read --receipts` (reportando con transparencia si envió recibos reales o `local_only`) y Auto-PC intenta marcar automáticamente el chat como visto justo después de enviar tu respuesta.
               - **Redacción en Tu Estilo & Varios Mensajes Consecutivos**: Cuando pidas responder *"como lo diría yo"* o *"en varios mensajes"*, Emily lee tus mensajes previos en ese chat para captar tu tono, redacta los mensajes cortos exactos y los muestra para tu confirmación explícita (`confirmado: true`) antes de enviarlos en orden.

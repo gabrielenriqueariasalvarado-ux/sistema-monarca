@@ -218,15 +218,17 @@ function seleccionarTipoGastoModal(tipo) {
 }
 
 function obtenerTasaConversionFinanzas(tasaModo) {
-    var modo = (tasaModo === 'paralelo') ? 'paralelo' : 'bcv';
+    var modo = (tasaModo === 'paralelo' || tasaModo === 'eur') ? tasaModo : 'bcv';
     if (typeof obtenerTasaParaTarjeta === 'function') {
         var res = obtenerTasaParaTarjeta(modo);
         if (res && res.valor > 0) return res;
     }
     var cache = (typeof leerCacheTasasBCV === 'function') ? (leerCacheTasasBCV() || {}) : {};
     var usdBcv = Number(cache.usd) || 0;
+    var eurBcv = Number(cache.eur) || 0;
     var par = Number(cache.paralelo) || 0;
     if (modo === 'paralelo' && par > 0) return { valor: par, label: 'Paralelo', fallback: false };
+    if (modo === 'eur' && eurBcv > 0) return { valor: eurBcv, label: 'Euro BCV', fallback: false };
     if (usdBcv > 0) return { valor: usdBcv, label: 'BCV USD', fallback: modo !== 'bcv' };
     if (par > 0) return { valor: par, label: 'Paralelo', fallback: true };
     return { valor: 0, label: 'Sin tasa', fallback: true };
@@ -2790,16 +2792,26 @@ function aplicarTarjetasMovimientoFinanzas(item, esIngreso, listaDistribucion, c
     if (!item || !Array.isArray(listaDistribucion) || listaDistribucion.length === 0 || typeof aplicarMovimientoEnTarjeta !== 'function') return [];
     var modo = esIngreso ? 'ingreso' : 'retiro';
     var movsAplicados = [];
+    var tarjetasDisp = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
     listaDistribucion.forEach(function(row, idx) {
         if (!row || !row.tarjetaId || row.tarjetaId === '__EFECTIVO__') return;
-        var montoPart = Math.round((Number(row.montoUsd) || 0) * 100) / 100;
-        if (montoPart <= 0) return;
+        var monMov = 'USD';
+        var valMov = Math.round((Number(row.montoUsd) || 0) * 100) / 100;
+        if (item.monedaOrigen === 'VES' && Number(item.montoOriginalBs) > 0 && listaDistribucion.length === 1 && !row.forzarUsd) {
+            var trjObj = tarjetasDisp.find(function(x) { return x && x.id === row.tarjetaId; });
+            var estTrj = (trjObj && typeof calcularEstadoTarjetaEnVivo === 'function') ? calcularEstadoTarjetaEnVivo(trjObj) : null;
+            if (estTrj && estTrj.monedaBase === 'VES') {
+                monMov = 'VES';
+                valMov = Math.round(Number(item.montoOriginalBs) * 100) / 100;
+            }
+        }
+        if (valMov <= 0) return;
         var refMov = item.id + (listaDistribucion.length > 1 ? (':TRJ:' + idx) : '');
-        var resMov = aplicarMovimientoEnTarjeta(row.tarjetaId, modo, montoPart, 'USD', conceptoNota || 'Movimiento Finanzas', refMov);
+        var resMov = aplicarMovimientoEnTarjeta(row.tarjetaId, modo, valMov, monMov, conceptoNota || 'Movimiento Finanzas', refMov);
         if (resMov) {
             movsAplicados.push({
                 tarjetaId: row.tarjetaId,
-                montoUsd: montoPart,
+                montoUsd: Math.round((Number(row.montoUsd) || 0) * 100) / 100,
                 deltaNativo: resMov.deltaNativo,
                 deltaUsdRef: resMov.deltaUsdRef,
                 refMovimientoId: refMov
@@ -2910,6 +2922,29 @@ function abrirModalGasto(tipoPorDefecto, fechaOpcional, categoriaInicialOpt) {
     alCambiarCategoriaEnModalGasto();
     alCambiarMontoGastoModal(inM ? inM.value : '');
     m.style.display = 'flex';
+}
+
+function alCambiarTarjetaEnModalGasto() {
+    var selTrj = document.getElementById('modal-gasto-tarjeta');
+    var selMon = document.getElementById('modal-gasto-moneda');
+    var selTasa = document.getElementById('modal-gasto-tasa-tipo');
+    var inM = document.getElementById('modal-gasto-monto');
+    if (!selTrj || !selTrj.value || selTrj.value === '__EFECTIVO__') return;
+    if (typeof asegurarArrayTarjetasFinanzas !== 'function' || typeof calcularEstadoTarjetaEnVivo !== 'function') return;
+
+    var trj = asegurarArrayTarjetasFinanzas().find(function(x) { return x && x.id === selTrj.value; });
+    if (!trj) return;
+    var est = calcularEstadoTarjetaEnVivo(trj);
+    var sinMonto = !inM || !String(inM.value || '').trim();
+    if (sinMonto && selMon) {
+        selMon.value = est.monedaBase === 'VES' ? 'VES' : 'USD';
+    }
+    if (selTasa && est.monedaBase === 'VES' && est.tasaTipo) {
+        selTasa.value = (est.tasaTipo === 'paralelo' || est.tasaTipo === 'eur') ? est.tasaTipo : 'bcv';
+    }
+    if (typeof alCambiarMontoGastoModal === 'function') {
+        alCambiarMontoGastoModal(inM ? inM.value : '');
+    }
 }
 
 function editarGastoFinanzasUI(id) {

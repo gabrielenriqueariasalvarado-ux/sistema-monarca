@@ -5464,6 +5464,185 @@ body.modal-open {
     margin-bottom: 12px;
 }
 
+.asistente-fin-toprow {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.asistente-fin-tipo-sel {
+    flex: 1 1 auto;
+    min-width: 95px;
+    background: #0b0e15;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.asistente-moneda-pills {
+    display: inline-flex;
+    background: rgba(11, 14, 21, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+    flex-shrink: 0;
+}
+
+.asistente-mon-pill {
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 6px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.asistente-mon-pill.is-active {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.24) 0%, rgba(99, 102, 241, 0.28) 100%);
+    color: #f8fafc;
+    border-color: rgba(56, 189, 248, 0.55);
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.22);
+}
+
+.asistente-fin-tasa-sel {
+    flex: 0 0 auto;
+    min-width: 82px;
+    background: #0b0e15;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    color: #bae6fd;
+    border-radius: 10px;
+    padding: 9px 8px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.asistente-monto-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #0b0e15;
+    border: 1px solid rgba(56, 189, 248, 0.34);
+    border-radius: 12px;
+    padding: 4px 12px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.asistente-monto-wrap:focus-within {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+}
+
+.asistente-monto-prefix {
+    font-size: 15px;
+    font-weight: 800;
+    color: #38bdf8;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.asistente-monto-input {
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f8fafc;
+    font-size: 20px;
+    font-weight: 800;
+    padding: 8px 0;
+}
+
+.asistente-conv-preview {
+    margin-top: 7px;
+}
+
+.asistente-fin-text-input,
+.asistente-fin-select-full {
+    background: #0b0e15;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    color: #f8fafc;
+    border-radius: 10px;
+    padding: 10px 12px;
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 13px;
+}
+
+.asistente-field-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+    display: block;
+}
+
+.asistente-quick-chips-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.asistente-quick-chip {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #cbd5e1;
+    border-radius: 9999px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.asistente-quick-chip:hover {
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #f8fafc;
+}
+
+.asistente-quick-chip.is-active {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(52, 211, 153, 0.65);
+    color: #6ee7b7;
+}
+
+.asistente-fin-card-box {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    margin-bottom: 12px;
+}
+
+.asistente-check-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    cursor: pointer;
+}
+
+.asistente-check-inline input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #38bdf8;
+    flex-shrink: 0;
+}
+
 @media (max-width: 480px) {
     .asistente-tabs-container {
         gap: 4px;

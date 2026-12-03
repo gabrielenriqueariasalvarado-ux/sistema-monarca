@@ -1111,9 +1111,77 @@ function restarExp(cantidad) {
 // ==========================================================================
 
 var TAB_ASISTENTE_ACTIVO = 'finanza';
+var MONARCA_ASISTENTE_FIN_PREFS_KEY = 'monarca_asistente_fin_prefs';
+var MONARCA_ASISTENTE_CAT_MANUAL = false;
 
-function poblarCategoriasAsistenteFinanza() {
+function _obtenerPrefsAsistenteFinanza() {
+    var def = { moneda: 'VES', tasaTipo: 'bcv', tarjetaId: '' };
+    try {
+        if (typeof localStorage === 'undefined') return def;
+        var raw = localStorage.getItem(MONARCA_ASISTENTE_FIN_PREFS_KEY);
+        if (!raw) return def;
+        var parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return def;
+        return {
+            moneda: (parsed.moneda === 'USD') ? 'USD' : 'VES',
+            tasaTipo: (parsed.tasaTipo === 'paralelo' || parsed.tasaTipo === 'eur') ? parsed.tasaTipo : 'bcv',
+            tarjetaId: String(parsed.tarjetaId || '')
+        };
+    } catch (e) {
+        return def;
+    }
+}
+
+function _guardarPrefsAsistenteFinanza(patch) {
+    try {
+        if (typeof localStorage === 'undefined') return;
+        var next = Object.assign(_obtenerPrefsAsistenteFinanza(), patch || {});
+        localStorage.setItem(MONARCA_ASISTENTE_FIN_PREFS_KEY, JSON.stringify(next));
+    } catch (e) {}
+}
+
+function _obtenerConversionAsistenteFinanza(rawVal, mon, tasaModo) {
+    var monto = Math.max(0, Number(rawVal) || 0);
+    var m = (mon === 'USD') ? 'USD' : 'VES';
+    var tModo = (tasaModo === 'paralelo' || tasaModo === 'eur') ? tasaModo : 'bcv';
+    if (typeof convertirMontoFinanzasAUsd === 'function') {
+        return convertirMontoFinanzasAUsd(monto, m, tModo);
+    }
+    if (m === 'USD') {
+        return { valido: true, usd: Math.round(monto * 100) / 100, bs: 0, tasaUsada: 0, tasaLabel: 'USD', monedaOrigen: 'USD' };
+    }
+    return { valido: false, usd: 0, bs: Math.round(monto * 100) / 100, tasaUsada: 0, tasaLabel: 'Sin tasa', monedaOrigen: 'VES' };
+}
+
+function _escaparHtmlAsistente(str) {
+    if (typeof escaparHTML === 'function') return escaparHTML(str);
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function _formatearBsAsistente(val) {
+    if (typeof formatearTasaBsDisplay === 'function') {
+        return formatearTasaBsDisplay(val, 2);
+    }
+    return 'Bs. ' + (Number(val) || 0).toFixed(2);
+}
+
+function _refrescarChipsCategoriaAsistente(selectedCat) {
+    var box = document.getElementById('asistente-fin-cat-chips');
+    if (!box) return;
+    Array.from(box.querySelectorAll('.asistente-quick-chip')).forEach(function(btn) {
+        var cVal = btn.getAttribute('data-cat') || '';
+        btn.classList.toggle('is-active', cVal === selectedCat);
+    });
+}
+
+function poblarCategoriasAsistenteFinanza(preferirAlimentacion) {
     var select = document.getElementById('asistente-fin-categoria');
+    var chipsBox = document.getElementById('asistente-fin-cat-chips');
     if (!select) return;
 
     var fin = APP_STATE.finanzas || DEFAULT_STATE.finanzas;
@@ -1123,61 +1191,310 @@ function poblarCategoriasAsistenteFinanza() {
 
     var actual = select.value;
     var html = '';
+    var chipsHtml = '';
 
     cats.forEach(function(cat) {
-        var icon = cat.icono || "🏷️";
-        html += '<option value="' + cat.nombre + '">' + icon + ' ' + cat.nombre + '</option>';
+        var icon = _escaparHtmlAsistente(cat.icono || "🏷️");
+        var nombre = String(cat.nombre || '');
+        var nombreEsc = _escaparHtmlAsistente(nombre);
+        html += '<option value="' + nombreEsc + '">' + icon + ' ' + nombreEsc + '</option>';
+        if (nombre.toLowerCase().indexOf('prestam') === -1 && nombre.toLowerCase().indexOf('préstam') === -1) {
+            chipsHtml += '<button type="button" class="asistente-quick-chip" data-cat="' + nombreEsc + '" onclick="seleccionarChipCategoriaAsistenteFinanza(this.getAttribute(\'data-cat\'))">' + icon + ' ' + nombreEsc + '</button>';
+        }
     });
 
     select.innerHTML = html;
-    if (actual) {
+    if (chipsBox) chipsBox.innerHTML = chipsHtml;
+
+    if (preferirAlimentacion || !actual) {
+        var alim = cats.find(function(c) {
+            return c && String(c.nombre || '').toLowerCase().indexOf('aliment') !== -1;
+        });
+        if (alim) {
+            select.value = alim.nombre;
+        } else if (actual) {
+            select.value = actual;
+        }
+    } else if (actual) {
         select.value = actual;
-    } else {
-        alCambiarCategoriaAsistenteFinanza();
+    }
+    alCambiarCategoriaAsistenteFinanza(false);
+}
+
+function seleccionarChipCategoriaAsistenteFinanza(catNombre) {
+    var select = document.getElementById('asistente-fin-categoria');
+    if (!select || !catNombre) return;
+    select.value = catNombre;
+    alCambiarCategoriaAsistenteFinanza(true);
+}
+
+function poblarTarjetasAsistenteFinanza() {
+    var sel = document.getElementById('asistente-fin-tarjeta');
+    if (!sel) return;
+
+    var tarjetas = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
+    var cache = (typeof leerCacheTasasBCV === 'function') ? (leerCacheTasasBCV() || {}) : {};
+    var prev = sel.value || _obtenerPrefsAsistenteFinanza().tarjetaId || '';
+
+    var html = '<option value="">' + (tarjetas.length > 0 ? '-- Selecciona tarjeta / cuenta --' : '💵 Efectivo / Sin tarjetas registradas') + '</option>';
+    if (tarjetas.length > 0) {
+        html += '<option value="__EFECTIVO__">💵 Efectivo / Sin tarjeta</option>';
+    }
+    tarjetas.forEach(function(t) {
+        var est = (typeof calcularEstadoTarjetaEnVivo === 'function') ? calcularEstadoTarjetaEnVivo(t, cache) : { monedaBase: 'USD', saldoUsd: 0, saldoBs: 0, valorActualUsd: 0 };
+        var titulo = _escaparHtmlAsistente((typeof construirTituloTarjeta === 'function') ? construirTituloTarjeta(t) : (t.alias || t.banco || 'Tarjeta'));
+        var saldoTxt = est.monedaBase === 'USD'
+            ? ('$' + (Number(est.saldoUsd) || 0).toFixed(2) + ' USDT')
+            : (_formatearBsAsistente(est.saldoBs) + ' ≈ $' + (Number(est.valorActualUsd) || 0).toFixed(2));
+        var idEsc = _escaparHtmlAsistente(t.id || '');
+        html += '<option value="' + idEsc + '">' + titulo + ' (' + _escaparHtmlAsistente(saldoTxt) + ')</option>';
+    });
+    sel.innerHTML = html;
+
+    if (prev && (prev === '__EFECTIVO__' || tarjetas.some(function(t) { return t && t.id === prev; }))) {
+        sel.value = prev;
+    } else if (tarjetas.length === 1) {
+        sel.value = tarjetas[0].id;
+    }
+}
+
+function seleccionarMonedaAsistenteFinanza(mon, omitirGuardar) {
+    var m = (mon === 'USD') ? 'USD' : 'VES';
+    var inMon = document.getElementById('asistente-fin-moneda');
+    var btnVes = document.getElementById('btn-asistente-mon-ves');
+    var btnUsd = document.getElementById('btn-asistente-mon-usd');
+    var selTasa = document.getElementById('asistente-fin-tasa-tipo');
+    var pref = document.getElementById('asistente-fin-monto-prefijo');
+    var inM = document.getElementById('asistente-fin-monto');
+
+    if (inMon) inMon.value = m;
+    if (btnVes) btnVes.classList.toggle('is-active', m === 'VES');
+    if (btnUsd) btnUsd.classList.toggle('is-active', m === 'USD');
+    if (pref) {
+        pref.textContent = (m === 'VES') ? 'Bs.' : '$';
+        pref.style.color = (m === 'VES') ? '#38bdf8' : '#34d399';
+    }
+    if (inM) inM.placeholder = (m === 'VES') ? 'Ej: 6040.00' : '0.00';
+    if (selTasa) selTasa.style.display = 'block';
+
+    if (!omitirGuardar) {
+        _guardarPrefsAsistenteFinanza({ moneda: m });
+    }
+    alCambiarMontoAsistenteFinanza(inM ? inM.value : '');
+}
+
+function alCambiarTarjetaAsistenteFinanza() {
+    var sel = document.getElementById('asistente-fin-tarjeta');
+    if (!sel) return;
+    var val = sel.value || '';
+    _guardarPrefsAsistenteFinanza({ tarjetaId: val });
+
+    var inM = document.getElementById('asistente-fin-monto');
+    var selTasa = document.getElementById('asistente-fin-tasa-tipo');
+    var sinMonto = !inM || !String(inM.value || '').trim();
+
+    if (val && val !== '__EFECTIVO__' && typeof asegurarArrayTarjetasFinanzas === 'function' && typeof calcularEstadoTarjetaEnVivo === 'function') {
+        var trj = asegurarArrayTarjetasFinanzas().find(function(x) { return x && x.id === val; });
+        if (trj) {
+            var est = calcularEstadoTarjetaEnVivo(trj);
+            if (est.monedaBase === 'VES' && selTasa && est.tasaTipo) {
+                selTasa.value = (est.tasaTipo === 'paralelo' || est.tasaTipo === 'eur') ? est.tasaTipo : 'bcv';
+            }
+            if (sinMonto) {
+                seleccionarMonedaAsistenteFinanza(est.monedaBase === 'USD' ? 'USD' : 'VES');
+                return;
+            }
+        }
+    }
+    alCambiarMontoAsistenteFinanza(inM ? inM.value : '');
+}
+
+function _detectarCategoriaPorConceptoAsistente(texto) {
+    var txt = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!txt) return '';
+    var reglas = [
+        { kw: ['comida', 'almuerzo', 'cena', 'desayuno', 'hamburguesa', 'perro', 'pizza', 'arepa', 'empanada', 'pan', 'pollo', 'carne', 'queso', 'mercado', 'super', 'bodega', 'cafe', 'jugo', 'refresco', 'helado', 'dulce', 'restaurante', 'agua', 'fruta', 'verdura', 'harina', 'arroz', 'pasta', 'huevo'], target: 'aliment' },
+        { kw: ['gasolina', 'moto', 'caucho', 'aceite', 'repuesto', 'taller', 'pasaje', 'taxi', 'uber', 'ridery', 'yummy', 'peaje', 'transporte', 'flete'], target: 'moto' },
+        { kw: ['medicina', 'farmacia', 'pastilla', 'doctor', 'medico', 'consulta', 'examen', 'salud', 'clinica'], target: 'salud' },
+        { kw: ['internet', 'saldo', 'recarga', 'datos', 'luz', 'electric', 'netflix', 'spotify', 'plan', 'cantv', 'digitel', 'movistar', 'movilnet', 'cable'], target: 'servicio' },
+        { kw: ['cine', 'juego', 'cerveza', 'salida', 'fiesta', 'bar', 'trago', 'ocio', 'billar', 'videojuego'], target: 'entreten' },
+        { kw: ['alquiler', 'condominio', 'casa', 'vivienda', 'hogar', 'mueble'], target: 'viviend' },
+        { kw: ['prestamo', 'preste', 'emprest'], target: 'prestam' }
+    ];
+    for (var i = 0; i < reglas.length; i++) {
+        var r = reglas[i];
+        if (r.kw.some(function(w) { return txt.indexOf(w) !== -1; })) {
+            return r.target;
+        }
+    }
+    return '';
+}
+
+function alCambiarConceptoAsistenteFinanza(val) {
+    var inTipo = document.getElementById('asistente-fin-tipo');
+    if (!inTipo || inTipo.value !== 'gasto' || MONARCA_ASISTENTE_CAT_MANUAL) return;
+    var targetMatch = _detectarCategoriaPorConceptoAsistente(val);
+    if (!targetMatch) return;
+    var select = document.getElementById('asistente-fin-categoria');
+    if (!select) return;
+    var found = Array.from(select.options).find(function(opt) {
+        var v = String(opt.value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        return v.indexOf(targetMatch) !== -1;
+    });
+    if (found && select.value !== found.value) {
+        select.value = found.value;
+        alCambiarCategoriaAsistenteFinanza(false);
+    }
+}
+
+function aplicarAtajoConceptoAsistenteFinanza(concepto, catHint) {
+    var inCon = document.getElementById('asistente-fin-concepto');
+    var select = document.getElementById('asistente-fin-categoria');
+    var inMon = document.getElementById('asistente-fin-monto');
+    if (inCon) inCon.value = concepto;
+
+    if (select && catHint) {
+        var hintNorm = String(catHint).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        var opt = Array.from(select.options).find(function(o) {
+            return String(o.value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').indexOf(hintNorm) !== -1;
+        });
+        if (opt) {
+            select.value = opt.value;
+            alCambiarCategoriaAsistenteFinanza(true);
+        }
+    }
+    if (inMon && !String(inMon.value || '').trim()) {
+        inMon.focus();
     }
 }
 
 function alCambiarTipoAsistenteFinanza() {
     var inTipo = document.getElementById('asistente-fin-tipo');
     var extraGasto = document.getElementById('asistente-fin-extra-gasto');
-    if (!inTipo || !extraGasto) return;
+    var quickCon = document.getElementById('asistente-fin-quick-concepts');
+    var lblTrj = document.getElementById('label-asistente-fin-tarjeta');
+    var txtChk = document.getElementById('texto-asistente-fin-aplicar-ahora');
+    if (!inTipo) return;
 
-    if (inTipo.value === 'gasto') {
-        extraGasto.style.display = 'block';
-        var mon = document.getElementById('asistente-fin-monto');
-        alCambiarMontoAsistenteFinanza(mon ? mon.value : '');
-    } else {
-        extraGasto.style.display = 'none';
-        var box = document.getElementById('contenedor-freno-impulso-asistente');
-        if (box) box.style.display = 'none';
+    var esGasto = inTipo.value === 'gasto';
+    if (extraGasto) extraGasto.style.display = esGasto ? 'block' : 'none';
+    if (quickCon) quickCon.style.display = esGasto ? 'flex' : 'none';
+    if (lblTrj) {
+        lblTrj.textContent = esGasto ? '💳 Descontar de Tarjeta / Cuenta:' : '💳 Acreditar en Tarjeta / Cuenta:';
+        lblTrj.style.color = esGasto ? '#f87171' : '#34d399';
     }
+    if (txtChk) {
+        txtChk.textContent = esGasto ? 'Descontar automáticamente de la tarjeta al guardar' : 'Acreditar automáticamente a la tarjeta al guardar';
+    }
+
+    var mon = document.getElementById('asistente-fin-monto');
+    alCambiarMontoAsistenteFinanza(mon ? mon.value : '');
 }
 
 function alCambiarMontoAsistenteFinanza(val) {
     var inTipo = document.getElementById('asistente-fin-tipo');
-    if (!inTipo || inTipo.value !== 'gasto') {
-        var box = document.getElementById('contenedor-freno-impulso-asistente');
+    var inM = document.getElementById('asistente-fin-monto');
+    var inMoneda = document.getElementById('asistente-fin-moneda');
+    var selTasa = document.getElementById('asistente-fin-tasa-tipo');
+    var prev = document.getElementById('asistente-fin-conv-preview');
+    var selTrj = document.getElementById('asistente-fin-tarjeta');
+    var chkAplicar = document.getElementById('asistente-fin-aplicar-ahora');
+
+    var esGasto = !inTipo || inTipo.value === 'gasto';
+    var mon = inMoneda ? inMoneda.value : 'VES';
+    var tasaModo = selTasa ? selTasa.value : 'bcv';
+    _guardarPrefsAsistenteFinanza({ tasaTipo: tasaModo });
+
+    var rawVal = (val !== undefined && val !== null && val !== '') ? parseFloat(val) : (inM ? parseFloat(inM.value) : 0);
+    if (isNaN(rawVal) || rawVal < 0) rawVal = 0;
+
+    var conv = _obtenerConversionAsistenteFinanza(rawVal, mon, tasaModo);
+
+    if (prev) {
+        var tasaHintTxt = conv.tasaUsada > 0 ? ('Tasa ' + conv.tasaLabel + ': ' + Number(conv.tasaUsada).toFixed(2) + ' Bs/$') : 'Sin tasa en caché';
+        var saldoDescTxt = '';
+
+        var trjId = selTrj ? selTrj.value : '';
+        var aplicarAhora = !chkAplicar || !!chkAplicar.checked;
+        if (rawVal > 0 && aplicarAhora && trjId && trjId !== '__EFECTIVO__' && typeof asegurarArrayTarjetasFinanzas === 'function' && typeof calcularEstadoTarjetaEnVivo === 'function') {
+            var trj = asegurarArrayTarjetasFinanzas().find(function(x) { return x && x.id === trjId; });
+            if (trj) {
+                var est = calcularEstadoTarjetaEnVivo(trj);
+                var nomTrj = _escaparHtmlAsistente((typeof construirTituloTarjeta === 'function') ? construirTituloTarjeta(trj) : 'Tarjeta');
+                if (est.monedaBase === 'VES') {
+                    var deltaBs = (mon === 'VES') ? rawVal : (est.tasaActual > 0 && conv.valido ? conv.usd * est.tasaActual : 0);
+                    var nuevoBs = esGasto ? (est.saldoBs - deltaBs) : (est.saldoBs + deltaBs);
+                    if (esGasto && deltaBs > est.saldoBs + 0.01) {
+                        saldoDescTxt = '<br><span style="color:#fbbf24;">⚠️ ' + nomTrj + ' tiene ' + _formatearBsAsistente(est.saldoBs) + ' (faltarían ' + _formatearBsAsistente(deltaBs - est.saldoBs) + ').</span>';
+                    } else if (deltaBs > 0) {
+                        saldoDescTxt = '<br><span style="color:#94a3b8;">Quedarán <strong style="color:#e2e8f0;">' + _formatearBsAsistente(Math.max(0, nuevoBs)) + '</strong> en ' + nomTrj + '.</span>';
+                    }
+                } else if (conv.valido && conv.usd > 0) {
+                    var nuevoUsd = esGasto ? (est.saldoUsd - conv.usd) : (est.saldoUsd + conv.usd);
+                    if (esGasto && conv.usd > est.saldoUsd + 0.01) {
+                        saldoDescTxt = '<br><span style="color:#fbbf24;">⚠️ ' + nomTrj + ' tiene $' + est.saldoUsd.toFixed(2) + ' USDT.</span>';
+                    } else {
+                        saldoDescTxt = '<br><span style="color:#94a3b8;">Quedarán <strong style="color:#e2e8f0;">$' + Math.max(0, nuevoUsd).toFixed(2) + ' USDT</strong> en ' + nomTrj + '.</span>';
+                    }
+                }
+            }
+        }
+
+        if (rawVal > 0 && mon === 'VES') {
+            prev.style.display = 'block';
+            prev.innerHTML = conv.valido
+                ? ('Equivale a <strong style="color:' + (esGasto ? '#f87171' : '#34d399') + ';">$' + conv.usd.toFixed(2) + ' USD</strong> · ' + tasaHintTxt + saldoDescTxt)
+                : '⚠️ No hay tasa en caché para convertir Bs. a USD.';
+        } else if (rawVal > 0 && mon === 'USD') {
+            prev.style.display = 'block';
+            prev.innerHTML = (conv.tasaUsada > 0
+                ? ('En $ <strong style="color:' + (esGasto ? '#f87171' : '#34d399') + ';">$' + conv.usd.toFixed(2) + ' USD</strong> · Ref. ' + _formatearBsAsistente(conv.bs) + ' (' + conv.tasaLabel + ')')
+                : ('Monto directo: <strong>$' + conv.usd.toFixed(2) + ' USD</strong>')) + saldoDescTxt;
+        } else if (mon === 'VES' && conv.tasaUsada > 0) {
+            prev.style.display = 'block';
+            prev.innerHTML = '💱 Escribe en Bs. · Calculando cambio a <strong style="color:#7dd3fc;">' + tasaHintTxt + '</strong>';
+        } else {
+            prev.style.display = 'none';
+        }
+    }
+
+    var box = document.getElementById('contenedor-freno-impulso-asistente');
+    if (!esGasto || rawVal <= 0 || !conv.valido || conv.usd <= 0) {
+        if (box) box.style.display = 'none';
+        return;
+    }
+    var selCat = document.getElementById('asistente-fin-categoria');
+    var esPres = selCat && typeof esCategoriaPrestamoNombre === 'function' && esCategoriaPrestamoNombre(selCat.value);
+    if (esPres) {
         if (box) box.style.display = 'none';
         return;
     }
     if (typeof actualizarComparadorFrenoGasto === 'function') {
-        actualizarComparadorFrenoGasto(val, 'contenedor-freno-impulso-asistente');
+        actualizarComparadorFrenoGasto(conv.usd, 'contenedor-freno-impulso-asistente');
     }
 }
 
-function alCambiarCategoriaAsistenteFinanza() {
+function alCambiarCategoriaAsistenteFinanza(esManual) {
+    if (esManual === true) {
+        MONARCA_ASISTENTE_CAT_MANUAL = true;
+    }
     var inCat = document.getElementById('asistente-fin-categoria');
     var inPilar = document.getElementById('asistente-fin-pilar');
-    if (!inCat || !inPilar) return;
+    if (!inCat) return;
 
-    var cat = inCat.value.toLowerCase();
-    if (cat.indexOf('invers') !== -1 || cat.indexOf('trabajo') !== -1 || cat.indexOf('negocio') !== -1) {
-        inPilar.value = 'inversion';
-    } else if (cat.indexOf('entretenimiento') !== -1 || cat.indexOf('ocio') !== -1 || cat.indexOf('capricho') !== -1 || cat.indexOf('juego') !== -1 || cat.indexOf('divers') !== -1 || cat.indexOf('salida') !== -1) {
-        inPilar.value = 'caprichos';
-    } else {
-        inPilar.value = 'gastos';
+    _refrescarChipsCategoriaAsistente(inCat.value);
+
+    if (inPilar) {
+        var cat = inCat.value.toLowerCase();
+        if (cat.indexOf('invers') !== -1 || cat.indexOf('trabajo') !== -1 || cat.indexOf('negocio') !== -1 || cat.indexOf('préstam') !== -1 || cat.indexOf('prestam') !== -1) {
+            inPilar.value = 'inversion';
+        } else if (cat.indexOf('entretenimiento') !== -1 || cat.indexOf('ocio') !== -1 || cat.indexOf('capricho') !== -1 || cat.indexOf('juego') !== -1 || cat.indexOf('divers') !== -1 || cat.indexOf('salida') !== -1) {
+            inPilar.value = 'caprichos';
+        } else {
+            inPilar.value = 'gastos';
+        }
     }
+    alCambiarMontoAsistenteFinanza();
 }
 
 function actualizarVisibilidadOpcionAutoPC(cat, boxId, chkId) {
@@ -1343,12 +1660,31 @@ function inicializarFormularioAsistenteRecordatorio(forzarReset) {
 function abrirAsistenteRapido() {
     var m = document.getElementById('modal-asistente-rapido');
     if (m) {
+        MONARCA_ASISTENTE_CAT_MANUAL = false;
+        var prefs = _obtenerPrefsAsistenteFinanza();
+        var selTasa = document.getElementById('asistente-fin-tasa-tipo');
+        if (selTasa && prefs.tasaTipo) selTasa.value = prefs.tasaTipo;
+
         m.style.display = 'flex';
-        poblarCategoriasAsistenteFinanza();
+        poblarCategoriasAsistenteFinanza(true);
+        poblarTarjetasAsistenteFinanza();
+        seleccionarMonedaAsistenteFinanza(prefs.moneda, true);
         alCambiarTipoAsistenteFinanza();
         alCambiarCategoriaAsistenteIdea();
         inicializarFormularioAsistenteRecordatorio(false);
         cambiarTabAsistenteRapido(TAB_ASISTENTE_ACTIVO);
+
+        if (typeof actualizarTasasBCV === 'function') {
+            var tasaActualCheck = _obtenerConversionAsistenteFinanza(1, 'VES', prefs.tasaTipo);
+            if (!tasaActualCheck.valido) {
+                Promise.resolve(actualizarTasasBCV(false)).then(function() {
+                    poblarTarjetasAsistenteFinanza();
+                    var monEl = document.getElementById('asistente-fin-monto');
+                    alCambiarMontoAsistenteFinanza(monEl ? monEl.value : '');
+                }).catch(function() {});
+            }
+        }
+
         setTimeout(function() {
             if (TAB_ASISTENTE_ACTIVO === 'finanza') {
                 var mon = document.getElementById('asistente-fin-monto');
@@ -1561,60 +1897,147 @@ function guardarCapturaRapida() {
     } else if (tab === 'finanza') {
         var inCon = document.getElementById('asistente-fin-concepto');
         var inMon = document.getElementById('asistente-fin-monto');
+        var inMoneda = document.getElementById('asistente-fin-moneda');
+        var selTasa = document.getElementById('asistente-fin-tasa-tipo');
         var inTipo = document.getElementById('asistente-fin-tipo');
         var inCat = document.getElementById('asistente-fin-categoria');
         var inPilar = document.getElementById('asistente-fin-pilar');
+        var selTrj = document.getElementById('asistente-fin-tarjeta');
+        var chkAplicar = document.getElementById('asistente-fin-aplicar-ahora');
 
-        var con = inCon ? inCon.value.trim() : "";
-        var mon = inMon ? (Number(inMon.value) || 0) : 0;
         var esGasto = inTipo ? inTipo.value === 'gasto' : true;
         var cat = (inCat && inCat.value) ? inCat.value : "Otros";
+        var con = inCon ? inCon.value.trim() : "";
+        if (!con && esGasto) con = cat;
+        var rawMonto = inMon ? (parseFloat(inMon.value) || 0) : 0;
+        var monIn = inMoneda ? inMoneda.value : 'VES';
+        var tasaModo = selTasa ? selTasa.value : 'bcv';
         var pilar = (inPilar && inPilar.value) ? inPilar.value : "gastos";
+        var trjId = selTrj ? selTrj.value : '';
+        var aplicarAhora = chkAplicar ? !!chkAplicar.checked : true;
 
-        if (!con || mon <= 0) { alert("Ingresa un concepto y un monto válido."); return; }
+        if (rawMonto <= 0) {
+            alert("Ingresa un monto válido mayor a 0.");
+            if (inMon) inMon.focus();
+            return;
+        }
+        if (!con) {
+            alert("Ingresa el concepto del ingreso.");
+            if (inCon) inCon.focus();
+            return;
+        }
+
+        var conv = _obtenerConversionAsistenteFinanza(rawMonto, monIn, tasaModo);
+        if (!conv.valido || conv.usd <= 0) {
+            alert("No hay tasa API en caché para convertir Bolívares a $ USD. Cambia a $ USD o actualiza las tasas en Finanzas.");
+            return;
+        }
+
+        var tarjetasDisp = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
+        if (aplicarAhora && tarjetasDisp.length > 0 && !trjId) {
+            alert(esGasto ? "Selecciona la tarjeta/cuenta de donde sale este dinero (o elige Efectivo)." : "Selecciona la tarjeta/cuenta donde entra este dinero (o elige Efectivo).");
+            if (selTrj) selTrj.focus();
+            return;
+        }
 
         if (!APP_STATE.finanzas) APP_STATE.finanzas = DEFAULT_STATE.finanzas;
         var ahora = new Date();
+        var nowMs = Date.now();
         var diaHoy = ahora.getDate();
         var mesStr = String(ahora.getMonth() + 1).padStart(2, '0');
         var diaStr = String(diaHoy).padStart(2, '0');
         var fechaISO = ahora.getFullYear() + '-' + mesStr + '-' + diaStr;
+        var itemCreado = null;
 
         if (esGasto) {
             if (!APP_STATE.finanzas.gastos) APP_STATE.finanzas.gastos = [];
-            APP_STATE.finanzas.gastos.unshift({
-                id: "GAS-" + Date.now(),
+            itemCreado = {
+                id: "GAS-" + nowMs,
                 tipo: 'ocasional',
                 categoria: cat,
                 concepto: con,
                 dia: diaHoy,
                 fecha: fechaISO,
-                monto: mon,
+                monto: conv.usd,
+                monedaOrigen: monIn,
+                montoOriginalBs: (monIn === 'VES') ? conv.bs : 0,
+                tasaTipo: tasaModo,
+                tasaUsada: conv.tasaUsada || 0,
                 pilar: pilar,
-                pagado: true,
-                presupuestoEstimado: mon
-            });
+                tarjetaId: trjId || null,
+                pagado: aplicarAhora,
+                montoAbonado: aplicarAhora ? conv.usd : 0,
+                fechaPago: aplicarAhora ? new Date().toISOString() : undefined,
+                presupuestoEstimado: conv.usd,
+                timestamp: nowMs,
+                fechaActualizacion: nowMs
+            };
+            APP_STATE.finanzas.gastos.unshift(itemCreado);
         } else {
             if (!APP_STATE.finanzas.ingresos) APP_STATE.finanzas.ingresos = [];
-            APP_STATE.finanzas.ingresos.unshift({
-                id: "ING-" + Date.now(),
+            itemCreado = {
+                id: "ING-" + nowMs,
                 fuente: con,
                 tipo: 'aleatoria',
                 dia: diaHoy,
                 fecha: fechaISO,
-                monto: mon,
-                cobrado: true
-            });
+                monto: conv.usd,
+                monedaOrigen: monIn,
+                montoOriginalBs: (monIn === 'VES') ? conv.bs : 0,
+                tasaTipo: tasaModo,
+                tasaUsada: conv.tasaUsada || 0,
+                tarjetaId: (trjId && trjId !== '__EFECTIVO__') ? trjId : null,
+                tarjetasDistribucion: (trjId && trjId !== '__EFECTIVO__') ? [{ tarjetaId: trjId, montoUsd: conv.usd }] : [],
+                cobrado: aplicarAhora,
+                montoCobrado: aplicarAhora ? conv.usd : 0,
+                fechaCobro: aplicarAhora ? new Date().toISOString() : undefined,
+                timestamp: nowMs,
+                fechaActualizacion: nowMs
+            };
+            APP_STATE.finanzas.ingresos.unshift(itemCreado);
         }
 
+        if (aplicarAhora && trjId && trjId !== '__EFECTIVO__' && typeof aplicarTarjetasMovimientoFinanzas === 'function') {
+            var movAplicado = aplicarTarjetasMovimientoFinanzas(
+                itemCreado,
+                !esGasto,
+                [{ tarjetaId: trjId, montoUsd: conv.usd }],
+                (esGasto ? 'Gasto: ' : 'Ingreso: ') + con
+            );
+            if (!movAplicado || movAplicado.length === 0) {
+                if (esGasto) {
+                    itemCreado.pagado = false;
+                    itemCreado.montoAbonado = 0;
+                    delete itemCreado.fechaPago;
+                } else {
+                    itemCreado.cobrado = false;
+                    itemCreado.montoCobrado = 0;
+                    delete itemCreado.fechaCobro;
+                }
+                alert("Guardado pendiente: no hay tasa disponible para actualizar el saldo de la tarjeta seleccionada.");
+            }
+        }
+
+        _guardarPrefsAsistenteFinanza({ moneda: monIn, tasaTipo: tasaModo, tarjetaId: trjId });
         sumarExp(10);
         MonarcaDB.save(APP_STATE);
         if (inCon) inCon.value = "";
         if (inMon) inMon.value = "";
         cerrarAsistenteRapido();
         if (typeof renderizarFinanzas === 'function') renderizarFinanzas(APP_STATE.finanzas);
+        if (typeof renderizarTarjetasFinanzas === 'function') renderizarTarjetasFinanzas();
         if (typeof cargarFinanzas === 'function') cargarFinanzas();
-        alert(esGasto ? "🔴 Gasto registrado exitosamente (+10 EXP)." : "🟢 Ingreso registrado exitosamente (+10 EXP).");
+        if (typeof renderizarPulsoDiarioHome === 'function') renderizarPulsoDiarioHome();
+
+        var resumenMonto = monIn === 'VES'
+            ? (_formatearBsAsistente(conv.bs) + ' ($' + conv.usd.toFixed(2) + ')')
+            : ('$' + conv.usd.toFixed(2));
+        var msgExito = (esGasto ? 'Gasto ' : 'Ingreso ') + resumenMonto + ' · ' + con + ' (+10 EXP)';
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca(msgExito, esGasto ? '🔴' : '🟢');
+        } else {
+            alert((esGasto ? '🔴 ' : '🟢 ') + msgExito);
+        }
     }
 }
 
@@ -2019,7 +2442,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '11.54';
+var MONARCA_APP_VERSION = '11.55';
 var MONARCA_APP_VERSION_FECHA = '2026-12-03';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
