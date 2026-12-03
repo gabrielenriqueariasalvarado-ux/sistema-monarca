@@ -737,6 +737,9 @@ function formatearErrorGeminiIA(status, bodyText, modelo) {
     if (status === 429 || low.indexOf('quota') !== -1 || low.indexOf('rate limit') !== -1) {
         return '⏳ Límite temporal de solicitudes alcanzado (429). Espera unos segundos o cambia a **Gemini 3.5 Flash-Lite** en ⚙️ Configurar API.';
     }
+    if (status === 503 || low.indexOf('high demand') !== -1 || low.indexOf('unavailable') !== -1 || low.indexOf('overloaded') !== -1) {
+        return '⏳ Servidores de **' + modelo + '** momentáneamente saturados (503). Toca **Regenerar** o cambia entre **Gemini 3.8 Flash** y **Gemini 3.5 Flash-Lite** en el selector superior.';
+    }
     if (status === 404 || low.indexOf('not found') !== -1) {
         return '⚠️ Modelo "' + modelo + '" no disponible para esta cuenta. Prueba seleccionar **Gemini 3.8 Flash** en ⚙️ Configurar API.';
     }
@@ -772,11 +775,50 @@ function _finalizarStepStreamIA(tracker) {
     return step;
 }
 
+function _resolverIntentosModeloIA(modelo) {
+    var base = modelo || 'gemini-3.8-flash';
+    var alterno = (base === 'gemini-3.5-flash-lite') ? 'gemini-3.8-flash' : 'gemini-3.5-flash-lite';
+    var intentos = [
+        { modelo: base, delayMs: 0 },
+        { modelo: base, delayMs: 900 }
+    ];
+    if (alterno !== base) {
+        intentos.push({ modelo: alterno, delayMs: 400 });
+    }
+    return intentos;
+}
+
+function _esperarAbortableIA(ms, abortSignal) {
+    if (!ms || ms <= 0) return Promise.resolve();
+    return new Promise(function(resolve, reject) {
+        if (abortSignal && abortSignal.aborted) {
+            var ab0 = new Error('Aborted');
+            ab0.name = 'AbortError';
+            reject(ab0);
+            return;
+        }
+        var onAbort = null;
+        var tid = setTimeout(function() {
+            if (abortSignal && onAbort) abortSignal.removeEventListener('abort', onAbort);
+            resolve();
+        }, ms);
+        if (abortSignal) {
+            onAbort = function() {
+                clearTimeout(tid);
+                var ab1 = new Error('Aborted');
+                ab1.name = 'AbortError';
+                reject(ab1);
+            };
+            abortSignal.addEventListener('abort', onAbort, { once: true });
+        }
+    });
+}
+
 async function llamarGeminiInteractionsStream(params, onDelta, abortSignal) {
     var apiKey = params.apiKey;
-    var modelo = params.modelo || 'gemini-3.8-flash';
+    var modeloPrincipal = params.modelo || 'gemini-3.8-flash';
     var body = {
-        model: modelo,
+        model: modeloPrincipal,
         input: params.steps,
         store: false,
         stream: true
@@ -794,26 +836,51 @@ async function llamarGeminiInteractionsStream(params, onDelta, abortSignal) {
         body.tools = toolsList;
     }
 
-    var resp;
-    try {
-        resp = await fetch(MONARCA_IA_ENDPOINT + '?alt=sse', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey
-            },
-            body: JSON.stringify(body),
-            signal: abortSignal
-        });
-    } catch (netErr) {
-        if (netErr && netErr.name === 'AbortError') throw netErr;
-        throw new Error('🌐 No se pudo conectar con los servidores de Google Gemini. Verifica tu conexión a internet o prueba de nuevo en unos segundos.');
-    }
+    var intentos = _resolverIntentosModeloIA(modeloPrincipal);
+    var resp = null;
+    var modeloUsado = modeloPrincipal;
+    for (var iInt = 0; iInt < intentos.length; iInt++) {
+        var cfgInt = intentos[iInt];
+        modeloUsado = cfgInt.modelo;
+        if (cfgInt.delayMs > 0) {
+            if (typeof params.onRetryStatus === 'function') {
+                var avisoRetry = (cfgInt.modelo !== modeloPrincipal)
+                    ? ('🔄 ' + modeloPrincipal + ' saturado, cambiando temporalmente a ' + cfgInt.modelo + '...')
+                    : ('🔄 Reintentando conexión con ' + cfgInt.modelo + '...');
+                params.onRetryStatus(avisoRetry);
+            }
+            await _esperarAbortableIA(cfgInt.delayMs, abortSignal);
+        }
+        body.model = modeloUsado;
+        try {
+            resp = await fetch(MONARCA_IA_ENDPOINT + '?alt=sse', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-goog-api-key': apiKey
+                },
+                body: JSON.stringify(body),
+                signal: abortSignal
+            });
+        } catch (netErr) {
+            if (netErr && netErr.name === 'AbortError') throw netErr;
+            if (iInt < intentos.length - 1) continue;
+            throw new Error('🌐 No se pudo conectar con los servidores de Google Gemini. Verifica tu conexión a internet o prueba de nuevo en unos segundos.');
+        }
 
-    if (!resp.ok) {
+        if (resp.ok) {
+            if (iInt > 0 && typeof params.onRetryStatus === 'function') {
+                params.onRetryStatus('');
+            }
+            break;
+        }
         var errTxt = '';
         try { errTxt = await resp.text(); } catch (e) {}
-        throw new Error(formatearErrorGeminiIA(resp.status, errTxt, modelo));
+        var esTransitorio = (resp.status === 503 || resp.status === 502 || resp.status === 504 || resp.status === 500 || resp.status === 429);
+        if (esTransitorio && iInt < intentos.length - 1) {
+            continue;
+        }
+        throw new Error(formatearErrorGeminiIA(resp.status, errTxt, modeloUsado));
     }
 
     var contentType = (resp.headers && resp.headers.get('content-type')) ? String(resp.headers.get('content-type')).toLowerCase() : '';
@@ -1030,6 +1097,11 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
                             : ('⚡ Preparando ' + toolName + '...');
                         callbacks.onToolStatus(descT, toolLogs.slice());
                     }
+                },
+                onRetryStatus: function(avisoTxt) {
+                    if (typeof callbacks.onToolStatus === 'function') {
+                        callbacks.onToolStatus(avisoTxt || '', toolLogs.slice());
+                    }
                 }
             },
             function(deltaTxt, acumRonda) {
@@ -1113,7 +1185,12 @@ async function ejecutarFlujoGeminiConHerramientas(params, callbacks, abortSignal
                 systemInstruction: (params.systemInstruction ? params.systemInstruction + '\n\n' : '') +
                     'Resume ahora en español claro para el usuario los resultados obtenidos y cualquier error concreto de las herramientas ejecutadas.',
                 googleSearch: false,
-                tools: []
+                tools: [],
+                onRetryStatus: function(avisoTxt) {
+                    if (typeof callbacks.onToolStatus === 'function') {
+                        callbacks.onToolStatus(avisoTxt || '', toolLogs.slice());
+                    }
+                }
             },
             function(deltaTxt, acumRonda) {
                 if (typeof callbacks.onDelta === 'function') {

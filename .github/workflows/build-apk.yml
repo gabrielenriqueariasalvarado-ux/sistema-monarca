@@ -71,10 +71,12 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.51)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.52)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.51
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.52
             Esta versión nativa incluye:
+            - 🛡️ **Reintento Automático y Respaldo ante Saturación `503` de Gemini (v11.52)**:
+              - Si el modelo seleccionado (`Gemini 3.5 Flash-Lite` o `Gemini 3.8 Flash`) devuelve error `503 High Demand` durante una respuesta o tras consultar WhatsApp/PC, Emily reintenta automáticamente y alterna temporalmente al otro modelo gratuito sin cortar la conversación.
             - 🎙️ **Lectura Cronológica Reciente & Transcripción Completa de Audios WhatsApp (v11.51)**:
               - **Mensajes Más Recientes Siempre al Día**: Corregida la consulta de chats para priorizar los últimos mensajes en orden cronológico y detectar de inmediato notas de voz entrantes.
               - **Transcripción Fiable + Respuesta Garantizada**: Ampliado el tiempo límite para notas de voz OpenClaw (`130 s`) y añadido turno final de resumen en `Emily IA` para evitar respuestas vacías cuando finaliza múltiples herramientas.

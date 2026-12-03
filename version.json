@@ -1,5 +1,5 @@
 {
-  "version": "11.51",
+  "version": "11.52",
   "fecha": "2026-12-03",
-  "resumen": "Corrección de lectura reciente y transcripción de notas de voz WhatsApp (v11.51): Emily IA lee los mensajes MÁS RECIENTES de cada chat en orden cronológico, amplía la espera para notas de voz OpenClaw a 130 s y garantiza respuesta de texto resumida al finalizar rondas de herramientas sin quedar en silencio."
+  "resumen": "Reintento automático y respaldo ante saturación 503 de Gemini (v11.52): si Gemini 3.5 Flash-Lite o 3.8 Flash responden 503 por alta demanda tras ejecutar herramientas (ej. WhatsApp o PC), Emily reintenta automáticamente y alterna temporalmente al modelo gratuito disponible sin perder tu consulta."
 }
