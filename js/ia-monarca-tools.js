@@ -625,7 +625,7 @@
                 properties: {
                     vista: {
                         type: 'string',
-                        description: 'Sección destino: home, calendario, finanzas, quests, habitos, habilidades, rutinas, ejercicios, estado_personal, ideas, operatividad, conocimiento, vocabulario, labores, boom, barberia, trainer, personas, inventario, reproductor, ruleta, perfil, ia.'
+                        description: 'Sección destino: home, calendario, finanzas, quests, habitos, habilidades, rutinas, ejercicios, estado_personal, ideas, operatividad, conocimiento, vocabulario, labores, boom, barberia, trainer, personas, inventario, reproductor, ruleta, perfil, ia, yo.'
                     },
                     subtab: {
                         type: 'string',
@@ -893,15 +893,35 @@
         {
             type: 'function',
             name: 'monarca_enviar_whatsapp',
-            description: 'Envía un mensaje de texto por WhatsApp Business usando wacli en tu PC vía Auto-PC. SOLO usar con confirmado=true después de haberle mostrado al usuario destinatario y mensaje exacto y haber recibido su confirmación explícita.',
+            description: 'Envía uno o varios mensajes consecutivos de texto por WhatsApp Business usando wacli en tu PC vía Auto-PC (e intenta marcar automáticamente ese chat como leído). SOLO usar con confirmado=true después de haberle mostrado al usuario destinatario y el/los mensaje(s) exacto(s) y haber recibido su confirmación explícita.',
             parameters: {
                 type: 'object',
                 properties: {
                     destinatario: { type: 'string', description: 'Nombre del contacto en agenda/WhatsApp, teléfono (+58...) o JID (@s.whatsapp.net / @g.us).' },
-                    mensaje: { type: 'string', description: 'Texto exacto a enviar por WhatsApp Business.' },
+                    mensaje: { type: 'string', description: 'Texto exacto a enviar por WhatsApp Business cuando sea un solo mensaje.' },
+                    mensajes: {
+                        type: 'array',
+                        items: { type: 'string' },
+                        description: 'Lista de varios mensajes cortos consecutivos (máx. 8) cuando se envíe la respuesta dividida en varios mensajes naturales.'
+                    },
+                    marcar_leido: { type: 'boolean', description: 'Marcar automáticamente el chat como leído/visto tras enviar (por defecto true).' },
                     confirmado: { type: 'boolean', description: 'Debe ser true únicamente cuando el usuario ya confirmó el borrador exacto en el turno previo.' }
                 },
-                required: ['destinatario', 'mensaje']
+                required: ['destinatario']
+            }
+        },
+        {
+            type: 'function',
+            name: 'monarca_marcar_whatsapp_leido',
+            description: 'Marca un chat o sus mensajes recientes de WhatsApp Business como vistos/leídos usando wacli vía Auto-PC (envía recibos de lectura cuando aplica).',
+            parameters: {
+                type: 'object',
+                properties: {
+                    chat_o_contacto: { type: 'string', description: 'Nombre del contacto/grupo, teléfono (+58...) o JID (@s.whatsapp.net / @g.us).' },
+                    through_message_id: { type: 'string', description: 'Opcional: ID exacto (msgId) del mensaje entrante hasta el cual marcar como leído.' },
+                    enviar_recibos: { type: 'boolean', description: 'Enviar recibos de lectura (visto) al contacto según privacidad de WhatsApp (por defecto true).' }
+                },
+                required: ['chat_o_contacto']
             }
         },
         {
@@ -1291,7 +1311,13 @@
             'mp3': 'vista-reproductor',
             'ruleta': 'vista-ruleta',
             'perfil': 'vista-perfil',
-            'ia': 'vista-ia'
+            'ia': 'vista-ia',
+            'yo': 'vista-yo',
+            'mi-yo': 'vista-yo',
+            'miyo': 'vista-yo',
+            'clon': 'vista-yo',
+            'clon-ia': 'vista-yo',
+            'clon_ia': 'vista-yo'
         };
         var vistaId = mapa[v] || (rawVista && String(rawVista).indexOf('vista-') === 0 ? String(rawVista) : 'vista-home');
         var subtab = rawSubtab ? _norm(rawSubtab) : '';
@@ -2835,15 +2861,34 @@
         };
     }
 
+    function _normalizarListaMensajesWA(args) {
+        var lista = [];
+        if (Array.isArray(args.mensajes)) {
+            for (var i = 0; i < args.mensajes.length; i++) {
+                var txt = String(args.mensajes[i] || '').trim();
+                if (txt) lista.push(txt);
+                if (lista.length >= 8) break;
+            }
+        }
+        if (lista.length === 0 && args.mensaje) {
+            var single = String(args.mensaje || '').trim();
+            if (single) lista.push(single);
+        }
+        return lista;
+    }
+
     async function _execEnviarWhatsApp(args) {
         args = args || {};
         var rawDest = String(args.destinatario || '').trim();
-        var msg = String(args.mensaje || '').trim();
-        if (!rawDest || !msg) {
+        var msgs = _normalizarListaMensajesWA(args);
+        if (!rawDest || msgs.length === 0) {
             return { data: { ok: false, error: 'Falta destinatario o mensaje.' }, label: 'Faltan datos' };
         }
         var ref = _resolverContactoAgendaWhatsApp(rawDest);
         var labelDest = ref.nombre ? (ref.nombre + ' (' + ref.target + ')') : ref.target;
+        var previewJoined = msgs.length === 1
+            ? msgs[0]
+            : msgs.map(function(m, idx) { return (idx + 1) + ') ' + m; }).join('\n');
 
         if (args.confirmado !== true) {
             return {
@@ -2852,25 +2897,32 @@
                     requiere_confirmacion: true,
                     destinatario: ref.target,
                     destinatario_etiqueta: labelDest,
-                    mensaje: msg,
-                    instrucciones: 'Muestra al usuario Para: ' + labelDest + ' y Mensaje exacto: «' + msg + '» y espera su confirmación explícita antes de volver a llamar con confirmado=true.'
+                    mensaje: previewJoined,
+                    mensajes: msgs,
+                    instrucciones: msgs.length === 1
+                        ? ('Muestra al usuario Para: ' + labelDest + ' y Mensaje exacto: «' + msgs[0] + '» y espera su confirmación explícita antes de volver a llamar con confirmado=true.')
+                        : ('Muestra al usuario Para: ' + labelDest + ' y los ' + msgs.length + ' mensajes exactos en orden:\n' + previewJoined + '\nEspera su confirmación explícita antes de volver a llamar con confirmado=true.')
                 },
                 esEscritura: true,
                 label: 'Confirmar WhatsApp 💬'
             };
         }
 
+        var rpcTimeout = msgs.length > 1 ? 55000 : 35000;
         var res = await _invocarOpenClawRpc('wa_send_text', {
             to: ref.target,
-            message: msg,
+            message: msgs[0],
+            messages: msgs,
+            mark_read: args.marcar_leido !== false,
             confirmado: true
-        }, 35000);
+        }, rpcTimeout);
         if (!res || !res.ok) {
             return {
                 data: {
                     ok: false,
                     requiresConfirmation: !!(res && res.requiresConfirmation),
                     sessionRevoked: !!(res && res.sessionRevoked),
+                    partialData: (res && res.data) ? res.data : undefined,
                     error: (res && res.error) ? res.error : 'No se pudo enviar el mensaje de WhatsApp.'
                 },
                 esEscritura: true,
@@ -2881,7 +2933,38 @@
         return {
             data: Object.assign({ ok: true, destinatario: ref.nombre || ref.target }, res.data || {}),
             esEscritura: true,
-            label: 'WhatsApp enviado 💬'
+            label: msgs.length > 1 ? ('WhatsApp enviados (' + msgs.length + ') 💬') : 'WhatsApp enviado 💬'
+        };
+    }
+
+    async function _execMarcarWhatsAppLeido(args) {
+        args = args || {};
+        var rawChat = String(args.chat_o_contacto || args.destinatario || args.chat || '').trim();
+        if (!rawChat) {
+            return { data: { ok: false, error: 'Indica el contacto, teléfono o JID del chat a marcar como visto.' }, label: 'Falta contacto' };
+        }
+        var ref = _resolverContactoAgendaWhatsApp(rawChat);
+        var res = await _invocarOpenClawRpc('wa_mark_read', {
+            chat: ref.target,
+            through_message_id: String(args.through_message_id || ''),
+            receipts: args.enviar_recibos !== false
+        }, 30000);
+        if (!res || !res.ok) {
+            return {
+                data: {
+                    ok: false,
+                    sessionRevoked: !!(res && res.sessionRevoked),
+                    error: (res && res.error) ? res.error : 'No se pudo marcar el chat como visto en wacli.'
+                },
+                esEscritura: true,
+                label: 'Error visto WA ⚠️'
+            };
+        }
+        _notificarToast('👁️ Chat marcado visto: ' + (ref.nombre || ref.target), '👁️');
+        return {
+            data: Object.assign({ ok: true, contacto: ref.nombre || ref.target }, res.data || {}),
+            esEscritura: true,
+            label: 'WhatsApp visto 👁️'
         };
     }
 
@@ -2929,6 +3012,7 @@
         'monarca_girar_ruleta': { fn: _execGirarRuleta, icono: '🎲', escritura: true },
         'monarca_gestionar_personas': { fn: _execGestionarPersonas, icono: '👥', escritura: true },
         'monarca_enviar_whatsapp': { fn: _execEnviarWhatsApp, icono: '💬', escritura: true },
+        'monarca_marcar_whatsapp_leido': { fn: _execMarcarWhatsAppLeido, icono: '👁️', escritura: true },
         'monarca_ejecutar_openclaw_pc': { fn: _execEjecutarOpenClawPC, icono: '🖥️', escritura: true }
     };
 
@@ -3011,6 +3095,7 @@
             'monarca_girar_ruleta': '🎲 Girando Ruleta Semanal...',
             'monarca_gestionar_personas': '👥 Actualizando Agenda de Personas...',
             'monarca_enviar_whatsapp': '💬 Procesando envío WhatsApp Business...',
+            'monarca_marcar_whatsapp_leido': '👁️ Marcando chat WhatsApp como visto...',
             'monarca_ejecutar_openclaw_pc': '🖥️ Ejecutando tarea en tu PC vía OpenClaw...'
         };
         return mapa[nombre] || ('⚡ Ejecutando ' + nombre + '...');

@@ -872,6 +872,8 @@ function cambiarVista(vistaId, noPushState, opts) {
         case 'vista-ia':
             if (typeof cargarVistaIA === 'function') cargarVistaIA();
             break;
+        case 'vista-yo':
+            break;
     }
 }
 
@@ -2017,7 +2019,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '11.53';
+var MONARCA_APP_VERSION = '11.54';
 var MONARCA_APP_VERSION_FECHA = '2026-12-03';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';

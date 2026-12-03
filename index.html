@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.53">
+    <link rel="stylesheet" href="style.css?v=11.54">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.53</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.54</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.53</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.54</div>
                     </div>
                 </div>
             </div>
@@ -475,6 +475,23 @@
                 </div>
                 <div class="menu-card-footer">
                     <span class="menu-card-arrow" style="color: #c084fc;">Conversar →</span>
+                </div>
+            </div>
+
+            <!-- 15. CLON IA PERSONAL "YO" (EN DESARROLLO) -->
+            <div class="menu-card menu-card-yo" onclick="cambiarVista('vista-yo')">
+                <div class="menu-card-top">
+                    <div class="menu-icon" style="color: #fbbf24;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle><path d="M17.5 3.5l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2z" fill="currentColor" stroke="none"></path></svg>
+                    </div>
+                    <span class="menu-badge yo-dev-badge">EN DESARROLLO</span>
+                </div>
+                <div>
+                    <h3>Yo</h3>
+                    <p>Clon IA · Piensa y Responde Como Tú</p>
+                </div>
+                <div class="menu-card-footer">
+                    <span class="menu-card-arrow" style="color: #fbbf24;">Ver estado →</span>
                 </div>
             </div>
         </div>
@@ -5154,6 +5171,49 @@
         </div>
     </div>
 
+    <!-- VISTA 15: CLON IA PERSONAL "YO" (EN DESARROLLO v11.54) -->
+    <div id="vista-yo" class="tab-content">
+        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
+            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
+        </button>
+
+        <div class="yo-dev-shell">
+            <section class="yo-dev-hero">
+                <div class="yo-dev-status-pill">
+                    <span class="yo-dev-dot" aria-hidden="true"></span>
+                    <span>En Desarrollo · Próxima App</span>
+                </div>
+                <h2 class="yo-dev-title">Yo · Clon Cognitivo Personal</h2>
+                <p class="yo-dev-subtitle">
+                    Una inteligencia artificial dedicada exclusivamente a pensar, decidir y responder como si fuese Gabriel Arias.
+                    La iremos configurando y calibrando paso a paso hasta lograr un nivel de precisión impresionante.
+                </p>
+            </section>
+
+            <div class="yo-roadmap-grid">
+                <article class="yo-roadmap-card">
+                    <div class="yo-roadmap-ico">🗣️</div>
+                    <h3>Voz & Estilo Propio</h3>
+                    <p>Captura tu forma natural de escribir, expresiones, ritmo, humor y trato distinto según cada persona o contexto.</p>
+                </article>
+                <article class="yo-roadmap-card">
+                    <div class="yo-roadmap-ico">🧠</div>
+                    <h3>Criterio & Decisiones</h3>
+                    <p>Modela tus prioridades, principios, límites, forma de negociar y cómo respondes ante problemas reales.</p>
+                </article>
+                <article class="yo-roadmap-card">
+                    <div class="yo-roadmap-ico">🎯</div>
+                    <h3>Calibración Progresiva</h3>
+                    <p>Pruebas continuas con ejemplos reales y ajustes finos por capas hasta alcanzar fidelidad casi indistinguible de ti.</p>
+                </article>
+            </div>
+
+            <div class="yo-dev-footnote">
+                🛠️ <strong>Estado actual:</strong> Estructura reservada en Sistema Monarca. Cuando quieras comenzar a diseñarla y entrenarla, trabajaremos aquí su motor de personalidad, memoria y calibración de precisión.
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL CONFIGURACIÓN DE CONEXIÓN GEMINI API (v11.28) -->
     <div id="modal-config-ia" class="modal-overlay" style="display: none;">
         <div class="modal-system-window" style="max-width: 520px; width: 94%; max-height: 90vh; display: flex; flex-direction: column;">
@@ -8471,30 +8531,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.53"></script>
-    <script src="js/permisos.js?v=11.53"></script>
-    <script src="js/perfil.js?v=11.53"></script>
-    <script src="js/progresion.js?v=11.53"></script>
-    <script src="js/estado-personal.js?v=11.53"></script>
-    <script src="js/finanzas.js?v=11.53"></script>
-    <script src="js/ideas.js?v=11.53"></script>
-    <script src="js/mqtt-autopc.js?v=11.53"></script>
-    <script src="js/dinamicas.js?v=11.53"></script>
-    <script src="js/calendario.js?v=11.53"></script>
-    <script src="js/inventario.js?v=11.53"></script>
-    <script src="js/reproductor.js?v=11.53"></script>
-    <script src="js/ia-monarca-tools.js?v=11.53"></script>
-    <script src="js/ia.js?v=11.53"></script>
-    <script src="js/jarvis-voz.js?v=11.53"></script>
+    <script src="js/core.js?v=11.54"></script>
+    <script src="js/permisos.js?v=11.54"></script>
+    <script src="js/perfil.js?v=11.54"></script>
+    <script src="js/progresion.js?v=11.54"></script>
+    <script src="js/estado-personal.js?v=11.54"></script>
+    <script src="js/finanzas.js?v=11.54"></script>
+    <script src="js/ideas.js?v=11.54"></script>
+    <script src="js/mqtt-autopc.js?v=11.54"></script>
+    <script src="js/dinamicas.js?v=11.54"></script>
+    <script src="js/calendario.js?v=11.54"></script>
+    <script src="js/inventario.js?v=11.54"></script>
+    <script src="js/reproductor.js?v=11.54"></script>
+    <script src="js/ia-monarca-tools.js?v=11.54"></script>
+    <script src="js/ia.js?v=11.54"></script>
+    <script src="js/jarvis-voz.js?v=11.54"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.53"></script>
+    <script type="module" src="js/firebase-config.js?v=11.54"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.53')
+                navigator.serviceWorker.register('sw.js?v=11.54')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

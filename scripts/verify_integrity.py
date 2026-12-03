@@ -25,6 +25,8 @@ checks = [
     "cambiarVista('vista-calendario')",
     "cambiarVista('vista-inventario')",
     "cambiarVista('vista-reproductor')",
+    "cambiarVista('vista-yo')",
+    'id="vista-yo"',
     "btn-jarvis-voz-flotante",
     "btn-asistente-flotante"
 ]

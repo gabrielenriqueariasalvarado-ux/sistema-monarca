@@ -1,5 +1,5 @@
 {
-  "version": "11.53",
+  "version": "11.54",
   "fecha": "2026-12-03",
-  "resumen": "Resúmenes con audios WhatsApp incluidos al instante (v11.53): al pedir el resumen de un chat, Emily IA descarga y escucha automáticamente las notas de voz recientes en paralelo (~1-3 s vía AudioContent + caché local en Auto-PC) sin requerir msgId manual ni errores por espera larga."
+  "resumen": "WhatsApp visto + respuestas como tú en varios mensajes + nueva App \"Yo\" En Desarrollo (v11.54): añadido monarca_marcar_whatsapp_leido (wacli chats mark-read --receipts), marcado automático al enviar, soporte de varios mensajes consecutivos redactados con tu estilo (con confirmación previa) y tarjeta/vista \"Yo · En Desarrollo\" en Apps."
 }
