@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.64">
+    <link rel="stylesheet" href="style.css?v=11.65">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.64</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.65</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.64</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.65</div>
                     </div>
                 </div>
             </div>
@@ -2186,13 +2186,13 @@
                             </div>
                         </div>
                         <div class="plan-topbar-actions">
-                            <button type="button" class="btn-add-finanza" onclick="abrirModalCompraPlanificada()" style="background: rgba(168, 85, 247, 0.2); border-color: #c084fc; color: #f3e8ff;">
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalCompraPlanificada()" title="Agregar compra planeada" style="background: rgba(168, 85, 247, 0.2); border-color: #c084fc; color: #f3e8ff;">
                                 🛒 + Compra
                             </button>
-                            <button type="button" class="btn-add-finanza" onclick="abrirModalGasto('programado')" style="background: rgba(245, 158, 11, 0.16); border-color: #f59e0b; color: #fbbf24;">
-                                📅 + Gasto Prog.
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalGasto('programado')" title="Agregar gasto programado" style="background: rgba(245, 158, 11, 0.16); border-color: #f59e0b; color: #fbbf24;">
+                                📅 + Prog.
                             </button>
-                            <button type="button" class="btn-add-finanza" onclick="abrirModalDeuda()" style="background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #7dd3fc;">
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalDeuda()" title="Registrar nueva deuda" style="background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #7dd3fc;">
                                 🛡️ + Deuda
                             </button>
                         </div>
@@ -2207,7 +2207,7 @@
                             <h3 class="finanzas-section-title">
                                 <span>🛡️</span> DEUDAS &amp; RECORDATORIOS DE PAGO
                             </h3>
-                            <button class="btn-add-finanza" onclick="abrirModalDeuda()" style="border-color: #f59e0b; color: #fbbf24; background: rgba(245, 158, 11, 0.15);">
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalDeuda()" style="border-color: #f59e0b; color: #fbbf24; background: rgba(245, 158, 11, 0.15);">
                                 <span>➕</span> Nueva Deuda
                             </button>
                         </div>
@@ -2227,7 +2227,7 @@
                             <h3 class="finanzas-section-title">
                                 <span>🎯</span> METAS FINANCIERAS (CUOTAS DE QUINCE Y ÚLTIMO)
                             </h3>
-                            <button class="btn-add-finanza" onclick="abrirModalMeta()" style="border-color: #10b981; color: #34d399; background: rgba(16, 185, 129, 0.15);">
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalMeta()" style="border-color: #10b981; color: #34d399; background: rgba(16, 185, 129, 0.15);">
                                 <span>➕</span> Nueva Meta Financiera
                             </button>
                         </div>
@@ -8855,30 +8855,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.64"></script>
-    <script src="js/permisos.js?v=11.64"></script>
-    <script src="js/perfil.js?v=11.64"></script>
-    <script src="js/progresion.js?v=11.64"></script>
-    <script src="js/estado-personal.js?v=11.64"></script>
-    <script src="js/finanzas.js?v=11.64"></script>
-    <script src="js/ideas.js?v=11.64"></script>
-    <script src="js/mqtt-autopc.js?v=11.64"></script>
-    <script src="js/dinamicas.js?v=11.64"></script>
-    <script src="js/calendario.js?v=11.64"></script>
-    <script src="js/inventario.js?v=11.64"></script>
-    <script src="js/reproductor.js?v=11.64"></script>
-    <script src="js/ia-monarca-tools.js?v=11.64"></script>
-    <script src="js/ia.js?v=11.64"></script>
-    <script src="js/jarvis-voz.js?v=11.64"></script>
+    <script src="js/core.js?v=11.65"></script>
+    <script src="js/permisos.js?v=11.65"></script>
+    <script src="js/perfil.js?v=11.65"></script>
+    <script src="js/progresion.js?v=11.65"></script>
+    <script src="js/estado-personal.js?v=11.65"></script>
+    <script src="js/finanzas.js?v=11.65"></script>
+    <script src="js/ideas.js?v=11.65"></script>
+    <script src="js/mqtt-autopc.js?v=11.65"></script>
+    <script src="js/dinamicas.js?v=11.65"></script>
+    <script src="js/calendario.js?v=11.65"></script>
+    <script src="js/inventario.js?v=11.65"></script>
+    <script src="js/reproductor.js?v=11.65"></script>
+    <script src="js/ia-monarca-tools.js?v=11.65"></script>
+    <script src="js/ia.js?v=11.65"></script>
+    <script src="js/jarvis-voz.js?v=11.65"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.64"></script>
+    <script type="module" src="js/firebase-config.js?v=11.65"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.64')
+                navigator.serviceWorker.register('sw.js?v=11.65')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

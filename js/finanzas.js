@@ -895,39 +895,23 @@ function clasificarOrigenIngreso(item) {
 }
 
 function cambiarTabIngresos(tab) {
-    var tabVal = (tab === 'fijos' || tab === 'aleatorios' || tab === 'almacen' || tab === 'almacen_labores') ? tab : 'todos';
+    var tabVal = (tab === 'fijos' || tab === 'aleatorios' || tab === 'almacen' || tab === 'almacen_labores')
+        ? (tab === 'almacen_labores' ? 'almacen' : tab)
+        : 'todos';
     ESTADO_FINANZAS.tabIngresosActivo = tabVal;
-    var btnT = document.getElementById('tab-ingresos-todos');
-    var btnF = document.getElementById('tab-ingresos-fijos');
-    var btnA = document.getElementById('tab-ingresos-aleatorios');
-    var btnAlm = document.getElementById('tab-ingresos-almacen');
-    var visT = document.getElementById('vista-ingresos-todos');
-    var visF = document.getElementById('vista-ingresos-fijos');
-    var visA = document.getElementById('vista-ingresos-aleatorios');
-    var visAlm = document.getElementById('vista-ingresos-almacen');
-
-    if (btnT) btnT.classList.remove('active');
-    if (btnF) btnF.classList.remove('active');
-    if (btnA) btnA.classList.remove('active');
-    if (btnAlm) btnAlm.classList.remove('active');
-    if (visT) visT.style.display = 'none';
-    if (visF) visF.style.display = 'none';
-    if (visA) visA.style.display = 'none';
-    if (visAlm) visAlm.style.display = 'none';
-
-    if (tabVal === 'fijos') {
-        if (btnF) btnF.classList.add('active');
-        if (visF) visF.style.display = 'block';
-    } else if (tabVal === 'aleatorios') {
-        if (btnA) btnA.classList.add('active');
-        if (visA) visA.style.display = 'block';
-    } else if (tabVal === 'almacen' || tabVal === 'almacen_labores') {
-        if (btnAlm) btnAlm.classList.add('active');
-        if (visAlm) visAlm.style.display = 'block';
-    } else {
-        if (btnT) btnT.classList.add('active');
-        if (visT) visT.style.display = 'block';
-    }
+    var tabs = {
+        todos: { btn: 'tab-ingresos-todos', vis: 'vista-ingresos-todos' },
+        fijos: { btn: 'tab-ingresos-fijos', vis: 'vista-ingresos-fijos' },
+        aleatorios: { btn: 'tab-ingresos-aleatorios', vis: 'vista-ingresos-aleatorios' },
+        almacen: { btn: 'tab-ingresos-almacen', vis: 'vista-ingresos-almacen' }
+    };
+    Object.keys(tabs).forEach(function(k) {
+        var activo = (k === tabVal);
+        var bEl = document.getElementById(tabs[k].btn);
+        var vEl = document.getElementById(tabs[k].vis);
+        if (bEl) bEl.classList.toggle('active', activo);
+        if (vEl) vEl.style.display = activo ? 'block' : 'none';
+    });
 }
 
 function capturarMovimientosAbiertosFinanzas() {
@@ -1390,6 +1374,7 @@ function renderizarFinanzas(fin) {
     }
     var sumIngTotEl = document.getElementById('summary-ingresos-total');
     if (sumIngTotEl) sumIngTotEl.innerText = '+$' + totIngresosVista.toFixed(2);
+    cambiarTabIngresos(ESTADO_FINANZAS.tabIngresosActivo || 'todos');
 
     // Dinero Real en Cuenta vs Por Cobrar
     var resDineroRealEl = document.getElementById('resumen-dinero-real');

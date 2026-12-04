@@ -1,5 +1,5 @@
 {
-  "version": "11.64",
+  "version": "11.65",
   "fecha": "2026-12-04",
-  "resumen": "Movimientos de Finanzas con Tarjetas Desplegables en 2 Niveles (v11.64): al abrir Finanzas → Movimientos se muestran solo 2 tarjetas colapsables básicas (Entradas y Salidas); al desplegarlas muestran todos sus movimientos de forma limpia y compacta sin sobrecarga visual; y al desplegar cada movimiento se revela toda su información y acciones."
+  "resumen": "Pulido Integral Móvil & Navegación sin Recortes (v11.65): navegación 2×2 completa en Finanzas sin pestañas cortadas, chips de cuentas bancarias visibles sin desbordes, montos completos en Tarjetas (sin '...'), filtros visibles en Planificación y Calendario, banner de Vacaciones Boom legible, pestañas 3×1 completas en Auto-PC y espacio inferior libre sobre la barra flotante."
 }

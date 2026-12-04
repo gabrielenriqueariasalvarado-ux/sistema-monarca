@@ -106,7 +106,7 @@ button:active {
     max-width: 880px;
     min-width: 0;
     margin: 0 auto;
-    padding-bottom: 50px;
+    padding-bottom: calc(114px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Títulos Principales con Jerarquía Clara */
@@ -4122,6 +4122,14 @@ body.modal-open {
     border-left: 4px solid #f59e0b;
     border-radius: 12px;
     padding: 10px 14px;
+}
+
+@media (max-width: 560px) {
+    .cal-vacation-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 9px;
+    }
 }
 
 .cal-vacation-chip {
@@ -19722,22 +19730,22 @@ input.fin-gasto-monto-input {
 }
 
 .tarjeta-kpi-value {
-    font-size: 18px;
+    font-size: clamp(13.5px, 3.6vw, 18px);
     font-weight: 800;
     color: #f8fafc;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
 }
 
 .tarjeta-kpi-sub {
-    margin-top: 2px;
+    margin-top: 3px;
     font-size: 10.5px;
     color: #64748b;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.3;
 }
 
 .tarjetas-cards-grid {
@@ -20848,21 +20856,22 @@ input.fin-gasto-monto-input {
         padding: 6px 8px;
     }
     #finanzas-secciones-nav {
-        display: flex;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        overflow-x: visible;
+        white-space: normal;
         gap: 6px;
-        padding: 5px;
+        padding: 6px;
     }
     #finanzas-secciones-nav .finanzas-tab-btn {
-        flex: 0 0 auto;
-        width: auto;
-        min-width: max-content;
-        padding: 8px 11px;
+        width: 100%;
+        min-width: 0;
+        padding: 8px 6px;
         font-size: 11.5px;
-        white-space: nowrap;
+        white-space: normal;
+        line-height: 1.25;
+        text-align: center;
+        justify-content: center;
     }
     .plan-subtabs-nav {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -22578,7 +22587,7 @@ input.fin-gasto-monto-input {
 
 @media (max-width: 600px) {
     body {
-        padding: 14px 10px 92px 10px;
+        padding: 14px 10px 108px 10px;
     }
     .card {
         padding: 16px 14px;
@@ -22587,13 +22596,13 @@ input.fin-gasto-monto-input {
         grid-template-columns: minmax(0, 1fr);
     }
     .cal-layer-filters {
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        padding-bottom: 4px;
+        flex-wrap: wrap;
+        overflow-x: visible;
+        gap: 6px;
+        padding-bottom: 0;
     }
     .cal-layer-pill {
-        flex-shrink: 0;
+        flex: 0 1 auto;
     }
     .cal-labor-day-card {
         flex-wrap: wrap;
@@ -24179,27 +24188,20 @@ input.fin-gasto-monto-input {
     .plan-topbar-actions .btn-add-finanza {
         width: 100%;
         justify-content: center;
-        padding: 8px 5px !important;
+        padding: 8px 4px !important;
         font-size: 11px !important;
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
     }
-    /* Filtros de Cola de Pagos en 1 sola línea deslizable limpia */
+    /* Filtros de Cola de Pagos envueltos limpiamente sin recortes laterales */
     .plan-filtros-bar {
         display: flex !important;
-        flex-wrap: nowrap !important;
-        overflow-x: auto;
+        flex-wrap: wrap !important;
+        overflow-x: visible !important;
         gap: 6px !important;
-        padding-bottom: 4px;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-    }
-    .plan-filtros-bar::-webkit-scrollbar {
-        display: none;
+        padding-bottom: 0;
     }
     .plan-filtros-bar > button {
-        flex: 0 0 auto;
+        flex: 0 1 auto;
         white-space: nowrap;
     }
 }
@@ -24968,17 +24970,11 @@ input.fin-gasto-monto-input {
 .fin-saldo-cuentas-strip {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 7px;
     margin-top: 11px;
     padding-top: 10px;
     border-top: 1px solid rgba(148, 163, 184, 0.14);
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-}
-
-.fin-saldo-cuentas-strip::-webkit-scrollbar {
-    display: none;
 }
 
 .fin-saldo-cuenta-chip {
@@ -24992,7 +24988,9 @@ input.fin-gasto-monto-input {
     color: #e2e8f0;
     font-size: 11.5px;
     cursor: pointer;
-    flex-shrink: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
     transition: background 0.15s ease, border-color 0.15s ease;
 }
 
@@ -25013,12 +25011,15 @@ input.fin-gasto-monto-input {
 .fin-saldo-cuenta-name {
     font-weight: 700;
     color: #cbd5e1;
+    overflow-wrap: break-word;
+    min-width: 0;
 }
 
 .fin-saldo-cuenta-val {
     font-weight: 800;
     color: #f8fafc;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .fin-saldo-cuenta-chip.is-add {
@@ -31353,6 +31354,24 @@ button.ia-tool-chip.is-clickable:hover {
     border-radius: 10px;
     border: 1px dashed rgba(148, 163, 184, 0.24);
     background: rgba(15, 23, 42, 0.45);
+}
+
+@media (max-width: 520px) {
+    .autopc-subtabs-bar {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        overflow-x: visible;
+    }
+    .autopc-subtab-btn {
+        width: 100%;
+        min-width: 0;
+        padding: 9px 4px;
+        font-size: 11px;
+        text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 }
 
 .perfil-autopc-row.is-detailed {

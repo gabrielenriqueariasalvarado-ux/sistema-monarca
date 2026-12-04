@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.64)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.65)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.64
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.65
             Esta versión nativa incluye:
+            - ✨ **Pulido Integral Móvil & Navegación sin Recortes (v11.65)**:
+              - **Finanzas sin textos cortados**: Navegación 2×2 visible en Resumen/Movimientos/Planificación/Tarjetas, chips de cuentas bancarias y filtros de Planificación envueltos sin recortes laterales, y montos completos en Bolívares dentro de Tarjetas.
+              - **Auto-PC, Calendario y Barra Inferior**: Pestañas `En cola / En curso / Listas` en cuadrícula 3×1 sin cortar contadores, banner de Vacaciones Boom y chips de capas del Calendario legibles, sincronización estable de la pestaña activa en Entradas y margen inferior global libre sobre la barra flotante.
             - 📂 **Movimientos de Finanzas en Tarjetas Desplegables de 2 Niveles (v11.64)**:
               - **Vista inicial limpia**: Al entrar en **Finanzas → Movimientos** ahora ves solo **2 tarjetas desplegables básicas** (**💵 Entradas (Ingresos)** y **💳 Salidas (Gastos)**) con su resumen de cantidad y total.
               - **Despliegue progresivo en 2 pasos**: Al abrir **Entradas** o **Salidas**, se listan todos sus movimientos de forma compacta sin exceso de detalles (incluyendo la pestaña **📋 Todas** por defecto en Entradas); al tocar cualquier movimiento individual, se despliega toda su información, insignias y botones de acción.
