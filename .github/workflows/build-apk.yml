@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.62)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.63)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.62
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.63
             Esta versión nativa incluye:
+            - ↕️ **Reordenamiento de Cola Auto-PC ↔ Emily & Blindaje Secuencial (v11.63)**:
+              - **Ordena tus prioridades desde el teléfono o el PC**: En **`#vista-autopc` → ⏳ En cola**, sube (`▲`), baja (`▼`) o pasa al primer puesto (`⇈ 1°`) cualquier solicitud pendiente y Auto-PC actualiza su cola al instante por Wi-Fi LAN o MQTT (y viceversa si la mueves desde el PC).
+              - **Blindaje Anti-Apilado y Capturas `Ctrl+V` en Auto-PC**: Pega capturas de pantalla directamente desde el portapapeles con **`Ctrl+V`**, y evita que Antigravity reciba una solicitud nueva antes de finalizar la anterior.
             - 🧮 **Nuevo Diseño de Salidas / Préstamos + Mini Calculadora y Nombre/Concepto (v11.62)**:
               - **Nombre corto + Concepto / Detalle separados**: Al crear o editar un gasto o préstamo, ahora puedes ponerle título breve aparte del detalle de las cosas y ver ambos organizados en la lista.
               - **Mini Calculadora Integrada (`🧮 Sumar cosas / Calc`)**: Agrega varios ítems con monto en `Bs.` o `$` (convirtiendo automáticamente según la tasa y rellenando el Concepto si lo deseas) o escribe sumas rápidas como `3450+2000+600` con cálculo en vivo directo al total.

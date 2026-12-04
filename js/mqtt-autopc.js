@@ -1200,6 +1200,36 @@
         return await _invocarRpcMqttDirecto('reconcile_queue', slimPayload, timeoutMs, false);
     }
 
+    async function reordenarColaPC(payload, opts) {
+        opts = opts || {};
+        var cleanPayload = (payload && typeof payload === 'object') ? payload : {};
+        var timeoutMs = Math.max(3000, Math.min(25000, Number(opts.timeoutMs) || 10000));
+        var lanCandidates = _collectLanCandidates(opts.lanUrl);
+
+        if (opts.preferLan !== false && lanCandidates.length > 0) {
+            var directLan = await _postPathViaLanAutoPC('/api/reorder-queue', cleanPayload, timeoutMs, opts);
+            if (directLan) {
+                return {
+                    ok: Boolean(directLan.ok),
+                    transport: directLan.transport || 'lan',
+                    data: directLan.data || directLan,
+                    error: directLan.error || ''
+                };
+            }
+            _lastLanMissAt = Date.now();
+        }
+
+        if (!state.connected) {
+            return {
+                ok: false,
+                offline: true,
+                error: 'Auto-PC no conectado en este momento; orden guardado en Emily.'
+            };
+        }
+
+        return await _invocarRpcMqttDirecto('reorder_queue', cleanPayload, timeoutMs, false);
+    }
+
     // ------------------------------------------------------------------------
     // MODAL DARK GLASS DE CONFIGURACIÓN Y DIAGNÓSTICO MQTT
     // ------------------------------------------------------------------------
@@ -1371,6 +1401,7 @@
         enviarComandoPC: enviarComandoPC,
         invocarRpcPC: invocarRpcPC,
         reconciliarColaPC: reconciliarColaPC,
+        reordenarColaPC: reordenarColaPC,
         probarPing: probarPing,
         abrirModalConfigMQTT: abrirModalConfigMQTT,
         cerrarModalConfigMQTT: cerrarModalConfigMQTT,

@@ -169,6 +169,98 @@ async function enviarComandoRemotoAutoPCPerfil(action) {
     }
 }
 
+function aplicarReordenDOMColaAutoPC(orderedIds, movedId, direction, triggerBtn) {
+    var list = document.getElementById('autopc-en-cola-list');
+    var statusEl = document.getElementById('autopc-reorder-status');
+    var total = Array.isArray(orderedIds) ? orderedIds.length : 0;
+    var cleanMovedId = String(movedId || '').trim();
+    var newPos = Math.max(0, (Array.isArray(orderedIds) ? orderedIds.indexOf(cleanMovedId) : -1));
+
+    if (list && Array.isArray(orderedIds) && orderedIds.length > 0) {
+        var nodesById = {};
+        Array.prototype.forEach.call(list.children, function(child) {
+            var cid = child && child.getAttribute ? child.getAttribute('data-autopc-id') : '';
+            if (cid) nodesById[cid] = child;
+        });
+
+        var orderedNodes = [];
+        orderedIds.forEach(function(oid) {
+            var node = nodesById[String(oid)];
+            if (node) orderedNodes.push(node);
+        });
+
+        if (orderedNodes.length === list.children.length && orderedNodes.length > 0) {
+            var updateDom = function() {
+                var canMoveBefore = (
+                    typeof Element !== 'undefined' &&
+                    Object.prototype.hasOwnProperty.call(Element.prototype, 'moveBefore') &&
+                    typeof list.moveBefore === 'function'
+                );
+                orderedNodes.forEach(function(node) {
+                    if (canMoveBefore) list.moveBefore(node, null);
+                    else list.append(node);
+                });
+                orderedNodes.forEach(function(node, posIdx) {
+                    var badge = node.querySelector('.perfil-autopc-row-badge');
+                    if (badge) {
+                        var isOffline = badge.classList.contains('is-offline');
+                        badge.textContent = '#' + (posIdx + 1) + ' ' + (isOffline ? '📶 Por subir' : '⏳ En cola');
+                    }
+                    var btnTop = node.querySelector('[data-reorder-action="top"]');
+                    var btnUp = node.querySelector('[data-reorder-action="up"]');
+                    var btnDown = node.querySelector('[data-reorder-action="down"]');
+                    var posNum = posIdx + 1;
+                    if (btnTop) {
+                        btnTop.disabled = (posIdx === 0);
+                        btnTop.setAttribute('aria-label', 'Mover solicitud #' + posNum + ' al primer puesto de la cola');
+                    }
+                    if (btnUp) {
+                        btnUp.disabled = (posIdx === 0);
+                        btnUp.setAttribute('aria-label', 'Subir solicitud #' + posNum + ' en la cola');
+                    }
+                    if (btnDown) {
+                        btnDown.disabled = (posIdx >= orderedNodes.length - 1);
+                        btnDown.setAttribute('aria-label', 'Bajar solicitud #' + posNum + ' en la cola');
+                    }
+                });
+            };
+
+            if (typeof list.startViewTransition === 'function') {
+                list.startViewTransition(updateDom);
+            } else if (typeof document !== 'undefined' && typeof document.startViewTransition === 'function') {
+                document.startViewTransition(updateDom);
+            } else {
+                updateDom();
+            }
+
+            if (triggerBtn && triggerBtn.isConnected) {
+                if (!triggerBtn.disabled) {
+                    try { triggerBtn.focus({ preventScroll: true }); } catch (e1) {}
+                } else {
+                    var movedNode = nodesById[cleanMovedId];
+                    var altBtn = movedNode && (
+                        movedNode.querySelector('.btn-autopc-row-reorder:not(:disabled)') ||
+                        movedNode.querySelector('.btn-autopc-row-cancel')
+                    );
+                    if (altBtn) {
+                        try { altBtn.focus({ preventScroll: true }); } catch (e2) {}
+                    }
+                }
+            }
+        }
+    }
+
+    if (statusEl && cleanMovedId) {
+        statusEl.textContent = 'Solicitud movida a la posición ' + (newPos + 1) + ' de ' + total + ' en cola.';
+    }
+}
+
+function moverSolicitudColaDesdeAutoPC(ideaId, direction, triggerBtn) {
+    if (typeof window.moverSolicitudColaAutoPC === 'function') {
+        window.moverSolicitudColaAutoPC(ideaId, direction, triggerBtn);
+    }
+}
+
 function cancelarSolicitudDesdeAutoPC(ideaId) {
     if (typeof window.cancelarIdeaAutoPC === 'function') {
         window.cancelarIdeaAutoPC(ideaId);
@@ -419,7 +511,7 @@ function _renderizarBloqueUltimaRespuestaPerfil(ultima) {
     </div>`;
 }
 
-function _renderizarFilaSubtabAutoPC(item, tipoPanel, idx) {
+function _renderizarFilaSubtabAutoPC(item, tipoPanel, idx, totalEnPanel) {
     var meta = obtenerTextoEstadoFilaMonitor(item.status);
     var tiempoItem = item.ageMs !== null && item.ageMs !== undefined
         ? formatearTiempoMonitorPerfil(item.ageMs)
@@ -448,23 +540,35 @@ function _renderizarFilaSubtabAutoPC(item, tipoPanel, idx) {
                    : escapeHtmlPerfil(item.resumenAntigravity)}
            </div>`
         : '';
+    var totalCola = Number(totalEnPanel) || 0;
+    var posNum = idx + 1;
+    var reorderBtns = '';
+    if (tipoPanel === 'en_cola' && item.id && totalCola > 1) {
+        reorderBtns = `
+            <button type="button" class="btn-autopc-row-reorder is-top" data-reorder-action="top" onclick="moverSolicitudColaDesdeAutoPC('${escId}', 'top', this)" ${idx === 0 ? 'disabled' : ''} aria-label="Mover solicitud #${posNum} al primer puesto de la cola" title="Priorizar de primero en Auto-PC">⇈ 1°</button>
+            <button type="button" class="btn-autopc-row-reorder is-up" data-reorder-action="up" onclick="moverSolicitudColaDesdeAutoPC('${escId}', 'up', this)" ${idx === 0 ? 'disabled' : ''} aria-label="Subir solicitud #${posNum} en la cola" title="Subir una posición">▲</button>
+            <button type="button" class="btn-autopc-row-reorder is-down" data-reorder-action="down" onclick="moverSolicitudColaDesdeAutoPC('${escId}', 'down', this)" ${idx >= totalCola - 1 ? 'disabled' : ''} aria-label="Bajar solicitud #${posNum} en la cola" title="Bajar una posición">▼</button>`;
+    }
     var actionBtn = '';
     if (tipoPanel === 'en_cola' && item.id) {
-        actionBtn = `<button type="button" class="btn-autopc-row-cancel" onclick="cancelarSolicitudDesdeAutoPC('${escId}')" title="Quitar de la cola de Auto-PC">✕ Quitar</button>`;
+        actionBtn = `<button type="button" class="btn-autopc-row-cancel" onclick="cancelarSolicitudDesdeAutoPC('${escId}')" aria-label="Quitar solicitud #${posNum} de la cola" title="Quitar de la cola de Auto-PC">✕ Quitar</button>`;
     }
 
+    var rowAttrs = tipoPanel === 'en_cola' ? ` data-autopc-id="${escId}"` : '';
+    var rowCls = tipoPanel === 'en_cola' ? 'perfil-autopc-row-wrap is-detailed autopc-reorderable-item' : 'perfil-autopc-row-wrap is-detailed';
+
     return `
-    <div class="perfil-autopc-row-wrap is-detailed">
+    <div class="${rowCls}"${rowAttrs}>
         <div class="perfil-autopc-row is-detailed">
             <div class="autopc-row-main">
                 <div class="autopc-row-top">
-                    <span class="perfil-autopc-row-badge ${meta.cls}">${tipoPanel === 'en_cola' ? ('#' + (idx + 1) + ' ') : ''}${meta.icon} ${meta.label}</span>
+                    <span class="perfil-autopc-row-badge ${meta.cls}">${tipoPanel === 'en_cola' ? ('#' + posNum + ' ') : ''}${meta.icon} ${meta.label}</span>
                     ${subChip}${imgChip}${desfaseChip}
                     ${tiempoItem ? `<span class="perfil-autopc-row-time">${escapeHtmlPerfil(tiempoItem)}</span>` : ''}
                 </div>
                 <div class="autopc-row-title">${escapeHtmlPerfil(item.texto)}</div>
             </div>
-            ${(resumenBtn || actionBtn) ? `<div class="autopc-row-actions">${resumenBtn}${actionBtn}</div>` : ''}
+            ${(resumenBtn || reorderBtns || actionBtn) ? `<div class="autopc-row-actions">${reorderBtns}${resumenBtn}${actionBtn}</div>` : ''}
         </div>
         ${resumenBody}
     </div>`;
@@ -687,15 +791,15 @@ function renderizarContenidoMonitorAutoPCPerfil() {
     var curTab = (AUTOPC_SUBTAB_ACTIVA === 'en_curso' || AUTOPC_SUBTAB_ACTIVA === 'listas') ? AUTOPC_SUBTAB_ACTIVA : 'en_cola';
 
     var enColaHtml = enColaLista.length > 0
-        ? enColaLista.map(function(item, i) { return _renderizarFilaSubtabAutoPC(item, 'en_cola', i); }).join('')
+        ? enColaLista.map(function(item, i) { return _renderizarFilaSubtabAutoPC(item, 'en_cola', i, enColaLista.length); }).join('')
         : `<div class="autopc-subtab-empty">No hay solicitudes pendientes en cola ahora mismo.</div>`;
 
     var enCursoHtml = enCursoLista.length > 0
-        ? enCursoLista.map(function(item, i) { return _renderizarFilaSubtabAutoPC(item, 'en_curso', i); }).join('')
+        ? enCursoLista.map(function(item, i) { return _renderizarFilaSubtabAutoPC(item, 'en_curso', i, enCursoLista.length); }).join('')
         : `<div class="autopc-subtab-empty">No hay ninguna solicitud ejecutándose en Antigravity en este momento.</div>`;
 
     var listasHtml = listasLista.length > 0
-        ? listasLista.slice(0, 20).map(function(item, i) { return _renderizarFilaSubtabAutoPC(item, 'listas', i); }).join('')
+        ? listasLista.slice(0, 20).map(function(item, i) { return _renderizarFilaSubtabAutoPC(item, 'listas', i, Math.min(20, listasLista.length)); }).join('')
         : `<div class="autopc-subtab-empty">Aún no hay solicitudes completadas recientemente.</div>`;
 
     return `
@@ -749,7 +853,7 @@ function renderizarContenidoMonitorAutoPCPerfil() {
 
             <div class="autopc-subtabs-panels">
                 <section id="autopc-panel-en_cola" class="autopc-subtab-panel" role="tabpanel" aria-labelledby="autopc-tab-btn-en_cola" ${curTab === 'en_cola' ? '' : 'hidden'}>
-                    <div class="perfil-autopc-list">${enColaHtml}</div>
+                    <div id="autopc-en-cola-list" class="perfil-autopc-list">${enColaHtml}</div>
                 </section>
                 <section id="autopc-panel-en_curso" class="autopc-subtab-panel" role="tabpanel" aria-labelledby="autopc-tab-btn-en_curso" ${curTab === 'en_curso' ? '' : 'hidden'}>
                     <div class="perfil-autopc-list">${enCursoHtml}</div>
@@ -776,13 +880,22 @@ function renderizarContenidoMonitorAutoPCPerfil() {
 function actualizarTarjetaMonitorAutoPCPerfil() {
     var summaryCard = document.getElementById('perfil-autopc-summary-card');
     if (summaryCard) {
-        summaryCard.innerHTML = renderizarTarjetaResumenAutoPCEnPerfil();
+        var nextSummaryHtml = renderizarTarjetaResumenAutoPCEnPerfil();
+        if (nextSummaryHtml !== summaryCard._lastMonitorHtml) {
+            summaryCard._lastMonitorHtml = nextSummaryHtml;
+            summaryCard.innerHTML = nextSummaryHtml;
+        }
     }
 
     var card = document.getElementById('autopc-live-monitor-card') || document.getElementById('perfil-autopc-monitor-card');
     if (!card) return;
 
-    // Preservar estado abierto de <details>, resúmenes expandidos, textarea de respuesta al plan y scroll
+    var nextCardHtml = renderizarContenidoMonitorAutoPCPerfil();
+    if (nextCardHtml === card._lastMonitorHtml) {
+        return;
+    }
+
+    // Preservar estado abierto de <details>, resúmenes expandidos, textarea de respuesta, foco de reorden y scroll
     var det = card.querySelector('.perfil-ag-steps-details');
     var detAbierto = !!(det && det.open);
     var abiertosIds = [];
@@ -790,9 +903,22 @@ function actualizarTarjetaMonitorAutoPCPerfil() {
         if (b.style.display === 'block' && b.id) abiertosIds.push(b.id);
     });
 
+    var activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+    var focusedReorder = null;
+    if (activeEl && card.contains(activeEl) && activeEl.getAttribute) {
+        var rAct = activeEl.getAttribute('data-reorder-action');
+        var rRow = activeEl.closest ? activeEl.closest('[data-autopc-id]') : null;
+        if (rAct && rRow) {
+            focusedReorder = {
+                id: rRow.getAttribute('data-autopc-id') || '',
+                action: rAct
+            };
+        }
+    }
+
     var replyInput = document.getElementById('perfil-autopc-plan-reply-input');
     var replyVal = replyInput ? replyInput.value : '';
-    var replyFocused = Boolean(replyInput && document.activeElement === replyInput);
+    var replyFocused = Boolean(replyInput && activeEl === replyInput);
     var replySelStart = replyFocused && typeof replyInput.selectionStart === 'number' ? replyInput.selectionStart : null;
     var replySelEnd = replyFocused && typeof replyInput.selectionEnd === 'number' ? replyInput.selectionEnd : null;
 
@@ -805,7 +931,8 @@ function actualizarTarjetaMonitorAutoPCPerfil() {
     var tabBar = card.querySelector('.autopc-subtabs-bar');
     var tabScrollLeft = tabBar ? tabBar.scrollLeft : 0;
 
-    card.innerHTML = renderizarContenidoMonitorAutoPCPerfil();
+    card._lastMonitorHtml = nextCardHtml;
+    card.innerHTML = nextCardHtml;
 
     if (detAbierto) {
         var detNuevo = card.querySelector('.perfil-ag-steps-details');
@@ -830,6 +957,15 @@ function actualizarTarjetaMonitorAutoPCPerfil() {
                 newReplyInput.setSelectionRange(replySelStart, replySelEnd);
             }
         } catch (e) {}
+    } else if (focusedReorder && focusedReorder.id) {
+        var safeRowTarget = card.querySelector('.perfil-autopc-row-wrap[data-autopc-id="' + focusedReorder.id.replace(/"/g, '\\"') + '"]');
+        var focusTarget = safeRowTarget && (
+            safeRowTarget.querySelector('[data-reorder-action="' + focusedReorder.action + '"]:not(:disabled)') ||
+            safeRowTarget.querySelector('.btn-autopc-row-reorder:not(:disabled)')
+        );
+        if (focusTarget) {
+            try { focusTarget.focus({ preventScroll: true }); } catch (e3) {}
+        }
     }
 
     var newPlanReader = document.getElementById('perfil-autopc-plan-reader');
@@ -1190,6 +1326,8 @@ if (typeof window !== 'undefined') {
     window.renderizarVistaAutoPC = renderizarVistaAutoPC;
     window.cambiarSubtabAutoPC = cambiarSubtabAutoPC;
     window.manejarTecladoTabsAutoPC = manejarTecladoTabsAutoPC;
+    window.aplicarReordenDOMColaAutoPC = aplicarReordenDOMColaAutoPC;
+    window.moverSolicitudColaDesdeAutoPC = moverSolicitudColaDesdeAutoPC;
     window.cancelarSolicitudDesdeAutoPC = cancelarSolicitudDesdeAutoPC;
     window.toggleResumenRecienteMonitorPerfil = toggleResumenRecienteMonitorPerfil;
     window.enviarAprobacionPlanPerfil = enviarAprobacionPlanPerfil;

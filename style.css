@@ -22179,6 +22179,8 @@ input.fin-gasto-monto-input {
     flex-direction: column;
     gap: 6px;
     margin-bottom: 12px;
+    container: autopc-list / inline-size;
+    min-inline-size: 0;
 }
 
 .perfil-autopc-row {
@@ -31355,10 +31357,13 @@ button.ia-tool-chip.is-clickable:hover {
 .perfil-autopc-row.is-detailed {
     align-items: flex-start;
     padding: 9px 11px;
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+    box-sizing: border-box;
 }
 
 .autopc-row-main {
-    flex: 1;
+    flex: 1 1 220px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -31399,17 +31404,88 @@ button.ia-tool-chip.is-clickable:hover {
     font-weight: 600;
     color: #f1f5f9;
     line-height: 1.4;
-    word-break: break-word;
+    overflow-wrap: break-word;
 }
 
 .autopc-row-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 6px;
     flex-shrink: 0;
+    max-inline-size: 100%;
+}
+
+@container autopc-list (inline-size <= 540px) {
+    .perfil-autopc-row.is-detailed {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .autopc-row-main {
+        flex: 1 1 auto;
+    }
+
+    .autopc-row-actions {
+        width: 100%;
+        justify-content: flex-start;
+        padding-top: 6px;
+        border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .autopc-row-actions .btn-autopc-row-cancel {
+        margin-left: auto;
+    }
+}
+
+.autopc-reorderable-item {
+    view-transition-name: match-element;
+}
+
+.btn-autopc-row-reorder {
+    min-block-size: 28px;
+    min-inline-size: 28px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(99, 102, 241, 0.32);
+    background: rgba(99, 102, 241, 0.14);
+    color: #c7d2fe;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+}
+
+.btn-autopc-row-reorder.is-top {
+    border-color: rgba(56, 189, 248, 0.36);
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+}
+
+.btn-autopc-row-reorder:hover:not(:disabled) {
+    background: rgba(99, 102, 241, 0.28);
+    color: #ffffff;
+}
+
+.btn-autopc-row-reorder.is-top:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.26);
+    color: #ffffff;
+}
+
+.btn-autopc-row-reorder:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }
 
 .btn-autopc-row-cancel {
+    min-block-size: 28px;
+    min-inline-size: 28px;
     padding: 4px 8px;
     border-radius: 8px;
     border: 1px solid rgba(248, 113, 113, 0.32);
@@ -31424,5 +31500,22 @@ button.ia-tool-chip.is-clickable:hover {
 .btn-autopc-row-cancel:hover {
     background: rgba(239, 68, 68, 0.26);
     color: #ffffff;
+}
+
+@media (pointer: coarse) {
+    .btn-autopc-row-reorder,
+    .btn-autopc-row-cancel {
+        min-block-size: 44px;
+        min-inline-size: 44px;
+        padding: 6px 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation: none;
+    }
 }
 

@@ -1,5 +1,5 @@
 {
-  "version": "11.62",
+  "version": "11.63",
   "fecha": "2026-12-04",
-  "resumen": "Rediseño Finanzas, Mini Calculadora de Gastos/Préstamos, Panel Auto-PC y Multi-Imagen ×6 (v11.62): separa Nombre y Concepto en Salidas/Préstamos con mini calculadora de ítems y sumas rápidas en vivo; rediseña Captura Rápida Finanza sin recortes; añade vista dedicada #vista-autopc con Reiniciar programación y soporte de hasta 6 imágenes por idea."
+  "resumen": "Reordenamiento Bidireccional de Cola Auto-PC ↔ Emily, Pegado Ctrl+V y Turnos Secuenciales Estrictos (v11.63): reordena solicitudes en cola desde Emily (#vista-autopc) y Auto-PC con sincronización mutua en tiempo real; permite pegar capturas del portapapeles con Ctrl+V en Auto-PC; y evita que Antigravity apile mensajes mientras la solicitud anterior sigue trabajando."
 }

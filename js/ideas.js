@@ -98,6 +98,19 @@ var AUTOPC_SUFIJO_AUTOMATICO = 'No hagas implementation plan, lleva a cabo la so
 var _AUTOPC_LOCAL_MODE_CHANGE_AT = 0;
 var _AUTOPC_LAST_PC_WIRE_MODE = '';
 var _AUTOPC_NATIVE_SYNC_SIG = '';
+var AUTOPC_QUEUE_ORDER = {};
+var AUTOPC_LOCAL_REORDER_AT = 0;
+
+function _obtenerPrioridadOrdenAutoPC(idStr, ideaObj) {
+    var cleanId = String(idStr || '').trim();
+    if (cleanId && Number(AUTOPC_QUEUE_ORDER[cleanId]) > 0) {
+        return Number(AUTOPC_QUEUE_ORDER[cleanId]);
+    }
+    if (ideaObj && Number(ideaObj.autopcOrder) > 0) {
+        return Number(ideaObj.autopcOrder);
+    }
+    return 0;
+}
 
 function esCategoriaEmily(cat) {
     return Boolean(cat && String(cat).toLowerCase().includes('emily'));
@@ -3542,6 +3555,9 @@ function procesarColaMqttAutoPC(snap) {
     var itemsById = {};
     var runningIds = {};
     var docsDone = [];
+    var pendingRankById = {};
+    var pendingRankCursor = 0;
+    var recentLocalReorder = (now - (Number(AUTOPC_LOCAL_REORDER_AT) || 0)) <= 3500;
     var tel = AUTOPC_TELEMETRIA_PC || null;
     var items = Array.isArray(snap.items) ? snap.items : [];
     items.forEach(function(it) {
@@ -3550,7 +3566,15 @@ function procesarColaMqttAutoPC(snap) {
         if (!sid) return;
         var st = String(it.status || 'pending').toLowerCase();
         var itemTs = Number(it.updatedAt || it.startedAt || snapTs) || now;
-        var mergedEntry = Object.assign({}, it, { status: st, updatedAt: itemTs });
+        var rankVal = 0;
+        if (st === 'pending') {
+            pendingRankCursor += 1;
+            rankVal = (it.pendingPos !== undefined && it.pendingPos !== null)
+                ? ((Number(it.pendingPos) + 1) * 10)
+                : (pendingRankCursor * 10);
+            pendingRankById[sid] = rankVal;
+        }
+        var mergedEntry = Object.assign({}, it, { status: st, updatedAt: itemTs, pendingOrderRank: rankVal });
         if (st === 'done' && !mergedEntry.resumenAntigravity && tel && String(tel.agLastResponseRequestId || '') === sid && tel.agLastResponse) {
             mergedEntry.resumenAntigravity = String(tel.agLastResponse);
             mergedEntry.resumenVersion = mergedEntry.resumenVersion || String(tel.agVersionDetected || '');
@@ -3560,12 +3584,18 @@ function procesarColaMqttAutoPC(snap) {
         if (st === 'running' || st === 'awaiting_plan') {
             runningIds[sid] = true;
         }
+        if (snap.authoritative && !recentLocalReorder && st === 'pending' && rankVal > 0) {
+            AUTOPC_QUEUE_ORDER[sid] = rankVal;
+        }
         // Sincronizar mapa local con la verdad autoritativa de Auto-PC
         if (AUTOPC_SOLICITUDES_MAP[sid]) {
             var mapDoc = AUTOPC_SOLICITUDES_MAP[sid];
             if (mapDoc.status !== st) {
                 mapDoc.status = st;
                 mapDoc.updatedAt = itemTs;
+            }
+            if (rankVal > 0 && (snap.authoritative && !recentLocalReorder)) {
+                mapDoc.autopcOrder = rankVal;
             }
             if (mergedEntry.resumenVersion && !mapDoc.resumenVersion) {
                 mapDoc.resumenVersion = String(mergedEntry.resumenVersion);
@@ -3583,6 +3613,7 @@ function procesarColaMqttAutoPC(snap) {
                 status: st,
                 updatedAt: itemTs,
                 createdAt: Number(it.startedAt || itemTs) || now,
+                autopcOrder: rankVal > 0 ? rankVal : 0,
                 resumenVersion: String(mergedEntry.resumenVersion || ''),
                 resumenAntigravity: String(mergedEntry.resumenAntigravity || ''),
                 resumenArchivos: Array.isArray(mergedEntry.resumenArchivos) ? mergedEntry.resumenArchivos.slice(0, 12) : []
@@ -3640,6 +3671,12 @@ function procesarColaMqttAutoPC(snap) {
                     idea.autopcStatus = stEntry;
                     idea.autopcPendienteSubida = false;
                     changedIdea = true;
+                }
+                if (snap.authoritative && !recentLocalReorder && stEntry === 'pending' && pendingRankById[key] > 0) {
+                    if (Number(idea.autopcOrder) !== pendingRankById[key]) {
+                        idea.autopcOrder = pendingRankById[key];
+                        changedIdea = true;
+                    }
                 }
             } else if (stEntry === 'done') {
                 var resDone = _marcarIdeaCompletadaPorAutoPC(idea, AUTOPC_SOLICITUDES_MAP[key] || entry, Number(entry.updatedAt) || snapTs);
@@ -4144,6 +4181,7 @@ function obtenerResumenMonitoreoAutoPC() {
             updatedAt: tsUpdated,
             createdAt: tsCreated,
             ageMs: tsUpdated > 0 ? Math.max(0, now - tsUpdated) : null,
+            autopcOrder: Number((ideaLocal && ideaLocal.autopcOrder) || docRemoto.autopcOrder || 0),
             resumenAntigravity: resumenAg,
             resumenArchivos: archivosAg,
             resumenVersion: versionAg,
@@ -4177,6 +4215,7 @@ function obtenerResumenMonitoreoAutoPC() {
             updatedAt: ts,
             createdAt: Number(idea.timestamp) || ts,
             ageMs: ts > 0 ? Math.max(0, now - ts) : null,
+            autopcOrder: Number(idea.autopcOrder) || 0,
             resumenAntigravity: String(idea.resumenAntigravity || '').trim(),
             resumenArchivos: Array.isArray(idea.resumenArchivos) ? idea.resumenArchivos : [],
             resumenVersion: String(idea.resumenVersion || '').trim(),
@@ -4193,9 +4232,33 @@ function obtenerResumenMonitoreoAutoPC() {
         }
     });
 
+    var mqttFreshSort = Boolean(
+        AUTOPC_MQTT_QUEUE_SNAPSHOT &&
+        AUTOPC_MQTT_QUEUE_SNAPSHOT.authoritative &&
+        (now - (Number(AUTOPC_MQTT_QUEUE_SNAPSHOT.receivedAt || AUTOPC_MQTT_QUEUE_SNAPSHOT.ts) || 0)) <= 120000
+    );
+    var preferLocalRecentSort = (now - (Number(AUTOPC_LOCAL_REORDER_AT) || 0)) <= 3500;
+    var mqttMapSort = (AUTOPC_MQTT_QUEUE_SNAPSHOT && AUTOPC_MQTT_QUEUE_SNAPSHOT.itemsById) || {};
+    function _rankPendienteMonitor(item) {
+        if (!item) return 0;
+        var sEntry = mqttMapSort[item.id] || null;
+        var snapOrd = (sEntry && Number(sEntry.pendingOrderRank) > 0) ? Number(sEntry.pendingOrderRank) : 0;
+        var locOrd = _obtenerPrioridadOrdenAutoPC(item.id, item);
+        if (preferLocalRecentSort) return locOrd || snapOrd || 0;
+        if (mqttFreshSort && snapOrd > 0) return snapOrd;
+        return locOrd || snapOrd || 0;
+    }
+
     planItems.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     runningItems.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
-    pendingItems.sort(function(a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+    pendingItems.sort(function(a, b) {
+        var rA = _rankPendienteMonitor(a);
+        var rB = _rankPendienteMonitor(b);
+        if (rA > 0 && rB > 0 && rA !== rB) return rA - rB;
+        if (rA > 0 && rB <= 0) return -1;
+        if (rB > 0 && rA <= 0) return 1;
+        return (a.createdAt || 0) - (b.createdAt || 0);
+    });
     doneItems.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
 
     var heartbeatAt = (tel && Number(tel.heartbeatAt) > 0) ? Number(tel.heartbeatAt) : 0;
@@ -4792,6 +4855,11 @@ function _recogerIdeasCandidatasReconciliacionAutoPC() {
         );
     });
     lista.sort(function(a, b) {
+        var rA = _obtenerPrioridadOrdenAutoPC(a && a.id, a);
+        var rB = _obtenerPrioridadOrdenAutoPC(b && b.id, b);
+        if (rA > 0 && rB > 0 && rA !== rB) return rA - rB;
+        if (rA > 0 && rB <= 0) return -1;
+        if (rB > 0 && rA <= 0) return 1;
         return (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
     });
     return lista;
@@ -4837,6 +4905,7 @@ async function reiniciarProgramacionAutoPC(opts) {
             {
                 pendingRequests: pendingRequests,
                 forceRequeueIds: forceRequeueIds,
+                applyOrder: true,
                 autoStart: true
             },
             {
@@ -4992,11 +5061,112 @@ async function reiniciarProgramacionAutoPC(opts) {
     }
 }
 
+async function moverSolicitudColaAutoPC(ideaId, direction, triggerBtn) {
+    var cleanId = String(ideaId || '').trim();
+    var dir = String(direction || '').trim().toLowerCase();
+    if (!cleanId || !dir) return false;
+
+    var resumen = obtenerResumenMonitoreoAutoPC();
+    var pendientes = Array.isArray(resumen && resumen.enColaLista) ? resumen.enColaLista : [];
+    var idx = pendientes.findIndex(function(it) { return String(it && it.id || '') === cleanId; });
+    if (idx === -1 || pendientes.length <= 1) return false;
+
+    var orderedIds = pendientes.map(function(it) { return String(it.id); });
+    if (dir === 'up' && idx > 0) {
+        var tmpUp = orderedIds[idx - 1];
+        orderedIds[idx - 1] = orderedIds[idx];
+        orderedIds[idx] = tmpUp;
+    } else if (dir === 'down' && idx < orderedIds.length - 1) {
+        var tmpDown = orderedIds[idx + 1];
+        orderedIds[idx + 1] = orderedIds[idx];
+        orderedIds[idx] = tmpDown;
+    } else if (dir === 'top' && idx > 0) {
+        var chosen = orderedIds.splice(idx, 1)[0];
+        orderedIds.unshift(chosen);
+    } else if (dir === 'bottom' && idx < orderedIds.length - 1) {
+        var tail = orderedIds.splice(idx, 1)[0];
+        orderedIds.push(tail);
+    } else {
+        return false;
+    }
+
+    var rankMap = {};
+    orderedIds.forEach(function(oid, posIdx) {
+        var rank = (posIdx + 1) * 10;
+        rankMap[oid] = rank;
+        AUTOPC_QUEUE_ORDER[oid] = rank;
+        if (AUTOPC_SOLICITUDES_MAP[oid]) {
+            AUTOPC_SOLICITUDES_MAP[oid].autopcOrder = rank;
+        }
+    });
+
+    AUTOPC_LOCAL_REORDER_AT = Date.now();
+    if (APP_STATE && Array.isArray(APP_STATE.ideas)) {
+        APP_STATE.ideas.forEach(function(idea) {
+            if (!idea || !idea.id) return;
+            var sid = String(idea.id);
+            if (rankMap[sid] > 0) {
+                idea.autopcOrder = rankMap[sid];
+            }
+        });
+        MonarcaDB.save(APP_STATE);
+    }
+
+    if (AUTOPC_MQTT_QUEUE_SNAPSHOT && Array.isArray(AUTOPC_MQTT_QUEUE_SNAPSHOT.items)) {
+        var snapPending = [];
+        var snapOther = [];
+        AUTOPC_MQTT_QUEUE_SNAPSHOT.items.forEach(function(it) {
+            if (!it) return;
+            var sid = String(it.sourceId || it.id || '').trim();
+            if (String(it.status || '').toLowerCase() === 'pending') {
+                snapPending.push({ id: sid, obj: it });
+            } else {
+                snapOther.push(it);
+            }
+        });
+        snapPending.sort(function(a, b) {
+            var rA = rankMap[a.id] || 999999;
+            var rB = rankMap[b.id] || 999999;
+            return rA - rB;
+        });
+        var mergedPendingObjs = snapPending.map(function(entry, pIdx) {
+            var nextObj = Object.assign({}, entry.obj, {
+                pendingPos: pIdx,
+                pendingOrderRank: (pIdx + 1) * 10
+            });
+            if (AUTOPC_MQTT_QUEUE_SNAPSHOT.itemsById && entry.id) {
+                AUTOPC_MQTT_QUEUE_SNAPSHOT.itemsById[entry.id] = nextObj;
+            }
+            return nextObj;
+        });
+        AUTOPC_MQTT_QUEUE_SNAPSHOT.items = mergedPendingObjs.concat(snapOther);
+    }
+
+    if (typeof window !== 'undefined' && typeof window.aplicarReordenDOMColaAutoPC === 'function') {
+        window.aplicarReordenDOMColaAutoPC(orderedIds, cleanId, dir, triggerBtn);
+    }
+
+    if (window.MonarcaMQTT && typeof window.MonarcaMQTT.reordenarColaPC === 'function') {
+        try {
+            var resPc = await window.MonarcaMQTT.reordenarColaPC({
+                orderedIds: orderedIds,
+                moveId: cleanId,
+                direction: dir
+            });
+            if (resPc && !resPc.ok && typeof mostrarToastMonarca === 'function') {
+                mostrarToastMonarca(resPc.error || 'Orden guardado en Emily; Auto-PC sincronizará al conectar.', 'ℹ️');
+            }
+        } catch (errReord) {}
+    }
+    return true;
+}
+
 if (typeof window !== 'undefined') {
     window.reRenderSiVistaIdeasActiva = reRenderSiVistaIdeasActiva;
     window._silenciarNotifAutoPCPorSolicitud = _silenciarNotifAutoPCPorSolicitud;
     window.enviarIdeaAAutoPC = enviarIdeaAAutoPC;
     window.cancelarIdeaAutoPC = cancelarIdeaAutoPC;
+    window.moverSolicitudColaAutoPC = moverSolicitudColaAutoPC;
     window.procesarPendientesOfflineAutoPC = procesarPendientesOfflineAutoPC;
     window.procesarSnapshotAutoPCIdeas = procesarSnapshotAutoPCIdeas;
     window.procesarPresenciaMqttAutoPC = procesarPresenciaMqttAutoPC;
