@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.65)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.66)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.65
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.66
             Esta versión nativa incluye:
+            - 🔄 **Reordenamiento Bidireccional en Nube + Anti-Apilado Auto-PC (v11.66)**:
+              - **Orden de Cola Sincronizado (Emily ↔ Auto-PC)**: Al subir, bajar o mover una solicitud pendiente arriba en Emily o en Auto-PC, el nuevo orden se sincroniza tanto por LAN/MQTT como en Firestore (`autopcOrder`) para que nunca se pierda al reconectar.
+              - **Cero Solicitudes Apiladas & Ctrl+V Global**: Detector calibrado para el botón Stop de Antigravity, candado previo con `transcript.jsonl` vivo y pegado rápido `Ctrl+V` de capturas en notas/portapapeles dentro de Auto-PC.
             - ✨ **Pulido Integral Móvil & Navegación sin Recortes (v11.65)**:
               - **Finanzas sin textos cortados**: Navegación 2×2 visible en Resumen/Movimientos/Planificación/Tarjetas, chips de cuentas bancarias y filtros de Planificación envueltos sin recortes laterales, y montos completos en Bolívares dentro de Tarjetas.
               - **Auto-PC, Calendario y Barra Inferior**: Pestañas `En cola / En curso / Listas` en cuadrícula 3×1 sin cortar contadores, banner de Vacaciones Boom y chips de capas del Calendario legibles, sincronización estable de la pestaña activa en Entradas y margen inferior global libre sobre la barra flotante.

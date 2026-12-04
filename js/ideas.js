@@ -5146,6 +5146,12 @@ async function moverSolicitudColaAutoPC(ideaId, direction, triggerBtn) {
         window.aplicarReordenDOMColaAutoPC(orderedIds, cleanId, dir, triggerBtn);
     }
 
+    if (window.MonarcaCloud && typeof window.MonarcaCloud.actualizarOrdenColaAutoPCNube === 'function') {
+        try {
+            window.MonarcaCloud.actualizarOrdenColaAutoPCNube(orderedIds, AUTOPC_LOCAL_REORDER_AT).catch(function() {});
+        } catch (errCloudReord) {}
+    }
+
     if (window.MonarcaMQTT && typeof window.MonarcaMQTT.reordenarColaPC === 'function') {
         try {
             var resPc = await window.MonarcaMQTT.reordenarColaPC({

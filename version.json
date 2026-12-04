@@ -1,5 +1,5 @@
 {
-  "version": "11.65",
+  "version": "11.66",
   "fecha": "2026-12-04",
-  "resumen": "Pulido Integral Móvil & Navegación sin Recortes (v11.65): navegación 2×2 completa en Finanzas sin pestañas cortadas, chips de cuentas bancarias visibles sin desbordes, montos completos en Tarjetas (sin '...'), filtros visibles en Planificación y Calendario, banner de Vacaciones Boom legible, pestañas 3×1 completas en Auto-PC y espacio inferior libre sobre la barra flotante."
+  "resumen": "Reordenamiento Bidireccional de Cola Auto-PC <-> Emily & Blindaje Anti-Apilado (v11.66): persistencia directa en Firestore del orden de pendientes (`autopcOrder`) para sincronizar movimientos entre Emily y Auto-PC incluso sin LAN/MQTT, detección reforzada anti-apilado en Antigravity y pegado rápido Ctrl+V de capturas en Auto-PC."
 }

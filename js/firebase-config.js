@@ -1654,6 +1654,44 @@ window.MonarcaCloud = {
     },
 
     /**
+     * Persiste en Firestore el nuevo orden de solicitudes pendientes (1-based)
+     * para sincronizar Emily <-> Auto-PC incluso cuando MQTT/LAN no esta conectado.
+     */
+    actualizarOrdenColaAutoPCNube: async function(orderedIds, updatedAtMs) {
+        if (!db || !Array.isArray(orderedIds) || orderedIds.length === 0) return false;
+        var vistos = {};
+        var validIds = [];
+        for (var i = 0; i < orderedIds.length; i++) {
+            var idClean = String(orderedIds[i] || '').trim();
+            if (!idClean || idClean.indexOf('_') === 0 || idClean.indexOf('local-') === 0 || vistos[idClean]) continue;
+            vistos[idClean] = true;
+            validIds.push(idClean);
+        }
+        if (validIds.length === 0) return false;
+        var ahoraMs = Number(updatedAtMs) > 0 ? Number(updatedAtMs) : Date.now();
+        var ok = 0;
+        await Promise.all(validIds.map(async function(ideaId, idx) {
+            try {
+                var refSolicitud = doc(db, FIRESTORE_COL_AUTOPC, ideaId);
+                await updateDoc(refSolicitud, {
+                    autopcOrder: idx + 1,
+                    autopcOrderUpdatedAt: ahoraMs
+                });
+                ok++;
+            } catch (err) {
+                var msg = err ? String(err.message || '') : '';
+                if (!err || (err.code !== 'not-found' && msg.indexOf('No document to update') === -1)) {
+                    console.warn('[Auto-PC Reorder Cloud]', ideaId, err);
+                }
+            }
+        }));
+        if (ok > 0) {
+            _tocarSenalAutoPC('reorder');
+        }
+        return ok > 0;
+    },
+
+    /**
      * Escucha en tiempo real los estados (pending/running/done) publicados por Auto-PC
      */
     escucharSolicitudesAutoPC: function(callback) {
