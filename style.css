@@ -20746,7 +20746,8 @@ input.fin-gasto-monto-input {
     align-items: start;
 }
 
-.finanzas-movimientos-grid > .finanzas-section-card {
+.finanzas-movimientos-grid > .finanzas-section-card,
+.finanzas-movimientos-grid > .fin-mov-section-details {
     margin-bottom: 0;
     min-width: 0;
 }
@@ -31519,3 +31520,400 @@ button.ia-tool-chip.is-clickable:hover {
     }
 }
 
+/* ============================================================================
+   FINANZAS -> MOVIMIENTOS: TARJETAS DESPLEGABLES DE 2 NIVELES (v11.64)
+   ============================================================================ */
+
+.fin-mov-section-details {
+    background: var(--card-bg, #111623);
+    border: 1px solid var(--card-border, rgba(255, 255, 255, 0.09));
+    border-radius: 18px;
+    box-shadow: var(--shadow-card, 0 10px 30px rgba(0, 0, 0, 0.32));
+    overflow: hidden;
+    min-width: 0;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fin-mov-section-details.is-entradas[open] {
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+.fin-mov-section-details.is-salidas[open] {
+    border-color: rgba(239, 68, 68, 0.35);
+}
+
+.fin-mov-section-summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 15px 16px;
+    min-block-size: 64px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.fin-mov-section-summary::-webkit-details-marker {
+    display: none;
+}
+
+.fin-mov-section-summary:hover {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.fin-mov-section-summary:focus-visible,
+.fin-tx-summary:focus-visible {
+    outline: 2px solid rgba(56, 189, 248, 0.8);
+    outline-offset: -2px;
+}
+
+.fin-mov-section-summary::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    border-right: 2.2px solid #94a3b8;
+    border-bottom: 2.2px solid #94a3b8;
+    transform: rotate(45deg);
+    margin-top: -3px;
+    margin-left: 2px;
+}
+
+.fin-mov-section-details[open] > .fin-mov-section-summary::after {
+    transform: rotate(-135deg);
+    margin-top: 3px;
+    border-color: #f8fafc;
+}
+
+.fin-mov-section-sum-left {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    flex: 1;
+}
+
+.fin-mov-section-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.fin-mov-section-icon.is-entradas {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.28);
+}
+
+.fin-mov-section-icon.is-salidas {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.28);
+}
+
+.fin-mov-section-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+}
+
+.fin-mov-section-title-txt {
+    font-size: 15px;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+}
+
+.fin-mov-section-meta {
+    font-size: 12px;
+    font-weight: 600;
+    color: #94a3b8;
+    line-height: 1.3;
+    overflow-wrap: break-word;
+}
+
+.fin-mov-section-sum-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.fin-mov-section-total {
+    font-size: 16.5px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+}
+
+.fin-mov-section-body {
+    padding: 0 14px 14px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.fin-mov-section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px 0 10px 0;
+}
+
+.fin-mov-section-details .categoria-gastos-group {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+.fin-mov-section-details .categoria-gastos-header {
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+}
+
+.fin-cat-count {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+/* Tarjetas Nivel 2: Movimientos individuales colapsables */
+.fin-tx-details {
+    background: #121725;
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 13px;
+    overflow: hidden;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.fin-tx-details:hover {
+    border-color: rgba(99, 102, 241, 0.35);
+    background: #161c2d;
+}
+
+.fin-tx-details[open] {
+    border-color: rgba(99, 102, 241, 0.42);
+    background: #151b2c;
+}
+
+.fin-tx-details.is-overdue {
+    border-color: rgba(248, 113, 113, 0.48);
+    border-left: 3px solid #ef4444;
+    background: linear-gradient(90deg, rgba(239, 68, 68, 0.08) 0%, rgba(18, 23, 37, 0.96) 100%);
+}
+
+.fin-tx-details.is-done > .fin-tx-summary {
+    opacity: 0.9;
+}
+
+.fin-tx-summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    min-block-size: 46px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.fin-tx-summary::-webkit-details-marker {
+    display: none;
+}
+
+.fin-tx-summary::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-right: 2px solid #94a3b8;
+    border-bottom: 2px solid #94a3b8;
+    transform: rotate(45deg);
+    margin-top: -2px;
+    margin-left: 2px;
+}
+
+.fin-tx-details[open] > .fin-tx-summary::after {
+    transform: rotate(-135deg);
+    margin-top: 2px;
+    border-color: #e2e8f0;
+}
+
+.fin-tx-summary-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+}
+
+.fin-tx-compact-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fin-tx-compact-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.3;
+    min-width: 0;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+.fin-tx-summary-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.fin-tx-compact-status {
+    font-size: 12px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.fin-tx-compact-monto {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: -0.25px;
+    white-space: nowrap;
+}
+
+.fin-tx-expanded-body {
+    padding: 10px 12px 12px 12px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    background: rgba(8, 12, 20, 0.44);
+}
+
+.fin-tx-expanded-sub {
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+}
+
+.fin-tx-expanded-body .fin-tx-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.fin-tx-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fin-mov-section-details,
+    .fin-tx-details {
+        interpolate-size: allow-keywords;
+    }
+
+    .fin-mov-section-details::details-content,
+    .fin-tx-details::details-content {
+        block-size: 0;
+        overflow: clip;
+        opacity: 0;
+        transition:
+            block-size 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.2s ease,
+            content-visibility 0.26s allow-discrete;
+        transition-behavior: allow-discrete;
+    }
+
+    .fin-mov-section-details[open]::details-content,
+    .fin-tx-details[open]::details-content {
+        block-size: auto;
+        opacity: 1;
+    }
+
+    .fin-mov-section-summary::after,
+    .fin-tx-summary::after {
+        transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+}
+
+@media (max-width: 480px) {
+    .fin-mov-section-summary {
+        padding: 13px 12px;
+        gap: 8px;
+    }
+    .fin-mov-section-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 17px;
+    }
+    .fin-mov-section-title-txt {
+        font-size: 14px;
+    }
+    .fin-mov-section-meta {
+        font-size: 11px;
+    }
+    .fin-mov-section-total {
+        font-size: 15px;
+    }
+    .fin-mov-section-body {
+        padding: 0 10px 12px 10px;
+    }
+    #details-finanzas-entradas .finanzas-tabs-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    #details-finanzas-salidas .finanzas-tabs-nav {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .fin-tx-summary {
+        padding: 9px 10px;
+        gap: 8px;
+    }
+    .fin-tx-expanded-body {
+        padding: 9px 10px 10px 10px;
+    }
+}
+
+@media (pointer: coarse) {
+    .fin-mov-section-summary {
+        min-block-size: 66px;
+    }
+    .fin-tx-summary {
+        min-block-size: 48px;
+    }
+    .fin-mov-section-actions .btn-add-finanza,
+    .fin-tx-actions-row button {
+        min-block-size: 38px;
+    }
+}

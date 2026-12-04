@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.63)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.64)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.63
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.64
             Esta versión nativa incluye:
+            - 📂 **Movimientos de Finanzas en Tarjetas Desplegables de 2 Niveles (v11.64)**:
+              - **Vista inicial limpia**: Al entrar en **Finanzas → Movimientos** ahora ves solo **2 tarjetas desplegables básicas** (**💵 Entradas (Ingresos)** y **💳 Salidas (Gastos)**) con su resumen de cantidad y total.
+              - **Despliegue progresivo en 2 pasos**: Al abrir **Entradas** o **Salidas**, se listan todos sus movimientos de forma compacta sin exceso de detalles (incluyendo la pestaña **📋 Todas** por defecto en Entradas); al tocar cualquier movimiento individual, se despliega toda su información, insignias y botones de acción.
             - ↕️ **Reordenamiento de Cola Auto-PC ↔ Emily & Blindaje Secuencial (v11.63)**:
               - **Ordena tus prioridades desde el teléfono o el PC**: En **`#vista-autopc` → ⏳ En cola**, sube (`▲`), baja (`▼`) o pasa al primer puesto (`⇈ 1°`) cualquier solicitud pendiente y Auto-PC actualiza su cola al instante por Wi-Fi LAN o MQTT (y viceversa si la mueves desde el PC).
               - **Blindaje Anti-Apilado y Capturas `Ctrl+V` en Auto-PC**: Pega capturas de pantalla directamente desde el portapapeles con **`Ctrl+V`**, y evita que Antigravity reciba una solicitud nueva antes de finalizar la anterior.

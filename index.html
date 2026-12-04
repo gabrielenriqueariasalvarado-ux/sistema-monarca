@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.63">
+    <link rel="stylesheet" href="style.css?v=11.64">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.63</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.64</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.63</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.64</div>
                     </div>
                 </div>
             </div>
@@ -2025,108 +2025,135 @@
                 </div>
 
                 <div class="finanzas-movimientos-grid">
-                    <!-- INGRESOS MENSUALES -->
-                    <div class="finanzas-section-card">
-                        <div class="finanzas-section-header">
-                            <h3 class="finanzas-section-title">
-                                <span>💵</span> INGRESOS
-                            </h3>
-                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                <button class="btn-add-finanza" onclick="abrirModalIngreso('fija')" style="background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #34d399;">
+                    <!-- INGRESOS / ENTRADAS MENSUALES (NIVEL 1 DESPLEGABLE) -->
+                    <details class="fin-mov-section-details is-entradas" id="details-finanzas-entradas">
+                        <summary class="fin-mov-section-summary is-entradas">
+                            <span class="fin-mov-section-sum-left">
+                                <span class="fin-mov-section-icon is-entradas" aria-hidden="true">💵</span>
+                                <span class="fin-mov-section-text">
+                                    <span class="fin-mov-section-title-txt">Entradas (Ingresos)</span>
+                                    <span class="fin-mov-section-meta" id="summary-ingresos-meta">0 entradas</span>
+                                </span>
+                            </span>
+                            <span class="fin-mov-section-sum-right">
+                                <span class="fin-mov-section-total monto-positivo" id="summary-ingresos-total">+$0.00</span>
+                            </span>
+                        </summary>
+
+                        <div class="fin-mov-section-body">
+                            <div class="fin-mov-section-actions">
+                                <button type="button" class="btn-add-finanza" onclick="abrirModalIngreso('fija')" style="background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #34d399;">
                                     <span>📅</span> + Fija
                                 </button>
-                                <button class="btn-add-finanza" onclick="abrirModalIngreso('aleatoria')" style="background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8;">
+                                <button type="button" class="btn-add-finanza" onclick="abrirModalIngreso('aleatoria')" style="background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8;">
                                     <span>⚡</span> + Aleatoria
                                 </button>
-                                <button class="btn-add-finanza" onclick="abrirModalIngreso('almacen')" style="background: rgba(168, 85, 247, 0.15); border-color: #a855f7; color: #c084fc;">
+                                <button type="button" class="btn-add-finanza" onclick="abrirModalIngreso('almacen')" style="background: rgba(168, 85, 247, 0.15); border-color: #a855f7; color: #c084fc;">
                                     <span>📦</span> + Almacén
                                 </button>
                             </div>
-                        </div>
 
-                        <div class="finanzas-tabs-nav">
-                            <button class="finanzas-tab-btn active" id="tab-ingresos-fijos" onclick="cambiarTabIngresos('fijos')">
-                                <span>📅</span> Fijas (<span id="badge-count-fijos">0</span>)
-                            </button>
-                            <button class="finanzas-tab-btn" id="tab-ingresos-aleatorios" onclick="cambiarTabIngresos('aleatorios')">
-                                <span>⚡</span> Aleatorias (<span id="badge-count-aleatorios">0</span>)
-                            </button>
-                            <button class="finanzas-tab-btn" id="tab-ingresos-almacen" onclick="cambiarTabIngresos('almacen')">
-                                <span>📦</span> Almacén (<span id="badge-count-almacen">0</span>)
-                            </button>
-                        </div>
+                            <div class="finanzas-tabs-nav">
+                                <button type="button" class="finanzas-tab-btn active" id="tab-ingresos-todos" onclick="cambiarTabIngresos('todos')">
+                                    <span>📋</span> Todas (<span id="badge-count-ingresos-todos">0</span>)
+                                </button>
+                                <button type="button" class="finanzas-tab-btn" id="tab-ingresos-fijos" onclick="cambiarTabIngresos('fijos')">
+                                    <span>📅</span> Fijas (<span id="badge-count-fijos">0</span>)
+                                </button>
+                                <button type="button" class="finanzas-tab-btn" id="tab-ingresos-aleatorios" onclick="cambiarTabIngresos('aleatorios')">
+                                    <span>⚡</span> Aleatorias (<span id="badge-count-aleatorios">0</span>)
+                                </button>
+                                <button type="button" class="finanzas-tab-btn" id="tab-ingresos-almacen" onclick="cambiarTabIngresos('almacen')">
+                                    <span>📦</span> Almacén (<span id="badge-count-almacen">0</span>)
+                                </button>
+                            </div>
 
-                        <div id="vista-ingresos-fijos">
-                            <div id="lista-ingresos-fijos" class="finanzas-tx-list"></div>
-                            <div class="total-box-finanzas" style="margin-top: 10px;">
-                                <span class="total-box-label">Subtotal Fijas:</span>
-                                <span class="total-box-val monto-positivo" id="subtotal-ingresos-fijos">$0.00</span>
+                            <div id="vista-ingresos-todos">
+                                <div id="lista-ingresos-todos" class="finanzas-tx-list"></div>
+                            </div>
+
+                            <div id="vista-ingresos-fijos" style="display: none;">
+                                <div id="lista-ingresos-fijos" class="finanzas-tx-list"></div>
+                                <div class="total-box-finanzas" style="margin-top: 10px;">
+                                    <span class="total-box-label">Subtotal Fijas:</span>
+                                    <span class="total-box-val monto-positivo" id="subtotal-ingresos-fijos">$0.00</span>
+                                </div>
+                            </div>
+
+                            <div id="vista-ingresos-aleatorios" style="display: none;">
+                                <div id="lista-ingresos-aleatorios" class="finanzas-tx-list"></div>
+                                <div class="total-box-finanzas" style="margin-top: 10px;">
+                                    <span class="total-box-label">Subtotal Aleatorias:</span>
+                                    <span class="total-box-val monto-positivo" id="subtotal-ingresos-aleatorios">$0.00</span>
+                                </div>
+                            </div>
+
+                            <div id="vista-ingresos-almacen" style="display: none;">
+                                <div id="lista-ingresos-almacen" class="finanzas-tx-list"></div>
+                                <div class="total-box-finanzas" style="margin-top: 10px;">
+                                    <span class="total-box-label">Subtotal Almacén:</span>
+                                    <span class="total-box-val monto-positivo" id="subtotal-ingresos-almacen">$0.00</span>
+                                </div>
+                            </div>
+
+                            <div class="total-box-finanzas" style="background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.25);">
+                                <span class="total-box-label" style="color: #34d399;">Total Entradas Período:</span>
+                                <span class="total-box-val monto-positivo" id="label-total-ingresos" style="font-size: 19px;">$0.00</span>
                             </div>
                         </div>
+                    </details>
 
-                        <div id="vista-ingresos-aleatorios" style="display: none;">
-                            <div id="lista-ingresos-aleatorios" class="finanzas-tx-list"></div>
-                            <div class="total-box-finanzas" style="margin-top: 10px;">
-                                <span class="total-box-label">Subtotal Aleatorias:</span>
-                                <span class="total-box-val monto-positivo" id="subtotal-ingresos-aleatorios">$0.00</span>
-                            </div>
-                        </div>
+                    <!-- GASTOS / SALIDAS MENSUALES (NIVEL 1 DESPLEGABLE) -->
+                    <details class="fin-mov-section-details is-salidas" id="details-finanzas-salidas">
+                        <summary class="fin-mov-section-summary is-salidas">
+                            <span class="fin-mov-section-sum-left">
+                                <span class="fin-mov-section-icon is-salidas" aria-hidden="true">💳</span>
+                                <span class="fin-mov-section-text">
+                                    <span class="fin-mov-section-title-txt">Salidas (Gastos)</span>
+                                    <span class="fin-mov-section-meta" id="summary-gastos-meta">0 salidas</span>
+                                </span>
+                            </span>
+                            <span class="fin-mov-section-sum-right">
+                                <span class="fin-mov-section-total monto-negativo" id="summary-gastos-total">-$0.00</span>
+                            </span>
+                        </summary>
 
-                        <div id="vista-ingresos-almacen" style="display: none;">
-                            <div id="lista-ingresos-almacen" class="finanzas-tx-list"></div>
-                            <div class="total-box-finanzas" style="margin-top: 10px;">
-                                <span class="total-box-label">Subtotal Almacén:</span>
-                                <span class="total-box-val monto-positivo" id="subtotal-ingresos-almacen">$0.00</span>
-                            </div>
-                        </div>
-
-                        <div class="total-box-finanzas" style="background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.25);">
-                            <span class="total-box-label" style="color: #34d399;">Total Ingresos Período:</span>
-                            <span class="total-box-val monto-positivo" id="label-total-ingresos" style="font-size: 19px;">$0.00</span>
-                        </div>
-                    </div>
-
-                    <!-- GASTOS MENSUALES -->
-                    <div class="finanzas-section-card">
-                        <div class="finanzas-section-header">
-                            <h3 class="finanzas-section-title">
-                                <span>💳</span> GASTOS (SALIDAS)
-                            </h3>
-                            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                <button class="btn-add-finanza" onclick="abrirModalGasto('programado')" style="border-color: #f59e0b; color: #fbbf24; background: rgba(245, 158, 11, 0.15);">
+                        <div class="fin-mov-section-body">
+                            <div class="fin-mov-section-actions">
+                                <button type="button" class="btn-add-finanza" onclick="abrirModalGasto('programado')" style="border-color: #f59e0b; color: #fbbf24; background: rgba(245, 158, 11, 0.15);">
                                     <span>📅</span> + Programado
                                 </button>
-                                <button class="btn-add-finanza" onclick="abrirModalGasto('ocasional')" style="border-color: #ef4444; color: #f87171; background: rgba(239, 68, 68, 0.15);">
+                                <button type="button" class="btn-add-finanza" onclick="abrirModalGasto('ocasional')" style="border-color: #ef4444; color: #f87171; background: rgba(239, 68, 68, 0.15);">
                                     <span>⚡</span> + Ocasional
                                 </button>
-                                <button class="btn-add-finanza" onclick="abrirModalPrestamoGasto()" style="border-color: #38bdf8; color: #7dd3fc; background: rgba(56, 189, 248, 0.14);">
+                                <button type="button" class="btn-add-finanza" onclick="abrirModalPrestamoGasto()" style="border-color: #38bdf8; color: #7dd3fc; background: rgba(56, 189, 248, 0.14);">
                                     <span>🤝</span> + Préstamo
                                 </button>
-                                <button class="btn-add-finanza" onclick="abrirModalCategoriasGastos()" style="border-color: rgba(255, 255, 255, 0.2); color: #cbd5e1; background: #161c2d;">
+                                <button type="button" class="btn-add-finanza" onclick="abrirModalCategoriasGastos()" style="border-color: rgba(255, 255, 255, 0.2); color: #cbd5e1; background: #161c2d;">
                                     <span>🏷️</span> Categorías
                                 </button>
                             </div>
-                        </div>
 
-                        <div class="finanzas-tabs-nav" style="margin-bottom: 12px;">
-                            <button class="finanzas-tab-btn active" id="tab-gastos-todos" onclick="cambiarFiltroGastosUI('todos')">
-                                <span>🏷️</span> Categorías
-                            </button>
-                            <button class="finanzas-tab-btn" id="tab-gastos-programados" onclick="cambiarFiltroGastosUI('programados')">
-                                <span>📅</span> Prog. (<span id="badge-count-gastos-prog">0</span>)
-                            </button>
-                            <button class="finanzas-tab-btn" id="tab-gastos-ocasionales" onclick="cambiarFiltroGastosUI('ocasionales')">
-                                <span>⚡</span> Ocas. (<span id="badge-count-gastos-ocas">0</span>)
-                            </button>
-                        </div>
+                            <div class="finanzas-tabs-nav" style="margin-bottom: 12px;">
+                                <button type="button" class="finanzas-tab-btn active" id="tab-gastos-todos" onclick="cambiarFiltroGastosUI('todos')">
+                                    <span>🏷️</span> Categorías
+                                </button>
+                                <button type="button" class="finanzas-tab-btn" id="tab-gastos-programados" onclick="cambiarFiltroGastosUI('programados')">
+                                    <span>📅</span> Prog. (<span id="badge-count-gastos-prog">0</span>)
+                                </button>
+                                <button type="button" class="finanzas-tab-btn" id="tab-gastos-ocasionales" onclick="cambiarFiltroGastosUI('ocasionales')">
+                                    <span>⚡</span> Ocas. (<span id="badge-count-gastos-ocas">0</span>)
+                                </button>
+                            </div>
 
-                        <div id="contenedor-gastos-categorias"></div>
+                            <div id="contenedor-gastos-categorias"></div>
 
-                        <div class="total-box-finanzas" style="background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25);">
-                            <span class="total-box-label" style="color: #f87171;">Total Gastos Período:</span>
-                            <span class="total-box-val monto-negativo" id="label-total-gastos" style="font-size: 19px;">$0.00</span>
+                            <div class="total-box-finanzas" style="background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.25);">
+                                <span class="total-box-label" style="color: #f87171;">Total Salidas Período:</span>
+                                <span class="total-box-val monto-negativo" id="label-total-gastos" style="font-size: 19px;">$0.00</span>
+                            </div>
                         </div>
-                    </div>
+                    </details>
                 </div>
             </div>
 
@@ -8828,30 +8855,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.63"></script>
-    <script src="js/permisos.js?v=11.63"></script>
-    <script src="js/perfil.js?v=11.63"></script>
-    <script src="js/progresion.js?v=11.63"></script>
-    <script src="js/estado-personal.js?v=11.63"></script>
-    <script src="js/finanzas.js?v=11.63"></script>
-    <script src="js/ideas.js?v=11.63"></script>
-    <script src="js/mqtt-autopc.js?v=11.63"></script>
-    <script src="js/dinamicas.js?v=11.63"></script>
-    <script src="js/calendario.js?v=11.63"></script>
-    <script src="js/inventario.js?v=11.63"></script>
-    <script src="js/reproductor.js?v=11.63"></script>
-    <script src="js/ia-monarca-tools.js?v=11.63"></script>
-    <script src="js/ia.js?v=11.63"></script>
-    <script src="js/jarvis-voz.js?v=11.63"></script>
+    <script src="js/core.js?v=11.64"></script>
+    <script src="js/permisos.js?v=11.64"></script>
+    <script src="js/perfil.js?v=11.64"></script>
+    <script src="js/progresion.js?v=11.64"></script>
+    <script src="js/estado-personal.js?v=11.64"></script>
+    <script src="js/finanzas.js?v=11.64"></script>
+    <script src="js/ideas.js?v=11.64"></script>
+    <script src="js/mqtt-autopc.js?v=11.64"></script>
+    <script src="js/dinamicas.js?v=11.64"></script>
+    <script src="js/calendario.js?v=11.64"></script>
+    <script src="js/inventario.js?v=11.64"></script>
+    <script src="js/reproductor.js?v=11.64"></script>
+    <script src="js/ia-monarca-tools.js?v=11.64"></script>
+    <script src="js/ia.js?v=11.64"></script>
+    <script src="js/jarvis-voz.js?v=11.64"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.63"></script>
+    <script type="module" src="js/firebase-config.js?v=11.64"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.63')
+                navigator.serviceWorker.register('sw.js?v=11.64')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

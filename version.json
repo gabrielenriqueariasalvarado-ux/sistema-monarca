@@ -1,5 +1,5 @@
 {
-  "version": "11.63",
+  "version": "11.64",
   "fecha": "2026-12-04",
-  "resumen": "Reordenamiento Bidireccional de Cola Auto-PC ↔ Emily, Pegado Ctrl+V y Turnos Secuenciales Estrictos (v11.63): reordena solicitudes en cola desde Emily (#vista-autopc) y Auto-PC con sincronización mutua en tiempo real; permite pegar capturas del portapapeles con Ctrl+V en Auto-PC; y evita que Antigravity apile mensajes mientras la solicitud anterior sigue trabajando."
+  "resumen": "Movimientos de Finanzas con Tarjetas Desplegables en 2 Niveles (v11.64): al abrir Finanzas → Movimientos se muestran solo 2 tarjetas colapsables básicas (Entradas y Salidas); al desplegarlas muestran todos sus movimientos de forma limpia y compacta sin sobrecarga visual; y al desplegar cada movimiento se revela toda su información y acciones."
 }

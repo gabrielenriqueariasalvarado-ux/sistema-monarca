@@ -105,7 +105,7 @@ function obtenerNombrePeriodo(vq) {
 var ESTADO_FINANZAS = window.ESTADO_FINANZAS || {
     mesOffset: 0,
     chartInstance: null,
-    tabIngresosActivo: 'fijos',
+    tabIngresosActivo: 'todos',
     vistaQuincena: 'sem1',
     modoGrafico: 'comparativa',
     reglaCorteCobro: 'auto',
@@ -895,31 +895,77 @@ function clasificarOrigenIngreso(item) {
 }
 
 function cambiarTabIngresos(tab) {
-    ESTADO_FINANZAS.tabIngresosActivo = tab;
+    var tabVal = (tab === 'fijos' || tab === 'aleatorios' || tab === 'almacen' || tab === 'almacen_labores') ? tab : 'todos';
+    ESTADO_FINANZAS.tabIngresosActivo = tabVal;
+    var btnT = document.getElementById('tab-ingresos-todos');
     var btnF = document.getElementById('tab-ingresos-fijos');
     var btnA = document.getElementById('tab-ingresos-aleatorios');
     var btnAlm = document.getElementById('tab-ingresos-almacen');
+    var visT = document.getElementById('vista-ingresos-todos');
     var visF = document.getElementById('vista-ingresos-fijos');
     var visA = document.getElementById('vista-ingresos-aleatorios');
     var visAlm = document.getElementById('vista-ingresos-almacen');
 
+    if (btnT) btnT.classList.remove('active');
     if (btnF) btnF.classList.remove('active');
     if (btnA) btnA.classList.remove('active');
     if (btnAlm) btnAlm.classList.remove('active');
+    if (visT) visT.style.display = 'none';
     if (visF) visF.style.display = 'none';
     if (visA) visA.style.display = 'none';
     if (visAlm) visAlm.style.display = 'none';
 
-    if (tab === 'fijos') {
+    if (tabVal === 'fijos') {
         if (btnF) btnF.classList.add('active');
         if (visF) visF.style.display = 'block';
-    } else if (tab === 'aleatorios') {
+    } else if (tabVal === 'aleatorios') {
         if (btnA) btnA.classList.add('active');
         if (visA) visA.style.display = 'block';
-    } else if (tab === 'almacen' || tab === 'almacen_labores') {
+    } else if (tabVal === 'almacen' || tabVal === 'almacen_labores') {
         if (btnAlm) btnAlm.classList.add('active');
         if (visAlm) visAlm.style.display = 'block';
+    } else {
+        if (btnT) btnT.classList.add('active');
+        if (visT) visT.style.display = 'block';
     }
+}
+
+function capturarMovimientosAbiertosFinanzas() {
+    var mapa = {};
+    if (typeof document === 'undefined' || !document.querySelectorAll) return mapa;
+    var abiertos = document.querySelectorAll('#vista-finanzas-movimientos details.fin-tx-details[open]');
+    for (var i = 0; i < abiertos.length; i++) {
+        var k = abiertos[i].getAttribute('data-mov-key');
+        if (k) mapa[k] = true;
+    }
+    return mapa;
+}
+
+function construirTarjetaMovimientoDesplegableHTML(cfg) {
+    var clsExtra = (cfg.isOverdue ? ' is-overdue' : '') + (cfg.isDone ? ' is-done' : '') + (cfg.isIngreso ? ' is-entrada' : ' is-salida');
+    var openAttr = cfg.isOpen ? ' open' : '';
+    var keyAttr = escaparHTML(String(cfg.movKey || ''));
+    var subtitleBlock = cfg.subtitleHtml ? `<div class="fin-tx-expanded-sub">${cfg.subtitleHtml}</div>` : '';
+    var metaBlock = cfg.metaHtml ? `<div class="fin-tx-meta">${cfg.metaHtml}</div>` : '';
+    var actionsBlock = cfg.actionsHtml ? `<div class="fin-tx-actions-row">${cfg.actionsHtml}</div>` : '';
+    return `
+            <details class="fin-tx-details${clsExtra}" data-mov-key="${keyAttr}"${openAttr}>
+                <summary class="fin-tx-summary">
+                    <span class="fin-tx-summary-left">
+                        <span class="fin-tx-compact-icon" aria-hidden="true">${cfg.icono}</span>
+                        <span class="fin-tx-compact-title">${cfg.tituloHtml}</span>
+                    </span>
+                    <span class="fin-tx-summary-right">
+                        ${cfg.statusCueHtml}
+                        <span class="fin-tx-compact-monto ${cfg.montoClass}">${cfg.montoTexto}</span>
+                    </span>
+                </summary>
+                <div class="fin-tx-expanded-body">
+                    ${subtitleBlock}
+                    ${metaBlock}
+                    ${actionsBlock}
+                </div>
+            </details>`;
 }
 
 function seleccionarTipoIngresoModal(tipo) {
@@ -1148,6 +1194,8 @@ function renderizarFinanzas(fin) {
     var countAleatorios = 0;
     var countAlmacen = 0;
 
+    var movAbiertosMap = capturarMovimientosAbiertosFinanzas();
+    var htmlTodosIngresos = '';
     var htmlFijos = '';
     var htmlAleatorios = '';
     var htmlAlmacen = '';
@@ -1177,21 +1225,15 @@ function renderizarFinanzas(fin) {
 
         var badgeCobroHtml = estaCobrado
             ? `<span class="badge-ingreso-cobrado" title="Cobro registrado">✅ EN CUENTA ($${montoRealCobrado.toFixed(2)})</span>
-               <button class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI('${item.id}', '${mesClaveVista}')" title="Desmarcar dinero en cuenta">↩</button>`
+               <button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI('${item.id}', '${mesClaveVista}')" title="Desmarcar dinero en cuenta">↩</button>`
             : `<span class="badge-ingreso-pendiente">⏳ Pendiente</span>
-               <button class="btn-cobrar-ingreso" onclick="cobrarIngresoUI('${item.id}', '${mesClaveVista}')" title="Sumar este dinero a mi cuenta real">💰 Sumar a Cuenta</button>`;
+               <button type="button" class="btn-cobrar-ingreso" onclick="cobrarIngresoUI('${item.id}', '${mesClaveVista}')" title="Sumar este dinero a mi cuenta real">💰 Sumar a Cuenta</button>`;
 
         var infoOrigen = clasificarOrigenIngreso(item);
         item.tipo = infoOrigen.tipoDestino;
 
         var tituloIngreso = item.fuente || item.concepto || item.nombre || item.titulo || item.descripcion || (infoOrigen.tipoDestino === 'almacen' ? 'Venta Almacén' : 'Entrada de Ingreso');
-        
-        var displayMontoHtml = estaCobrado && Math.abs(montoRealCobrado - m) > 0.001
-            ? `<div style="text-align: right;">
-                   <div class="finanzas-tx-monto monto-positivo">+$${montoRealCobrado.toFixed(2)}</div>
-                   <div style="font-size: 11px; color: #64748b;">(Plan: $${m.toFixed(2)})</div>
-               </div>`
-            : `<div class="finanzas-tx-monto monto-positivo">+$${(estaCobrado ? montoRealCobrado : m).toFixed(2)}</div>`;
+        var tituloIngresoEsc = escaparHTML(String(tituloIngreso));
 
         var fechaStr = item.fecha || ('Día ' + (item.dia || 15));
         var esRecIng = infoMesIng.esRecurrente;
@@ -1199,7 +1241,6 @@ function renderizarFinanzas(fin) {
         var excMesIng = infoMesIng.excMesTxt || '';
         var retIng = !estaCobrado ? retrasoMap['ingreso:' + item.id] : null;
         if (retIng && retIng.mesOrigenRegla && retIng.mesOrigenRegla !== mesClaveVista) retIng = null;
-        var clsOverdueIng = retIng ? ' is-overdue' : '';
         var badgeRetrasoIngHtml = retIng
             ? `<span class="cuota-badge-vencida">🚨 Retrasado · ${retIng.diasRetraso}d</span>`
             : '';
@@ -1214,66 +1255,41 @@ function renderizarFinanzas(fin) {
             ? `<button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza('ingreso', '${item.id}', '', '${retIng ? retIng.mesOrigenRegla : infoMesIng.mesOrigenRegla}', '${retIng ? retIng.fechaISO : fechaEffIng}', ${esRecIng ? 'true' : 'false'})" title="Reprogramar fecha">📅 Reprogramar</button>`
             : '';
         var btnEditIngHtml = `<button type="button" class="btn-edit-mov-fin" onclick="editarIngresoFinanzasUI('${item.id}')" title="Editar / asignar tarjetas">✏️</button>`;
+        var btnDelIngHtml = `<button type="button" class="btn-delete-row" title="Eliminar entrada" onclick="eliminarRegistroFinanzasUI('${item.id}', 'ingreso')">✕</button>`;
 
+        var movKeyIng = 'ingreso:' + item.id;
+        var statusCueIng = retIng
+            ? '<span class="fin-tx-compact-status is-overdue" title="Retrasado">🚨</span>'
+            : (estaCobrado
+                ? '<span class="fin-tx-compact-status is-done" title="En cuenta">✅</span>'
+                : '<span class="fin-tx-compact-status is-pending" title="Pendiente">⏳</span>');
+        var montoCompactIng = '+$' + (estaCobrado ? montoRealCobrado : m).toFixed(2);
+        var subtitleIngHtml = (estaCobrado && Math.abs(montoRealCobrado - m) > 0.001)
+            ? `Planificado: $${m.toFixed(2)} · En cuenta: $${montoRealCobrado.toFixed(2)}`
+            : '';
+
+        var metaIngHtml = '';
         if (infoOrigen.tipoDestino === 'almacen') {
             totAlmacen += m;
             countAlmacen++;
-
-            htmlAlmacen += `
-            <div class="finanzas-tx-item${clsOverdueIng}">
-                <div class="finanzas-tx-main">
-                    <div class="finanzas-tx-icon" style="color: #f59e0b;">${infoOrigen.icono}</div>
-                    <div class="finanzas-tx-details">
-                        <div class="finanzas-tx-title">${tituloIngreso}</div>
-                        <div class="finanzas-tx-meta" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                            ${infoOrigen.badgeHtml}
-                            ${badgeRetrasoIngHtml}
-                            ${tarjetasIngHtml}
-                            <span class="badge-cat" style="background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.1);">
-                                📅 ${fechaStr}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-                <div class="finanzas-tx-right" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
-                    ${displayMontoHtml}
-                    ${badgeCobroHtml}
-                    ${btnCobroWaIngHtml}
-                    ${btnReprogIngHtml}
-                    ${btnEditIngHtml}
-                    <button class="btn-delete-row" title="Eliminar entrada" onclick="eliminarRegistroFinanzasUI('${item.id}', 'ingreso')">✕</button>
-                </div>
-            </div>`;
+            metaIngHtml = `
+                ${infoOrigen.badgeHtml}
+                ${badgeRetrasoIngHtml}
+                ${tarjetasIngHtml}
+                <span class="badge-cat" style="background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.1);">
+                    📅 ${escaparHTML(String(fechaStr))}
+                </span>`;
         } else if (infoOrigen.tipoDestino === 'aleatoria') {
             totAleatorios += m;
             countAleatorios++;
-
-            htmlAleatorios += `
-            <div class="finanzas-tx-item${clsOverdueIng}">
-                <div class="finanzas-tx-main">
-                    <div class="finanzas-tx-icon" style="color: #38bdf8;">${infoOrigen.icono}</div>
-                    <div class="finanzas-tx-details">
-                        <div class="finanzas-tx-title">${tituloIngreso}</div>
-                        <div class="finanzas-tx-meta" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                            ${infoOrigen.badgeHtml}
-                            ${badgeRetrasoIngHtml}
-                            ${tarjetasIngHtml}
-                            ${badgeConvIngHtml}
-                            <span class="badge-cat" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">
-                                ⚡ ${fechaStr}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-                <div class="finanzas-tx-right" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
-                    ${displayMontoHtml}
-                    ${badgeCobroHtml}
-                    ${btnCobroWaIngHtml}
-                    ${btnReprogIngHtml}
-                    ${btnEditIngHtml}
-                    <button class="btn-delete-row" title="Eliminar entrada" onclick="eliminarRegistroFinanzasUI('${item.id}', 'ingreso')">✕</button>
-                </div>
-            </div>`;
+            metaIngHtml = `
+                ${infoOrigen.badgeHtml}
+                ${badgeRetrasoIngHtml}
+                ${tarjetasIngHtml}
+                ${badgeConvIngHtml}
+                <span class="badge-cat" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">
+                    ⚡ ${escaparHTML(String(fechaStr))}
+                </span>`;
         } else {
             totFijos += m;
             countFijos++;
@@ -1281,34 +1297,44 @@ function renderizarFinanzas(fin) {
             var badgeFechaFijaHtml = excMesIng
                 ? `<span class="badge-cat" style="background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.32);">📅 Este mes: ${formatearFechaCorta(excMesIng)} (Base Día ${diaNum})</span>`
                 : `<span class="badge-cat" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3);">📅 Cobro Día ${diaNum} de cada mes</span>`;
+            metaIngHtml = `
+                ${infoOrigen.badgeHtml}
+                ${badgeRetrasoIngHtml}
+                ${tarjetasIngHtml}
+                ${badgeConvIngHtml}
+                ${badgeFechaFijaHtml}`;
+        }
 
-            htmlFijos += `
-            <div class="finanzas-tx-item${clsOverdueIng}">
-                <div class="finanzas-tx-main">
-                    <div class="finanzas-tx-icon" style="color: #34d399;">${infoOrigen.icono}</div>
-                    <div class="finanzas-tx-details">
-                        <div class="finanzas-tx-title">${tituloIngreso}</div>
-                        <div class="finanzas-tx-meta" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                            ${infoOrigen.badgeHtml}
-                            ${badgeRetrasoIngHtml}
-                            ${tarjetasIngHtml}
-                            ${badgeConvIngHtml}
-                            ${badgeFechaFijaHtml}
-                        </div>
-                    </div>
-                </div>
-                <div class="finanzas-tx-right" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
-                    ${displayMontoHtml}
-                    ${badgeCobroHtml}
-                    ${btnCobroWaIngHtml}
-                    ${btnReprogIngHtml}
-                    ${btnEditIngHtml}
-                    <button class="btn-delete-row" title="Eliminar entrada" onclick="eliminarRegistroFinanzasUI('${item.id}', 'ingreso')">✕</button>
-                </div>
-            </div>`;
+        var cardIngHtml = construirTarjetaMovimientoDesplegableHTML({
+            movKey: movKeyIng,
+            isOpen: !!movAbiertosMap[movKeyIng],
+            isOverdue: !!retIng,
+            isDone: estaCobrado,
+            isIngreso: true,
+            icono: infoOrigen.icono,
+            tituloHtml: tituloIngresoEsc,
+            statusCueHtml: statusCueIng,
+            montoClass: 'monto-positivo',
+            montoTexto: montoCompactIng,
+            subtitleHtml: subtitleIngHtml,
+            metaHtml: metaIngHtml,
+            actionsHtml: `${badgeCobroHtml} ${btnCobroWaIngHtml} ${btnReprogIngHtml} ${btnEditIngHtml} ${btnDelIngHtml}`
+        });
+
+        htmlTodosIngresos += cardIngHtml;
+        if (infoOrigen.tipoDestino === 'almacen') {
+            htmlAlmacen += cardIngHtml;
+        } else if (infoOrigen.tipoDestino === 'aleatoria') {
+            htmlAleatorios += cardIngHtml;
+        } else {
+            htmlFijos += cardIngHtml;
         }
     });
 
+    var totalIngCount = countFijos + countAleatorios + countAlmacen;
+    if (totalIngCount === 0) {
+        htmlTodosIngresos = `<div class="finanzas-empty-hint">Sin entradas registradas para ${obtenerNombrePeriodo(vq)}.</div>`;
+    }
     if (countFijos === 0) {
         htmlFijos = `<div class="finanzas-empty-hint">Sin entradas fijas programadas para ${obtenerNombrePeriodo(vq)}.</div>`;
     }
@@ -1318,6 +1344,9 @@ function renderizarFinanzas(fin) {
     if (countAlmacen === 0) {
         htmlAlmacen = `<div class="finanzas-empty-hint">Sin ventas o entradas de almacén para ${obtenerNombrePeriodo(vq)}.</div>`;
     }
+
+    var elContTodosIng = document.getElementById('lista-ingresos-todos');
+    if (elContTodosIng) elContTodosIng.innerHTML = htmlTodosIngresos;
 
     var elContFijos = document.getElementById('lista-ingresos-fijos');
     if (elContFijos) elContFijos.innerHTML = htmlFijos;
@@ -1329,6 +1358,8 @@ function renderizarFinanzas(fin) {
     if (elContAlmacen) elContAlmacen.innerHTML = htmlAlmacen;
 
     // Badges y Subtotales de Ingresos
+    var bCountTodosIng = document.getElementById('badge-count-ingresos-todos');
+    if (bCountTodosIng) bCountTodosIng.innerText = totalIngCount;
     var bCountF = document.getElementById('badge-count-fijos');
     if (bCountF) bCountF.innerText = countFijos;
     var bCountA = document.getElementById('badge-count-aleatorios');
@@ -1343,9 +1374,22 @@ function renderizarFinanzas(fin) {
     var subAlm = document.getElementById('subtotal-ingresos-almacen');
     if (subAlm) subAlm.innerText = '$' + totAlmacen.toFixed(2);
 
-    // Total General Ingresos
+    // Total General Ingresos & Resumen Nivel 1
     var totalIngEl = document.getElementById('label-total-ingresos') || document.getElementById('total-ingresos-display');
     if (totalIngEl) totalIngEl.innerText = '$' + totIngresosVista.toFixed(2);
+
+    var sumIngMetaEl = document.getElementById('summary-ingresos-meta');
+    if (sumIngMetaEl) {
+        if (totalIngCount === 0) {
+            sumIngMetaEl.innerText = 'Sin entradas en ' + obtenerNombrePeriodo(vq);
+        } else if (ingresosPendientesVista > 0.009) {
+            sumIngMetaEl.innerText = totalIngCount + ' ' + (totalIngCount === 1 ? 'entrada' : 'entradas') + ' · ⏳ $' + ingresosPendientesVista.toFixed(2) + ' pend.';
+        } else {
+            sumIngMetaEl.innerText = totalIngCount + ' ' + (totalIngCount === 1 ? 'entrada' : 'entradas') + ' · ✅ Al día';
+        }
+    }
+    var sumIngTotEl = document.getElementById('summary-ingresos-total');
+    if (sumIngTotEl) sumIngTotEl.innerText = '+$' + totIngresosVista.toFixed(2);
 
     // Dinero Real en Cuenta vs Por Cobrar
     var resDineroRealEl = document.getElementById('resumen-dinero-real');
@@ -1461,11 +1505,9 @@ function renderizarFinanzas(fin) {
             <div class="categoria-gastos-group">
                 <div class="categoria-gastos-header">
                     <div class="categoria-gastos-title">
-                        <span style="font-size: 18px;">${grupo.icono}</span>
-                        <span>${catNombre}</span>
-                        <span class="badge-cat" style="background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.08);">
-                            ${numItems} ${numItems === 1 ? 'salida' : 'salidas'}
-                        </span>
+                        <span style="font-size: 16px;" aria-hidden="true">${grupo.icono}</span>
+                        <span>${escaparHTML(String(catNombre))}</span>
+                        <span class="fin-cat-count">(${numItems})</span>
                     </div>
                     <div class="categoria-gastos-subtotal">-$${subMonto.toFixed(2)}</div>
                 </div>
@@ -1487,10 +1529,9 @@ function renderizarFinanzas(fin) {
                 var excMesG = infoMesG.excMesTxt || '';
                 var retG = !estaPagadoG ? retrasoMap['gasto:' + gasto.id] : null;
                 if (retG && retG.mesOrigenRegla && retG.mesOrigenRegla !== mesClaveVista) retG = null;
-                var clsOverdueG = retG ? ' is-overdue' : '';
 
                 var badgeTipoHtml = esOcasG
-                    ? `<span class="badge-gasto-ocasional">⚡ ${gasto.fecha || 'Ocasional'}</span>`
+                    ? `<span class="badge-gasto-ocasional">⚡ ${escaparHTML(String(gasto.fecha || 'Ocasional'))}</span>`
                     : (excMesG
                         ? `<span class="badge-gasto-programado">📅 Este mes: ${formatearFechaCorta(excMesG)} (Base Día ${gDia})</span>`
                         : `<span class="badge-gasto-programado">📅 Día ${gDia} (Fijo)</span>`);
@@ -1525,7 +1566,7 @@ function renderizarFinanzas(fin) {
                 var conceptoG = String(gasto.concepto || '').trim();
                 var tituloRenderG = escaparHTML(nombreG || conceptoG || 'Salida');
                 var subtituloRenderG = (nombreG && conceptoG && conceptoG !== nombreG)
-                    ? `<div class="finanzas-tx-subtitle">${escaparHTML(conceptoG)}</div>`
+                    ? escaparHTML(conceptoG)
                     : '';
                 var badgeDesgloseG = (Array.isArray(gasto.desgloseItems) && gasto.desgloseItems.length > 0)
                     ? `<span class="badge-calc-desglose">🧮 ${gasto.desgloseItems.length} ítem${gasto.desgloseItems.length === 1 ? '' : 's'}</span>`
@@ -1533,35 +1574,43 @@ function renderizarFinanzas(fin) {
 
                 var badgePagoHtml = estaPagadoG
                     ? `<span class="badge-ingreso-cobrado">✅ PAGADO</span>
-                       <button class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerPagoGastoUI('${gasto.id}', '${mesClaveVista}')" title="Desmarcar pago">↩</button>`
-                    : `<button class="btn-pagar-deuda" onclick="pagarGastoUI('${gasto.id}', '${mesClaveVista}')" title="Marcar como pagado / debitado">💳 Marcar Pagado</button>
+                       <button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerPagoGastoUI('${gasto.id}', '${mesClaveVista}')" title="Desmarcar pago">↩</button>`
+                    : `<button type="button" class="btn-pagar-deuda" onclick="pagarGastoUI('${gasto.id}', '${mesClaveVista}')" title="Marcar como pagado / debitado">💳 Marcar Pagado</button>
                        <button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza('gasto', '${gasto.id}', '', '${retG ? retG.mesOrigenRegla : infoMesG.mesOrigenRegla}', '${retG ? retG.fechaISO : fechaEffG}', ${esRecG ? 'true' : 'false'})" title="Reprogramar fecha">📅 Reprogramar</button>`;
 
-                htmlGrupos += `
-                    <div class="finanzas-tx-item${clsOverdueG}" style="background: rgba(255, 255, 255, 0.02); margin-bottom: 6px; ${estaPagadoG ? 'opacity: 0.85;' : ''}">
-                        <div class="finanzas-tx-main">
-                            <div class="finanzas-tx-details">
-                                <div class="finanzas-tx-title" style="${estaPagadoG ? 'color: #f8fafc;' : ''}">${tituloRenderG}</div>
-                                ${subtituloRenderG}
-                                <div class="finanzas-tx-meta" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 3px;">
-                                    ${badgeTipoHtml}
-                                    ${badgeRetrasoGHtml}
-                                    ${badgePrestamoGasHtml}
-                                    ${badgeDesgloseG}
-                                    ${tarjetasGasHtml}
-                                    ${badgeConvGasHtml}
-                                    ${badgePilarHtml}
-                                    ${badgeAbonoHtml}
-                                </div>
-                            </div>
-                        </div>
-                        <div class="finanzas-tx-right" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;">
-                            <div class="finanzas-tx-monto monto-negativo">-$${gm.toFixed(2)}</div>
-                            ${badgePagoHtml}
-                            <button type="button" class="btn-edit-mov-fin" onclick="editarGastoFinanzasUI('${gasto.id}')" title="Editar salida / tarjeta">✏️</button>
-                            <button class="btn-delete-row" title="Eliminar gasto" onclick="eliminarRegistroFinanzasUI('${gasto.id}', 'gasto')">✕</button>
-                        </div>
-                    </div>`;
+                var movKeyG = 'gasto:' + gasto.id;
+                var statusCueG = retG
+                    ? '<span class="fin-tx-compact-status is-overdue" title="Retrasado">🚨</span>'
+                    : (estaPagadoG
+                        ? '<span class="fin-tx-compact-status is-done" title="Pagado">✅</span>'
+                        : '<span class="fin-tx-compact-status is-pending" title="Por pagar">⏳</span>');
+
+                htmlGrupos += construirTarjetaMovimientoDesplegableHTML({
+                    movKey: movKeyG,
+                    isOpen: !!movAbiertosMap[movKeyG],
+                    isOverdue: !!retG,
+                    isDone: estaPagadoG,
+                    isIngreso: false,
+                    icono: grupo.icono,
+                    tituloHtml: tituloRenderG,
+                    statusCueHtml: statusCueG,
+                    montoClass: 'monto-negativo',
+                    montoTexto: '-$' + gm.toFixed(2),
+                    subtitleHtml: subtituloRenderG,
+                    metaHtml: `
+                        ${badgeTipoHtml}
+                        ${badgeRetrasoGHtml}
+                        ${badgePrestamoGasHtml}
+                        ${badgeDesgloseG}
+                        ${tarjetasGasHtml}
+                        ${badgeConvGasHtml}
+                        ${badgePilarHtml}
+                        ${badgeAbonoHtml}`,
+                    actionsHtml: `
+                        ${badgePagoHtml}
+                        <button type="button" class="btn-edit-mov-fin" onclick="editarGastoFinanzasUI('${gasto.id}')" title="Editar salida / tarjeta">✏️</button>
+                        <button type="button" class="btn-delete-row" title="Eliminar gasto" onclick="eliminarRegistroFinanzasUI('${gasto.id}', 'gasto')">✕</button>`
+                });
             });
 
             htmlGrupos += `
@@ -1574,14 +1623,14 @@ function renderizarFinanzas(fin) {
             <div class="finanzas-empty-hint">
                 <div style="font-size: 24px; margin-bottom: 6px;">💳</div>
                 <div>Sin gastos registrados para ${filtroG === 'programados' ? 'la sección de Programados' : (filtroG === 'ocasionales' ? 'la sección de Ocasionales' : obtenerNombrePeriodo(vq))}.</div>
-                <div style="font-size: 11.5px; margin-top: 4px; color: #64748b;">Usa el botón "+ Gasto Programado" o "+ Gasto Ocasional" para clasificar tus salidas.</div>
+                <div style="font-size: 11.5px; margin-top: 4px; color: #64748b;">Usa el botón "+ Programado" o "+ Ocasional" para clasificar tus salidas.</div>
             </div>`;
         }
 
         contGastosCat.innerHTML = htmlGrupos;
     }
 
-    // Actualizar etiquetas de Total Gastos
+    // Actualizar etiquetas de Total Gastos & Resumen Nivel 1
     var totalGasEl = document.getElementById('label-total-gastos') || document.getElementById('total-gastos-display');
     if (totalGasEl) totalGasEl.innerText = '$' + totGastos.toFixed(2);
     var resGasEl = document.getElementById('resumen-total-gastos');
@@ -1591,6 +1640,20 @@ function renderizarFinanzas(fin) {
     if (resPorPagarEl) {
         resPorPagarEl.innerText = 'Pagado: $' + totGastosPagados.toFixed(2) + ' · Por pagar: $' + totGastosPorPagar.toFixed(2);
     }
+
+    var totalGasCount = countProg + countOcas;
+    var sumGasMetaEl = document.getElementById('summary-gastos-meta');
+    if (sumGasMetaEl) {
+        if (totalGasCount === 0) {
+            sumGasMetaEl.innerText = 'Sin salidas en ' + obtenerNombrePeriodo(vq);
+        } else if (totGastosPorPagar > 0.009) {
+            sumGasMetaEl.innerText = totalGasCount + ' ' + (totalGasCount === 1 ? 'salida' : 'salidas') + ' · ⏳ $' + totGastosPorPagar.toFixed(2) + ' por pagar';
+        } else {
+            sumGasMetaEl.innerText = totalGasCount + ' ' + (totalGasCount === 1 ? 'salida' : 'salidas') + ' · ✅ Al día';
+        }
+    }
+    var sumGasTotEl = document.getElementById('summary-gastos-total');
+    if (sumGasTotEl) sumGasTotEl.innerText = '-$' + totGastos.toFixed(2);
 
     // 4. Regla 50 / 40 / 10 (EXCLUSIVA para días de cobro: 15 y último día de cada mes)
     var ultimoDiaMes = new Date(anioActivo, mesActivo + 1, 0).getDate();
