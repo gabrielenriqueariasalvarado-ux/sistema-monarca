@@ -1537,11 +1537,27 @@ window.MonarcaCloud = {
             createdAt: Number(solicitud && solicitud.createdAt) || ahoraMs,
             updatedAt: ahoraMs
         };
-        if (solicitud && solicitud.hasImage && solicitud.imageDocId) {
+        var docIds = Array.isArray(solicitud && solicitud.imageDocIds)
+            ? solicitud.imageDocIds.map(function(x) { return String(x || '').trim(); }).filter(Boolean)
+            : [];
+        if (!docIds.length && solicitud && solicitud.imageDocId) {
+            docIds = [String(solicitud.imageDocId)];
+        }
+        if (docIds.length > 0 && ((solicitud && solicitud.hasImage) || docIds[0])) {
+            var namesArr = Array.isArray(solicitud && solicitud.imageNames)
+                ? solicitud.imageNames.map(function(x) { return String(x || 'captura.png'); })
+                : [];
+            var mimesArr = Array.isArray(solicitud && solicitud.imageMimes)
+                ? solicitud.imageMimes.map(function(x) { return String(x || 'image/jpeg'); })
+                : [];
             payload.hasImage = true;
-            payload.imageDocId = String(solicitud.imageDocId);
-            payload.imageName = String(solicitud.imageName || 'captura.png');
-            payload.imageMime = String(solicitud.imageMime || 'image/jpeg');
+            payload.imageDocId = docIds[0];
+            payload.imageName = namesArr[0] || String((solicitud && solicitud.imageName) || 'captura.png');
+            payload.imageMime = mimesArr[0] || String((solicitud && solicitud.imageMime) || 'image/jpeg');
+            payload.imageDocIds = docIds;
+            payload.imageNames = namesArr.length ? namesArr : [payload.imageName];
+            payload.imageMimes = mimesArr.length ? mimesArr : [payload.imageMime];
+            payload.imagenesCount = docIds.length;
         }
 
         await setDoc(refSolicitud, payload);

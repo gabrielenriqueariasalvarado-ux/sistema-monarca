@@ -377,7 +377,7 @@ function dispararNotificacionUrgentePlanAutoPC(planPend) {
         AUTOPC_ULTIMO_PLAN_NOTIFICADO_ID = pid;
         AUTOPC_ULTIMO_PLAN_NOTIFICADO_KEY = key;
         if (typeof mostrarToastMonarca === 'function') {
-            mostrarToastMonarca('Antigravity espera tu aprobación del Implementation Plan · Ábrelo en Perfil', '📋');
+            mostrarToastMonarca('Antigravity espera tu aprobación del Implementation Plan · Ábrelo en Auto-PC', '📋');
         }
     }
     if (typeof window.notificarInmediatoPlanAutoPCTelefono === 'function') {
@@ -405,12 +405,13 @@ function obtenerEstadoAutoPCIdea(idea) {
 // 🖼️ GESTIÓN DE IMÁGENES / CAPTURAS EN IDEAS (Cámara, Galería, Portapapeles)
 // ==========================================================================
 
+var MAX_IMAGENES_POR_IDEA = 6;
 var IDEAS_IMG_DB_NAME = 'monarca_ideas_media_v1';
 var IDEAS_IMG_STORE = 'imagenes';
 var IDEAS_IMAGENES_MEM_CACHE = {};
 var IDEAS_IMAGENES_RECORDS_MEM = {};
 var IDEAS_IMAGENES_FETCHING = {};
-var IDEAS_IMAGEN_BORRADORES = { principal: null, asistente: null };
+var IDEAS_IMAGENES_BORRADORES = { principal: [], asistente: [] };
 var IDEAS_VISOR_ACTUAL = null;
 var IDEAS_ADJUNTOS_VINCULADOS = { principal: false, asistente: false };
 
@@ -419,6 +420,8 @@ var IDEAS_CONTEXT_ELEMENT_MAP = {
         cameraInputId: 'idea-img-camera-input',
         galleryInputId: 'idea-img-gallery-input',
         previewWrapId: 'idea-img-preview-wrap',
+        previewListId: 'idea-img-preview-list',
+        countBadgeId: 'idea-img-count-badge',
         previewThumbId: 'idea-img-preview-thumb',
         previewNameId: 'idea-img-preview-name',
         previewMetaId: 'idea-img-preview-meta',
@@ -429,6 +432,8 @@ var IDEAS_CONTEXT_ELEMENT_MAP = {
         cameraInputId: 'asistente-idea-img-camera-input',
         galleryInputId: 'asistente-idea-img-gallery-input',
         previewWrapId: 'asistente-idea-img-preview-wrap',
+        previewListId: 'asistente-idea-img-preview-list',
+        countBadgeId: 'asistente-idea-img-count-badge',
         previewThumbId: 'asistente-idea-img-preview-thumb',
         previewNameId: 'asistente-idea-img-preview-name',
         previewMetaId: 'asistente-idea-img-preview-meta',
@@ -664,34 +669,131 @@ async function comprimirImagenParaIdea(fileOrBlob, fallbackName) {
     };
 }
 
+function obtenerListaImagenesIdea(idea) {
+    if (!idea) return [];
+    var out = [];
+    var seen = {};
+    if (Array.isArray(idea.imagenes) && idea.imagenes.length > 0) {
+        idea.imagenes.forEach(function(item, idx) {
+            if (!item || typeof item !== 'object') return;
+            var id = String(item.id || '').trim();
+            if (!id || seen[id]) return;
+            seen[id] = true;
+            out.push({
+                id: id,
+                nombre: String(item.nombre || ('captura_' + (idx + 1) + '.png')),
+                mimeType: String(item.mimeType || 'image/jpeg'),
+                width: Number(item.width) || 0,
+                height: Number(item.height) || 0
+            });
+        });
+    }
+    if (Array.isArray(idea.imagenIds) && idea.imagenIds.length > 0) {
+        idea.imagenIds.forEach(function(rawId, idx) {
+            var id = String(rawId || '').trim();
+            if (!id || seen[id]) return;
+            seen[id] = true;
+            out.push({
+                id: id,
+                nombre: idx === 0 && idea.imagenNombre ? String(idea.imagenNombre) : ('captura_' + (out.length + 1) + '.png'),
+                mimeType: idx === 0 && idea.imagenMime ? String(idea.imagenMime) : 'image/jpeg',
+                width: idx === 0 ? (Number(idea.imagenWidth) || 0) : 0,
+                height: idx === 0 ? (Number(idea.imagenHeight) || 0) : 0
+            });
+        });
+    }
+    if (idea.imagenId && (idea.tieneImagen || out.length === 0)) {
+        var primaryId = String(idea.imagenId).trim();
+        if (primaryId && !seen[primaryId]) {
+            out.unshift({
+                id: primaryId,
+                nombre: String(idea.imagenNombre || 'captura.png'),
+                mimeType: String(idea.imagenMime || 'image/jpeg'),
+                width: Number(idea.imagenWidth) || 0,
+                height: Number(idea.imagenHeight) || 0
+            });
+        }
+    }
+    return out.slice(0, MAX_IMAGENES_POR_IDEA);
+}
+
+function obtenerIdsImagenesIdea(idea) {
+    return obtenerListaImagenesIdea(idea).map(function(im) { return String(im.id); }).filter(Boolean);
+}
+
 function renderizarPreviewBorradorIdea(ctxKey) {
-    var map = IDEAS_CONTEXT_ELEMENT_MAP[ctxKey];
+    var clave = (ctxKey === 'asistente') ? 'asistente' : 'principal';
+    var map = IDEAS_CONTEXT_ELEMENT_MAP[clave];
     if (!map) return;
     var wrap = document.getElementById(map.previewWrapId);
+    var listEl = map.previewListId ? document.getElementById(map.previewListId) : null;
+    var badgeEl = map.countBadgeId ? document.getElementById(map.countBadgeId) : null;
     var thumb = document.getElementById(map.previewThumbId);
     var nameEl = document.getElementById(map.previewNameId);
     var metaEl = document.getElementById(map.previewMetaId);
-    if (!wrap) return;
 
-    var borrador = IDEAS_IMAGEN_BORRADORES[ctxKey];
-    if (!borrador || !borrador.dataUrl) {
+    var borradores = Array.isArray(IDEAS_IMAGENES_BORRADORES[clave]) ? IDEAS_IMAGENES_BORRADORES[clave] : [];
+    var validos = borradores.filter(function(b) { return b && b.dataUrl; });
+    if (badgeEl) {
+        if (validos.length > 0) {
+            badgeEl.innerText = validos.length + ' / ' + MAX_IMAGENES_POR_IDEA;
+            badgeEl.style.display = 'inline-flex';
+        } else {
+            badgeEl.style.display = 'none';
+        }
+    }
+
+    if (!wrap) return;
+    if (validos.length === 0) {
         wrap.style.display = 'none';
+        if (listEl) listEl.innerHTML = '';
         if (thumb) thumb.src = '';
         return;
     }
 
-    if (thumb) thumb.src = borrador.dataUrl;
-    if (nameEl) nameEl.innerText = borrador.fileName || 'imagen.jpg';
+    if (listEl) {
+        listEl.innerHTML = validos.map(function(b, idx) {
+            var safeSrc = escapeHtmlIdea(b.dataUrl);
+            var safeName = escapeHtmlIdea(b.fileName || ('captura_' + (idx + 1) + '.png'));
+            var sizeTxt = formatearTamanoImagen(b.sizeBytes || 0);
+            return '<div class="idea-attach-thumb-card" title="' + safeName + ' · ' + escapeHtmlIdea(sizeTxt) + '">' +
+                '<img src="' + safeSrc + '" alt="Captura ' + (idx + 1) + '">' +
+                '<span class="idea-attach-thumb-idx">' + (idx + 1) + '</span>' +
+                '<button type="button" class="idea-attach-thumb-del" onclick="quitarImagenBorradorIdea(\'' + clave + '\', ' + idx + ')" title="Quitar imagen ' + (idx + 1) + '">✕</button>' +
+            '</div>';
+        }).join('');
+    }
+
+    var totalBytes = validos.reduce(function(acc, b) { return acc + (Number(b.sizeBytes) || 0); }, 0);
+    if (thumb) thumb.src = validos[0].dataUrl;
+    if (nameEl) {
+        nameEl.innerText = validos.length === 1
+            ? (validos[0].fileName || 'captura.png')
+            : (validos.length + ' imágenes listas (' + validos.length + ' / ' + MAX_IMAGENES_POR_IDEA + ')');
+    }
     if (metaEl) {
-        metaEl.innerText = (borrador.width && borrador.height ? (borrador.width + '×' + borrador.height + ' · ') : '')
-            + formatearTamanoImagen(borrador.sizeBytes);
+        metaEl.innerText = (validos.length === 1 && validos[0].width && validos[0].height
+            ? (validos[0].width + '×' + validos[0].height + ' · ')
+            : 'Total: ') + formatearTamanoImagen(totalBytes);
     }
     wrap.style.display = 'flex';
 }
 
+function quitarImagenBorradorIdea(ctxKey, index) {
+    var clave = (ctxKey === 'asistente') ? 'asistente' : 'principal';
+    if (!Array.isArray(IDEAS_IMAGENES_BORRADORES[clave])) {
+        IDEAS_IMAGENES_BORRADORES[clave] = [];
+    }
+    var idx = Number(index);
+    if (!isNaN(idx) && idx >= 0 && idx < IDEAS_IMAGENES_BORRADORES[clave].length) {
+        IDEAS_IMAGENES_BORRADORES[clave].splice(idx, 1);
+    }
+    renderizarPreviewBorradorIdea(clave);
+}
+
 function limpiarImagenBorradorIdea(ctxKey) {
     var clave = (ctxKey === 'asistente') ? 'asistente' : 'principal';
-    IDEAS_IMAGEN_BORRADORES[clave] = null;
+    IDEAS_IMAGENES_BORRADORES[clave] = [];
     var map = IDEAS_CONTEXT_ELEMENT_MAP[clave];
     if (map) {
         var cam = document.getElementById(map.cameraInputId);
@@ -702,13 +804,26 @@ function limpiarImagenBorradorIdea(ctxKey) {
     renderizarPreviewBorradorIdea(clave);
 }
 
-function obtenerImagenBorradorIdea(ctxKey) {
+function obtenerImagenesBorradorIdea(ctxKey) {
     var clave = (ctxKey === 'asistente') ? 'asistente' : 'principal';
-    return IDEAS_IMAGEN_BORRADORES[clave] || null;
+    var lista = IDEAS_IMAGENES_BORRADORES[clave];
+    return Array.isArray(lista) ? lista.slice(0, MAX_IMAGENES_POR_IDEA) : [];
+}
+
+function obtenerImagenBorradorIdea(ctxKey) {
+    var lista = obtenerImagenesBorradorIdea(ctxKey);
+    return lista.length > 0 ? lista[0] : null;
 }
 
 function seleccionarImagenIdea(ctxKey, modo) {
     var clave = (ctxKey === 'asistente') ? 'asistente' : 'principal';
+    var actuales = obtenerImagenesBorradorIdea(clave);
+    if (actuales.length >= MAX_IMAGENES_POR_IDEA) {
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('Límite alcanzado: máximo ' + MAX_IMAGENES_POR_IDEA + ' imágenes por idea.', '🖼️');
+        }
+        return;
+    }
     var map = IDEAS_CONTEXT_ELEMENT_MAP[clave];
     if (!map) return;
     var inputId = (modo === 'camera') ? map.cameraInputId : map.galleryInputId;
@@ -719,26 +834,62 @@ function seleccionarImagenIdea(ctxKey, modo) {
 }
 
 async function procesarArchivoImagenBorrador(ctxKey, fileOrBlob, origenEtiqueta) {
+    return await agregarImagenesABorrador(ctxKey, fileOrBlob ? [fileOrBlob] : [], origenEtiqueta);
+}
+
+async function agregarImagenesABorrador(ctxKey, filesList, origenEtiqueta) {
     var clave = (ctxKey === 'asistente') ? 'asistente' : 'principal';
-    try {
-        var procesada = await comprimirImagenParaIdea(fileOrBlob);
-        IDEAS_IMAGEN_BORRADORES[clave] = procesada;
-        renderizarPreviewBorradorIdea(clave);
-        if (typeof mostrarToastMonarca === 'function') {
-            mostrarToastMonarca(origenEtiqueta || 'Imagen lista para adjuntar', '🖼️');
-        }
-        return procesada;
-    } catch (err) {
-        console.warn('[Ideas Imagen] Error procesando imagen:', err);
-        alert('No se pudo procesar la imagen seleccionada. Prueba con otra foto o captura.');
-        return null;
+    if (!Array.isArray(IDEAS_IMAGENES_BORRADORES[clave])) {
+        IDEAS_IMAGENES_BORRADORES[clave] = [];
     }
+    var archivos = Array.prototype.slice.call(filesList || []).filter(Boolean);
+    if (archivos.length === 0) return [];
+
+    var espacioDisp = MAX_IMAGENES_POR_IDEA - IDEAS_IMAGENES_BORRADORES[clave].length;
+    if (espacioDisp <= 0) {
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('Máximo ' + MAX_IMAGENES_POR_IDEA + ' imágenes por idea.', '⚠️');
+        }
+        return [];
+    }
+
+    var recortado = archivos.length > espacioDisp;
+    var seleccionados = archivos.slice(0, espacioDisp);
+    var procesadas = [];
+    var huboError = false;
+
+    for (var i = 0; i < seleccionados.length; i++) {
+        try {
+            var proc = await comprimirImagenParaIdea(seleccionados[i]);
+            if (IDEAS_IMAGENES_BORRADORES[clave].length < MAX_IMAGENES_POR_IDEA) {
+                IDEAS_IMAGENES_BORRADORES[clave].push(proc);
+                procesadas.push(proc);
+            }
+        } catch (err) {
+            huboError = true;
+            console.warn('[Ideas Imagen] Error procesando imagen:', err);
+        }
+    }
+
+    renderizarPreviewBorradorIdea(clave);
+    if (procesadas.length > 0 && typeof mostrarToastMonarca === 'function') {
+        var msg = procesadas.length > 1
+            ? (procesadas.length + ' imágenes listas (' + IDEAS_IMAGENES_BORRADORES[clave].length + '/' + MAX_IMAGENES_POR_IDEA + ')')
+            : (origenEtiqueta || ('Imagen lista (' + IDEAS_IMAGENES_BORRADORES[clave].length + '/' + MAX_IMAGENES_POR_IDEA + ')'));
+        if (recortado) {
+            msg += ' · tope ' + MAX_IMAGENES_POR_IDEA + ' por idea';
+        }
+        mostrarToastMonarca(msg, '🖼️');
+    } else if (huboError && procesadas.length === 0) {
+        alert('No se pudo procesar ninguna imagen seleccionada. Prueba con otra foto o captura.');
+    }
+    return procesadas;
 }
 
 function manejarArchivoImagenIdea(ctxKey, inputEl) {
-    if (!inputEl || !inputEl.files || !inputEl.files[0]) return;
-    var archivo = inputEl.files[0];
-    procesarArchivoImagenBorrador(ctxKey, archivo, 'Imagen adjunta lista').finally(function() {
+    if (!inputEl || !inputEl.files || inputEl.files.length === 0) return;
+    var archivos = Array.prototype.slice.call(inputEl.files);
+    agregarImagenesABorrador(ctxKey, archivos, archivos.length > 1 ? 'Imágenes adjuntas listas' : 'Imagen adjunta lista').finally(function() {
         try { inputEl.value = ''; } catch (ig) {}
     });
 }
@@ -748,16 +899,18 @@ async function pegarImagenDesdePortapapelesIdea(ctxKey) {
     if (navigator.clipboard && typeof navigator.clipboard.read === 'function') {
         try {
             var clipItems = await navigator.clipboard.read();
+            var blobs = [];
             for (var i = 0; i < clipItems.length; i++) {
                 var types = clipItems[i].types || [];
                 var imgType = types.find(function(t) { return t.indexOf('image/') === 0; });
                 if (imgType) {
                     var blob = await clipItems[i].getType(imgType);
-                    if (blob) {
-                        await procesarArchivoImagenBorrador(clave, blob, 'Captura pegada del portapapeles');
-                        return true;
-                    }
+                    if (blob) blobs.push(blob);
                 }
+            }
+            if (blobs.length > 0) {
+                await agregarImagenesABorrador(clave, blobs, blobs.length > 1 ? 'Capturas pegadas del portapapeles' : 'Captura pegada del portapapeles');
+                return true;
             }
             if (typeof mostrarToastMonarca === 'function') {
                 mostrarToastMonarca('No hay imagen en el portapapeles; elige Galería o Foto', '📋');
@@ -790,16 +943,17 @@ function vincularEventosAdjuntoImagen(ctxKey) {
     function onPasteHandler(e) {
         var cd = e && e.clipboardData;
         if (!cd || !cd.items) return;
+        var blobs = [];
         for (var i = 0; i < cd.items.length; i++) {
             var item = cd.items[i];
             if (item && item.type && item.type.indexOf('image/') === 0) {
                 var blob = item.getAsFile();
-                if (blob) {
-                    e.preventDefault();
-                    procesarArchivoImagenBorrador(clave, blob, 'Captura pegada con Ctrl+V');
-                    return;
-                }
+                if (blob) blobs.push(blob);
             }
+        }
+        if (blobs.length > 0) {
+            e.preventDefault();
+            agregarImagenesABorrador(clave, blobs, 'Captura pegada con Ctrl+V');
         }
     }
 
@@ -817,89 +971,117 @@ function vincularEventosAdjuntoImagen(ctxKey) {
             e.preventDefault();
             dropBox.classList.remove('is-dragover');
             var files = e.dataTransfer && e.dataTransfer.files;
-            if (files && files[0] && String(files[0].type || '').indexOf('image/') === 0) {
-                procesarArchivoImagenBorrador(clave, files[0], 'Imagen adjunta al soltar');
+            if (!files || !files.length) return;
+            var imgFiles = Array.prototype.slice.call(files).filter(function(f) {
+                return f && String(f.type || '').indexOf('image/') === 0;
+            });
+            if (imgFiles.length > 0) {
+                agregarImagenesABorrador(clave, imgFiles, imgFiles.length > 1 ? 'Imágenes adjuntas al soltar' : 'Imagen adjunta al soltar');
             }
         });
     }
 }
 
-function guardarImagenIdeaAdjunta(ideaObj, imagenAdjunta, subirEnSegundoPlano) {
-    if (!ideaObj || !ideaObj.imagenId || !imagenAdjunta || !imagenAdjunta.dataUrl) {
-        return Promise.resolve(null);
-    }
-    var imagenId = String(ideaObj.imagenId);
-    var record = {
-        id: imagenId,
-        ideaId: String(ideaObj.id),
-        dataUrl: imagenAdjunta.dataUrl,
-        mimeType: imagenAdjunta.mimeType || 'image/jpeg',
-        fileName: imagenAdjunta.fileName || 'captura.png',
-        width: Number(imagenAdjunta.width) || 0,
-        height: Number(imagenAdjunta.height) || 0,
-        sizeBytes: Number(imagenAdjunta.sizeBytes) || imagenAdjunta.dataUrl.length,
-        updatedAt: Date.now(),
-        synced: false
-    };
-    IDEAS_IMAGENES_MEM_CACHE[imagenId] = record.dataUrl;
-    IDEAS_IMAGENES_RECORDS_MEM[imagenId] = record;
+function guardarImagenesIdeaAdjuntas(ideaObj, imagenesAdjuntas, subirEnSegundoPlano) {
+    if (!ideaObj) return Promise.resolve([]);
+    var listaImgs = Array.isArray(imagenesAdjuntas)
+        ? imagenesAdjuntas.filter(function(im) { return im && im.dataUrl; }).slice(0, MAX_IMAGENES_POR_IDEA)
+        : ((imagenesAdjuntas && imagenesAdjuntas.dataUrl) ? [imagenesAdjuntas] : []);
+    if (listaImgs.length === 0) return Promise.resolve([]);
 
-    var pLocal = guardarImagenIndexedDB(record);
+    var ids = obtenerIdsImagenesIdea(ideaObj);
+    var records = [];
+    var promesasLocales = [];
+
+    for (var i = 0; i < listaImgs.length; i++) {
+        var im = listaImgs[i];
+        var imgId = ids[i] || (i === 0 && ideaObj.imagenId ? String(ideaObj.imagenId) : ('IMG-' + ideaObj.id + (i === 0 ? '' : '-' + i)));
+        var rec = {
+            id: imgId,
+            ideaId: String(ideaObj.id),
+            dataUrl: im.dataUrl,
+            mimeType: im.mimeType || 'image/jpeg',
+            fileName: im.fileName || ('captura_' + (i + 1) + '.png'),
+            width: Number(im.width) || 0,
+            height: Number(im.height) || 0,
+            sizeBytes: Number(im.sizeBytes) || im.dataUrl.length,
+            updatedAt: Date.now(),
+            synced: false
+        };
+        IDEAS_IMAGENES_MEM_CACHE[imgId] = rec.dataUrl;
+        IDEAS_IMAGENES_RECORDS_MEM[imgId] = rec;
+        records.push(rec);
+        promesasLocales.push(guardarImagenIndexedDB(rec));
+    }
+
+    var allLocal = Promise.all(promesasLocales);
     if (subirEnSegundoPlano && window.MonarcaCloud && typeof window.MonarcaCloud.subirImagenIdea === 'function') {
-        pLocal.then(function() {
-            return window.MonarcaCloud.subirImagenIdea(record);
-        }).then(function() {
-            record.synced = true;
-            guardarImagenIndexedDB(record);
-            if (ideaObj) {
+        allLocal.then(async function() {
+            var okCount = 0;
+            for (var k = 0; k < records.length; k++) {
+                try {
+                    await window.MonarcaCloud.subirImagenIdea(records[k]);
+                    records[k].synced = true;
+                    await guardarImagenIndexedDB(records[k]);
+                    okCount++;
+                } catch (err) {
+                    console.warn('[Ideas Imagen] Subida diferida imagen #' + (k + 1) + ':', err);
+                }
+            }
+            if (okCount === records.length && ideaObj) {
                 ideaObj.imagenPendienteSubida = false;
                 if (typeof MonarcaDB !== 'undefined' && typeof APP_STATE !== 'undefined') {
                     MonarcaDB.save(APP_STATE, false);
                 }
             }
-        }).catch(function(err) {
-            console.warn('[Ideas Imagen] Subida diferida en segundo plano:', err);
         });
     }
-    return pLocal.then(function() { return record; });
+    return allLocal.then(function() { return records; });
+}
+
+function guardarImagenIdeaAdjunta(ideaObj, imagenAdjunta, subirEnSegundoPlano) {
+    return guardarImagenesIdeaAdjuntas(ideaObj, imagenAdjunta ? [imagenAdjunta] : [], subirEnSegundoPlano)
+        .then(function(recs) { return recs && recs[0] ? recs[0] : null; });
 }
 
 async function asegurarImagenIdeaEnNube(idea) {
-    if (!idea || !idea.tieneImagen || !idea.imagenId) return true;
-    var imagenId = String(idea.imagenId);
+    var ids = obtenerIdsImagenesIdea(idea);
+    if (ids.length === 0) return true;
     if (!window.MonarcaCloud || typeof window.MonarcaCloud.subirImagenIdea !== 'function') {
         throw new Error('Firebase Cloud no disponible');
     }
 
-    var record = IDEAS_IMAGENES_RECORDS_MEM[imagenId] || null;
-    if (!record || !record.dataUrl) {
-        record = await leerImagenIndexedDB(imagenId);
+    for (var i = 0; i < ids.length; i++) {
+        var imagenId = String(ids[i]);
+        var record = IDEAS_IMAGENES_RECORDS_MEM[imagenId] || null;
+        if (!record || !record.dataUrl) {
+            record = await leerImagenIndexedDB(imagenId);
+            if (record && record.dataUrl) {
+                IDEAS_IMAGENES_RECORDS_MEM[imagenId] = record;
+                IDEAS_IMAGENES_MEM_CACHE[imagenId] = record.dataUrl;
+            }
+        }
+
         if (record && record.dataUrl) {
-            IDEAS_IMAGENES_RECORDS_MEM[imagenId] = record;
-            IDEAS_IMAGENES_MEM_CACHE[imagenId] = record.dataUrl;
+            await window.MonarcaCloud.subirImagenIdea(record);
+            record.synced = true;
+            await guardarImagenIndexedDB(record);
+            continue;
         }
-    }
 
-    if (record && record.dataUrl) {
-        await window.MonarcaCloud.subirImagenIdea(record);
-        record.synced = true;
-        await guardarImagenIndexedDB(record);
-        idea.imagenPendienteSubida = false;
-        return true;
-    }
-
-    // Si se programó desde otro dispositivo distinto al que la creó, validar que ya exista en la nube
-    if (typeof window.MonarcaCloud.obtenerImagenIdea === 'function') {
-        var remoto = await window.MonarcaCloud.obtenerImagenIdea(imagenId);
-        if (remoto && remoto.dataUrl) {
-            IDEAS_IMAGENES_RECORDS_MEM[imagenId] = Object.assign({ synced: true }, remoto);
-            IDEAS_IMAGENES_MEM_CACHE[imagenId] = remoto.dataUrl;
-            await guardarImagenIndexedDB(IDEAS_IMAGENES_RECORDS_MEM[imagenId]);
-            idea.imagenPendienteSubida = false;
-            return true;
+        if (typeof window.MonarcaCloud.obtenerImagenIdea === 'function') {
+            var remoto = await window.MonarcaCloud.obtenerImagenIdea(imagenId);
+            if (remoto && remoto.dataUrl) {
+                IDEAS_IMAGENES_RECORDS_MEM[imagenId] = Object.assign({ synced: true }, remoto);
+                IDEAS_IMAGENES_MEM_CACHE[imagenId] = remoto.dataUrl;
+                await guardarImagenIndexedDB(IDEAS_IMAGENES_RECORDS_MEM[imagenId]);
+                continue;
+            }
         }
+        throw new Error('No se encontró la imagen local ni en la nube para ' + imagenId);
     }
-    throw new Error('No se encontró la imagen local ni en la nube para ' + imagenId);
+    idea.imagenPendienteSubida = false;
+    return true;
 }
 
 async function cargarImagenIdeaDataUrl(imagenId) {
@@ -963,57 +1145,151 @@ function hidratarImagenesIdeasEnDOM() {
 }
 
 function renderizarMiniaturaImagenIdeaHtml(idea) {
-    if (!idea || !idea.tieneImagen || !idea.imagenId) return '';
-    var imgIdEsc = escapeHtmlIdea(String(idea.imagenId));
+    var imgs = obtenerListaImagenesIdea(idea);
+    if (!imgs.length) return '';
     var ideaIdEsc = escapeHtmlIdea(String(idea.id));
-    var cached = IDEAS_IMAGENES_MEM_CACHE[String(idea.imagenId)] || '';
-    var safeSrc = cached ? escapeHtmlIdea(cached) : '';
+
+    if (imgs.length === 1) {
+        var only = imgs[0];
+        var imgIdEsc = escapeHtmlIdea(String(only.id));
+        var cached = IDEAS_IMAGENES_MEM_CACHE[String(only.id)] || '';
+        var safeSrc = cached ? escapeHtmlIdea(cached) : '';
+        return `
+            <div class="idea-card-media-row">
+                <button type="button" class="btn-idea-card-thumb" onclick="abrirVisorImagenIdea('${ideaIdEsc}', '${imgIdEsc}', 0)" title="Ver imagen / captura adjunta">
+                    <img class="idea-card-thumb-img" data-idea-img-id="${imgIdEsc}" src="${safeSrc}" alt="Miniatura adjunta">
+                    <span>🖼️ Ver imagen adjunta</span>
+                </button>
+            </div>
+        `;
+    }
+
+    var thumbsHtml = imgs.map(function(im, idx) {
+        var idEsc = escapeHtmlIdea(String(im.id));
+        var cached = IDEAS_IMAGENES_MEM_CACHE[String(im.id)] || '';
+        var safeSrc = cached ? escapeHtmlIdea(cached) : '';
+        return `<button type="button" class="btn-idea-card-thumb-mini" onclick="abrirVisorImagenIdea('${ideaIdEsc}', '${idEsc}', ${idx})" title="Ver imagen ${idx + 1} de ${imgs.length}">
+            <img class="idea-card-thumb-img" data-idea-img-id="${idEsc}" src="${safeSrc}" alt="Imagen ${idx + 1}">
+            <span class="idea-card-thumb-num">${idx + 1}</span>
+        </button>`;
+    }).join('');
+
     return `
-        <div class="idea-card-media-row">
-            <button type="button" class="btn-idea-card-thumb" onclick="abrirVisorImagenIdea('${ideaIdEsc}', '${imgIdEsc}')" title="Ver imagen / captura adjunta">
-                <img class="idea-card-thumb-img" data-idea-img-id="${imgIdEsc}" src="${safeSrc}" alt="Miniatura adjunta">
-                <span>🖼️ Ver imagen adjunta</span>
-            </button>
+        <div class="idea-card-media-row is-gallery">
+            <span class="idea-card-media-count">🖼️ ${imgs.length} imágenes</span>
+            <div class="idea-card-media-strip">${thumbsHtml}</div>
         </div>
     `;
 }
 
-async function abrirVisorImagenIdea(ideaId, imagenId) {
-    var modal = document.getElementById('modal-visor-imagen-idea');
+function _actualizarControlesVisorImagenIdea() {
+    var counterEl = document.getElementById('visor-imagen-idea-counter');
+    var prevBtn = document.getElementById('btn-visor-img-prev');
+    var nextBtn = document.getElementById('btn-visor-img-next');
+    var thumbsWrap = document.getElementById('visor-imagen-idea-thumbs');
+
+    var items = (IDEAS_VISOR_ACTUAL && Array.isArray(IDEAS_VISOR_ACTUAL.items)) ? IDEAS_VISOR_ACTUAL.items : [];
+    var total = items.length;
+    var idx = IDEAS_VISOR_ACTUAL ? (Number(IDEAS_VISOR_ACTUAL.index) || 0) : 0;
+
+    if (counterEl) {
+        if (total > 1) {
+            counterEl.innerText = (idx + 1) + ' / ' + total;
+            counterEl.style.display = 'inline-flex';
+        } else {
+            counterEl.style.display = 'none';
+        }
+    }
+    if (prevBtn) prevBtn.style.display = total > 1 ? 'inline-flex' : 'none';
+    if (nextBtn) nextBtn.style.display = total > 1 ? 'inline-flex' : 'none';
+    if (thumbsWrap) {
+        if (total > 1) {
+            thumbsWrap.innerHTML = items.map(function(it, i) {
+                var activeCls = i === idx ? ' is-active' : '';
+                var cached = IDEAS_IMAGENES_MEM_CACHE[String(it.id)] || '';
+                return '<button type="button" class="visor-thumb-btn' + activeCls + '" onclick="seleccionarIndiceVisorImagenIdea(' + i + ')" title="' + escapeHtmlIdea(it.nombre || ('Imagen ' + (i + 1))) + '">' +
+                    '<img src="' + escapeHtmlIdea(cached) + '" data-idea-img-id="' + escapeHtmlIdea(String(it.id)) + '" alt="Miniatura ' + (i + 1) + '">' +
+                '</button>';
+            }).join('');
+            thumbsWrap.style.display = 'flex';
+            hidratarImagenesIdeasEnDOM();
+        } else {
+            thumbsWrap.innerHTML = '';
+            thumbsWrap.style.display = 'none';
+        }
+    }
+}
+
+async function seleccionarIndiceVisorImagenIdea(nuevoIdx) {
+    if (!IDEAS_VISOR_ACTUAL || !Array.isArray(IDEAS_VISOR_ACTUAL.items) || IDEAS_VISOR_ACTUAL.items.length === 0) return;
+    var total = IDEAS_VISOR_ACTUAL.items.length;
+    var idx = ((Number(nuevoIdx) || 0) % total + total) % total;
+    IDEAS_VISOR_ACTUAL.index = idx;
+    var item = IDEAS_VISOR_ACTUAL.items[idx];
+    var imgId = String(item.id);
+    IDEAS_VISOR_ACTUAL.imagenId = imgId;
+    IDEAS_VISOR_ACTUAL.fileName = item.nombre || ('captura_' + (idx + 1) + '.png');
+
     var imgEl = document.getElementById('visor-imagen-idea-img');
-    var titEl = document.getElementById('visor-imagen-idea-titulo');
     var metaEl = document.getElementById('visor-imagen-idea-meta');
-    if (!modal || !imgEl) return;
-
-    var idea = (APP_STATE && Array.isArray(APP_STATE.ideas))
-        ? APP_STATE.ideas.find(function(i) { return String(i.id) === String(ideaId); })
-        : null;
-
-    var titulo = idea ? obtenerPromptParaAutoPC(idea) : 'Captura de Idea';
-    if (titEl) titEl.innerText = titulo;
     if (metaEl) metaEl.innerText = 'Cargando imagen...';
-    imgEl.src = IDEAS_IMAGENES_MEM_CACHE[String(imagenId)] || '';
-    IDEAS_VISOR_ACTUAL = {
-        imagenId: String(imagenId),
-        fileName: (idea && idea.imagenNombre) ? idea.imagenNombre : 'captura-idea.png',
-        dataUrl: imgEl.src || ''
-    };
-    modal.style.display = 'flex';
+    if (imgEl) imgEl.src = IDEAS_IMAGENES_MEM_CACHE[imgId] || '';
+    IDEAS_VISOR_ACTUAL.dataUrl = (imgEl && imgEl.src) ? imgEl.src : '';
+    _actualizarControlesVisorImagenIdea();
 
-    var dataUrl = await cargarImagenIdeaDataUrl(imagenId);
-    if (!IDEAS_VISOR_ACTUAL || IDEAS_VISOR_ACTUAL.imagenId !== String(imagenId)) return;
+    var dataUrl = await cargarImagenIdeaDataUrl(imgId);
+    if (!IDEAS_VISOR_ACTUAL || IDEAS_VISOR_ACTUAL.imagenId !== imgId) return;
     if (dataUrl) {
-        imgEl.src = dataUrl;
+        if (imgEl) imgEl.src = dataUrl;
         IDEAS_VISOR_ACTUAL.dataUrl = dataUrl;
-        var rec = IDEAS_IMAGENES_RECORDS_MEM[String(imagenId)];
-        var dims = (idea && idea.imagenWidth && idea.imagenHeight)
-            ? (idea.imagenWidth + '×' + idea.imagenHeight)
+        var rec = IDEAS_IMAGENES_RECORDS_MEM[imgId];
+        var dims = (item.width && item.height)
+            ? (item.width + '×' + item.height)
             : (rec && rec.width && rec.height ? (rec.width + '×' + rec.height) : '');
         var sz = rec && rec.sizeBytes ? formatearTamanoImagen(rec.sizeBytes) : formatearTamanoImagen(Math.round(dataUrl.length * 0.75));
         if (metaEl) metaEl.innerText = (IDEAS_VISOR_ACTUAL.fileName || 'imagen') + (dims ? (' · ' + dims) : '') + ' · ' + sz;
     } else if (metaEl) {
         metaEl.innerText = 'No se pudo cargar la imagen (sin conexión o eliminada).';
     }
+}
+
+function navegarVisorImagenIdea(delta) {
+    if (!IDEAS_VISOR_ACTUAL || !Array.isArray(IDEAS_VISOR_ACTUAL.items) || IDEAS_VISOR_ACTUAL.items.length <= 1) return;
+    seleccionarIndiceVisorImagenIdea((Number(IDEAS_VISOR_ACTUAL.index) || 0) + (Number(delta) || 0));
+}
+
+async function abrirVisorImagenIdea(ideaId, imagenId, startIdx) {
+    var modal = document.getElementById('modal-visor-imagen-idea');
+    var imgEl = document.getElementById('visor-imagen-idea-img');
+    var titEl = document.getElementById('visor-imagen-idea-titulo');
+    if (!modal || !imgEl) return;
+
+    var idea = (APP_STATE && Array.isArray(APP_STATE.ideas))
+        ? APP_STATE.ideas.find(function(i) { return String(i.id) === String(ideaId); })
+        : null;
+
+    var items = obtenerListaImagenesIdea(idea);
+    if (!items.length && imagenId) {
+        items = [{ id: String(imagenId), nombre: 'captura-idea.png', mimeType: 'image/jpeg', width: 0, height: 0 }];
+    }
+    var idxInicial = (typeof startIdx === 'number' && !isNaN(startIdx))
+        ? startIdx
+        : items.findIndex(function(x) { return String(x.id) === String(imagenId); });
+    if (idxInicial < 0) idxInicial = 0;
+
+    var titulo = idea ? obtenerPromptParaAutoPC(idea) : 'Captura de Idea';
+    if (titEl) titEl.innerText = titulo;
+
+    IDEAS_VISOR_ACTUAL = {
+        ideaId: String(ideaId || ''),
+        items: items,
+        index: idxInicial,
+        imagenId: String(items[idxInicial] ? items[idxInicial].id : (imagenId || '')),
+        fileName: (items[idxInicial] && items[idxInicial].nombre) || 'captura-idea.png',
+        dataUrl: ''
+    };
+    modal.style.display = 'flex';
+    await seleccionarIndiceVisorImagenIdea(idxInicial);
 }
 
 function cerrarVisorImagenIdea() {
@@ -1037,17 +1313,23 @@ function descargarImagenVisorIdea() {
     document.body.removeChild(a);
 }
 
-function eliminarImagenIdeaCompleta(imagenId) {
-    if (!imagenId) return;
-    var key = String(imagenId);
-    delete IDEAS_IMAGENES_MEM_CACHE[key];
-    delete IDEAS_IMAGENES_RECORDS_MEM[key];
-    eliminarImagenIndexedDB(key);
-    if (window.MonarcaCloud && typeof window.MonarcaCloud.eliminarImagenIdea === 'function') {
-        window.MonarcaCloud.eliminarImagenIdea(key).catch(function(err) {
-            console.warn('[Ideas Imagen] No se pudo borrar imagen remota:', err);
-        });
+function eliminarImagenIdeaCompleta(imagenIdOrIdea) {
+    var ids = [];
+    if (imagenIdOrIdea && typeof imagenIdOrIdea === 'object') {
+        ids = obtenerIdsImagenesIdea(imagenIdOrIdea);
+    } else if (imagenIdOrIdea) {
+        ids = [String(imagenIdOrIdea)];
     }
+    ids.forEach(function(key) {
+        delete IDEAS_IMAGENES_MEM_CACHE[key];
+        delete IDEAS_IMAGENES_RECORDS_MEM[key];
+        eliminarImagenIndexedDB(key);
+        if (window.MonarcaCloud && typeof window.MonarcaCloud.eliminarImagenIdea === 'function') {
+            window.MonarcaCloud.eliminarImagenIdea(key).catch(function(err) {
+                console.warn('[Ideas Imagen] No se pudo borrar imagen remota:', err);
+            });
+        }
+    });
 }
 
 function inicializarBancoDeIdeas() {
@@ -1363,7 +1645,7 @@ function abrirDetalleCategoriaIdeas(catNombre) {
                 if (ideaEsEmily) {
                     if (autopcEstado === 'awaiting_plan') {
                         autopcBadgeHtml = `<span class="idea-autopc-badge is-plan" style="background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4);">📋 Plan esperando</span>`;
-                        autopcBtnHtml = `<button class="btn-idea-autopc" style="background: rgba(168, 85, 247, 0.22); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff;" onclick="cambiarVista('vista-perfil'); if(typeof cargarPerfil==='function') cargarPerfil();" title="Leer y aprobar Implementation Plan en Perfil">📖 Revisar Plan</button>`;
+                        autopcBtnHtml = `<button class="btn-idea-autopc" style="background: rgba(168, 85, 247, 0.22); border-color: rgba(192, 132, 252, 0.45); color: #e9d5ff;" onclick="cambiarVista('vista-autopc');" title="Leer y aprobar Implementation Plan en Auto-PC">📖 Revisar Plan</button>`;
                     } else if (autopcEstado === 'running') {
                         autopcBadgeHtml = `<span class="idea-autopc-badge is-running">⚙️ Programando en PC</span>`;
                     } else if (autopcEstado === 'pending') {
@@ -1422,10 +1704,10 @@ function guardarNuevaIdea() {
     var input = document.getElementById('input-nueva-idea');
     var catSelect = document.getElementById('select-categoria-idea');
     var subcatSelect = document.getElementById('select-subcategoria-idea');
-    var imagenAdjunta = obtenerImagenBorradorIdea('principal');
+    var imagenesAdjuntas = obtenerImagenesBorradorIdea('principal');
     var textoOriginal = input ? input.value.trim() : "";
 
-    if (!textoOriginal && !imagenAdjunta) {
+    if (!textoOriginal && (!imagenesAdjuntas || imagenesAdjuntas.length === 0)) {
         alert("Escribe el contenido de tu idea o adjunta una imagen.");
         if (input) input.focus();
         return;
@@ -1438,7 +1720,7 @@ function guardarNuevaIdea() {
     var chkAutoPC = document.getElementById('chk-idea-programar-ahora');
     var programarAhora = Boolean(esEmily && chkAutoPC && chkAutoPC.checked);
 
-    registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imagenAdjunta);
+    registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imagenesAdjuntas);
 
     if (input) input.value = "";
     if (chkAutoPC) {
@@ -1526,8 +1808,8 @@ function eliminarIdea(id) {
     if (typeof _silenciarNotifAutoPCPorSolicitud === 'function') {
         _silenciarNotifAutoPCPorSolicitud(tombstoneId, { omitirSave: true });
     }
-    if (encontrada && encontrada.imagenId) {
-        eliminarImagenIdeaCompleta(encontrada.imagenId);
+    if (encontrada) {
+        eliminarImagenIdeaCompleta(encontrada);
     }
 
     APP_STATE.ideas = APP_STATE.ideas.filter(function(i) { return String(i.id) !== String(id); });
@@ -1559,11 +1841,17 @@ function construirPayloadSolicitudAutoPC(idea, promptLimpio) {
         executionMode: modoAutoPCAWireFormat(modoItem),
         createdAt: Number(idea.timestamp) || Date.now()
     };
-    if (idea.tieneImagen && idea.imagenId) {
+    var listaImgs = obtenerListaImagenesIdea(idea);
+    if (listaImgs.length > 0) {
+        var first = listaImgs[0];
         payload.hasImage = true;
-        payload.imageDocId = String(idea.imagenId);
-        payload.imageName = String(idea.imagenNombre || 'captura.png');
-        payload.imageMime = String(idea.imagenMime || 'image/jpeg');
+        payload.imageDocId = String(first.id);
+        payload.imageName = String(first.nombre || 'captura.png');
+        payload.imageMime = String(first.mimeType || 'image/jpeg');
+        payload.imageDocIds = listaImgs.map(function(im) { return String(im.id); });
+        payload.imageNames = listaImgs.map(function(im) { return String(im.nombre || 'captura.png'); });
+        payload.imageMimes = listaImgs.map(function(im) { return String(im.mimeType || 'image/jpeg'); });
+        payload.imagenesCount = listaImgs.length;
     }
     return payload;
 }
@@ -1626,35 +1914,67 @@ function _obtenerIdeasEnColaAutoPCOrdenadas() {
     return enCola;
 }
 
-function _construirLoteExportacionAutoPCSync() {
-    var enCola = _obtenerIdeasEnColaAutoPCOrdenadas();
+function _serializarImagenesExportacionIdea(idea, faltantesOut) {
+    var listaImgs = obtenerListaImagenesIdea(idea);
+    var imagenesWire = [];
+    for (var i = 0; i < listaImgs.length; i++) {
+        var im = listaImgs[i];
+        var imgKey = String(im.id);
+        var dataUrl = '';
+        if (typeof IDEAS_IMAGENES_MEM_CACHE !== 'undefined' && IDEAS_IMAGENES_MEM_CACHE[imgKey]) {
+            dataUrl = IDEAS_IMAGENES_MEM_CACHE[imgKey];
+        } else if (Array.isArray(faltantesOut)) {
+            faltantesOut.push(imgKey);
+        }
+        imagenesWire.push({
+            imageDocId: imgKey,
+            imageName: String(im.nombre || ('captura_' + (i + 1) + '.png')),
+            imageMime: String(im.mimeType || 'image/jpeg'),
+            imageDataUrl: dataUrl
+        });
+    }
+    var first = imagenesWire[0] || null;
+    return {
+        hasImage: imagenesWire.length > 0,
+        imageDocId: first ? first.imageDocId : '',
+        imageName: first ? first.imageName : 'captura.png',
+        imageMime: first ? first.imageMime : 'image/jpeg',
+        imageDataUrl: first ? first.imageDataUrl : '',
+        imageDocIds: imagenesWire.map(function(x) { return x.imageDocId; }),
+        imageNames: imagenesWire.map(function(x) { return x.imageName; }),
+        imageMimes: imagenesWire.map(function(x) { return x.imageMime; }),
+        imagenesCount: imagenesWire.length,
+        imagenes: imagenesWire
+    };
+}
+
+function _construirLoteExportacionAutoPCSync(ideasOverride) {
+    var enCola = Array.isArray(ideasOverride) ? ideasOverride : _obtenerIdeasEnColaAutoPCOrdenadas();
     var items = [];
     var faltantes = [];
     for (var idx = 0; idx < enCola.length; idx++) {
         var idea = enCola[idx];
-        var imgDataUrl = '';
-        if (idea.tieneImagen && idea.imagenId) {
-            var imgKey = String(idea.imagenId);
-            if (typeof IDEAS_IMAGENES_MEM_CACHE !== 'undefined' && IDEAS_IMAGENES_MEM_CACHE[imgKey]) {
-                imgDataUrl = IDEAS_IMAGENES_MEM_CACHE[imgKey];
-            } else {
-                faltantes.push(imgKey);
-            }
-        }
+        var media = _serializarImagenesExportacionIdea(idea, faltantes);
         var modoItem = idea.autopcModoProgramacion
             ? normalizarModoProgramacionAutoPC(idea.autopcModoProgramacion)
             : obtenerModoProgramacionAutoPC();
         items.push({
             id: String(idea.id),
+            ideaId: String(idea.id),
             text: obtenerPromptParaAutoPC(idea),
             executionMode: modoAutoPCAWireFormat(modoItem),
             subcategoria: String(idea.subcategoria || 'General'),
             createdAt: Number(idea.timestamp) || Date.now(),
-            hasImage: Boolean(idea.tieneImagen && idea.imagenId),
-            imageDocId: idea.imagenId ? String(idea.imagenId) : '',
-            imageName: String(idea.imagenNombre || 'captura.png'),
-            imageMime: String(idea.imagenMime || 'image/jpeg'),
-            imageDataUrl: imgDataUrl
+            hasImage: media.hasImage,
+            imageDocId: media.imageDocId,
+            imageName: media.imageName,
+            imageMime: media.imageMime,
+            imageDataUrl: media.imageDataUrl,
+            imageDocIds: media.imageDocIds,
+            imageNames: media.imageNames,
+            imageMimes: media.imageMimes,
+            imagenesCount: media.imagenesCount,
+            imagenes: media.imagenes
         });
     }
     return {
@@ -1667,20 +1987,22 @@ function _construirLoteExportacionAutoPCSync() {
     };
 }
 
-async function _precargarImagenesAutoPCEnRAM() {
-    var enCola = _obtenerIdeasEnColaAutoPCOrdenadas();
+async function _precargarImagenesAutoPCEnRAM(ideasOverride) {
+    var enCola = Array.isArray(ideasOverride) ? ideasOverride : _obtenerIdeasEnColaAutoPCOrdenadas();
     for (var idx = 0; idx < enCola.length; idx++) {
         var idea = enCola[idx];
-        if (!idea.tieneImagen || !idea.imagenId) continue;
-        var imgKey = String(idea.imagenId);
-        if (IDEAS_IMAGENES_MEM_CACHE[imgKey]) continue;
-        try {
-            var recLocal = await leerImagenIndexedDB(imgKey);
-            if (recLocal && recLocal.dataUrl) {
-                IDEAS_IMAGENES_RECORDS_MEM[imgKey] = recLocal;
-                IDEAS_IMAGENES_MEM_CACHE[imgKey] = recLocal.dataUrl;
-            }
-        } catch (ig) {}
+        var ids = obtenerIdsImagenesIdea(idea);
+        for (var j = 0; j < ids.length; j++) {
+            var imgKey = String(ids[j]);
+            if (IDEAS_IMAGENES_MEM_CACHE[imgKey]) continue;
+            try {
+                var recLocal = await leerImagenIndexedDB(imgKey);
+                if (recLocal && recLocal.dataUrl) {
+                    IDEAS_IMAGENES_RECORDS_MEM[imgKey] = recLocal;
+                    IDEAS_IMAGENES_MEM_CACHE[imgKey] = recLocal.dataUrl;
+                }
+            } catch (ig) {}
+        }
     }
 }
 
@@ -2214,39 +2536,40 @@ async function enviarIdeaAAutoPC(id, desdeCreacion) {
         reRenderVistaIdeasActual();
     }
 
-    var imgDataUrlLocal = '';
-    if (idea.tieneImagen && idea.imagenId) {
-        var imgKey = String(idea.imagenId);
-        if (IDEAS_IMAGENES_MEM_CACHE[imgKey]) {
-            imgDataUrlLocal = IDEAS_IMAGENES_MEM_CACHE[imgKey];
-        } else {
-            try {
-                var recImg = await leerImagenIndexedDB(imgKey);
-                if (recImg && recImg.dataUrl) {
-                    IDEAS_IMAGENES_MEM_CACHE[imgKey] = recImg.dataUrl;
-                    imgDataUrlLocal = recImg.dataUrl;
-                }
-            } catch (igImg) {}
-        }
-    }
+    await _precargarImagenesAutoPCEnRAM([idea]);
+    var mediaIdea = _serializarImagenesExportacionIdea(idea);
     var loteIndividualJson = JSON.stringify({
         format: 'MONARCA_AUTOPC_BATCH_V1',
         exportedAt: ahoraMs,
         items: [{
             id: String(idea.id),
+            ideaId: String(idea.id),
             text: promptLimpio,
             executionMode: wireMode,
             subcategoria: String(idea.subcategoria || 'General'),
             createdAt: Number(idea.timestamp) || ahoraMs,
-            hasImage: Boolean(idea.tieneImagen && idea.imagenId),
-            imageDocId: idea.imagenId ? String(idea.imagenId) : '',
-            imageName: String(idea.imagenNombre || 'captura.png'),
-            imageMime: String(idea.imagenMime || 'image/jpeg'),
-            imageDataUrl: imgDataUrlLocal
+            hasImage: mediaIdea.hasImage,
+            imageDocId: mediaIdea.imageDocId,
+            imageName: mediaIdea.imageName,
+            imageMime: mediaIdea.imageMime,
+            imageDataUrl: mediaIdea.imageDataUrl,
+            imageDocIds: mediaIdea.imageDocIds,
+            imageNames: mediaIdea.imageNames,
+            imageMimes: mediaIdea.imageMimes,
+            imagenesCount: mediaIdea.imagenesCount,
+            imagenes: mediaIdea.imagenes
         }]
     });
 
     // En segundo plano intentar entrega instantánea vía MQTT (<200ms desde cualquier red) y LAN Wi-Fi
+    var mqttImagenes = mediaIdea.imagenes.map(function(im) {
+        return {
+            imageDocId: im.imageDocId,
+            imageName: im.imageName,
+            imageMime: im.imageMime,
+            imageDataUrl: (mediaIdea.imagenes.length === 1 && im.imageDataUrl && im.imageDataUrl.length <= 360000) ? im.imageDataUrl : ''
+        };
+    });
     var mqttPayload = {
         ideaId: String(idea.id),
         text: promptLimpio,
@@ -2254,11 +2577,16 @@ async function enviarIdeaAAutoPC(id, desdeCreacion) {
         subcategoria: String(idea.subcategoria || 'General'),
         createdAt: Number(idea.timestamp) || ahoraMs,
         updatedAt: ahoraMs,
-        hasImage: Boolean(idea.tieneImagen && idea.imagenId),
-        imageDocId: idea.imagenId ? String(idea.imagenId) : '',
-        imageName: String(idea.imagenNombre || 'captura.png'),
-        imageMime: String(idea.imagenMime || 'image/jpeg'),
-        imageDataUrl: (imgDataUrlLocal && imgDataUrlLocal.length <= 360000) ? imgDataUrlLocal : ''
+        hasImage: mediaIdea.hasImage,
+        imageDocId: mediaIdea.imageDocId,
+        imageName: mediaIdea.imageName,
+        imageMime: mediaIdea.imageMime,
+        imageDataUrl: (mqttImagenes[0] && mqttImagenes[0].imageDataUrl) ? mqttImagenes[0].imageDataUrl : '',
+        imageDocIds: mediaIdea.imageDocIds,
+        imageNames: mediaIdea.imageNames,
+        imageMimes: mediaIdea.imageMimes,
+        imagenesCount: mediaIdea.imagenesCount,
+        imagenes: mqttImagenes
     };
     var mqttPromise = (window.MonarcaMQTT && typeof window.MonarcaMQTT.enviarSolicitud === 'function')
         ? window.MonarcaMQTT.enviarSolicitud(mqttPayload).catch(function() { return false; })
@@ -2270,7 +2598,7 @@ async function enviarIdeaAAutoPC(id, desdeCreacion) {
 
     if (window.MonarcaCloud && typeof window.MonarcaCloud.enviarSolicitudAutoPC === 'function') {
         try {
-            if (idea.tieneImagen && idea.imagenId) {
+            if (mediaIdea.hasImage) {
                 await asegurarImagenIdeaEnNube(idea);
             }
             await window.MonarcaCloud.enviarSolicitudAutoPC(payloadSolicitud);
@@ -2280,12 +2608,15 @@ async function enviarIdeaAAutoPC(id, desdeCreacion) {
             idea.imagenPendienteSubida = false;
             MonarcaDB.save(APP_STATE);
             if (typeof mostrarToastMonarca === 'function') {
+                var imgMsg = mediaIdea.imagenesCount > 1
+                    ? ('Solicitud + ' + mediaIdea.imagenesCount + ' imágenes enviadas a Auto-PC')
+                    : (mediaIdea.hasImage ? 'Solicitud + imagen enviadas a Auto-PC' : 'Solicitud enviada a la cola de Auto-PC');
                 mostrarToastMonarca(
                     mqttOkNube
                         ? 'Solicitud enviada a Auto-PC al instante (MQTT ⚡ + Nube)'
                         : ((lanOkNube && lanOkNube.ok)
                             ? 'Solicitud enviada a Auto-PC (Wi-Fi + Nube) 🚀'
-                            : (idea.tieneImagen ? 'Solicitud + imagen enviadas a Auto-PC' : 'Solicitud enviada a la cola de Auto-PC')),
+                            : imgMsg),
                     '🤖'
                 );
             }
@@ -2659,7 +2990,7 @@ function obtenerAlertasAutoPCActivas() {
         var rawPlanPreview = (planPend.planMessage || planPend.planMarkdown || '').replace(/[#*`_>]+/g, ' ').replace(/\s+/g, ' ').trim();
         var descPlan = rawPlanPreview
             ? (rawPlanPreview.length > 180 ? (rawPlanPreview.slice(0, 177) + '...') : rawPlanPreview)
-            : 'Antigravity generó un Implementation Plan y detuvo toda la cola hasta que apruebes o envíes tus indicaciones desde tu Perfil.';
+            : 'Antigravity generó un Implementation Plan y detuvo toda la cola hasta que apruebes o envíes tus indicaciones en Auto-PC.';
 
         alertasPlan.push({
             id: 'alerta-autopc-plan-' + safePlanId,
@@ -2668,13 +2999,13 @@ function obtenerAlertasAutoPCActivas() {
             badge: 'Implementation Plan · Esperando',
             color: '#a855f7',
             titulo: 'Antigravity pide aprobación de plan: "' + reqPreview + '"',
-            metaLinea: '⏸ Cola detenida · 🕒 ' + horaPlan + ' · Toca para leer y aprobar en Perfil',
+            metaLinea: '⏸ Cola detenida · 🕒 ' + horaPlan + ' · Toca para leer y aprobar en Auto-PC',
             descripcion: descPlan,
             acciones: [
                 {
                     tipo: 'primary',
-                    texto: '📖 Leer y Aprobar en Perfil',
-                    fn: "cerrarCentroNotificaciones(); if(typeof cambiarVista==='function') cambiarVista('vista-perfil'); if(typeof cargarPerfil==='function') cargarPerfil(); setTimeout(function(){ var el = document.getElementById('perfil-autopc-plan-box'); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'center'}); }, 180);"
+                    texto: '📖 Leer y Aprobar en Auto-PC',
+                    fn: "cerrarCentroNotificaciones(); if(typeof cambiarVista==='function') cambiarVista('vista-autopc'); if(typeof cargarVistaAutoPC==='function') cargarVistaAutoPC(); setTimeout(function(){ var el = document.getElementById('perfil-autopc-plan-box'); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'center'}); }, 180);"
                 }
             ],
             _sortTs: tsPlan + 1000000000,
@@ -2682,7 +3013,7 @@ function obtenerAlertasAutoPCActivas() {
             _phoneMeta: {
                 monarcaAlertId: 'alerta-autopc-plan-' + safePlanId,
                 monarcaAlertTipo: 'autopc-plan',
-                openView: 'vista-perfil',
+                openView: 'vista-autopc',
                 planId: String(planPend.planId)
             }
         });
@@ -2742,8 +3073,8 @@ function obtenerAlertasAutoPCActivas() {
                 },
                 {
                     tipo: 'secondary',
-                    texto: '💬 Ver en Perfil',
-                    fn: "cerrarCentroNotificaciones(); if(typeof cambiarVista==='function') cambiarVista('vista-perfil'); if(typeof cargarPerfil==='function') cargarPerfil();"
+                    texto: '🤖 Ver en Auto-PC',
+                    fn: "cerrarCentroNotificaciones(); if(typeof cambiarVista==='function') cambiarVista('vista-autopc'); if(typeof cargarVistaAutoPC==='function') cargarVistaAutoPC();"
                 }
             ];
             if (n.esDeEmily) {
@@ -2771,7 +3102,7 @@ function obtenerAlertasAutoPCActivas() {
                 _phoneMeta: {
                     monarcaAlertId: 'alerta-autopc-' + safeId,
                     monarcaAlertTipo: 'autopc',
-                    openView: 'vista-perfil',
+                    openView: 'vista-autopc',
                     autopcNotifId: String(n.id)
                 }
             };
@@ -3800,16 +4131,24 @@ function obtenerResumenMonitoreoAutoPC() {
             ? docRemoto.resumenArchivos
             : ((ideaLocal && Array.isArray(ideaLocal.resumenArchivos)) ? ideaLocal.resumenArchivos : []);
         var versionAg = String(docRemoto.resumenVersion || (ideaLocal && ideaLocal.resumenVersion) || '').trim();
+        var imgsCount = ideaLocal
+            ? obtenerIdsImagenesIdea(ideaLocal).length
+            : (Number(docRemoto.imagenesCount) || (Array.isArray(docRemoto.imageDocIds) ? docRemoto.imageDocIds.length : (docRemoto.hasImage ? 1 : 0)));
         var itemObj = {
             id: key,
             texto: texto,
             status: st,
+            subcategoria: String(docRemoto.subcategoria || (ideaLocal && ideaLocal.subcategoria) || 'General'),
+            imagenesCount: imgsCount,
+            imagenId: ideaLocal ? (ideaLocal.imagenId || null) : (docRemoto.imageDocId || null),
             updatedAt: tsUpdated,
             createdAt: tsCreated,
             ageMs: tsUpdated > 0 ? Math.max(0, now - tsUpdated) : null,
             resumenAntigravity: resumenAg,
             resumenArchivos: archivosAg,
-            resumenVersion: versionAg
+            resumenVersion: versionAg,
+            resumenPasos: Number(docRemoto.resumenPasos || (ideaLocal && ideaLocal.resumenPasos) || 0),
+            resumenDuracionMs: Number(docRemoto.resumenDuracionMs || (ideaLocal && ideaLocal.resumenDuracionMs) || 0)
         };
         vistos[key] = true;
         if (st === 'awaiting_plan') planItems.push(itemObj);
@@ -3824,7 +4163,7 @@ function obtenerResumenMonitoreoAutoPC() {
         if (vistos[key]) return;
         var stLocal = (!idea.hecha && (idea.autopcPendienteSubida || idea.autopcStatus))
             ? (idea.autopcPendienteSubida ? 'offline' : String(idea.autopcStatus).toLowerCase())
-            : (idea.completadaPorAutoPC ? 'done' : null);
+            : (idea.completadaPorAutoPC || idea.autopcStatus === 'done' ? 'done' : null);
         if (!stLocal) return;
         var textoLocal = String(idea.textoPrompt || idea.texto || '').trim() || 'Solicitud Auto-PC';
         var ts = Number(idea.timestampHecha || idea.timestamp) || 0;
@@ -3832,12 +4171,17 @@ function obtenerResumenMonitoreoAutoPC() {
             id: key,
             texto: textoLocal,
             status: stLocal,
+            subcategoria: String(idea.subcategoria || 'General'),
+            imagenesCount: obtenerIdsImagenesIdea(idea).length,
+            imagenId: idea.imagenId || null,
             updatedAt: ts,
             createdAt: Number(idea.timestamp) || ts,
             ageMs: ts > 0 ? Math.max(0, now - ts) : null,
             resumenAntigravity: String(idea.resumenAntigravity || '').trim(),
             resumenArchivos: Array.isArray(idea.resumenArchivos) ? idea.resumenArchivos : [],
-            resumenVersion: String(idea.resumenVersion || '').trim()
+            resumenVersion: String(idea.resumenVersion || '').trim(),
+            resumenPasos: Number(idea.resumenPasos) || 0,
+            resumenDuracionMs: Number(idea.resumenDuracionMs) || 0
         };
         if (stLocal === 'awaiting_plan') planItems.push(obj);
         else if (stLocal === 'running') runningItems.push(obj);
@@ -3920,18 +4264,35 @@ function obtenerResumenMonitoreoAutoPC() {
         doneItems.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     }
 
+    var pcItemsById = (AUTOPC_MQTT_QUEUE_SNAPSHOT && AUTOPC_MQTT_QUEUE_SNAPSHOT.itemsById) || {};
+    pendingItems.forEach(function(it) {
+        var entryPc = pcItemsById[it.id] || null;
+        var inPc = Boolean(entryPc && (entryPc.status === 'pending' || entryPc.status === 'running' || entryPc.status === 'awaiting_plan'));
+        it.enPC = mqttQueueFresh ? inPc : true;
+        it.desfasePC = Boolean(mqttQueueFresh && !inPc);
+    });
+
     var countRunning = runningItems.length + planItems.length;
     var countPending = pendingItems.length;
     var countDone = doneItems.length;
+    var phonePendingCount = pendingItems.length;
+    var pcPendingCount = (mqttQueueFresh && AUTOPC_MQTT_QUEUE_SNAPSHOT.counts)
+        ? (Number(AUTOPC_MQTT_QUEUE_SNAPSHOT.counts.pending) || 0)
+        : (telFresh ? (Number(tel.pendingCount) || 0) : null);
+
     if (mqttQueueFresh && AUTOPC_MQTT_QUEUE_SNAPSHOT.counts) {
-        countRunning = Number(AUTOPC_MQTT_QUEUE_SNAPSHOT.counts.running) || 0;
-        countPending = (Number(AUTOPC_MQTT_QUEUE_SNAPSHOT.counts.pending) || 0) + offlinePending;
+        countRunning = Math.max(countRunning, Number(AUTOPC_MQTT_QUEUE_SNAPSHOT.counts.running) || 0);
+        countPending = Math.max(phonePendingCount, (Number(AUTOPC_MQTT_QUEUE_SNAPSHOT.counts.pending) || 0) + offlinePending);
         countDone = Math.max(countDone, Number(AUTOPC_MQTT_QUEUE_SNAPSHOT.counts.done) || 0);
     } else if (telFresh) {
         countRunning = Math.max(countRunning, Number(tel.runningCount) || 0);
-        countPending = Math.max(countPending, Number(tel.pendingCount) || 0);
+        countPending = Math.max(phonePendingCount, Number(tel.pendingCount) || 0);
         countDone = Math.max(countDone, Number(tel.doneCount) || 0);
     }
+    var desfasePendientes = Boolean(
+        (mqttQueueFresh && pendingItems.some(function(it) { return it.desfasePC; })) ||
+        (pcPendingCount !== null && phonePendingCount > pcPendingCount)
+    );
 
     var primaryRunning = planItems[0] || runningItems[0] || null;
     if (!primaryRunning && tel && (Number(tel.runningCount) || 0) > 0 && tel.activeText && telFresh) {
@@ -4153,6 +4514,11 @@ function obtenerResumenMonitoreoAutoPC() {
 
     var mqttDesincronizado = _detectarDesfaseMqttAutoPC(tel);
 
+    var enCursoLista = planItems.concat(runningItems);
+    if (enCursoLista.length === 0 && primaryRunning) {
+        enCursoLista = [primaryRunning];
+    }
+
     return {
         nivel: nivel,
         badgeTexto: badgeTexto,
@@ -4160,6 +4526,7 @@ function obtenerResumenMonitoreoAutoPC() {
         proyecto: proyecto,
         engineState: engState || '',
         transport: (tel && tel._transport === 'mqtt') ? 'mqtt' : 'cloud',
+        telemetria: tel,
         mqtt: mqttStatus,
         mqttDesincronizado: mqttDesincronizado,
         antigravityVisible: agVisible,
@@ -4174,8 +4541,14 @@ function obtenerResumenMonitoreoAutoPC() {
             pending: countPending,
             offlinePending: offlinePending,
             done: countDone,
-            totalActive: countRunning + countPending
+            totalActive: countRunning + countPending,
+            phonePendingCount: phonePendingCount,
+            pcPendingCount: pcPendingCount
         },
+        desfasePendientes: desfasePendientes,
+        enColaLista: pendingItems,
+        enCursoLista: enCursoLista,
+        listasLista: doneItems,
         solicitudActual: solicitudActual,
         recientes: recientes,
         alertaStuck: alertaStuck,
@@ -4377,6 +4750,248 @@ async function reintentarDecisionPlanDesdePerfil(modo) {
     return await enviarDecisionPlanDesdePerfil(act, msg);
 }
 
+var AUTOPC_RECONCILE_STATE = {
+    running: false,
+    stage: 'idle',
+    result: null,
+    error: '',
+    updatedAt: 0
+};
+
+function _notificarUIMonitorYAutoPC() {
+    if (typeof window !== 'undefined') {
+        window.AUTOPC_RECONCILE_STATE = AUTOPC_RECONCILE_STATE;
+    }
+    if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') {
+        window.actualizarTarjetaMonitorAutoPCPerfil();
+    }
+    if (typeof window.actualizarModoProgramacionPerfilUI === 'function') {
+        window.actualizarModoProgramacionPerfilUI();
+    }
+}
+
+function _recogerIdeasCandidatasReconciliacionAutoPC() {
+    var ideas = (typeof APP_STATE !== 'undefined' && APP_STATE && Array.isArray(APP_STATE.ideas))
+        ? APP_STATE.ideas
+        : [];
+    var lista = ideas.filter(function(i) {
+        if (!i || !i.id || i.hecha) return false;
+        if (!esCategoriaEmily(i.categoria)) return false;
+        var st = obtenerEstadoAutoPCIdea(i);
+        var stSelf = String(i.autopcStatus || '').toLowerCase();
+        return (
+            Boolean(i.autopcPendienteSubida) ||
+            st === 'pending' ||
+            st === 'offline' ||
+            st === 'running' ||
+            st === 'awaiting_plan' ||
+            stSelf === 'pending' ||
+            stSelf === 'offline' ||
+            stSelf === 'running' ||
+            stSelf === 'awaiting_plan'
+        );
+    });
+    lista.sort(function(a, b) {
+        return (Number(a.timestamp) || 0) - (Number(b.timestamp) || 0);
+    });
+    return lista;
+}
+
+async function reiniciarProgramacionAutoPC(opts) {
+    opts = opts || {};
+    if (AUTOPC_RECONCILE_STATE.running) return false;
+
+    AUTOPC_RECONCILE_STATE = {
+        running: true,
+        stage: 'Revisando ideas pendientes e imágenes adjuntas...',
+        result: null,
+        error: '',
+        updatedAt: Date.now()
+    };
+    _notificarUIMonitorYAutoPC();
+
+    try {
+        var candidatas = _recogerIdeasCandidatasReconciliacionAutoPC();
+        await _precargarImagenesAutoPCEnRAM(candidatas);
+        var lote = _construirLoteExportacionAutoPCSync(candidatas);
+        var pendingRequests = (lote && lote.batch && Array.isArray(lote.batch.items)) ? lote.batch.items : [];
+
+        if (!window.MonarcaMQTT || typeof window.MonarcaMQTT.reconciliarColaPC !== 'function') {
+            AUTOPC_RECONCILE_STATE = {
+                running: false,
+                stage: 'error',
+                result: null,
+                error: 'Puente Auto-PC no disponible en esta sesión.',
+                updatedAt: Date.now()
+            };
+            _notificarUIMonitorYAutoPC();
+            return { ok: false, error: AUTOPC_RECONCILE_STATE.error };
+        }
+
+        AUTOPC_RECONCILE_STATE.stage = 'Consultando Auto-PC en tu computadora...';
+        AUTOPC_RECONCILE_STATE.updatedAt = Date.now();
+        _notificarUIMonitorYAutoPC();
+
+        var forceRequeueIds = Array.isArray(opts.forceRequeueIds) ? opts.forceRequeueIds.map(String) : [];
+        var res = await window.MonarcaMQTT.reconciliarColaPC(
+            {
+                pendingRequests: pendingRequests,
+                forceRequeueIds: forceRequeueIds,
+                autoStart: true
+            },
+            {
+                timeoutMs: 25000,
+                onProgress: function(txt) {
+                    AUTOPC_RECONCILE_STATE.stage = String(txt || 'Sincronizando...');
+                    AUTOPC_RECONCILE_STATE.updatedAt = Date.now();
+                    _notificarUIMonitorYAutoPC();
+                }
+            }
+        );
+
+        if (!res || !res.ok) {
+            var errMsg = (res && res.error) ? String(res.error) : 'No se pudo conectar con Auto-PC en la computadora.';
+            if (pendingRequests.length > 0) {
+                try {
+                    await _subirLotePendienteNubeAutoPC(pendingRequests);
+                } catch (igCloud) {}
+            }
+            AUTOPC_RECONCILE_STATE = {
+                running: false,
+                stage: 'error',
+                result: null,
+                error: errMsg,
+                updatedAt: Date.now()
+            };
+            _notificarUIMonitorYAutoPC();
+            if (typeof mostrarToastMonarca === 'function') {
+                mostrarToastMonarca(errMsg, '⚠️');
+            }
+            return { ok: false, error: errMsg };
+        }
+
+        var data = res.data || res;
+        var doneItems = Array.isArray(data.doneItems) ? data.doneItems : [];
+        var doneConfirmedCount = 0;
+        var completadasAhora = 0;
+        var changed = false;
+        var ahoraMs = Date.now();
+
+        if (APP_STATE && Array.isArray(APP_STATE.ideas)) {
+            var doneMap = {};
+            doneItems.forEach(function(di) {
+                if (!di) return;
+                var dId = String(di.ideaId || di.id || '').trim();
+                if (dId) doneMap[dId] = di;
+            });
+
+            APP_STATE.ideas.forEach(function(idea) {
+                if (!idea || !idea.id) return;
+                var sid = String(idea.id);
+                var docDone = doneMap[sid];
+                if (docDone) {
+                    doneConfirmedCount++;
+                    var existingMap = AUTOPC_SOLICITUDES_MAP[sid] || { ideaId: sid, text: idea.textoPrompt || idea.texto || '' };
+                    AUTOPC_SOLICITUDES_MAP[sid] = Object.assign({}, existingMap, {
+                        status: 'done',
+                        resumenAntigravity: String(docDone.resumenAntigravity || existingMap.resumenAntigravity || ''),
+                        resumenVersion: String(docDone.resumenVersion || existingMap.resumenVersion || ''),
+                        resumenArchivos: Array.isArray(docDone.resumenArchivos) ? docDone.resumenArchivos : (existingMap.resumenArchivos || []),
+                        updatedAt: Number(docDone.completedAt || docDone.updatedAt) || ahoraMs
+                    });
+                    var rMark = _marcarIdeaCompletadaPorAutoPC(idea, AUTOPC_SOLICITUDES_MAP[sid], ahoraMs);
+                    if (rMark.changed) changed = true;
+                    if (rMark.completedNow) completadasAhora++;
+                    return;
+                }
+                if (!idea.hecha && candidatas.some(function(c) { return String(c.id) === sid; })) {
+                    var inRunning = Array.isArray(data.runningIds) && data.runningIds.indexOf(sid) !== -1;
+                    var nextSt = inRunning ? 'running' : 'pending';
+                    if (idea.autopcStatus !== nextSt || idea.autopcPendienteSubida) {
+                        idea.autopcStatus = nextSt;
+                        idea.autopcPendienteSubida = false;
+                        changed = true;
+                    }
+                    if (!AUTOPC_SOLICITUDES_MAP[sid] || AUTOPC_SOLICITUDES_MAP[sid].status === 'done') {
+                        AUTOPC_SOLICITUDES_MAP[sid] = Object.assign({
+                            ideaId: sid,
+                            text: obtenerPromptParaAutoPC(idea),
+                            status: nextSt,
+                            updatedAt: ahoraMs
+                        }, construirPayloadSolicitudAutoPC(idea, obtenerPromptParaAutoPC(idea)));
+                    }
+                }
+            });
+        }
+
+        if (completadasAhora > 0 && typeof sumarExp === 'function') {
+            sumarExp(15 * completadasAhora);
+        }
+
+        // Sincronizar también Firestore para respaldo nube de las pendientes restantes
+        var pendientesRestantes = pendingRequests.filter(function(item) {
+            var sid = String(item.id || item.ideaId || '');
+            return !doneItems.some(function(di) { return String(di.ideaId || di.id || '') === sid; });
+        });
+        if (pendientesRestantes.length > 0 && navigator.onLine !== false) {
+            _subirLotePendienteNubeAutoPC(pendientesRestantes).catch(function() {});
+        }
+
+        if (changed || completadasAhora > 0) {
+            MonarcaDB.save(APP_STATE);
+            if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
+            reRenderSiVistaIdeasActiva();
+        }
+
+        var countsPc = (data && data.counts && typeof data.counts === 'object') ? data.counts : {};
+        var totalPendingPc = Number(countsPc.pending || 0);
+        var addedCount = Number(data.addedCount || 0);
+        var requeuedCount = Number(data.requeuedCount || 0);
+        var autoStarted = Boolean(data.autoStarted);
+
+        AUTOPC_RECONCILE_STATE = {
+            running: false,
+            stage: 'done',
+            result: {
+                ok: true,
+                checkedCount: candidatas.length,
+                doneConfirmedCount: doneConfirmedCount,
+                newlyMarkedDone: completadasAhora,
+                addedCount: addedCount,
+                requeuedCount: requeuedCount,
+                totalPendingPc: totalPendingPc,
+                runningPc: Number(countsPc.running || 0),
+                autoStarted: autoStarted,
+                transport: res.transport || 'pc'
+            },
+            error: '',
+            updatedAt: Date.now()
+        };
+        _notificarUIMonitorYAutoPC();
+
+        if (typeof mostrarToastMonarca === 'function') {
+            var partesToast = [];
+            if (doneConfirmedCount > 0) partesToast.push(doneConfirmedCount + ' ya lista(s)');
+            if (addedCount > 0 || requeuedCount > 0) partesToast.push((addedCount + requeuedCount) + ' cargada(s) a Auto-PC');
+            partesToast.push(totalPendingPc + ' en cola PC');
+            if (autoStarted) partesToast.push('Antigravity iniciado');
+            mostrarToastMonarca('🔄 Reconciliado: ' + partesToast.join(' · '), '🤖');
+        }
+        return AUTOPC_RECONCILE_STATE.result;
+    } catch (err) {
+        var msgErr = (err && err.message) ? String(err.message) : 'Error inesperado reconciliando Auto-PC.';
+        AUTOPC_RECONCILE_STATE = {
+            running: false,
+            stage: 'error',
+            result: null,
+            error: msgErr,
+            updatedAt: Date.now()
+        };
+        _notificarUIMonitorYAutoPC();
+        return { ok: false, error: msgErr };
+    }
+}
+
 if (typeof window !== 'undefined') {
     window.reRenderSiVistaIdeasActiva = reRenderSiVistaIdeasActiva;
     window._silenciarNotifAutoPCPorSolicitud = _silenciarNotifAutoPCPorSolicitud;
@@ -4393,6 +5008,8 @@ if (typeof window !== 'undefined') {
     window.obtenerPlanPendienteAutoPC = obtenerPlanPendienteAutoPC;
     window.enviarDecisionPlanDesdePerfil = enviarDecisionPlanDesdePerfil;
     window.reintentarDecisionPlanDesdePerfil = reintentarDecisionPlanDesdePerfil;
+    window.reiniciarProgramacionAutoPC = reiniciarProgramacionAutoPC;
+    window.AUTOPC_RECONCILE_STATE = AUTOPC_RECONCILE_STATE;
     window.formatearDuracionCortaAutoPC = formatearDuracionCortaAutoPC;
     window.formatearResumenAntigravityHtml = formatearResumenAntigravityHtml;
     window.obtenerAlertasAutoPCActivas = obtenerAlertasAutoPCActivas;
@@ -4413,17 +5030,29 @@ if (typeof window !== 'undefined') {
     window.manejarArchivoImagenIdea = manejarArchivoImagenIdea;
     window.pegarImagenDesdePortapapelesIdea = pegarImagenDesdePortapapelesIdea;
     window.limpiarImagenBorradorIdea = limpiarImagenBorradorIdea;
+    window.quitarImagenBorradorIdea = quitarImagenBorradorIdea;
     window.obtenerImagenBorradorIdea = obtenerImagenBorradorIdea;
+    window.obtenerImagenesBorradorIdea = obtenerImagenesBorradorIdea;
+    window.obtenerListaImagenesIdea = obtenerListaImagenesIdea;
+    window.obtenerIdsImagenesIdea = obtenerIdsImagenesIdea;
     window.guardarImagenIdeaAdjunta = guardarImagenIdeaAdjunta;
+    window.guardarImagenesIdeaAdjuntas = guardarImagenesIdeaAdjuntas;
     window.abrirVisorImagenIdea = abrirVisorImagenIdea;
+    window.navegarVisorImagenIdea = navegarVisorImagenIdea;
+    window.seleccionarIndiceVisorImagenIdea = seleccionarIndiceVisorImagenIdea;
     window.cerrarVisorImagenIdea = cerrarVisorImagenIdea;
     window.descargarImagenVisorIdea = descargarImagenVisorIdea;
     window.addEventListener('online', function() {
         procesarPendientesOfflineAutoPC();
     });
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && IDEAS_VISOR_ACTUAL) {
+        if (!IDEAS_VISOR_ACTUAL) return;
+        if (e.key === 'Escape') {
             cerrarVisorImagenIdea();
+        } else if (e.key === 'ArrowLeft') {
+            navegarVisorImagenIdea(-1);
+        } else if (e.key === 'ArrowRight') {
+            navegarVisorImagenIdea(1);
         }
     });
     if (document.readyState === 'loading') {

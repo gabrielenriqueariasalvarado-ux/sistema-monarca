@@ -814,7 +814,7 @@ function cambiarVista(vistaId, noPushState, opts) {
                 item.classList.add('active');
             } else if (vistaId === 'vista-menu' && (dataHud === 'apps' || oc.indexOf("'vista-menu'") !== -1)) {
                 item.classList.add('active');
-            } else if (vistaId === 'vista-perfil' && (dataHud === 'perfil' || oc.indexOf("'vista-perfil'") !== -1)) {
+            } else if ((vistaId === 'vista-perfil' || vistaId === 'vista-autopc') && (dataHud === 'perfil' || oc.indexOf("'vista-perfil'") !== -1)) {
                 item.classList.add('active');
             } else {
                 item.classList.remove('active');
@@ -828,7 +828,7 @@ function cambiarVista(vistaId, noPushState, opts) {
     if (vistaId !== 'vista-home' && typeof detenerRelojHome === 'function') {
         detenerRelojHome();
     }
-    if (vistaId !== 'vista-perfil' && typeof detenerTimerMonitorAutoPCPerfil === 'function') {
+    if (vistaId !== 'vista-perfil' && vistaId !== 'vista-autopc' && typeof detenerTimerMonitorAutoPCPerfil === 'function') {
         detenerTimerMonitorAutoPCPerfil();
     }
 
@@ -841,6 +841,10 @@ function cambiarVista(vistaId, noPushState, opts) {
             break;
         case 'vista-perfil':
             cargarPerfil();
+            break;
+        case 'vista-autopc':
+            if (typeof cargarVistaAutoPC === 'function') cargarVistaAutoPC();
+            else cargarPerfil();
             break;
         case 'vista-acciones-progresion':
             if (typeof cambiarTabAccionesDesarrollo === 'function') {
@@ -976,6 +980,11 @@ function retrocederNavegacionMonarca() {
             try { guardarEstadoSesionActivaEnStorage(); } catch(e) {}
         }
         cambiarVista('vista-ejercicios');
+        return true;
+    }
+
+    if (vistaActual === 'vista-autopc') {
+        cambiarVista('vista-perfil');
         return true;
     }
 
@@ -1254,6 +1263,29 @@ function seleccionarChipCategoriaAsistenteFinanza(catNombre) {
     alCambiarCategoriaAsistenteFinanza(true);
 }
 
+function _actualizarBadgeSaldoTarjetaAsistente() {
+    var pill = document.getElementById('asistente-fin-tarjeta-saldo-pill');
+    var sel = document.getElementById('asistente-fin-tarjeta');
+    if (!pill || !sel) return;
+    var val = sel.value || '';
+    if (!val || val === '__EFECTIVO__' || typeof asegurarArrayTarjetasFinanzas !== 'function' || typeof calcularEstadoTarjetaEnVivo !== 'function') {
+        pill.style.display = 'none';
+        pill.textContent = '';
+        return;
+    }
+    var trj = asegurarArrayTarjetasFinanzas().find(function(x) { return x && x.id === val; });
+    if (!trj) {
+        pill.style.display = 'none';
+        pill.textContent = '';
+        return;
+    }
+    var est = calcularEstadoTarjetaEnVivo(trj);
+    pill.style.display = 'inline-flex';
+    pill.textContent = est.monedaBase === 'USD'
+        ? ('$' + (Number(est.saldoUsd) || 0).toFixed(2) + ' USDT')
+        : (_formatearBsAsistente(est.saldoBs) + ' · $' + (Number(est.valorActualUsd) || 0).toFixed(2));
+}
+
 function poblarTarjetasAsistenteFinanza() {
     var sel = document.getElementById('asistente-fin-tarjeta');
     if (!sel) return;
@@ -1262,7 +1294,7 @@ function poblarTarjetasAsistenteFinanza() {
     var cache = (typeof leerCacheTasasBCV === 'function') ? (leerCacheTasasBCV() || {}) : {};
     var prev = sel.value || _obtenerPrefsAsistenteFinanza().tarjetaId || '';
 
-    var html = '<option value="">' + (tarjetas.length > 0 ? '-- Selecciona tarjeta / cuenta --' : '💵 Efectivo / Sin tarjetas registradas') + '</option>';
+    var html = '<option value="">' + (tarjetas.length > 0 ? '-- Selecciona tarjeta / cuenta --' : '💵 Efectivo / Sin tarjeta') + '</option>';
     if (tarjetas.length > 0) {
         html += '<option value="__EFECTIVO__">💵 Efectivo / Sin tarjeta</option>';
     }
@@ -1271,7 +1303,7 @@ function poblarTarjetasAsistenteFinanza() {
         var titulo = _escaparHtmlAsistente((typeof construirTituloTarjeta === 'function') ? construirTituloTarjeta(t) : (t.alias || t.banco || 'Tarjeta'));
         var saldoTxt = est.monedaBase === 'USD'
             ? ('$' + (Number(est.saldoUsd) || 0).toFixed(2) + ' USDT')
-            : (_formatearBsAsistente(est.saldoBs) + ' ≈ $' + (Number(est.valorActualUsd) || 0).toFixed(2));
+            : (_formatearBsAsistente(est.saldoBs) + ' · $' + (Number(est.valorActualUsd) || 0).toFixed(2));
         var idEsc = _escaparHtmlAsistente(t.id || '');
         html += '<option value="' + idEsc + '">' + titulo + ' (' + _escaparHtmlAsistente(saldoTxt) + ')</option>';
     });
@@ -1282,6 +1314,7 @@ function poblarTarjetasAsistenteFinanza() {
     } else if (tarjetas.length === 1) {
         sel.value = tarjetas[0].id;
     }
+    _actualizarBadgeSaldoTarjetaAsistente();
 }
 
 function seleccionarMonedaAsistenteFinanza(mon, omitirGuardar) {
@@ -1294,13 +1327,19 @@ function seleccionarMonedaAsistenteFinanza(mon, omitirGuardar) {
     var inM = document.getElementById('asistente-fin-monto');
 
     if (inMon) inMon.value = m;
-    if (btnVes) btnVes.classList.toggle('is-active', m === 'VES');
-    if (btnUsd) btnUsd.classList.toggle('is-active', m === 'USD');
+    if (btnVes) {
+        btnVes.classList.toggle('is-active', m === 'VES');
+        btnVes.setAttribute('aria-pressed', m === 'VES' ? 'true' : 'false');
+    }
+    if (btnUsd) {
+        btnUsd.classList.toggle('is-active', m === 'USD');
+        btnUsd.setAttribute('aria-pressed', m === 'USD' ? 'true' : 'false');
+    }
     if (pref) {
         pref.textContent = (m === 'VES') ? 'Bs.' : '$';
         pref.style.color = (m === 'VES') ? '#38bdf8' : '#34d399';
     }
-    if (inM) inM.placeholder = (m === 'VES') ? 'Ej: 6040.00' : '0.00';
+    if (inM) inM.placeholder = '0.00';
     if (selTasa) selTasa.style.display = 'block';
 
     if (!omitirGuardar) {
@@ -1314,6 +1353,7 @@ function alCambiarTarjetaAsistenteFinanza() {
     if (!sel) return;
     var val = sel.value || '';
     _guardarPrefsAsistenteFinanza({ tarjetaId: val });
+    _actualizarBadgeSaldoTarjetaAsistente();
 
     var inM = document.getElementById('asistente-fin-monto');
     var selTasa = document.getElementById('asistente-fin-tasa-tipo');
@@ -1394,19 +1434,37 @@ function aplicarAtajoConceptoAsistenteFinanza(concepto, catHint) {
     }
 }
 
+function seleccionarTipoAsistenteFinanza(tipo) {
+    var inTipo = document.getElementById('asistente-fin-tipo');
+    var v = (tipo === 'ingreso') ? 'ingreso' : 'gasto';
+    if (inTipo) inTipo.value = v;
+    alCambiarTipoAsistenteFinanza();
+}
+
 function alCambiarTipoAsistenteFinanza() {
     var inTipo = document.getElementById('asistente-fin-tipo');
     var extraGasto = document.getElementById('asistente-fin-extra-gasto');
     var quickCon = document.getElementById('asistente-fin-quick-concepts');
     var lblTrj = document.getElementById('label-asistente-fin-tarjeta');
     var txtChk = document.getElementById('texto-asistente-fin-aplicar-ahora');
+    var lblGasto = document.getElementById('lbl-asistente-tipo-gasto');
+    var lblIngreso = document.getElementById('lbl-asistente-tipo-ingreso');
+    var radGasto = document.getElementById('radio-asistente-tipo-gasto');
+    var radIngreso = document.getElementById('radio-asistente-tipo-ingreso');
+    var heroCard = document.getElementById('asistente-fin-hero-card');
     if (!inTipo) return;
 
     var esGasto = inTipo.value === 'gasto';
+    if (lblGasto) lblGasto.classList.toggle('is-active', esGasto);
+    if (lblIngreso) lblIngreso.classList.toggle('is-active', !esGasto);
+    if (radGasto) radGasto.checked = esGasto;
+    if (radIngreso) radIngreso.checked = !esGasto;
+    if (heroCard) heroCard.classList.toggle('is-ingreso', !esGasto);
+
     if (extraGasto) extraGasto.style.display = esGasto ? 'block' : 'none';
-    if (quickCon) quickCon.style.display = esGasto ? 'flex' : 'none';
+    if (quickCon) quickCon.style.display = esGasto ? 'grid' : 'none';
     if (lblTrj) {
-        lblTrj.textContent = esGasto ? '💳 Descontar de Tarjeta / Cuenta:' : '💳 Acreditar en Tarjeta / Cuenta:';
+        lblTrj.textContent = esGasto ? '💳 Descontar de Tarjeta / Cuenta' : '💳 Acreditar en Tarjeta / Cuenta';
         lblTrj.style.color = esGasto ? '#f87171' : '#34d399';
     }
     if (txtChk) {
@@ -1540,17 +1598,27 @@ function actualizarVisibilidadOpcionAutoPC(cat, boxId, chkId) {
 }
 
 function registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imagenAdjunta) {
+    var imgsAdjuntas = Array.isArray(imagenAdjunta)
+        ? imagenAdjunta.filter(function(im) { return im && im.dataUrl; }).slice(0, 6)
+        : ((imagenAdjunta && imagenAdjunta.dataUrl) ? [imagenAdjunta] : []);
+    var tieneImg = imgsAdjuntas.length > 0;
+
     var promptBase = (typeof obtenerTextoPromptLimpio === 'function')
         ? obtenerTextoPromptLimpio(textoOriginal)
         : String(textoOriginal || '').trim().replace(/\s*\([0-9]+\/[0-9]+\)\s*$/, '').trim();
-    var tieneImg = Boolean(imagenAdjunta && imagenAdjunta.dataUrl);
     if (!promptBase) {
-        promptBase = tieneImg ? 'Revisar imagen / captura adjunta' : String(textoOriginal || '').trim();
+        promptBase = tieneImg
+            ? (imgsAdjuntas.length > 1
+                ? ('Revisar ' + imgsAdjuntas.length + ' imágenes / capturas adjuntas')
+                : 'Revisar imagen / captura adjunta')
+            : String(textoOriginal || '').trim();
     }
 
     var texto = String(textoOriginal || '').trim();
     if (!texto && tieneImg) {
-        texto = '🖼️ Imagen / captura adjunta';
+        texto = imgsAdjuntas.length > 1
+            ? ('🖼️ ' + imgsAdjuntas.length + ' imágenes / capturas adjuntas')
+            : '🖼️ Imagen / captura adjunta';
     }
     var esEmily = Boolean(cat && String(cat).toLowerCase().indexOf('emily') !== -1);
     var enviarPC = Boolean(esEmily && programarAhora);
@@ -1576,7 +1644,12 @@ function registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imag
     while (APP_STATE.ideas.some(function(it) { return it && Number(it.id) === nuevaId; })) {
         nuevaId++;
     }
-    var imagenId = tieneImg ? ('IMG-' + nuevaId) : null;
+
+    var imagenIds = imgsAdjuntas.map(function(_im, idx) {
+        return idx === 0 ? ('IMG-' + nuevaId) : ('IMG-' + nuevaId + '-' + idx);
+    });
+    var imagenId = imagenIds[0] || null;
+    var firstImg = imgsAdjuntas[0] || null;
 
     var nuevaIdeaObj = {
         id: nuevaId,
@@ -1593,20 +1666,34 @@ function registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imag
         autopcModoProgramacion: enviarPC ? modoProg : null
     };
 
-    if (tieneImg && imagenId) {
+    if (tieneImg && firstImg && imagenId) {
         nuevaIdeaObj.tieneImagen = true;
         nuevaIdeaObj.imagenId = imagenId;
-        nuevaIdeaObj.imagenNombre = String(imagenAdjunta.fileName || 'captura.png');
-        nuevaIdeaObj.imagenMime = String(imagenAdjunta.mimeType || 'image/jpeg');
-        nuevaIdeaObj.imagenWidth = Number(imagenAdjunta.width) || 0;
-        nuevaIdeaObj.imagenHeight = Number(imagenAdjunta.height) || 0;
+        nuevaIdeaObj.imagenNombre = String(firstImg.fileName || 'captura.png');
+        nuevaIdeaObj.imagenMime = String(firstImg.mimeType || 'image/jpeg');
+        nuevaIdeaObj.imagenWidth = Number(firstImg.width) || 0;
+        nuevaIdeaObj.imagenHeight = Number(firstImg.height) || 0;
+        nuevaIdeaObj.imagenIds = imagenIds;
+        nuevaIdeaObj.imagenes = imgsAdjuntas.map(function(im, idx) {
+            return {
+                id: imagenIds[idx],
+                nombre: String(im.fileName || ('captura_' + (idx + 1) + '.png')),
+                mimeType: String(im.mimeType || 'image/jpeg'),
+                width: Number(im.width) || 0,
+                height: Number(im.height) || 0
+            };
+        });
         nuevaIdeaObj.imagenPendienteSubida = true;
     }
 
     APP_STATE.ideas.unshift(nuevaIdeaObj);
 
-    if (tieneImg && imagenId && typeof guardarImagenIdeaAdjunta === 'function') {
-        guardarImagenIdeaAdjunta(nuevaIdeaObj, imagenAdjunta, !enviarPC);
+    if (tieneImg && imagenId) {
+        if (typeof guardarImagenesIdeaAdjuntas === 'function') {
+            guardarImagenesIdeaAdjuntas(nuevaIdeaObj, imgsAdjuntas, !enviarPC);
+        } else if (typeof guardarImagenIdeaAdjunta === 'function') {
+            guardarImagenIdeaAdjunta(nuevaIdeaObj, firstImg, !enviarPC);
+        }
     }
 
     MonarcaDB.save(APP_STATE);
@@ -1616,7 +1703,14 @@ function registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imag
         window.enviarIdeaAAutoPC(nuevaId, true);
     }
 
-    return { id: nuevaId, enviadaAutoPC: enviarPC, tieneImagen: tieneImg, imagenId: imagenId };
+    return {
+        id: nuevaId,
+        enviadaAutoPC: enviarPC,
+        tieneImagen: tieneImg,
+        imagenesCount: imgsAdjuntas.length,
+        imagenId: imagenId,
+        imagenIds: imagenIds
+    };
 }
 
 function alCambiarCategoriaAsistenteIdea() {
@@ -1782,13 +1876,15 @@ function guardarCapturaRapida() {
         var cat = inCat ? inCat.value : "✨ Emily";
         var subcat = inSub ? inSub.value : "General";
         var programarAhora = Boolean(chkAutoPC && chkAutoPC.checked);
-        var imagenAdjunta = (typeof obtenerImagenBorradorIdea === 'function')
-            ? obtenerImagenBorradorIdea('asistente')
-            : null;
+        var imagenesAdjuntas = (typeof obtenerImagenesBorradorIdea === 'function')
+            ? obtenerImagenesBorradorIdea('asistente')
+            : ((typeof obtenerImagenBorradorIdea === 'function' && obtenerImagenBorradorIdea('asistente'))
+                ? [obtenerImagenBorradorIdea('asistente')]
+                : []);
 
-        if (!texto && !imagenAdjunta) { alert("Escribe el contenido de tu idea o adjunta una imagen."); if (inNom) inNom.focus(); return; }
+        if (!texto && (!imagenesAdjuntas || imagenesAdjuntas.length === 0)) { alert("Escribe el contenido de tu idea o adjunta una imagen."); if (inNom) inNom.focus(); return; }
 
-        var resIdea = registrarIdeaEnMonarca(texto, cat, subcat, programarAhora, imagenAdjunta);
+        var resIdea = registrarIdeaEnMonarca(texto, cat, subcat, programarAhora, imagenesAdjuntas);
 
         if (inNom) inNom.value = "";
         actualizarVisibilidadOpcionAutoPC(cat, 'box-opcion-autopc-asistente', 'chk-asistente-idea-programar-ahora');
@@ -1799,7 +1895,7 @@ function guardarCapturaRapida() {
         if (typeof renderizarBancoIdeas === 'function') renderizarBancoIdeas(APP_STATE.ideas);
         alert(
             "💡 Idea publicada en \"" + cat + "\" (+10 EXP)"
-            + (resIdea.tieneImagen ? "\n🖼️ Imagen adjunta guardada." : "")
+            + (resIdea.tieneImagen ? ("\n🖼️ " + (resIdea.imagenesCount || 1) + (resIdea.imagenesCount > 1 ? " imágenes adjuntas guardadas." : " imagen adjunta guardada.")) : "")
             + (resIdea.enviadaAutoPC ? "\n🤖 Enviada a la cola de Auto-PC." : ".")
         );
 
@@ -2468,8 +2564,8 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '11.60';
-var MONARCA_APP_VERSION_FECHA = '2026-12-03';
+var MONARCA_APP_VERSION = '11.62';
+var MONARCA_APP_VERSION_FECHA = '2026-12-04';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
 var MONARCA_APK_DOWNLOAD_URL = 'https://github.com/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/download/latest-apk/Sistema-Monarca.apk';
@@ -3300,19 +3396,29 @@ function manejarAccionNotificacionTelefono(event) {
             return;
         }
 
-        if (extra.monarcaAlertTipo === 'autopc-plan' || extra.openView === 'vista-perfil') {
+        if (extra.monarcaAlertTipo === 'autopc-plan' || extra.monarcaAlertTipo === 'autopc' || extra.openView === 'vista-autopc') {
+            if (typeof cambiarVista === 'function') {
+                cambiarVista('vista-autopc');
+            }
+            if (typeof cargarVistaAutoPC === 'function') {
+                cargarVistaAutoPC();
+            }
+            setTimeout(function() {
+                var targetPlan = document.getElementById('perfil-autopc-plan-box') || document.getElementById('autopc-live-monitor-card') || document.getElementById('perfil-autopc-monitor-card');
+                if (targetPlan && typeof targetPlan.scrollIntoView === 'function') {
+                    targetPlan.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }, 180);
+            return;
+        }
+
+        if (extra.openView === 'vista-perfil') {
             if (typeof cambiarVista === 'function') {
                 cambiarVista('vista-perfil');
             }
             if (typeof cargarPerfil === 'function') {
                 cargarPerfil();
             }
-            setTimeout(function() {
-                var targetPlan = document.getElementById('perfil-autopc-plan-box') || document.getElementById('perfil-autopc-monitor-card');
-                if (targetPlan && typeof targetPlan.scrollIntoView === 'function') {
-                    targetPlan.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }
-            }, 180);
             return;
         }
 
@@ -3355,7 +3461,7 @@ function procesarAccionesAutoPCNativas() {
                     notification: {
                         extra: {
                             monarcaAlertTipo: 'autopc-plan',
-                            openView: 'vista-perfil',
+                            openView: 'vista-autopc',
                             planId: (res && res.planId) || ''
                         }
                     }
@@ -3384,7 +3490,7 @@ function notificarInmediatoPlanAutoPCTelefono(planInfo) {
         var extraMeta = {
             monarcaAlertId: 'alerta-autopc-plan-' + pid.replace(/[^a-zA-Z0-9_@.-]/g, '_'),
             monarcaAlertTipo: 'autopc-plan',
-            openView: 'vista-perfil',
+            openView: 'vista-autopc',
             planId: pid,
             requestId: String(planInfo.requestId || ''),
             dueMs: ts

@@ -1067,6 +1067,139 @@
         return await _invocarRpcMqttDirecto(cleanAction, params, effectiveMqttTimeout, !lanAttempted);
     }
 
+    async function _postPathViaLanAutoPC(pathStr, bodyObj, timeoutMs, opts) {
+        opts = opts || {};
+        var candidates = _collectLanCandidates(opts.lanUrl);
+        if (candidates.length === 0) return null;
+        var cleanPath = String(pathStr || '/api/openclaw-rpc');
+        if (cleanPath.charAt(0) !== '/') cleanPath = '/' + cleanPath;
+        var bodyStr = JSON.stringify(bodyObj || {});
+        var plugin = _obtenerPluginPuenteLocalRPC();
+        var rpcReadTimeout = Math.max(4000, Math.min(60000, Number(timeoutMs) || 25000));
+
+        if (plugin) {
+            for (var pIdx = 0; pIdx < candidates.length; pIdx++) {
+                var pBase = candidates[pIdx];
+                try {
+                    var rNat = await plugin.postToAutoPC({
+                        url: pBase,
+                        path: cleanPath,
+                        payload: bodyStr,
+                        timeoutMs: rpcReadTimeout
+                    });
+                    if (rNat && Number(rNat.status) === 400 && String(rNat.body || '').indexOf('unsupported_format') !== -1) {
+                        break;
+                    }
+                    if (rNat && typeof rNat.body === 'string' && rNat.body.trim()) {
+                        var parsedNat = null;
+                        try { parsedNat = JSON.parse(rNat.body); } catch (eJ) {}
+                        if (parsedNat && typeof parsedNat === 'object' && typeof parsedNat.ok === 'boolean') {
+                            _persistWorkingLanUrl(rNat.url || pBase);
+                            _lastLanMissAt = 0;
+                            return Object.assign({ transport: 'lan_native' }, parsedNat);
+                        }
+                    }
+                } catch (eNat) {}
+            }
+        }
+
+        if (typeof fetch !== 'function') return null;
+        var isHttps = typeof location !== 'undefined' && location.protocol === 'https:';
+        for (var i = 0; i < candidates.length; i++) {
+            var base = candidates[i];
+            var isLoop = base.indexOf('127.0.0.1') !== -1 || base.indexOf('localhost') !== -1;
+            if (isHttps && base.indexOf('http://') === 0 && !isLoop) continue;
+            if (!opts.skipProbe && !isLoop && state.connected) {
+                var reachable = await _probeLanStatusFetch(base, 950);
+                if (!reachable) continue;
+            }
+            try {
+                var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                var timer = ctrl ? setTimeout(function() { ctrl.abort(); }, rpcReadTimeout) : null;
+                var resp = await fetch(base + cleanPath, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: bodyStr,
+                    signal: ctrl ? ctrl.signal : undefined
+                });
+                if (timer) clearTimeout(timer);
+                if (resp) {
+                    var parsed = await resp.json().catch(function() { return null; });
+                    if (parsed && typeof parsed === 'object' && typeof parsed.ok === 'boolean') {
+                        _persistWorkingLanUrl(base);
+                        _lastLanMissAt = 0;
+                        return Object.assign({ transport: 'lan' }, parsed);
+                    }
+                }
+            } catch (eNet) {}
+        }
+        return null;
+    }
+
+    function _compactarReconcileParaMqtt(payload) {
+        if (!payload || typeof payload !== 'object') return payload;
+        var copia = Object.assign({}, payload);
+        var reqs = Array.isArray(payload.pendingRequests) ? payload.pendingRequests : [];
+        var serializedSize = 0;
+        try { serializedSize = JSON.stringify(payload).length; } catch (eSz) { serializedSize = 999999; }
+        if (serializedSize <= 90000) return copia;
+
+        // En MQTT si supera 90 KB por miniaturas base64 múltiples, preservar solo docs/metadata para evitar límites de broker
+        copia.pendingRequests = reqs.map(function(item) {
+            if (!item || typeof item !== 'object') return item;
+            var slim = Object.assign({}, item);
+            delete slim.imageDataUrl;
+            if (Array.isArray(slim.imagenes)) {
+                slim.imagenes = slim.imagenes.map(function(im) {
+                    if (!im || typeof im !== 'object') return im;
+                    var imSlim = Object.assign({}, im);
+                    delete imSlim.imageDataUrl;
+                    delete imSlim.dataUrl;
+                    return imSlim;
+                });
+            }
+            return slim;
+        });
+        return copia;
+    }
+
+    async function reconciliarColaPC(payload, opts) {
+        opts = opts || {};
+        var cleanPayload = (payload && typeof payload === 'object') ? payload : {};
+        var timeoutMs = Math.max(4000, Math.min(60000, Number(opts.timeoutMs) || 25000));
+        var onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : null;
+        var lanCandidates = _collectLanCandidates(opts.lanUrl);
+
+        if (opts.preferLan !== false && lanCandidates.length > 0) {
+            if (onProgress) {
+                try { onProgress('📡 Verificando cola directamente con Auto-PC (Wi-Fi LAN)...'); } catch (e1) {}
+            }
+            var directLan = await _postPathViaLanAutoPC('/api/reconcile-queue', cleanPayload, timeoutMs, opts);
+            if (directLan) {
+                return {
+                    ok: Boolean(directLan.ok),
+                    transport: directLan.transport || 'lan',
+                    data: directLan.data || directLan,
+                    error: directLan.error || ''
+                };
+            }
+            _lastLanMissAt = Date.now();
+        }
+
+        if (!state.connected) {
+            return {
+                ok: false,
+                error: 'Auto-PC no está conectado (abre Auto-PC en tu PC y verifica MQTT o el Wi-Fi local).'
+            };
+        }
+
+        if (onProgress) {
+            try { onProgress('☁️ Reconciliando cola con Auto-PC vía MQTT en vivo...'); } catch (e2) {}
+        }
+        var slimPayload = _compactarReconcileParaMqtt(cleanPayload);
+        return await _invocarRpcMqttDirecto('reconcile_queue', slimPayload, timeoutMs, false);
+    }
+
     // ------------------------------------------------------------------------
     // MODAL DARK GLASS DE CONFIGURACIÓN Y DIAGNÓSTICO MQTT
     // ------------------------------------------------------------------------
@@ -1237,6 +1370,7 @@
         enviarDecisionPlan: enviarDecisionPlan,
         enviarComandoPC: enviarComandoPC,
         invocarRpcPC: invocarRpcPC,
+        reconciliarColaPC: reconciliarColaPC,
         probarPing: probarPing,
         abrirModalConfigMQTT: abrirModalConfigMQTT,
         cerrarModalConfigMQTT: cerrarModalConfigMQTT,

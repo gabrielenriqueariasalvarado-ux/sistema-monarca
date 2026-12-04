@@ -1,5 +1,5 @@
 {
-  "version": "11.60",
-  "fecha": "2026-12-03",
-  "resumen": "Nuevo módulo Repostería conectado con Almacén (v11.60): añade la labor Repostería (en planeación con tablero de ideas, apuntes y vista en vivo del stock dulce) en Labores, crea la pestaña exclusiva 🍨 Repostería y selector de apartado en Almacén para helados, postres e insumos, sincroniza ventas e ingresos con Finanzas/Cloud y actualiza a Emily IA."
+  "version": "11.62",
+  "fecha": "2026-12-04",
+  "resumen": "Rediseño Finanzas, Mini Calculadora de Gastos/Préstamos, Panel Auto-PC y Multi-Imagen ×6 (v11.62): separa Nombre y Concepto en Salidas/Préstamos con mini calculadora de ítems y sumas rápidas en vivo; rediseña Captura Rápida Finanza sin recortes; añade vista dedicada #vista-autopc con Reiniciar programación y soporte de hasta 6 imágenes por idea."
 }

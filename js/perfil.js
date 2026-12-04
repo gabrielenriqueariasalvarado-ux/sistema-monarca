@@ -32,6 +32,8 @@ function formatearTiempoMonitorPerfil(ms) {
     return hrs + 'h ' + (min % 60) + 'm';
 }
 
+var AUTOPC_SUBTAB_ACTIVA = 'en_cola';
+
 function detenerTimerMonitorAutoPCPerfil() {
     if (PERFIL_MONITOR_TIMER) {
         clearInterval(PERFIL_MONITOR_TIMER);
@@ -42,12 +44,100 @@ function detenerTimerMonitorAutoPCPerfil() {
 function iniciarTimerMonitorAutoPCPerfil() {
     detenerTimerMonitorAutoPCPerfil();
     PERFIL_MONITOR_TIMER = setInterval(function() {
-        if (window.VISTA_ACTUAL === 'vista-perfil') {
+        if (window.VISTA_ACTUAL === 'vista-perfil' || window.VISTA_ACTUAL === 'vista-autopc') {
             actualizarTarjetaMonitorAutoPCPerfil();
         } else {
             detenerTimerMonitorAutoPCPerfil();
         }
     }, 1500);
+}
+
+function abrirPanelAutoPC() {
+    if (typeof cambiarVista === 'function') {
+        cambiarVista('vista-autopc');
+    } else if (typeof cargarVistaAutoPC === 'function') {
+        cargarVistaAutoPC();
+    }
+}
+
+function volverDesdeAutoPC() {
+    if (typeof cambiarVista === 'function') {
+        cambiarVista('vista-perfil');
+    } else if (typeof retrocederNavegacionMonarca === 'function') {
+        retrocederNavegacionMonarca();
+    }
+}
+
+function _obtenerResumenAutoPCSeguro() {
+    if (typeof window.obtenerResumenMonitoreoAutoPC === 'function') {
+        return window.obtenerResumenMonitoreoAutoPC();
+    }
+    return {
+        nivel: 'idle',
+        badgeTexto: 'Sin datos de Auto-PC',
+        resumenTexto: 'Conecta Auto-PC para monitorear solicitudes en tiempo real.',
+        proyecto: '',
+        engineState: '',
+        antigravityVisible: null,
+        heartbeatAgeMs: null,
+        enCursoAgeMs: 0,
+        antigravity: null,
+        planPendiente: null,
+        ultimaRespuesta: null,
+        telemetria: null,
+        cola: { running: 0, pending: 0, offlinePending: 0, done: 0, totalActive: 0, phonePendingCount: 0, pcPendingCount: null },
+        desfasePendientes: false,
+        enColaLista: [],
+        enCursoLista: [],
+        listasLista: [],
+        solicitudActual: null,
+        recientes: [],
+        alertaStuck: ''
+    };
+}
+
+function renderizarTarjetaResumenAutoPCEnPerfil() {
+    var resumen = _obtenerResumenAutoPCSeguro();
+    var running = Number(resumen.cola && resumen.cola.running) || 0;
+    var pending = Number(resumen.cola && resumen.cola.pending) || 0;
+    var done = Number(resumen.cola && resumen.cola.done) || 0;
+    var plan = resumen.planPendiente;
+    var desfase = Boolean(resumen.desfasePendientes);
+    var hbTxt = (resumen.heartbeatAgeMs !== null && resumen.heartbeatAgeMs !== undefined)
+        ? ('Latido PC hace ' + formatearTiempoMonitorPerfil(resumen.heartbeatAgeMs))
+        : 'Sin latido directo aún';
+
+    var bannerExtra = '';
+    if (plan && !plan.decisionEnviada) {
+        bannerExtra = `<div class="perfil-autopc-summary-alert is-plan">📋 Implementation Plan esperando tu aprobación · Toca para abrir</div>`;
+    } else if (desfase) {
+        bannerExtra = `<div class="perfil-autopc-summary-alert is-sync">🔄 Tienes solicitudes pendientes sin sincronizar en PC · Toca para reiniciar</div>`;
+    }
+
+    return `
+    <div class="perfil-autopc-summary-head">
+        <div class="perfil-autopc-title-wrap">
+            <div class="perfil-autopc-title-row">
+                <span class="perfil-autopc-dot nivel-${escapeHtmlPerfil(resumen.nivel)}"></span>
+                <h3 class="perfil-autopc-summary-title">🤖 Auto-PC · Antigravity</h3>
+            </div>
+            <span class="perfil-autopc-hb">${escapeHtmlPerfil(hbTxt)}${resumen.proyecto ? (' · 💻 ' + escapeHtmlPerfil(resumen.proyecto)) : ''}</span>
+        </div>
+        <span class="perfil-autopc-status-pill nivel-${escapeHtmlPerfil(resumen.nivel)}">${escapeHtmlPerfil(resumen.badgeTexto)}</span>
+    </div>
+
+    ${bannerExtra}
+
+    <div class="perfil-autopc-summary-foot">
+        <div class="perfil-autopc-summary-counts">
+            <span class="autopc-mini-kpi is-pending">⏳ <strong>${pending}</strong> En cola</span>
+            <span class="autopc-mini-kpi is-running">⚙️ <strong>${running}</strong> En curso</span>
+            <span class="autopc-mini-kpi is-done">✅ <strong>${done}</strong> Listas</span>
+        </div>
+        <button type="button" class="btn-perfil-autopc-open" onclick="abrirPanelAutoPC()">
+            Abrir panel ›
+        </button>
+    </div>`;
 }
 
 async function enviarComandoRemotoAutoPCPerfil(action) {
@@ -77,6 +167,13 @@ async function enviarComandoRemotoAutoPCPerfil(action) {
             ok ? '⚡' : '⚠️'
         );
     }
+}
+
+function cancelarSolicitudDesdeAutoPC(ideaId) {
+    if (typeof window.cancelarIdeaAutoPC === 'function') {
+        window.cancelarIdeaAutoPC(ideaId);
+    }
+    actualizarTarjetaMonitorAutoPCPerfil();
 }
 
 function obtenerTextoEstadoFilaMonitor(st) {
@@ -123,6 +220,47 @@ function enviarRespuestaPlanPerfil() {
 function reenviarDecisionPlanPerfil(modo) {
     if (typeof window.reintentarDecisionPlanDesdePerfil === 'function') {
         window.reintentarDecisionPlanDesdePerfil(modo || 'resend');
+    }
+}
+
+function cambiarSubtabAutoPC(tabKey, enfocarTab) {
+    var clean = (tabKey === 'en_curso' || tabKey === 'listas') ? tabKey : 'en_cola';
+    AUTOPC_SUBTAB_ACTIVA = clean;
+
+    var tabs = ['en_cola', 'en_curso', 'listas'];
+    tabs.forEach(function(k) {
+        var btn = document.getElementById('autopc-tab-btn-' + k);
+        var panel = document.getElementById('autopc-panel-' + k);
+        var active = (k === clean);
+        if (btn) {
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+            btn.setAttribute('tabindex', active ? '0' : '-1');
+            btn.classList.toggle('is-active', active);
+            if (active && typeof btn.scrollIntoView === 'function') {
+                try { btn.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (ig) {}
+            }
+            if (active && enfocarTab) {
+                try { btn.focus(); } catch (igF) {}
+            }
+        }
+        if (panel) {
+            panel.hidden = !active;
+        }
+    });
+}
+
+function manejarTecladoTabsAutoPC(e) {
+    var order = ['en_cola', 'en_curso', 'listas'];
+    var curIdx = order.indexOf(AUTOPC_SUBTAB_ACTIVA);
+    if (curIdx < 0) curIdx = 0;
+    var nextIdx = null;
+    if (e.key === 'ArrowRight') nextIdx = (curIdx + 1) % order.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + order.length) % order.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = order.length - 1;
+    if (nextIdx !== null) {
+        e.preventDefault();
+        cambiarSubtabAutoPC(order[nextIdx], true);
     }
 }
 
@@ -281,27 +419,62 @@ function _renderizarBloqueUltimaRespuestaPerfil(ultima) {
     </div>`;
 }
 
-function renderizarContenidoMonitorAutoPCPerfil() {
-    var resumen = (typeof window.obtenerResumenMonitoreoAutoPC === 'function')
-        ? window.obtenerResumenMonitoreoAutoPC()
-        : {
-            nivel: 'idle',
-            badgeTexto: 'Sin datos de Auto-PC',
-            resumenTexto: 'Conecta Auto-PC para monitorear solicitudes en tiempo real.',
-            proyecto: '',
-            antigravityVisible: null,
-            heartbeatAgeMs: null,
-            enCursoAgeMs: 0,
-            antigravity: null,
-            planPendiente: null,
-            ultimaRespuesta: null,
-            cola: { running: 0, pending: 0, offlinePending: 0, done: 0, totalActive: 0 },
-            solicitudActual: null,
-            recientes: [],
-            alertaStuck: ''
-        };
+function _renderizarFilaSubtabAutoPC(item, tipoPanel, idx) {
+    var meta = obtenerTextoEstadoFilaMonitor(item.status);
+    var tiempoItem = item.ageMs !== null && item.ageMs !== undefined
+        ? formatearTiempoMonitorPerfil(item.ageMs)
+        : '';
+    var safeId = String(item.id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+    var escId = escapeHtmlPerfil(String(item.id || ''));
+    var imgsCnt = Number(item.imagenesCount) || 0;
+    var imgChip = imgsCnt > 0
+        ? `<span class="autopc-queue-meta-pill is-img">🖼️ ${imgsCnt}</span>`
+        : '';
+    var subChip = item.subcategoria
+        ? `<span class="autopc-queue-meta-pill">${escapeHtmlPerfil(item.subcategoria)}</span>`
+        : '';
+    var desfaseChip = (tipoPanel === 'en_cola' && item.desfasePC)
+        ? `<span class="autopc-queue-meta-pill is-desync" title="En tu teléfono figura pendiente pero no ha llegado a la cola activa de Auto-PC">⚠️ Por sincronizar con PC</span>`
+        : '';
 
+    var tieneResumen = tipoPanel === 'listas' && item.resumenAntigravity;
+    var resumenBtn = tieneResumen
+        ? `<button type="button" id="perfil-autopc-resumen-btn-${safeId}" class="perfil-autopc-row-sum-btn" onclick="toggleResumenRecienteMonitorPerfil('${safeId}')">💬 Ver respuesta ▾</button>`
+        : '';
+    var resumenBody = tieneResumen
+        ? `<div id="perfil-autopc-resumen-${safeId}" class="perfil-autopc-row-sum-body" style="display: none;">
+               ${typeof window.formatearResumenAntigravityHtml === 'function'
+                   ? window.formatearResumenAntigravityHtml(item.resumenAntigravity)
+                   : escapeHtmlPerfil(item.resumenAntigravity)}
+           </div>`
+        : '';
+    var actionBtn = '';
+    if (tipoPanel === 'en_cola' && item.id) {
+        actionBtn = `<button type="button" class="btn-autopc-row-cancel" onclick="cancelarSolicitudDesdeAutoPC('${escId}')" title="Quitar de la cola de Auto-PC">✕ Quitar</button>`;
+    }
+
+    return `
+    <div class="perfil-autopc-row-wrap is-detailed">
+        <div class="perfil-autopc-row is-detailed">
+            <div class="autopc-row-main">
+                <div class="autopc-row-top">
+                    <span class="perfil-autopc-row-badge ${meta.cls}">${tipoPanel === 'en_cola' ? ('#' + (idx + 1) + ' ') : ''}${meta.icon} ${meta.label}</span>
+                    ${subChip}${imgChip}${desfaseChip}
+                    ${tiempoItem ? `<span class="perfil-autopc-row-time">${escapeHtmlPerfil(tiempoItem)}</span>` : ''}
+                </div>
+                <div class="autopc-row-title">${escapeHtmlPerfil(item.texto)}</div>
+            </div>
+            ${(resumenBtn || actionBtn) ? `<div class="autopc-row-actions">${resumenBtn}${actionBtn}</div>` : ''}
+        </div>
+        ${resumenBody}
+    </div>`;
+}
+
+function renderizarContenidoMonitorAutoPCPerfil() {
+    var resumen = _obtenerResumenAutoPCSeguro();
     var ag = resumen.antigravity || null;
+    var tel = resumen.telemetria || null;
+
     var hbParts = [];
     if (resumen.heartbeatAgeMs !== null && resumen.heartbeatAgeMs !== undefined) {
         hbParts.push('Latido PC hace ' + formatearTiempoMonitorPerfil(resumen.heartbeatAgeMs));
@@ -346,14 +519,54 @@ function renderizarContenidoMonitorAutoPCPerfil() {
         ? `<span class="perfil-autopc-chip is-version">🏷️ ${escapeHtmlPerfil(ag.versionDetected)}</span>`
         : '';
 
+    var typingChip = '';
+    if (tel && tel.typingMode) {
+        var tModeLow = String(tel.typingMode).toLowerCase();
+        var tCps = Number(tel.typingCharsPerSec) || 45;
+        typingChip = tModeLow === 'typewriter'
+            ? `<span class="perfil-autopc-chip">✍️ ${tCps} car/s${tel.inputCalibrated ? ' · 🎯 Casilla fijada' : ''}</span>`
+            : `<span class="perfil-autopc-chip">📋 Pegar (Ctrl+V)${tel.inputCalibrated ? ' · 🎯 Casilla fijada' : ''}</span>`;
+    }
+
     var alertaHtml = resumen.alertaStuck
         ? `<div class="perfil-autopc-alert"><span>⚠️</span><span>${escapeHtmlPerfil(resumen.alertaStuck)}</span></div>`
         : '';
 
+    var desfaseBannerHtml = '';
+    if (resumen.desfasePendientes) {
+        var pcCnt = (resumen.cola && resumen.cola.pcPendingCount !== null && resumen.cola.pcPendingCount !== undefined)
+            ? resumen.cola.pcPendingCount
+            : 0;
+        var phCnt = (resumen.cola && resumen.cola.phonePendingCount) || 0;
+        desfaseBannerHtml = `
+        <div class="autopc-desync-banner">
+            <div style="min-width: 0; flex: 1;">
+                <strong>🔄 Desfase detectado entre tu teléfono (${phCnt}) y Auto-PC (${pcCnt})</strong>
+                <p>Pulsa <b>Reiniciar programación</b> para verificar cuáles pendientes faltan en PC, enviárselas al instante y arrancar Antigravity.</p>
+            </div>
+        </div>`;
+    }
+
+    var recState = window.AUTOPC_RECONCILE_STATE || null;
+    var recBusy = Boolean(recState && recState.running);
+    var recFeedbackHtml = '';
+    if (recState && recState.running) {
+        recFeedbackHtml = `<div class="autopc-reconcile-banner is-busy">⏳ ${escapeHtmlPerfil(recState.stage || 'Sincronizando cola con Auto-PC...')}</div>`;
+    } else if (recState && recState.error && (Date.now() - (Number(recState.updatedAt) || 0)) < 45000) {
+        recFeedbackHtml = `<div class="autopc-reconcile-banner is-error">⚠️ ${escapeHtmlPerfil(recState.error)}</div>`;
+    } else if (recState && recState.result && recState.result.ok && (Date.now() - (Number(recState.updatedAt) || 0)) < 45000) {
+        var rr = recState.result;
+        var rParts = [];
+        rParts.push('Verificadas: ' + (rr.checkedCount || 0));
+        if (rr.doneConfirmedCount > 0) rParts.push('✅ ' + rr.doneConfirmedCount + ' ya lista(s)');
+        rParts.push('⏳ ' + (rr.totalPendingPc || 0) + ' en cola PC');
+        if (rr.autoStarted) rParts.push('▶ Antigravity activo');
+        recFeedbackHtml = `<div class="autopc-reconcile-banner is-ok">${escapeHtmlPerfil(rParts.join(' · '))}</div>`;
+    }
+
     var planPendienteHtml = _renderizarBloquePlanPendientePerfil(resumen.planPendiente);
     var ultimaRespuestaHtml = _renderizarBloqueUltimaRespuestaPerfil(resumen.ultimaRespuesta);
 
-    // Bloque detallado de actividad precisa en Antigravity (solo cuando realmente está trabajando o en curso)
     var agLivePanelHtml = '';
     var hayTrabajoActivoReal = Boolean(
         resumen.nivel === 'working' ||
@@ -443,109 +656,130 @@ function renderizarContenidoMonitorAutoPCPerfil() {
         }
     }
 
-    var remoteControlsHtml = '';
-    if (mqttSt && mqttSt.connected && mqttSt.pcOnline !== false && resumen.nivel !== 'offline') {
-        var engUp = String(resumen.engineState || '').toUpperCase();
-        var isRunningPc = engUp === 'RUNNING';
-        var isPausedPc = engUp === 'PAUSED';
-        remoteControlsHtml = `
-        <div class="perfil-mqtt-controls" aria-label="Control remoto Auto-PC por MQTT">
-            ${isRunningPc
-                ? `<button type="button" class="btn-perfil-mqtt-cmd is-amber" onclick="enviarComandoRemotoAutoPCPerfil('pause')">⏸ Pausar</button>`
-                : `<button type="button" class="btn-perfil-mqtt-cmd is-emerald" onclick="enviarComandoRemotoAutoPCPerfil('start')">▶ ${isPausedPc ? 'Reanudar' : 'Iniciar'}</button>`}
-            <button type="button" class="btn-perfil-mqtt-cmd is-rose" onclick="enviarComandoRemotoAutoPCPerfil('stop')">⏹ Detener</button>
-            <button type="button" class="btn-perfil-mqtt-cmd is-cyan" onclick="enviarComandoRemotoAutoPCPerfil('sync_now')">🔄 Sync</button>
-            <button type="button" class="btn-perfil-mqtt-cmd" onclick="abrirModalConfigMQTT()" title="Ajustes MQTT">⚙️ MQTT</button>
-        </div>`;
-    }
+    var engUp = String(resumen.engineState || '').toUpperCase();
+    var isRunningPc = engUp === 'RUNNING';
+    var isPausedPc = engUp === 'PAUSED';
+    var pcConectadoMqtt = Boolean(mqttSt && mqttSt.connected && mqttSt.pcOnline !== false && resumen.nivel !== 'offline');
 
-    var recientesHtml = '';
-    if (resumen.recientes && resumen.recientes.length > 0) {
-        recientesHtml = `<div class="perfil-autopc-list">` +
-            resumen.recientes.map(function(item) {
-                var meta = obtenerTextoEstadoFilaMonitor(item.status);
-                var tiempoItem = item.ageMs !== null && item.ageMs !== undefined
-                    ? formatearTiempoMonitorPerfil(item.ageMs)
-                    : '';
-                var safeId = String(item.id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
-                var tieneResumen = item.status === 'done' && item.resumenAntigravity;
-                var resumenBtn = tieneResumen
-                    ? `<button type="button" id="perfil-autopc-resumen-btn-${safeId}" class="perfil-autopc-row-sum-btn" onclick="toggleResumenRecienteMonitorPerfil('${safeId}')">💬 Ver respuesta ▾</button>`
-                    : '';
-                var resumenBody = tieneResumen
-                    ? `<div id="perfil-autopc-resumen-${safeId}" class="perfil-autopc-row-sum-body" style="display: none;">
-                           ${typeof window.formatearResumenAntigravityHtml === 'function'
-                               ? window.formatearResumenAntigravityHtml(item.resumenAntigravity)
-                               : escapeHtmlPerfil(item.resumenAntigravity)}
-                       </div>`
-                    : '';
-                return `
-                <div class="perfil-autopc-row-wrap">
-                    <div class="perfil-autopc-row">
-                        <span class="perfil-autopc-row-badge ${meta.cls}">${meta.icon} ${meta.label}</span>
-                        <span class="perfil-autopc-row-text">${escapeHtmlPerfil(item.texto)}</span>
-                        ${resumenBtn}
-                        ${tiempoItem ? `<span class="perfil-autopc-row-time">${tiempoItem}</span>` : ''}
-                    </div>
-                    ${resumenBody}
-                </div>`;
-            }).join('') +
-        `</div>`;
-    }
+    var controlsHtml = `
+    <div class="perfil-mqtt-controls" aria-label="Control remoto Auto-PC">
+        <button type="button" id="btn-autopc-reiniciar-prog" class="btn-perfil-mqtt-cmd is-restart ${recBusy ? 'is-loading' : ''}" ${recBusy ? 'disabled' : ''} onclick="if(typeof reiniciarProgramacionAutoPC==='function') reiniciarProgramacionAutoPC();" title="Verifica con Auto-PC cuáles pendientes siguen sin hacerse, actualiza su cola e inicia Antigravity automáticamente">
+            ${recBusy ? '⏳ Verificando...' : '🔄 Reiniciar programación'}
+        </button>
+        ${pcConectadoMqtt ? (isRunningPc
+            ? `<button type="button" class="btn-perfil-mqtt-cmd is-amber" onclick="enviarComandoRemotoAutoPCPerfil('pause')">⏸ Pausar</button>`
+            : `<button type="button" class="btn-perfil-mqtt-cmd is-emerald" onclick="enviarComandoRemotoAutoPCPerfil('start')">▶ ${isPausedPc ? 'Reanudar' : 'Iniciar'}</button>`) : ''}
+        ${pcConectadoMqtt ? `<button type="button" class="btn-perfil-mqtt-cmd is-rose" onclick="enviarComandoRemotoAutoPCPerfil('stop')">⏹ Detener</button>` : ''}
+        <button type="button" class="btn-perfil-mqtt-cmd" onclick="abrirModalConfigMQTT()" title="Ajustes MQTT">⚙️ MQTT</button>
+    </div>`;
 
+    var enColaLista = Array.isArray(resumen.enColaLista) ? resumen.enColaLista : [];
+    var enCursoLista = Array.isArray(resumen.enCursoLista) ? resumen.enCursoLista : [];
+    var listasLista = Array.isArray(resumen.listasLista) ? resumen.listasLista : [];
+
+    var countPending = Math.max(Number(resumen.cola.pending) || 0, enColaLista.length);
+    var countRunning = Math.max(Number(resumen.cola.running) || 0, enCursoLista.length);
+    var countDone = Math.max(Number(resumen.cola.done) || 0, listasLista.length);
     var offlineNote = (resumen.cola && resumen.cola.offlinePending > 0)
         ? ` · ${resumen.cola.offlinePending} offline`
         : '';
+
+    var curTab = (AUTOPC_SUBTAB_ACTIVA === 'en_curso' || AUTOPC_SUBTAB_ACTIVA === 'listas') ? AUTOPC_SUBTAB_ACTIVA : 'en_cola';
+
+    var enColaHtml = enColaLista.length > 0
+        ? enColaLista.map(function(item, i) { return _renderizarFilaSubtabAutoPC(item, 'en_cola', i); }).join('')
+        : `<div class="autopc-subtab-empty">No hay solicitudes pendientes en cola ahora mismo.</div>`;
+
+    var enCursoHtml = enCursoLista.length > 0
+        ? enCursoLista.map(function(item, i) { return _renderizarFilaSubtabAutoPC(item, 'en_curso', i); }).join('')
+        : `<div class="autopc-subtab-empty">No hay ninguna solicitud ejecutándose en Antigravity en este momento.</div>`;
+
+    var listasHtml = listasLista.length > 0
+        ? listasLista.slice(0, 20).map(function(item, i) { return _renderizarFilaSubtabAutoPC(item, 'listas', i); }).join('')
+        : `<div class="autopc-subtab-empty">Aún no hay solicitudes completadas recientemente.</div>`;
 
     return `
         <div class="perfil-autopc-header">
             <div class="perfil-autopc-title-wrap">
                 <div class="perfil-autopc-title-row">
                     <span class="perfil-autopc-dot nivel-${escapeHtmlPerfil(resumen.nivel)}"></span>
-                    <h3 style="margin: 0; font-size: 15px; color: #f8fafc; font-weight: 800;">🤖 Monitoreo Antigravity · Auto-PC</h3>
+                    <h2 style="margin: 0; font-size: 16.5px; color: #f8fafc; font-weight: 800;">🤖 Auto-PC · Antigravity</h2>
                 </div>
                 <span class="perfil-autopc-hb">${escapeHtmlPerfil(hbTxt)}</span>
             </div>
             <span class="perfil-autopc-status-pill nivel-${escapeHtmlPerfil(resumen.nivel)}">${escapeHtmlPerfil(resumen.badgeTexto)}</span>
         </div>
 
-        ${(mqttChip || proyectoChip || agChip || verChip) ? `<div class="perfil-autopc-chips">${mqttChip}${proyectoChip}${agChip}${verChip}</div>` : ''}
-        ${remoteControlsHtml}
+        ${(mqttChip || proyectoChip || agChip || verChip || typingChip) ? `<div class="perfil-autopc-chips">${mqttChip}${proyectoChip}${agChip}${verChip}${typingChip}</div>` : ''}
+        ${controlsHtml}
+        ${recFeedbackHtml}
+        ${desfaseBannerHtml}
         ${alertaHtml}
         ${planPendienteHtml}
         ${actualHtml}
-        ${ultimaRespuestaHtml}
 
         <div class="perfil-autopc-kpis">
-            <div class="perfil-autopc-kpi is-running">
-                <span class="perfil-autopc-kpi-val">${Number(resumen.cola.running) || 0}</span>
-                <span class="perfil-autopc-kpi-lbl">⚙️ En curso</span>
-            </div>
             <div class="perfil-autopc-kpi is-pending">
-                <span class="perfil-autopc-kpi-val">${Number(resumen.cola.pending) || 0}</span>
+                <span class="perfil-autopc-kpi-val">${countPending}</span>
                 <span class="perfil-autopc-kpi-lbl">⏳ En cola${escapeHtmlPerfil(offlineNote)}</span>
             </div>
+            <div class="perfil-autopc-kpi is-running">
+                <span class="perfil-autopc-kpi-val">${countRunning}</span>
+                <span class="perfil-autopc-kpi-lbl">⚙️ En curso</span>
+            </div>
             <div class="perfil-autopc-kpi is-done">
-                <span class="perfil-autopc-kpi-val">${Number(resumen.cola.done) || 0}</span>
+                <span class="perfil-autopc-kpi-val">${countDone}</span>
                 <span class="perfil-autopc-kpi-lbl">✅ Listas</span>
             </div>
         </div>
 
-        ${recientesHtml}
+        <!-- SUB-APARTADOS CON PESTAÑAS HORIZONTALES -->
+        <div class="autopc-subtabs-wrap">
+            <div class="autopc-subtabs-bar" role="tablist" aria-label="Estados de la cola de Auto-PC" onkeydown="manejarTecladoTabsAutoPC(event)">
+                <button type="button" id="autopc-tab-btn-en_cola" class="autopc-subtab-btn ${curTab === 'en_cola' ? 'is-active' : ''}" role="tab" aria-selected="${curTab === 'en_cola' ? 'true' : 'false'}" tabindex="${curTab === 'en_cola' ? '0' : '-1'}" onclick="cambiarSubtabAutoPC('en_cola')">
+                    ⏳ En cola (${enColaLista.length})
+                </button>
+                <button type="button" id="autopc-tab-btn-en_curso" class="autopc-subtab-btn ${curTab === 'en_curso' ? 'is-active' : ''}" role="tab" aria-selected="${curTab === 'en_curso' ? 'true' : 'false'}" tabindex="${curTab === 'en_curso' ? '0' : '-1'}" onclick="cambiarSubtabAutoPC('en_curso')">
+                    ⚙️ En curso (${enCursoLista.length})
+                </button>
+                <button type="button" id="autopc-tab-btn-listas" class="autopc-subtab-btn ${curTab === 'listas' ? 'is-active' : ''}" role="tab" aria-selected="${curTab === 'listas' ? 'true' : 'false'}" tabindex="${curTab === 'listas' ? '0' : '-1'}" onclick="cambiarSubtabAutoPC('listas')">
+                    ✅ Listas (${listasLista.length})
+                </button>
+            </div>
+
+            <div class="autopc-subtabs-panels">
+                <section id="autopc-panel-en_cola" class="autopc-subtab-panel" role="tabpanel" aria-labelledby="autopc-tab-btn-en_cola" ${curTab === 'en_cola' ? '' : 'hidden'}>
+                    <div class="perfil-autopc-list">${enColaHtml}</div>
+                </section>
+                <section id="autopc-panel-en_curso" class="autopc-subtab-panel" role="tabpanel" aria-labelledby="autopc-tab-btn-en_curso" ${curTab === 'en_curso' ? '' : 'hidden'}>
+                    <div class="perfil-autopc-list">${enCursoHtml}</div>
+                </section>
+                <section id="autopc-panel-listas" class="autopc-subtab-panel" role="tabpanel" aria-labelledby="autopc-tab-btn-listas" ${curTab === 'listas' ? '' : 'hidden'}>
+                    <div class="perfil-autopc-list">${listasHtml}</div>
+                </section>
+            </div>
+        </div>
+
+        ${ultimaRespuestaHtml}
 
         <div class="perfil-autopc-footer">
             <button type="button" class="btn-perfil-autopc-link" onclick="cambiarVista('vista-ideas'); if(typeof abrirDetalleCategoriaIdeas === 'function') abrirDetalleCategoriaIdeas('✨ Emily');">
                 💡 Ver cola en Ideas
             </button>
             <button type="button" class="btn-perfil-autopc-link is-done-link" onclick="if(typeof verSolicitudAutoPCEnOperatividad === 'function') verSolicitudAutoPCEnOperatividad();">
-                📋 Ver Hechas &amp; Resúmenes
+                📋 Operatividad &amp; Hechas
             </button>
         </div>
     `;
 }
 
 function actualizarTarjetaMonitorAutoPCPerfil() {
-    var card = document.getElementById('perfil-autopc-monitor-card');
+    var summaryCard = document.getElementById('perfil-autopc-summary-card');
+    if (summaryCard) {
+        summaryCard.innerHTML = renderizarTarjetaResumenAutoPCEnPerfil();
+    }
+
+    var card = document.getElementById('autopc-live-monitor-card') || document.getElementById('perfil-autopc-monitor-card');
     if (!card) return;
 
     // Preservar estado abierto de <details>, resúmenes expandidos, textarea de respuesta al plan y scroll
@@ -567,6 +801,9 @@ function actualizarTarjetaMonitorAutoPCPerfil() {
 
     var lastRespBody = document.getElementById('perfil-autopc-last-response-body');
     var lastRespScrollTop = lastRespBody ? lastRespBody.scrollTop : 0;
+
+    var tabBar = card.querySelector('.autopc-subtabs-bar');
+    var tabScrollLeft = tabBar ? tabBar.scrollLeft : 0;
 
     card.innerHTML = renderizarContenidoMonitorAutoPCPerfil();
 
@@ -604,6 +841,11 @@ function actualizarTarjetaMonitorAutoPCPerfil() {
     if (newLastRespBody && lastRespScrollTop > 0) {
         newLastRespBody.scrollTop = lastRespScrollTop;
     }
+
+    var newTabBar = card.querySelector('.autopc-subtabs-bar');
+    if (newTabBar && tabScrollLeft > 0) {
+        newTabBar.scrollLeft = tabScrollLeft;
+    }
 }
 
 function renderizarContenidoModoProgramacionAutoPCPerfil() {
@@ -611,9 +853,7 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
         ? window.obtenerModoProgramacionAutoPC()
         : 'asistido';
     var esAuto = modoActual === 'automatico';
-    var resumenTel = (typeof window.obtenerResumenMonitoreoAutoPC === 'function')
-        ? window.obtenerResumenMonitoreoAutoPC()
-        : null;
+    var resumenTel = _obtenerResumenAutoPCSeguro();
     var modoPcWire = resumenTel && resumenTel.telemetria && resumenTel.telemetria.executionMode
         ? String(resumenTel.telemetria.executionMode).toLowerCase()
         : '';
@@ -660,13 +900,31 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
 
 function seleccionarModoProgramacionAutoPCPerfil(nuevoModo) {
     if (typeof window.cambiarModoProgramacionAutoPC === 'function') {
-        window.cambiarModoProgramacionAutoPC(nuevoModo, { origen: 'perfil' });
+        window.cambiarModoProgramacionAutoPC(nuevoModo, { origen: 'autopc' });
     }
-    var modeCard = document.getElementById('perfil-autopc-modo-card');
+    var modeCard = document.getElementById('autopc-modo-programacion-card') || document.getElementById('perfil-autopc-modo-card');
     if (modeCard) {
         modeCard.innerHTML = renderizarContenidoModoProgramacionAutoPCPerfil();
     }
     actualizarTarjetaMonitorAutoPCPerfil();
+}
+
+function renderizarVistaAutoPC() {
+    var cont = document.getElementById('contenedor-vista-autopc');
+    if (!cont) return;
+
+    cont.innerHTML = `
+    <div id="autopc-live-monitor-card" class="perfil-autopc-card">
+        ${renderizarContenidoMonitorAutoPCPerfil()}
+    </div>
+    <div id="autopc-modo-programacion-card" class="perfil-autopc-mode-card">
+        ${renderizarContenidoModoProgramacionAutoPCPerfil()}
+    </div>`;
+    iniciarTimerMonitorAutoPCPerfil();
+}
+
+function cargarVistaAutoPC() {
+    renderizarVistaAutoPC();
 }
 
 function renderizarPerfil(perfil) {
@@ -690,14 +948,9 @@ function renderizarPerfil(perfil) {
         </table>
     </div>
 
-    <!-- 1B. MODO DE PROGRAMACIÓN ANTIGRAVITY (AUTOMÁTICO VS ASISTIDO) -->
-    <div id="perfil-autopc-modo-card" class="perfil-autopc-mode-card">
-        ${renderizarContenidoModoProgramacionAutoPCPerfil()}
-    </div>
-
-    <!-- 2. MONITOREO EN VIVO DE ANTIGRAVITY & AUTO-PC -->
-    <div id="perfil-autopc-monitor-card" class="perfil-autopc-card">
-        ${renderizarContenidoMonitorAutoPCPerfil()}
+    <!-- 2. TARJETA COMPACTA DE ACCESO AL PANEL DEDICADO AUTO-PC -->
+    <div id="perfil-autopc-summary-card" class="perfil-autopc-summary-card" onclick="if(!event.target.closest('button')) abrirPanelAutoPC();">
+        ${renderizarTarjetaResumenAutoPCEnPerfil()}
     </div>
 
     <!-- 2B. PERMISOS DEL DISPOSITIVO -->
@@ -920,13 +1173,24 @@ function analizarCodigoSincronizacion(codigo) {
 }
 
 function actualizarModoProgramacionPerfilUI() {
-    var modeCard = document.getElementById('perfil-autopc-modo-card');
+    var modeCard = document.getElementById('autopc-modo-programacion-card') || document.getElementById('perfil-autopc-modo-card');
     if (modeCard) {
         modeCard.innerHTML = renderizarContenidoModoProgramacionAutoPCPerfil();
+    }
+    var summaryCard = document.getElementById('perfil-autopc-summary-card');
+    if (summaryCard) {
+        summaryCard.innerHTML = renderizarTarjetaResumenAutoPCEnPerfil();
     }
 }
 
 if (typeof window !== 'undefined') {
+    window.abrirPanelAutoPC = abrirPanelAutoPC;
+    window.volverDesdeAutoPC = volverDesdeAutoPC;
+    window.cargarVistaAutoPC = cargarVistaAutoPC;
+    window.renderizarVistaAutoPC = renderizarVistaAutoPC;
+    window.cambiarSubtabAutoPC = cambiarSubtabAutoPC;
+    window.manejarTecladoTabsAutoPC = manejarTecladoTabsAutoPC;
+    window.cancelarSolicitudDesdeAutoPC = cancelarSolicitudDesdeAutoPC;
     window.toggleResumenRecienteMonitorPerfil = toggleResumenRecienteMonitorPerfil;
     window.enviarAprobacionPlanPerfil = enviarAprobacionPlanPerfil;
     window.enviarRespuestaPlanPerfil = enviarRespuestaPlanPerfil;
@@ -934,5 +1198,6 @@ if (typeof window !== 'undefined') {
     window.renderizarContenidoModoProgramacionAutoPCPerfil = renderizarContenidoModoProgramacionAutoPCPerfil;
     window.seleccionarModoProgramacionAutoPCPerfil = seleccionarModoProgramacionAutoPCPerfil;
     window.actualizarModoProgramacionPerfilUI = actualizarModoProgramacionPerfilUI;
+    window.actualizarTarjetaMonitorAutoPCPerfil = actualizarTarjetaMonitorAutoPCPerfil;
 }
 

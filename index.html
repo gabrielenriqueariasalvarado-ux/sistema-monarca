@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.60">
+    <link rel="stylesheet" href="style.css?v=11.62">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.60</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.62</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.60</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.62</div>
                     </div>
                 </div>
             </div>
@@ -1050,6 +1050,18 @@
         <div class="card">
             <h2>Estadísticas del Jugador</h2>
             <div id="contenedor-perfil">Cargando perfil...</div>
+        </div>
+    </div>
+
+    <!-- VISTA: PANEL DEDICADO AUTO-PC · COLA, TELEMETRÍA & ANTIGRAVITY -->
+    <div id="vista-autopc" class="tab-content">
+        <button type="button" class="btn-back-system" onclick="volverDesdeAutoPC()">
+            <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
+        </button>
+        <div id="contenedor-vista-autopc">
+            <div class="card">
+                <p style="color:#94a3b8; margin:0;">Cargando monitoreo en vivo de Auto-PC...</p>
+            </div>
         </div>
     </div>
 
@@ -2543,74 +2555,91 @@
 
     <!-- MODAL 2: NUEVA SALIDA (GASTO PROGRAMADO, OCASIONAL O PRÉSTAMO) -->
     <div id="modal-finanzas-gasto" class="modal-overlay" style="display: none;">
-        <div class="modal-system-window" style="max-width: 500px;">
-            <div class="modal-system-header">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 18px;">💳</span>
-                    <span id="modal-gasto-modal-titulo" style="color: #f87171; font-weight: bold; letter-spacing: 1px; font-size: 13px; text-transform: uppercase;">AGREGAR NUEVA SALIDA O GASTO</span>
+        <div class="modal-system-window fin-gasto-modal-window" role="dialog" aria-modal="true" aria-labelledby="modal-gasto-modal-titulo">
+            <div class="modal-system-header fin-gasto-modal-header">
+                <div style="display: flex; align-items: center; gap: 10px; min-inline-size: 0;">
+                    <span class="fin-gasto-header-icon" aria-hidden="true">💳</span>
+                    <span id="modal-gasto-modal-titulo" class="fin-gasto-header-title">AGREGAR NUEVA SALIDA O GASTO</span>
                 </div>
-                <button onclick="cerrarModalGasto()" class="modal-close-btn">&times;</button>
+                <button type="button" onclick="cerrarModalGasto()" class="modal-close-btn fin-gasto-close-btn" aria-label="Cerrar modal de salida" title="Cerrar">&times;</button>
             </div>
-            <div style="padding: 18px;">
+            <div class="fin-gasto-modal-body">
                 <input type="hidden" id="modal-gasto-edit-id" value="">
                 <input type="hidden" id="modal-gasto-tipo" value="programado">
 
-                <label style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; display: block;">Tipo de Salida:</label>
-                <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-                    <button type="button" id="btn-modal-gasto-tipo-prog" class="btn-system" style="flex: 1; padding: 10px; font-size: 12px; background: #1e263c; border-color: #f59e0b; color: #fbbf24;" onclick="seleccionarTipoGastoModal('programado')">
-                        📅 Programado / Fijo
-                    </button>
-                    <button type="button" id="btn-modal-gasto-tipo-ocas" class="btn-back-system" style="flex: 1; padding: 10px; font-size: 12px; margin-bottom: 0;" onclick="seleccionarTipoGastoModal('ocasional')">
-                        ⚡ Ocasional / Único
-                    </button>
-                </div>
-
-                <div class="modal-form-group">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <label style="margin-bottom: 0;">Categoría de la Salida:</label>
-                        <button type="button" onclick="abrirModalCategoriasGastos()" style="background: none; border: none; color: #38bdf8; font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 0;">
-                            + Crear Categoría
+                <div class="fin-gasto-field">
+                    <span class="fin-gasto-lbl">Tipo de Salida</span>
+                    <div class="fin-gasto-tipo-grid" role="group" aria-label="Tipo de salida">
+                        <button type="button" id="btn-modal-gasto-tipo-prog" class="btn-system fin-gasto-tipo-btn" aria-pressed="true" onclick="seleccionarTipoGastoModal('programado')">
+                            📅 Programado / Fijo
+                        </button>
+                        <button type="button" id="btn-modal-gasto-tipo-ocas" class="btn-back-system fin-gasto-tipo-btn" aria-pressed="false" onclick="seleccionarTipoGastoModal('ocasional')">
+                            ⚡ Ocasional / Único
                         </button>
                     </div>
-                    <select id="modal-gasto-categoria" class="ideas-select" onchange="alCambiarCategoriaEnModalGasto()">
-                        <!-- Generado dinámicamente con las categorías del usuario -->
-                    </select>
                 </div>
 
-                <div class="modal-form-group" id="grupo-gasto-concepto-wrap">
-                    <label id="label-modal-gasto-fuente">Nombre del Gasto / Concepto:</label>
-                    <input type="text" id="modal-gasto-fuente" class="modal-input" placeholder="Ej: Gasolina (todos los 16), Alquiler, Repuesto Moto...">
+                <div class="fin-gasto-card-block">
+                    <div class="fin-gasto-field">
+                        <div class="fin-gasto-lbl-row">
+                            <label for="modal-gasto-categoria" class="fin-gasto-lbl" style="margin-bottom: 0;">Categoría de la Salida</label>
+                            <button type="button" onclick="abrirModalCategoriasGastos()" class="fin-gasto-link-btn">
+                                + Crear Categoría
+                            </button>
+                        </div>
+                        <select id="modal-gasto-categoria" class="ideas-select fin-gasto-control" onchange="alCambiarCategoriaEnModalGasto()">
+                            <!-- Generado dinámicamente con las categorías del usuario -->
+                        </select>
+                    </div>
+
+                    <div class="fin-gasto-field" id="grupo-gasto-nombre-wrap">
+                        <label id="label-modal-gasto-nombre" for="modal-gasto-nombre" class="fin-gasto-lbl">Nombre / Título (Corto)</label>
+                        <input type="text" id="modal-gasto-nombre" class="modal-input fin-gasto-control" placeholder="Ej: Compartir con Gerardo, Mercado, Alquiler...">
+                    </div>
+
+                    <div class="fin-gasto-field" id="grupo-gasto-concepto-wrap">
+                        <label id="label-modal-gasto-fuente" for="modal-gasto-fuente" class="fin-gasto-lbl">Concepto / Detalle</label>
+                        <textarea id="modal-gasto-fuente" rows="2" class="modal-input fin-gasto-control fin-gasto-textarea" placeholder="Ej: Detalle de lo que incluye este gasto o préstamo..."></textarea>
+                    </div>
+
+                    <div class="fin-gasto-meta-split">
+                        <div class="fin-gasto-field" id="grupo-gasto-pilar-wrap">
+                            <label for="modal-gasto-pilar" class="fin-gasto-lbl">Pilar Regla 50/40/10</label>
+                            <select id="modal-gasto-pilar" class="ideas-select fin-gasto-control">
+                                <option value="gastos">🏠 40% Gastos Fijos y Necesidades</option>
+                                <option value="inversion">🚀 50% Inversión y Multiplicación</option>
+                                <option value="caprichos">🎉 10% Caprichos y Ocio</option>
+                            </select>
+                        </div>
+
+                        <div class="fin-gasto-field" id="grupo-gasto-dia">
+                            <label for="modal-gasto-dia" class="fin-gasto-lbl">Día de Pago (1–31)</label>
+                            <input type="number" id="modal-gasto-dia" class="modal-input fin-gasto-control" min="1" max="31" value="16">
+                        </div>
+
+                        <div class="fin-gasto-field" id="grupo-gasto-fecha" style="display: none;">
+                            <label id="label-modal-gasto-fecha" for="modal-gasto-fecha" class="fin-gasto-lbl">Fecha del Gasto</label>
+                            <input type="date" id="modal-gasto-fecha" class="modal-input fin-gasto-control">
+                        </div>
+                    </div>
                 </div>
 
-                <div class="modal-form-group" id="grupo-gasto-pilar-wrap">
-                    <label>Pilar de la Regla 50 / 40 / 10:</label>
-                    <select id="modal-gasto-pilar" class="ideas-select">
-                        <option value="gastos">🏠 40% Gastos Fijos y Necesidades</option>
-                        <option value="inversion">🚀 50% Inversión y Multiplicación</option>
-                        <option value="caprichos">🎉 10% Caprichos y Ocio</option>
-                    </select>
-                </div>
+                <!-- BLOQUE MONTO + MINI CALCULADORA DE ÍTEMS Y SUMAS -->
+                <div class="fin-gasto-amount-card">
+                    <div class="fin-gasto-lbl-row" style="margin-bottom: 8px;">
+                        <label for="modal-gasto-monto" class="fin-gasto-lbl" style="margin-bottom: 0;">Monto de la Salida</label>
+                        <button type="button" id="btn-toggle-calc-modal-gasto" class="fin-calc-toggle-btn" aria-expanded="false" aria-controls="panel-calc-modal-gasto" onclick="toggleMiniCalculadoraModalGasto()">
+                            🧮 Sumar cosas / Calc
+                        </button>
+                    </div>
 
-                <div class="modal-form-group" id="grupo-gasto-dia">
-                    <label>Día Programado de Pago (1 al 31):</label>
-                    <input type="number" id="modal-gasto-dia" class="modal-input" min="1" max="31" value="16">
-                    <span style="font-size: 10.5px; color: #94a3b8; margin-top: 3px; display: block;">Ej: 16 para pagos que debes hacer todos los 16 de cada mes</span>
-                </div>
-
-                <div class="modal-form-group" id="grupo-gasto-fecha" style="display: none;">
-                    <label id="label-modal-gasto-fecha">Fecha del Gasto:</label>
-                    <input type="date" id="modal-gasto-fecha" class="modal-input">
-                </div>
-
-                <div class="modal-form-group">
-                    <label>Monto de la Salida:</label>
-                    <div class="fin-currency-row">
-                        <input type="number" id="modal-gasto-monto" class="modal-input" step="0.01" min="0" placeholder="0.00" oninput="alCambiarMontoGastoModal(this.value)" style="flex: 1.5; min-width: 0;">
-                        <select id="modal-gasto-moneda" class="ideas-select" onchange="alCambiarMontoGastoModal()" style="flex: 0.9; min-width: 82px;">
+                    <div class="fin-currency-row fin-gasto-currency-row">
+                        <input type="number" id="modal-gasto-monto" class="modal-input fin-gasto-monto-input" step="0.01" min="0" placeholder="0.00" inputmode="decimal" oninput="alCambiarMontoGastoModal(this.value)">
+                        <select id="modal-gasto-moneda" class="ideas-select fin-gasto-mon-sel" aria-label="Moneda del monto" onchange="alCambiarMontoGastoModal()">
                             <option value="USD">$ USD</option>
                             <option value="VES">Bs.</option>
                         </select>
-                        <select id="modal-gasto-tasa-tipo" class="ideas-select" onchange="alCambiarMontoGastoModal()" style="display: none; flex: 1; min-width: 96px;">
+                        <select id="modal-gasto-tasa-tipo" class="ideas-select fin-gasto-tasa-sel" aria-label="Tipo de tasa de cambio" onchange="alCambiarMontoGastoModal()" style="display: none;">
                             <option value="bcv">BCV</option>
                             <option value="paralelo">Paralelo</option>
                             <option value="eur">Euro</option>
@@ -2618,41 +2647,81 @@
                     </div>
                     <div id="modal-gasto-conv-preview" class="fin-conv-preview" style="display: none;"></div>
                     <div id="contenedor-freno-impulso-modal-gasto" style="display: none; margin-top: 10px;"></div>
+
+                    <!-- MINI CALCULADORA PLEGABLE -->
+                    <div id="panel-calc-modal-gasto" class="fin-calc-drawer" style="display: none;">
+                        <div class="fin-calc-head">
+                            <div class="fin-calc-mode-pills" role="group" aria-label="Modo de calculadora">
+                                <button type="button" id="btn-calc-mode-items" class="fin-calc-mode-btn is-active" onclick="cambiarModoMiniCalcGasto('items')">🧾 Lista de cosas</button>
+                                <button type="button" id="btn-calc-mode-expr" class="fin-calc-mode-btn" onclick="cambiarModoMiniCalcGasto('expr')">🔢 Suma rápida</button>
+                            </div>
+                            <span id="calc-gasto-total-live" class="fin-calc-live-badge" role="status" aria-live="polite">Total: 0.00</span>
+                        </div>
+
+                        <!-- MODO A: LISTA DE COSAS (ej: cerveza 3450 + sardinas 2000 + refresco 600) -->
+                        <div id="calc-gasto-pane-items">
+                            <div id="calc-gasto-items-list" class="fin-calc-items-list"></div>
+                            <div class="fin-calc-items-actions">
+                                <button type="button" class="fin-split-add-btn" onclick="agregarItemMiniCalcGasto()">+ Agregar ítem</button>
+                                <button type="button" class="fin-calc-copy-btn" onclick="sincronizarDesgloseAConceptoModalGasto(true)">📝 Pasar al Concepto</button>
+                                <button type="button" class="fin-calc-clear-btn" onclick="limpiarMiniCalcGasto()">Limpiar</button>
+                            </div>
+                            <label class="fin-calc-autocheck" for="calc-gasto-auto-concepto">
+                                <input type="checkbox" id="calc-gasto-auto-concepto" checked>
+                                <span>Actualizar el campo <strong>Concepto</strong> automáticamente con la lista</span>
+                            </label>
+                        </div>
+
+                        <!-- MODO B: EXPRESIÓN / TECLADO RÁPIDO (ej: 3450+2000+600) -->
+                        <div id="calc-gasto-pane-expr" style="display: none;">
+                            <div class="fin-calc-expr-row">
+                                <input type="text" id="calc-gasto-expr-input" class="modal-input fin-calc-expr-input" placeholder="Ej: 3450+2000+600" inputmode="text" aria-label="Expresión matemática para sumar o calcular" oninput="evaluarExprMiniCalcGasto(false)">
+                                <button type="button" class="fin-calc-apply-btn" onclick="evaluarExprMiniCalcGasto(true)">= Aplicar</button>
+                            </div>
+                            <div class="fin-calc-op-bar" aria-label="Operadores rápidos">
+                                <button type="button" class="fin-calc-op-btn" onclick="insertarOperadorMiniCalcGasto('+')">+</button>
+                                <button type="button" class="fin-calc-op-btn" onclick="insertarOperadorMiniCalcGasto('-')">−</button>
+                                <button type="button" class="fin-calc-op-btn" onclick="insertarOperadorMiniCalcGasto('*')">×</button>
+                                <button type="button" class="fin-calc-op-btn" onclick="insertarOperadorMiniCalcGasto('/')">÷</button>
+                                <button type="button" class="fin-calc-op-btn is-muted" onclick="limpiarExprMiniCalcGasto()">C</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Panel Especial: Préstamo otorgado a persona -> cobro automático en Ingresos -->
                 <div id="grupo-gasto-prestamo-panel" class="fin-prestamo-panel" style="display: none;">
                     <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
-                        <span style="font-size: 16px;">🤝</span>
+                        <span style="font-size: 16px;" aria-hidden="true">🤝</span>
                         <span style="font-size: 12px; font-weight: 800; color: #7dd3fc; text-transform: uppercase; letter-spacing: 0.4px;">Detalles del Préstamo & Cobro en Ingresos</span>
                     </div>
 
-                    <div class="fin-cobro-wa-grid" style="margin-bottom: 10px;">
-                        <div class="modal-form-group" style="margin-bottom: 0;">
-                            <label for="modal-gasto-prestamo-persona" style="font-size: 11.5px; color: #cbd5e1;">👤 ¿A quién le prestas el dinero?</label>
-                            <input type="text" id="modal-gasto-prestamo-persona" list="datalist-personas-finanzas" class="modal-input" placeholder="Ej: Carlos, María, Mamá..." oninput="alCambiarMontoGastoModal()" style="margin-bottom: 0;">
+                    <div class="fin-cobro-wa-grid" style="margin-bottom: 12px;">
+                        <div class="fin-gasto-field" style="margin-bottom: 0;">
+                            <label for="modal-gasto-prestamo-persona" class="fin-gasto-lbl" style="text-transform: none; font-size: 11.5px; color: #cbd5e1;">👤 ¿A quién le prestas?</label>
+                            <input type="text" id="modal-gasto-prestamo-persona" list="datalist-personas-finanzas" class="modal-input fin-gasto-control" placeholder="Ej: Gerardo, María..." oninput="alCambiarMontoGastoModal()" style="margin-bottom: 0;">
                             <datalist id="datalist-personas-finanzas"></datalist>
                         </div>
-                        <div class="modal-form-group" style="margin-bottom: 0;">
-                            <label for="modal-gasto-prestamo-telefono" style="font-size: 11.5px; color: #cbd5e1;">📱 WhatsApp (opcional):</label>
-                            <input type="tel" id="modal-gasto-prestamo-telefono" class="modal-input" placeholder="Ej: +584121234567" style="margin-bottom: 0;">
+                        <div class="fin-gasto-field" style="margin-bottom: 0;">
+                            <label for="modal-gasto-prestamo-telefono" class="fin-gasto-lbl" style="text-transform: none; font-size: 11.5px; color: #cbd5e1;">📱 WhatsApp (opcional)</label>
+                            <input type="tel" id="modal-gasto-prestamo-telefono" class="modal-input fin-gasto-control" placeholder="Ej: +584121234567" style="margin-bottom: 0;">
                         </div>
                     </div>
 
                     <input type="hidden" id="modal-gasto-prestamo-devolucion" value="unico">
-                    <label style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; display: block;">¿Cómo te lo va a pagar?</label>
+                    <span class="fin-gasto-lbl" style="margin-bottom: 6px;">¿Cómo te lo va a pagar?</span>
                     <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-                        <button type="button" id="btn-prestamo-dev-unico" class="fin-split-toggle-btn is-active" style="flex: 1; padding: 8px;" onclick="seleccionarModalidadPrestamoGasto('unico')">
+                        <button type="button" id="btn-prestamo-dev-unico" class="fin-split-toggle-btn is-active" style="flex: 1; min-block-size: 40px;" onclick="seleccionarModalidadPrestamoGasto('unico')">
                             📅 Un solo pago
                         </button>
-                        <button type="button" id="btn-prestamo-dev-partes" class="fin-split-toggle-btn" style="flex: 1; padding: 8px;" onclick="seleccionarModalidadPrestamoGasto('partes')">
-                            ✂️ Por partes (fechas y montos)
+                        <button type="button" id="btn-prestamo-dev-partes" class="fin-split-toggle-btn" style="flex: 1; min-block-size: 40px;" onclick="seleccionarModalidadPrestamoGasto('partes')">
+                            ✂️ Por partes
                         </button>
                     </div>
 
                     <div id="grupo-prestamo-fecha-unica">
-                        <label for="modal-gasto-prestamo-fecha-unica" style="font-size: 11.5px; color: #cbd5e1;">Fecha programada en que te paga (se agrega a Ingresos):</label>
-                        <input type="date" id="modal-gasto-prestamo-fecha-unica" class="modal-input" style="margin-top: 4px;">
+                        <label for="modal-gasto-prestamo-fecha-unica" class="fin-gasto-lbl" style="text-transform: none; font-size: 11.5px; color: #cbd5e1; margin-bottom: 5px;">Fecha programada en que te paga (se agrega a Ingresos):</label>
+                        <input type="date" id="modal-gasto-prestamo-fecha-unica" class="modal-input fin-gasto-control">
                     </div>
 
                     <div id="grupo-prestamo-partes" style="display: none;">
@@ -2668,25 +2737,24 @@
                     </div>
                 </div>
 
-                <div class="modal-form-group" id="grupo-gasto-tarjeta-wrap">
-                    <label for="modal-gasto-tarjeta" style="font-size: 12px; font-weight: 700; color: #f87171;">💳 Tarjeta / Cuenta de donde sale el dinero:</label>
-                    <select id="modal-gasto-tarjeta" class="ideas-select" onchange="if (typeof alCambiarTarjetaEnModalGasto === 'function') alCambiarTarjetaEnModalGasto()" style="width: 100%; background: #0f172a; color: #f8fafc; border-color: rgba(248, 113, 113, 0.35);">
+                <div class="fin-gasto-card-block" id="grupo-gasto-tarjeta-wrap" style="margin-bottom: 4px;">
+                    <label for="modal-gasto-tarjeta" class="fin-gasto-lbl" style="color: #f87171;">💳 Tarjeta / Cuenta de donde sale el dinero</label>
+                    <select id="modal-gasto-tarjeta" class="ideas-select fin-gasto-control" onchange="if (typeof alCambiarTarjetaEnModalGasto === 'function') alCambiarTarjetaEnModalGasto()" style="border-color: rgba(248, 113, 113, 0.35);">
                         <option value="">-- Selecciona de qué tarjeta sale --</option>
                     </select>
-                    <label style="display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; cursor: pointer; font-size: 11.5px; color: #cbd5e1; line-height: 1.35;">
-                        <input type="checkbox" id="modal-gasto-descontar-ahora" checked style="margin-top: 2px; accent-color: #ef4444; width: 15px; height: 15px; flex-shrink: 0;">
+                    <label class="fin-gasto-check-row" for="modal-gasto-descontar-ahora">
+                        <input type="checkbox" id="modal-gasto-descontar-ahora" checked>
                         <span><strong>Descontar automáticamente de la tarjeta al guardar</strong> (desmarca solo si es un gasto futuro pendiente).</span>
                     </label>
                 </div>
-
-                <div style="display: flex; gap: 10px; margin-top: 20px;">
-                    <button class="btn-back-system" style="flex: 1; justify-content: center; margin-bottom: 0;" onclick="cerrarModalGasto()">
-                        Cancelar
-                    </button>
-                    <button id="btn-guardar-modal-gasto" class="btn-system" style="flex: 1; background: linear-gradient(135deg, #b91c1c 0%, #ef4444 100%); border-color: #f87171;" onclick="confirmarAgregarGasto()">
-                        ✓ Guardar Salida
-                    </button>
-                </div>
+            </div>
+            <div class="fin-gasto-modal-footer modal-system-footer">
+                <button type="button" class="btn-back-system" style="flex: 1; min-block-size: 46px; justify-content: center; margin-bottom: 0; border-radius: 12px;" onclick="cerrarModalGasto()">
+                    Cancelar
+                </button>
+                <button type="button" id="btn-guardar-modal-gasto" class="btn-system" style="flex: 1.6; min-block-size: 46px; justify-content: center; margin-bottom: 0; border-radius: 12px; background: linear-gradient(135deg, #b91c1c 0%, #ef4444 100%); border-color: #f87171;" onclick="confirmarAgregarGasto()">
+                    ✓ Guardar Salida
+                </button>
             </div>
         </div>
     </div>
@@ -4148,29 +4216,35 @@
 
                     <div id="box-adjunto-imagen-idea" class="idea-attach-box">
                         <div class="idea-attach-header">
-                            <span class="idea-attach-label">🖼️ Imagen / Captura (Opcional)</span>
-                            <span class="idea-attach-hint">Foto al momento, galería o Ctrl+V</span>
+                            <span class="idea-attach-label">🖼️ Imágenes / Capturas <span class="idea-attach-limit-note">(Hasta 6 · Opcional)</span></span>
+                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                <span id="idea-img-count-badge" class="idea-attach-count-pill" style="display: none;">0 / 6</span>
+                                <span class="idea-attach-hint">Foto, varias capturas o Ctrl+V</span>
+                            </div>
                         </div>
                         <div class="idea-attach-actions">
                             <button type="button" class="btn-idea-attach" onclick="seleccionarImagenIdea('principal', 'camera')">
                                 📷 Tomar Foto
                             </button>
                             <button type="button" class="btn-idea-attach" onclick="seleccionarImagenIdea('principal', 'gallery')">
-                                🖼️ Galería / Captura
+                                🖼️ Galería / Capturas
                             </button>
                             <button type="button" class="btn-idea-attach btn-idea-attach-subtle" onclick="pegarImagenDesdePortapapelesIdea('principal')" title="Pegar captura del portapapeles">
                                 📋 Pegar
                             </button>
                         </div>
                         <input type="file" id="idea-img-camera-input" accept="image/*" capture="environment" style="display: none;" onchange="manejarArchivoImagenIdea('principal', this)">
-                        <input type="file" id="idea-img-gallery-input" accept="image/*" style="display: none;" onchange="manejarArchivoImagenIdea('principal', this)">
-                        <div id="idea-img-preview-wrap" class="idea-attach-preview" style="display: none;">
-                            <img id="idea-img-preview-thumb" src="" alt="Vista previa de imagen adjunta" class="idea-attach-preview-thumb">
-                            <div class="idea-attach-preview-info">
-                                <strong id="idea-img-preview-name">captura.png</strong>
-                                <small id="idea-img-preview-meta">Lista para adjuntar</small>
+                        <input type="file" id="idea-img-gallery-input" accept="image/*" multiple style="display: none;" onchange="manejarArchivoImagenIdea('principal', this)">
+                        <div id="idea-img-preview-wrap" class="idea-attach-preview is-multi" style="display: none;">
+                            <div id="idea-img-preview-list" class="idea-attach-gallery"></div>
+                            <div class="idea-attach-preview-summary">
+                                <img id="idea-img-preview-thumb" src="" alt="" style="display: none;">
+                                <div class="idea-attach-preview-info">
+                                    <strong id="idea-img-preview-name">0 imágenes adjuntas</strong>
+                                    <small id="idea-img-preview-meta">Listas para adjuntar</small>
+                                </div>
+                                <button type="button" class="btn-idea-attach-remove-all" onclick="limpiarImagenBorradorIdea('principal')" title="Quitar todas las imágenes adjuntas">✕ Vaciar</button>
                             </div>
-                            <button type="button" class="btn-idea-attach-remove" onclick="limpiarImagenBorradorIdea('principal')" title="Quitar imagen adjunta">✕</button>
                         </div>
                     </div>
 
@@ -6680,18 +6754,21 @@
 
     <!-- MODAL: VENTANA FLOTANTE DE ASISTENCIA RÁPIDA -->
     <div id="modal-asistente-rapido" class="modal-overlay" style="display: none;">
-        <div class="modal-system-window" style="max-width: 480px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column;">
-            <div class="modal-system-header" style="flex-shrink: 0;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 18px;">⚡</span>
-                    <span style="font-weight: 700; font-size: 13px; text-transform: uppercase;">ASISTENTE MONARCA · CAPTURA RÁPIDA</span>
+        <div class="modal-system-window asistente-rapido-window" role="dialog" aria-modal="true" aria-labelledby="asistente-rapido-titulo">
+            <div class="modal-system-header asistente-modal-header">
+                <div class="asistente-header-title-wrap">
+                    <span class="asistente-header-icon" aria-hidden="true">⚡</span>
+                    <div class="asistente-header-text">
+                        <span id="asistente-rapido-titulo" class="asistente-header-title">Captura Rápida</span>
+                        <span class="asistente-header-subtitle">Asistente Monarca</span>
+                    </div>
                 </div>
-                <button onclick="cerrarAsistenteRapido()" class="modal-close-btn" title="Cerrar">&times;</button>
+                <button type="button" onclick="cerrarAsistenteRapido()" class="modal-close-btn asistente-close-btn" aria-label="Cerrar asistente" title="Cerrar">&times;</button>
             </div>
 
-            <div style="padding: 18px; overflow-y: auto; flex: 1; min-height: 0;">
+            <div class="asistente-modal-body">
                 <!-- Pestañas de categoría rápida (1.º Finanza, 2.º Idea, 3.º Recordatorio) -->
-                <div class="asistente-tabs-container">
+                <div class="asistente-tabs-container" role="tablist" aria-label="Tipo de captura rápida">
                     <button type="button" class="btn-tab-asistente active" data-tab="finanza" onclick="cambiarTabAsistenteRapido('finanza')">
                         💰 Finanza
                     </button>
@@ -6704,33 +6781,52 @@
                 </div>
 
                 <!-- 1. CAPTURA DE FINANZA (DE PRIMERO) -->
-                <div id="asistente-sec-finanza">
+                <div id="asistente-sec-finanza" class="asistente-fin-flow">
                     <div class="asistente-fin-toprow">
-                        <select id="asistente-fin-tipo" class="finanzas-input-clean asistente-fin-tipo-sel" onchange="alCambiarTipoAsistenteFinanza()">
+                        <div class="asistente-tipo-radios" role="radiogroup" aria-label="Tipo de movimiento">
+                            <label class="asistente-tipo-radio-lbl is-gasto is-active" id="lbl-asistente-tipo-gasto">
+                                <input type="radio" name="asistente_fin_tipo_ui" id="radio-asistente-tipo-gasto" value="gasto" class="visually-hidden" checked onchange="seleccionarTipoAsistenteFinanza('gasto')">
+                                <span>🔴 Gasto</span>
+                            </label>
+                            <label class="asistente-tipo-radio-lbl is-ingreso" id="lbl-asistente-tipo-ingreso">
+                                <input type="radio" name="asistente_fin_tipo_ui" id="radio-asistente-tipo-ingreso" value="ingreso" class="visually-hidden" onchange="seleccionarTipoAsistenteFinanza('ingreso')">
+                                <span>🟢 Ingreso</span>
+                            </label>
+                        </div>
+                        <select id="asistente-fin-tipo" class="visually-hidden" tabindex="-1" aria-hidden="true" onchange="alCambiarTipoAsistenteFinanza()">
                             <option value="gasto">🔴 Gasto</option>
                             <option value="ingreso">🟢 Ingreso</option>
                         </select>
                         <div class="asistente-moneda-pills" role="group" aria-label="Moneda del monto">
-                            <button type="button" id="btn-asistente-mon-ves" class="asistente-mon-pill is-active" onclick="seleccionarMonedaAsistenteFinanza('VES')">Bs.</button>
-                            <button type="button" id="btn-asistente-mon-usd" class="asistente-mon-pill" onclick="seleccionarMonedaAsistenteFinanza('USD')">$ USD</button>
+                            <button type="button" id="btn-asistente-mon-ves" class="asistente-mon-pill is-active" aria-pressed="true" onclick="seleccionarMonedaAsistenteFinanza('VES')">Bs.</button>
+                            <button type="button" id="btn-asistente-mon-usd" class="asistente-mon-pill" aria-pressed="false" onclick="seleccionarMonedaAsistenteFinanza('USD')">$ USD</button>
                         </div>
                         <input type="hidden" id="asistente-fin-moneda" value="VES">
-                        <select id="asistente-fin-tasa-tipo" class="finanzas-input-clean asistente-fin-tasa-sel" onchange="alCambiarMontoAsistenteFinanza()" title="Tasa de cambio">
-                            <option value="bcv">BCV</option>
-                            <option value="paralelo">Paralelo</option>
-                            <option value="eur">Euro</option>
-                        </select>
                     </div>
 
-                    <div class="asistente-monto-wrap">
-                        <span id="asistente-fin-monto-prefijo" class="asistente-monto-prefix">Bs.</span>
-                        <input type="number" id="asistente-fin-monto" class="asistente-monto-input" placeholder="0.00" min="0.01" step="0.01" inputmode="decimal" oninput="alCambiarMontoAsistenteFinanza(this.value)">
+                    <div id="asistente-fin-hero-card" class="asistente-hero-card">
+                        <div class="asistente-hero-top">
+                            <label for="asistente-fin-monto" class="asistente-hero-lbl">Monto</label>
+                            <div class="asistente-rate-chip-wrap">
+                                <label for="asistente-fin-tasa-tipo" class="asistente-rate-lbl">Tasa</label>
+                                <select id="asistente-fin-tasa-tipo" class="finanzas-input-clean asistente-fin-tasa-sel" onchange="alCambiarMontoAsistenteFinanza()" title="Tasa de cambio">
+                                    <option value="bcv">BCV</option>
+                                    <option value="paralelo">Paralelo</option>
+                                    <option value="eur">Euro</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="asistente-monto-wrap">
+                            <span id="asistente-fin-monto-prefijo" class="asistente-monto-prefix">Bs.</span>
+                            <input type="number" id="asistente-fin-monto" class="asistente-monto-input" placeholder="0.00" min="0.01" step="0.01" inputmode="decimal" enterkeyhint="next" oninput="alCambiarMontoAsistenteFinanza(this.value)">
+                        </div>
+                        <div id="asistente-fin-conv-preview" class="fin-conv-preview asistente-conv-preview" style="display: none;"></div>
                     </div>
-                    <div id="asistente-fin-conv-preview" class="fin-conv-preview asistente-conv-preview" style="display: none;"></div>
 
-                    <div style="margin-top: 10px; margin-bottom: 10px;">
-                        <input type="text" id="asistente-fin-concepto" class="finanzas-input-clean asistente-fin-text-input" placeholder="Concepto (ej: Comida, Almuerzo, Mercado...)" oninput="alCambiarConceptoAsistenteFinanza(this.value)">
-                        <div id="asistente-fin-quick-concepts" class="asistente-quick-chips-row">
+                    <div class="asistente-field-group">
+                        <label for="asistente-fin-concepto" class="asistente-field-lbl">Concepto</label>
+                        <input type="text" id="asistente-fin-concepto" class="finanzas-input-clean asistente-fin-text-input" placeholder="Ej: Comida, Almuerzo, Mercado..." enterkeyhint="done" oninput="alCambiarConceptoAsistenteFinanza(this.value)">
+                        <div id="asistente-fin-quick-concepts" class="asistente-quick-chips-row asistente-quick-concepts-grid">
                             <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Comida', 'Alimentación')">🍔 Comida</button>
                             <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Desayuno / Café', 'Alimentación')">🥐 Desayuno</button>
                             <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Compras / Mercado', 'Alimentación')">🛒 Mercado</button>
@@ -6739,11 +6835,14 @@
                     </div>
 
                     <div id="asistente-fin-tarjeta-wrap" class="asistente-fin-card-box">
-                        <label id="label-asistente-fin-tarjeta" for="asistente-fin-tarjeta" class="asistente-field-lbl" style="color: #f87171;">💳 Descontar de Tarjeta / Cuenta:</label>
-                        <select id="asistente-fin-tarjeta" class="finanzas-input-clean asistente-fin-select-full" onchange="alCambiarTarjetaAsistenteFinanza()">
+                        <div class="asistente-card-box-head">
+                            <label id="label-asistente-fin-tarjeta" for="asistente-fin-tarjeta" class="asistente-field-lbl" style="color: #f87171; margin-bottom: 0;">💳 Descontar de Tarjeta / Cuenta</label>
+                            <span id="asistente-fin-tarjeta-saldo-pill" class="asistente-card-balance-pill" style="display: none;"></span>
+                        </div>
+                        <select id="asistente-fin-tarjeta" class="finanzas-input-clean asistente-fin-select-full asistente-custom-select" onchange="alCambiarTarjetaAsistenteFinanza()">
                             <option value="">-- Selecciona Tarjeta / Cuenta --</option>
                         </select>
-                        <label class="asistente-check-inline">
+                        <label class="asistente-check-inline" for="asistente-fin-aplicar-ahora">
                             <input type="checkbox" id="asistente-fin-aplicar-ahora" checked onchange="alCambiarMontoAsistenteFinanza()">
                             <span id="texto-asistente-fin-aplicar-ahora">Descontar automáticamente de la tarjeta al guardar</span>
                         </label>
@@ -6751,16 +6850,16 @@
 
                     <!-- Campos específicos para Gasto (Categoría con chips rápidos y Pilar 50/40/10) -->
                     <div id="asistente-fin-extra-gasto">
-                        <div style="margin-bottom: 10px;">
-                            <label for="asistente-fin-categoria" class="asistente-field-lbl">Categoría del Gasto:</label>
-                            <div id="asistente-fin-cat-chips" class="asistente-quick-chips-row" style="margin-top: 0; margin-bottom: 6px;"></div>
-                            <select id="asistente-fin-categoria" class="finanzas-input-clean asistente-fin-select-full" onchange="alCambiarCategoriaAsistenteFinanza(true)">
+                        <div class="asistente-field-group">
+                            <label for="asistente-fin-categoria" class="asistente-field-lbl">Categoría del Gasto</label>
+                            <div id="asistente-fin-cat-chips" class="asistente-quick-chips-row" style="margin-top: 0; margin-bottom: 8px;"></div>
+                            <select id="asistente-fin-categoria" class="finanzas-input-clean asistente-fin-select-full asistente-custom-select" onchange="alCambiarCategoriaAsistenteFinanza(true)">
                                 <!-- Poblado dinámicamente con categorías del usuario -->
                             </select>
                         </div>
-                        <div style="margin-bottom: 12px;">
-                            <label for="asistente-fin-pilar" class="asistente-field-lbl">Pilar de la Regla 50 / 40 / 10:</label>
-                            <select id="asistente-fin-pilar" class="finanzas-input-clean asistente-fin-select-full">
+                        <div class="asistente-field-group" style="margin-bottom: 4px;">
+                            <label for="asistente-fin-pilar" class="asistente-field-lbl">Pilar de la Regla 50 / 40 / 10</label>
+                            <select id="asistente-fin-pilar" class="finanzas-input-clean asistente-fin-select-full asistente-custom-select">
                                 <option value="gastos">🏠 40% Gastos Fijos y Necesidades</option>
                                 <option value="inversion">🚀 50% Inversión y Multiplicación</option>
                                 <option value="caprichos">🎉 10% Caprichos y Ocio</option>
@@ -6769,7 +6868,7 @@
                     </div>
 
                     <!-- Freno de Impulso en Asistente Rápido (siempre calculado sobre el equivalente en USD) -->
-                    <div id="contenedor-freno-impulso-asistente" style="display: none; margin-bottom: 10px;"></div>
+                    <div id="contenedor-freno-impulso-asistente" style="display: none; margin-top: 8px; margin-bottom: 4px;"></div>
                 </div>
 
                 <!-- 2. CAPTURA DE IDEA (ESPEJO DE BANCO DE IDEAS) -->
@@ -6796,29 +6895,35 @@
                     </div>
                     <div id="box-adjunto-imagen-asistente" class="idea-attach-box idea-attach-box-compact" style="margin-bottom: 12px;">
                         <div class="idea-attach-header">
-                            <span class="idea-attach-label">🖼️ Imagen / Captura (Opcional)</span>
-                            <span class="idea-attach-hint">Foto, galería o Ctrl+V</span>
+                            <span class="idea-attach-label">🖼️ Imágenes / Capturas <span class="idea-attach-limit-note">(Hasta 6)</span></span>
+                            <div style="display: inline-flex; align-items: center; gap: 6px;">
+                                <span id="asistente-idea-img-count-badge" class="idea-attach-count-pill" style="display: none;">0 / 6</span>
+                                <span class="idea-attach-hint">Foto, galería o Ctrl+V</span>
+                            </div>
                         </div>
                         <div class="idea-attach-actions">
                             <button type="button" class="btn-idea-attach" onclick="seleccionarImagenIdea('asistente', 'camera')">
                                 📷 Tomar Foto
                             </button>
                             <button type="button" class="btn-idea-attach" onclick="seleccionarImagenIdea('asistente', 'gallery')">
-                                🖼️ Galería / Captura
+                                🖼️ Galería / Capturas
                             </button>
                             <button type="button" class="btn-idea-attach btn-idea-attach-subtle" onclick="pegarImagenDesdePortapapelesIdea('asistente')" title="Pegar captura del portapapeles">
                                 📋 Pegar
                             </button>
                         </div>
                         <input type="file" id="asistente-idea-img-camera-input" accept="image/*" capture="environment" style="display: none;" onchange="manejarArchivoImagenIdea('asistente', this)">
-                        <input type="file" id="asistente-idea-img-gallery-input" accept="image/*" style="display: none;" onchange="manejarArchivoImagenIdea('asistente', this)">
-                        <div id="asistente-idea-img-preview-wrap" class="idea-attach-preview" style="display: none;">
-                            <img id="asistente-idea-img-preview-thumb" src="" alt="Vista previa de imagen adjunta" class="idea-attach-preview-thumb">
-                            <div class="idea-attach-preview-info">
-                                <strong id="asistente-idea-img-preview-name">captura.png</strong>
-                                <small id="asistente-idea-img-preview-meta">Lista para adjuntar</small>
+                        <input type="file" id="asistente-idea-img-gallery-input" accept="image/*" multiple style="display: none;" onchange="manejarArchivoImagenIdea('asistente', this)">
+                        <div id="asistente-idea-img-preview-wrap" class="idea-attach-preview is-multi" style="display: none;">
+                            <div id="asistente-idea-img-preview-list" class="idea-attach-gallery"></div>
+                            <div class="idea-attach-preview-summary">
+                                <img id="asistente-idea-img-preview-thumb" src="" alt="" style="display: none;">
+                                <div class="idea-attach-preview-info">
+                                    <strong id="asistente-idea-img-preview-name">0 imágenes adjuntas</strong>
+                                    <small id="asistente-idea-img-preview-meta">Listas para adjuntar</small>
+                                </div>
+                                <button type="button" class="btn-idea-attach-remove-all" onclick="limpiarImagenBorradorIdea('asistente')" title="Quitar todas las imágenes adjuntas">✕ Vaciar</button>
                             </div>
-                            <button type="button" class="btn-idea-attach-remove" onclick="limpiarImagenBorradorIdea('asistente')" title="Quitar imagen adjunta">✕</button>
                         </div>
                     </div>
                     <div id="box-opcion-autopc-asistente" class="ideas-autopc-toggle-row" style="margin-bottom: 16px;">
@@ -6860,11 +6965,11 @@
                 </div>
             </div>
 
-            <div style="display: flex; gap: 8px; padding: 12px 18px; border-top: 1px solid rgba(255, 255, 255, 0.08); background: rgba(15, 19, 31, 0.96); flex-shrink: 0;">
-                <button class="btn-back-system" style="flex: 1; justify-content: center; margin-bottom: 0;" onclick="cerrarAsistenteRapido()">
+            <div class="asistente-modal-footer modal-system-footer">
+                <button type="button" class="btn-back-system asistente-footer-cancel" onclick="cerrarAsistenteRapido()">
                     Cancelar
                 </button>
-                <button class="btn-system btn-guardar-asistente" style="flex: 2; justify-content: center; margin-bottom: 0;" onclick="guardarCapturaRapida()">
+                <button type="button" class="btn-system btn-guardar-asistente asistente-footer-submit" onclick="guardarCapturaRapida()">
                     ⚡ Guardar al Instante
                 </button>
             </div>
@@ -8489,17 +8594,23 @@
 
     <!-- MODAL VISOR DE IMAGEN / CAPTURA DE IDEA -->
     <div id="modal-visor-imagen-idea" class="modal-overlay" style="display: none; z-index: 10050;" onclick="if(event.target === this) cerrarVisorImagenIdea()">
-        <div class="modal-card" style="max-width: 680px; width: 94%; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 20px; border: 1px solid rgba(56, 189, 248, 0.35); background: #0b1020; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);">
+        <div class="modal-card" style="max-width: 720px; width: 94%; max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 20px; border: 1px solid rgba(56, 189, 248, 0.35); background: #0b1020; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);">
             <div style="padding: 14px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center; gap: 12px; background: rgba(255, 255, 255, 0.02);">
                 <div style="min-width: 0; flex: 1;">
-                    <h3 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">🖼️ Imagen Adjunta de Idea</h3>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <h3 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">🖼️ Imagen Adjunta de Idea</h3>
+                        <span id="visor-imagen-idea-counter" class="visor-img-counter" style="display: none;">1 / 1</span>
+                    </div>
                     <p id="visor-imagen-idea-titulo" style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></p>
                 </div>
                 <button type="button" onclick="cerrarVisorImagenIdea()" class="btn-icon" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: #cbd5e1; cursor: pointer;">✕</button>
             </div>
-            <div style="padding: 16px; flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; background: #05070c;">
-                <img id="visor-imagen-idea-img" src="" alt="Captura adjunta de la idea" style="max-width: 100%; max-height: 66vh; max-height: 66dvh; border-radius: 10px; object-fit: contain; border: 1px solid rgba(255, 255, 255, 0.08);">
+            <div class="visor-img-stage" style="padding: 14px; flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; background: #05070c; position: relative; gap: 10px;">
+                <button type="button" id="btn-visor-img-prev" class="btn-visor-nav" onclick="navegarVisorImagenIdea(-1)" style="display: none;" aria-label="Imagen anterior">‹</button>
+                <img id="visor-imagen-idea-img" src="" alt="Captura adjunta de la idea" style="max-width: 100%; max-height: 62vh; max-height: 62dvh; border-radius: 10px; object-fit: contain; border: 1px solid rgba(255, 255, 255, 0.08);">
+                <button type="button" id="btn-visor-img-next" class="btn-visor-nav" onclick="navegarVisorImagenIdea(1)" style="display: none;" aria-label="Imagen siguiente">›</button>
             </div>
+            <div id="visor-imagen-idea-thumbs" class="visor-img-thumbs" style="display: none;"></div>
             <div style="padding: 12px 18px; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: rgba(255, 255, 255, 0.02);">
                 <span id="visor-imagen-idea-meta" style="font-size: 11px; color: #94a3b8;">Cargando...</span>
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -8716,30 +8827,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.60"></script>
-    <script src="js/permisos.js?v=11.60"></script>
-    <script src="js/perfil.js?v=11.60"></script>
-    <script src="js/progresion.js?v=11.60"></script>
-    <script src="js/estado-personal.js?v=11.60"></script>
-    <script src="js/finanzas.js?v=11.60"></script>
-    <script src="js/ideas.js?v=11.60"></script>
-    <script src="js/mqtt-autopc.js?v=11.60"></script>
-    <script src="js/dinamicas.js?v=11.60"></script>
-    <script src="js/calendario.js?v=11.60"></script>
-    <script src="js/inventario.js?v=11.60"></script>
-    <script src="js/reproductor.js?v=11.60"></script>
-    <script src="js/ia-monarca-tools.js?v=11.60"></script>
-    <script src="js/ia.js?v=11.60"></script>
-    <script src="js/jarvis-voz.js?v=11.60"></script>
+    <script src="js/core.js?v=11.62"></script>
+    <script src="js/permisos.js?v=11.62"></script>
+    <script src="js/perfil.js?v=11.62"></script>
+    <script src="js/progresion.js?v=11.62"></script>
+    <script src="js/estado-personal.js?v=11.62"></script>
+    <script src="js/finanzas.js?v=11.62"></script>
+    <script src="js/ideas.js?v=11.62"></script>
+    <script src="js/mqtt-autopc.js?v=11.62"></script>
+    <script src="js/dinamicas.js?v=11.62"></script>
+    <script src="js/calendario.js?v=11.62"></script>
+    <script src="js/inventario.js?v=11.62"></script>
+    <script src="js/reproductor.js?v=11.62"></script>
+    <script src="js/ia-monarca-tools.js?v=11.62"></script>
+    <script src="js/ia.js?v=11.62"></script>
+    <script src="js/jarvis-voz.js?v=11.62"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.60"></script>
+    <script type="module" src="js/firebase-config.js?v=11.62"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.60')
+                navigator.serviceWorker.register('sw.js?v=11.62')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

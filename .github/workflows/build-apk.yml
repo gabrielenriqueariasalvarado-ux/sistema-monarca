@@ -71,10 +71,16 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.58)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.62)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.58
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.62
             Esta versión nativa incluye:
+            - 🧮 **Nuevo Diseño de Salidas / Préstamos + Mini Calculadora y Nombre/Concepto (v11.62)**:
+              - **Nombre corto + Concepto / Detalle separados**: Al crear o editar un gasto o préstamo, ahora puedes ponerle título breve aparte del detalle de las cosas y ver ambos organizados en la lista.
+              - **Mini Calculadora Integrada (`🧮 Sumar cosas / Calc`)**: Agrega varios ítems con monto en `Bs.` o `$` (convirtiendo automáticamente según la tasa y rellenando el Concepto si lo deseas) o escribe sumas rápidas como `3450+2000+600` con cálculo en vivo directo al total.
+              - **Captura Rápida · Finanza renovada**: Controles `Gasto`/`Ingreso`, `Bs.`/`$ USD` y selector de `Tasa` sin recortes ni scroll horizontal, saldo de cuenta visible al instante y botones táctiles ampliados.
+            - 🖥️ **Panel Dedicado Auto-PC (`#vista-autopc`), Reconciliación & Multi-Imagen ×6 (v11.61)**:
+              - **Vista Auto-PC limpia desde Perfil**: Pestañas `En cola`, `En curso` y `Listas`, botón **`Reiniciar programación`** (marca como hechas las que ya terminaron en PC, reencola las faltantes y arranca Antigravity si estaba inactivo) y adjunto de **hasta 6 imágenes por idea** con visor tipo carrusel.
             - 🏖️ **Modo Vacaciones Boom & Cero Voces Atrasadas / Audio Pegado (v11.58)**:
               - **Corrección Definitiva de Hora Atrasada (`07:10 AM` a las `12:45 PM`) y Audio Pegado**: Ventana estricta anti-caducidad (máx. 2 min en `cal-serie` y `fireAtMs` en `AlarmManager` Android), cierre silencioso de avisos pasados al abrir o sincronizar la app, deduplicación por paso entre navegador/APK/Foreground Service, SpeechSynthesis con tiempo real + timeout de seguridad, botón **`🔇 Silenciar voz`** directo en notificaciones Android / Campana y reutilización segura de `AudioContext`.
               - **Modo Vacaciones & Silencio Boom (`PC ↔ Teléfono`)**: Nuevos controles rápidos en **Labores → Boom Solutions**, **Mi Calendario** (cabecera, detalle del día y Cronograma), **Centro de Notificaciones** y **Emily IA** para pausar turnos `08:00–16:30`, liberar huecos en «Día Full», silenciar solo avisos/voz y cancelar alarmas nativas pendientes al instante.
