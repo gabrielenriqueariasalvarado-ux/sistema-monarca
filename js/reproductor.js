@@ -82,6 +82,9 @@
         _consecPlayErrors: 0,
         _playWatchdogIntervalId: null,
         _nextPreselectedShuffle: null,
+        _shuffleBagCtxKey: null,
+        _shuffleBagIds: [],
+        _shuffleHistorialIds: [],
         _preparedUrlCache: {},
         _preparedBlobCache: null,
         _preparingNextIds: {},
@@ -2103,14 +2106,25 @@
         var mapaCanciones = {};
         state.canciones.forEach(function(c) { mapaCanciones[c.id] = c; });
         var resultado = [];
+        var vistos = {};
         pl.cancionIds.forEach(function(cid) {
-            if (mapaCanciones[cid]) resultado.push(mapaCanciones[cid]);
+            if (mapaCanciones[cid] && !vistos[cid]) {
+                vistos[cid] = true;
+                resultado.push(mapaCanciones[cid]);
+            }
         });
         return resultado;
     }
 
     function construirColaAleatoriaRutina(tracks, evitarId) {
-        var ids = tracks.map(function(t) { return t.id; });
+        var vistos = {};
+        var ids = [];
+        (tracks || []).forEach(function(t) {
+            if (t && t.id && !vistos[t.id]) {
+                vistos[t.id] = true;
+                ids.push(t.id);
+            }
+        });
         for (var i = ids.length - 1; i > 0; i--) {
             var j = Math.floor(Math.random() * (i + 1));
             var tmp = ids[i];
@@ -2129,14 +2143,89 @@
     function siguienteIdEnColaRutina(tracks, evitarId) {
         if (!tracks || tracks.length === 0) return null;
         var idsValidos = {};
-        tracks.forEach(function(t) { idsValidos[t.id] = true; });
+        var uniqueCount = 0;
+        tracks.forEach(function(t) {
+            if (t && t.id && !idsValidos[t.id]) {
+                idsValidos[t.id] = true;
+                uniqueCount++;
+            }
+        });
         state.rutinaColaAleatoria = (state.rutinaColaAleatoria || []).filter(function(id) {
-            return !!idsValidos[id];
+            if (!idsValidos[id]) return false;
+            if (uniqueCount > 1 && evitarId && id === evitarId) return false;
+            return true;
         });
         if (state.rutinaColaAleatoria.length === 0) {
             state.rutinaColaAleatoria = construirColaAleatoriaRutina(tracks, evitarId);
+            if (uniqueCount > 1 && evitarId && state.rutinaColaAleatoria.length > 1 && state.rutinaColaAleatoria[0] === evitarId) {
+                state.rutinaColaAleatoria = state.rutinaColaAleatoria.filter(function(id) { return id !== evitarId; });
+                state.rutinaColaAleatoria.push(evitarId);
+            }
         }
         return state.rutinaColaAleatoria.shift();
+    }
+
+    function _obtenerSiguienteIdShuffleSinRepeticion(lista, evitarId, soloConsulta, esManual) {
+        if (!Array.isArray(lista) || lista.length === 0) return { detener: true, id: null };
+        var ctxKey = _claveContextoActual();
+        var mapaValidos = {};
+        var unicos = [];
+        lista.forEach(function(c) {
+            if (c && c.id && !mapaValidos[c.id]) {
+                mapaValidos[c.id] = true;
+                unicos.push(c.id);
+            }
+        });
+        if (unicos.length === 0) return { detener: true, id: null };
+        if (unicos.length === 1) {
+            if (state.repeat === 'off' && !esManual && evitarId === unicos[0]) {
+                return { detener: true, id: null };
+            }
+            return { detener: false, id: unicos[0] };
+        }
+
+        var cambioContexto = (state._shuffleBagCtxKey !== ctxKey);
+        if (cambioContexto) {
+            state._shuffleBagCtxKey = ctxKey;
+            state._shuffleBagIds = [];
+            state._shuffleHistorialIds = [];
+        }
+
+        // Limpiar IDs eliminados, duplicados o la canción actual para que nunca se repita en el ciclo
+        var vistosBag = {};
+        state._shuffleBagIds = (state._shuffleBagIds || []).filter(function(id) {
+            if (!mapaValidos[id] || vistosBag[id]) return false;
+            if (evitarId && id === evitarId) return false;
+            vistosBag[id] = true;
+            return true;
+        });
+
+        // Si ya sonaron todas las canciones únicas de la lista, iniciar un ciclo nuevo barajado (Fisher-Yates)
+        if (state._shuffleBagIds.length === 0) {
+            if (!cambioContexto && state.repeat === 'off' && !esManual) {
+                return { detener: true, id: null };
+            }
+            var pool = unicos.filter(function(id) { return !evitarId || id !== evitarId; });
+            for (var i = pool.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var tmp = pool[i];
+                pool[i] = pool[j];
+                pool[j] = tmp;
+            }
+            var ultimoHist = state._shuffleHistorialIds.length > 0
+                ? state._shuffleHistorialIds[state._shuffleHistorialIds.length - 1]
+                : null;
+            if (pool.length > 1 && ultimoHist && pool[0] === ultimoHist) {
+                var swapIdx = 1 + Math.floor(Math.random() * (pool.length - 1));
+                var tSwap = pool[0];
+                pool[0] = pool[swapIdx];
+                pool[swapIdx] = tSwap;
+            }
+            state._shuffleBagIds = pool;
+        }
+
+        var nextId = soloConsulta ? state._shuffleBagIds[0] : state._shuffleBagIds.shift();
+        return { detener: !nextId, id: nextId || null };
     }
 
     function obtenerListaParaReproduccionActiva() {
@@ -2464,22 +2553,26 @@
     }
 
     function _obtenerSiguienteTrackPrecalentable() {
+        var currentId = state.cancionActual ? state.cancionActual.id : null;
         if (state.rutinaModoActivo && state.rutinaPlaylistActivaId) {
             var tracksRut = obtenerCancionesDePlaylist(state.rutinaPlaylistActivaId);
             if (!tracksRut || tracksRut.length === 0) return null;
             if (state.rutinaColaAleatoria && state.rutinaColaAleatoria.length > 0) {
-                var nextIdRut = state.rutinaColaAleatoria[0];
-                var foundRut = tracksRut.find(function(c) { return c && c.id === nextIdRut; });
-                if (foundRut) return foundRut;
+                for (var r = 0; r < state.rutinaColaAleatoria.length; r++) {
+                    var nextIdRut = state.rutinaColaAleatoria[r];
+                    if (tracksRut.length > 1 && currentId && nextIdRut === currentId) continue;
+                    var foundRut = tracksRut.find(function(c) { return c && c.id === nextIdRut; });
+                    if (foundRut) return foundRut;
+                }
             }
-            return tracksRut[0] || null;
+            var altRut = tracksRut.find(function(c) { return c && (!currentId || c.id !== currentId); });
+            return altRut || null;
         }
 
         var lista = obtenerListaParaReproduccionActiva();
         if (!lista || lista.length === 0) return null;
         if (state.repeat === 'one') return null;
 
-        var currentId = state.cancionActual ? state.cancionActual.id : null;
         if (state.modoInteligente) {
             var resSmartPre = _resolverSiguienteInteligente(lista, false, true);
             if (!resSmartPre || resSmartPre.detener || resSmartPre.idx < 0 || resSmartPre.idx >= resSmartPre.lista.length) {
@@ -2489,21 +2582,9 @@
         }
 
         if (state.shuffle && lista.length > 1) {
-            var sCtx = _claveContextoActual();
-            var prevPre = state._nextPreselectedShuffle;
-            if (prevPre && prevPre.ctxKey === sCtx && prevPre.currentId === currentId && prevPre.nextId) {
-                var cachedShuffleCand = lista.find(function(c) { return c && c.id === prevPre.nextId; });
-                if (cachedShuffleCand) return cachedShuffleCand;
-            }
-            var rIdx = -1;
-            do {
-                rIdx = Math.floor(Math.random() * lista.length);
-            } while (rIdx === state.indiceActual);
-            var chosen = lista[rIdx];
-            if (chosen && chosen.id) {
-                state._nextPreselectedShuffle = { ctxKey: sCtx, currentId: currentId, nextId: chosen.id };
-            }
-            return chosen || null;
+            var resShufPre = _obtenerSiguienteIdShuffleSinRepeticion(lista, currentId, true, false);
+            if (!resShufPre || resShufPre.detener || !resShufPre.id) return null;
+            return lista.find(function(c) { return c && c.id === resShufPre.id; }) || null;
         }
 
         var seqIdx = state.indiceActual + 1;
@@ -2736,6 +2817,25 @@
         };
         if (state.modoInteligente && !state.rutinaModoActivo && meta.id && !(opciones && opciones.esPreview)) {
             _marcarCancionEnColaInteligente(meta, _claveContextoActual(), prevSongId, opciones);
+        }
+        if (meta.id && !(opciones && opciones.esPreview)) {
+            // Sacar la canción que empieza a sonar de la cola aleatoria activa para que no se repita en el mismo ciclo
+            if (state.rutinaModoActivo && Array.isArray(state.rutinaColaAleatoria) && state.rutinaColaAleatoria.length > 0) {
+                state.rutinaColaAleatoria = state.rutinaColaAleatoria.filter(function(id) { return id !== meta.id; });
+            }
+            if (state.shuffle && !state.modoInteligente && !state.rutinaModoActivo) {
+                var ctxShufPlay = _claveContextoActual();
+                if (state._shuffleBagCtxKey === ctxShufPlay && Array.isArray(state._shuffleBagIds)) {
+                    state._shuffleBagIds = state._shuffleBagIds.filter(function(id) { return id !== meta.id; });
+                }
+                if (prevSongId && prevSongId !== meta.id && !(opciones && opciones.desdeHistorialAnterior)) {
+                    if (!Array.isArray(state._shuffleHistorialIds)) state._shuffleHistorialIds = [];
+                    if (state._shuffleHistorialIds[state._shuffleHistorialIds.length - 1] !== prevSongId) {
+                        state._shuffleHistorialIds.push(prevSongId);
+                        if (state._shuffleHistorialIds.length > 50) state._shuffleHistorialIds.shift();
+                    }
+                }
+            }
         }
         var fadeInMs = (opciones && typeof opciones.fadeInMs === 'number' && opciones.fadeInMs > 0) ? opciones.fadeInMs : 0;
         var seekToSec = (opciones && typeof opciones.seekToSec === 'number' && opciones.seekToSec > 0) ? opciones.seekToSec : 0;
@@ -3359,20 +3459,15 @@
             lista = resSmart.lista;
             siguienteIdx = resSmart.idx;
         } else if (state.shuffle && lista.length > 1) {
-            var preShuf = state._nextPreselectedShuffle;
             state._nextPreselectedShuffle = null;
             var curIdShuf = state.cancionActual ? state.cancionActual.id : null;
-            if (!esManual && preShuf && preShuf.ctxKey === _claveContextoActual() && preShuf.currentId === curIdShuf && preShuf.nextId) {
-                var preIdx = lista.findIndex(function(c) { return c && c.id === preShuf.nextId; });
-                if (preIdx !== -1 && preIdx !== state.indiceActual) {
-                    siguienteIdx = preIdx;
-                }
+            var resShuf = _obtenerSiguienteIdShuffleSinRepeticion(lista, curIdShuf, false, !!esManual);
+            if (!resShuf || resShuf.detener || !resShuf.id) {
+                detenerReproductor();
+                return;
             }
-            if (siguienteIdx === -1) {
-                do {
-                    siguienteIdx = Math.floor(Math.random() * lista.length);
-                } while (siguienteIdx === state.indiceActual);
-            }
+            siguienteIdx = lista.findIndex(function(c) { return c && c.id === resShuf.id; });
+            if (siguienteIdx === -1) siguienteIdx = 0;
         } else {
             var curSeqIdx = state.indiceActual;
             if ((curSeqIdx < 0 || curSeqIdx >= lista.length) && state.cancionActual && state.cancionActual.id) {
@@ -3413,6 +3508,17 @@
                 desdeHistorialAnterior: !!resAnt.desdeHistorialAnterior
             });
             return;
+        }
+
+        if (state.shuffle && !state.modoInteligente && !state.rutinaModoActivo && Array.isArray(state._shuffleHistorialIds) && state._shuffleHistorialIds.length > 0) {
+            while (state._shuffleHistorialIds.length > 0) {
+                var prevIdShuf = state._shuffleHistorialIds.pop();
+                var prevIdxShuf = lista.findIndex(function(c) { return c && c.id === prevIdShuf; });
+                if (prevIdxShuf !== -1 && (!state.cancionActual || prevIdShuf !== state.cancionActual.id)) {
+                    reproducirMetaCancion(lista[prevIdxShuf], prevIdxShuf, { desdeHistorialAnterior: true });
+                    return;
+                }
+            }
         }
 
         var anteriorIdx = state.indiceActual - 1;

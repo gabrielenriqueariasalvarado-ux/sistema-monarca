@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.70)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.71)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.70
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.71
             Esta versión nativa incluye:
+            - 🎵 **Modo Aleatorio Sin Repeticiones (v11.71)**:
+              - **Cola barajada Fisher-Yates sin repetición**: Ahora en modo aleatorio (`Shuffle` normal y música de rutina) todas las canciones únicas de la lista suenan una vez antes de empezar una nueva ronda barajada, evitando por completo que una canción se repita a los pocos temas o de forma consecutiva.
+              - **Deduplicación e historial en Anterior**: Se deduplican pistas repetidas en playlists, se retira de la cola cualquier canción elegida manualmente y el botón `⏮` regresa a la canción anterior real del aleatorio.
             - ⚖️ **Mancuernas en Libras (`lb`) + Cambio `kg ⇄ lb` en Vivo (v11.70)**:
               - **Libras por defecto en mancuernas**: Todos los ejercicios con implemento `Mancuerna` (y al crear uno nuevo seleccionando Mancuerna) usan `lb` automáticamente.
               - **Editable en tiempo real durante la rutina**: Toca el botón `lb ⇄` / `kg ⇄` junto a la carga o en la cabecera del ejercicio para alternar entre libras y kilos al instante; actualiza series, fatiga, Dropset/Rest-Pause y guarda tu preferencia automáticamente.
