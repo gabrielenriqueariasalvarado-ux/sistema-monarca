@@ -1,5 +1,5 @@
 {
-  "version": "11.71",
+  "version": "11.72",
   "fecha": "2026-12-14",
-  "resumen": "Aleatorio Sin Repeticiones en Listas de Reproducción (v11.71): reemplazado el aleatorio puro por una bolsa barajada Fisher-Yates que recorre todas las canciones únicas de la lista antes de repetir alguna, deduplica IDs en playlists, evita repeticiones consecutivas incluso al cambiar de ciclo y recuerda el historial al pulsar Anterior."
+  "resumen": "Sincronización de Repeticiones desde la Serie 1 (v11.72): al ajustar las repeticiones en la Serie 1 durante una rutina activa, todas las demás series pendientes del mismo ejercicio se actualizan automáticamente con esas mismas reps (incluyendo su fatiga y plan al Fallo) sin modificar las que ya fueron completadas."
 }

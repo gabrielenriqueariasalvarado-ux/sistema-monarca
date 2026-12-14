@@ -7276,7 +7276,7 @@ function cambiarRepsSerie(ejIdx, serieNum, delta, event) {
     if (esTiempo) {
         cambiarTiempoSerieManual(ejIdx, serieNum);
     } else {
-        alCambiarCargaSerie(ejIdx, serieNum);
+        alCambiarCargaSerie(ejIdx, serieNum, 'reps');
     }
 }
 
@@ -7477,7 +7477,7 @@ function cambiarTiempoSerieManual(ejIdx, serieNum) {
     alCambiarCargaSerie(ejIdx, serieNum);
 }
 
-function alCambiarCargaSerie(ejIdx, serieNum) {
+function alCambiarCargaSerie(ejIdx, serieNum, campoModificado) {
     if (!RUTINA_ACTIVA || !RUTINA_ACTIVA.rutina || !RUTINA_ACTIVA.rutina.ejercicios || !RUTINA_ACTIVA.rutina.ejercicios[ejIdx]) return;
     var ej = RUTINA_ACTIVA.rutina.ejercicios[ejIdx];
     var numSeries = ej.esMental ? 1 : Math.max(1, parseInt(ej.series) || 3);
@@ -7495,6 +7495,25 @@ function alCambiarCargaSerie(ejIdx, serieNum) {
 
     actualizarBadgeFatigaSerie(ejIdx, serieNum, data);
     actualizarPlanFalloSerieEnVivo(ejIdx, serieNum);
+
+    // Si se ajustan las repeticiones en la Serie 1, propagar a las demás series pendientes (sin tocar las completadas)
+    if (serieNum === 1 && campoModificado === 'reps' && numSeries > 1) {
+        var inReps1 = document.getElementById('input-reps-ej-' + ejIdx + '-s-1');
+        var repsS1 = inReps1 ? parseFloat(inReps1.value) : NaN;
+        if (!isNaN(repsS1) && repsS1 >= 1) {
+            for (var sProp = 2; sProp <= numSeries; sProp++) {
+                var chkProp = document.getElementById('check-ej-' + ejIdx + '-s-' + sProp);
+                if (chkProp && chkProp.checked) continue;
+                var inRepsProp = document.getElementById('input-reps-ej-' + ejIdx + '-s-' + sProp);
+                if (inRepsProp) {
+                    inRepsProp.value = repsS1;
+                    actualizarBadgeFatigaSerie(ejIdx, sProp);
+                    actualizarPlanFalloSerieEnVivo(ejIdx, sProp);
+                }
+            }
+        }
+    }
+
     actualizarGraficaFatigaSesion();
     if (typeof guardarEstadoSesionActivaEnStorage === 'function') guardarEstadoSesionActivaEnStorage();
 }
@@ -8339,7 +8358,7 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
                             <div style="display: flex; align-items: center; gap: 6px;">
                                 <div class="stepper-pill-box">
                                     <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, -1, event)">−</button>
-                                    <input type="number" class="input-reps-realizadas" id="input-reps-ej-${ejIdx}-s-${s}" value="${repsInicialesSerie}" min="1" max="999" oninput="alCambiarCargaSerie(${ejIdx}, ${s})" onclick="event.stopPropagation()">
+                                    <input type="number" class="input-reps-realizadas" id="input-reps-ej-${ejIdx}-s-${s}" value="${repsInicialesSerie}" min="1" max="999" oninput="alCambiarCargaSerie(${ejIdx}, ${s}, 'reps')" onclick="event.stopPropagation()">
                                     <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, 1, event)">+</button>
                                 </div>
                                 <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">reps</span>

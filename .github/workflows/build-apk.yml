@@ -71,10 +71,12 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.71)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.72)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.71
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.72
             Esta versión nativa incluye:
+            - 🎯 **Sincronización Automática de Reps desde la Serie 1 (v11.72)**:
+              - Al ajustar las repeticiones en la **Serie 1** (con `-`/`+` o escribiendo), el resto de series pendientes de ese ejercicio se actualizan al instante con esas mismas reps (recalculando también su fatiga y el plan al Fallo), respetando intactas las series que ya hayas completado.
             - 🎵 **Modo Aleatorio Sin Repeticiones (v11.71)**:
               - **Cola barajada Fisher-Yates sin repetición**: Ahora en modo aleatorio (`Shuffle` normal y música de rutina) todas las canciones únicas de la lista suenan una vez antes de empezar una nueva ronda barajada, evitando por completo que una canción se repita a los pocos temas o de forma consecutiva.
               - **Deduplicación e historial en Anterior**: Se deduplican pistas repetidas en playlists, se retira de la cola cualquier canción elegida manualmente y el botón `⏮` regresa a la canción anterior real del aleatorio.
