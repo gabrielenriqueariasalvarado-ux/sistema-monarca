@@ -31936,3 +31936,290 @@ button.ia-tool-chip.is-clickable:hover {
         min-block-size: 38px;
     }
 }
+
+/* ==========================================================================
+   ACCIONES Y DESARROLLO · PULIDO MÓVIL, ESCALABILIDAD & DOCK SAFE CLEARANCE
+   ========================================================================== */
+
+#vista-acciones-progresion {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+}
+
+.ad-compact-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+}
+
+.ad-compact-back {
+    margin: 0 !important;
+    padding: 7px 12px !important;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-shrink: 0;
+    font-size: 12px;
+}
+
+.ad-compact-title-wrap {
+    min-width: 0;
+    flex: 1;
+}
+
+.ad-compact-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    text-wrap: balance;
+}
+
+.ad-compact-subtitle {
+    margin: 2px 0 0 0;
+    font-size: 12px;
+    color: #94a3b8;
+    line-height: 1.35;
+}
+
+.ad-tabs-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+}
+
+#panel-ad-habitos .qd-section-header {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.qd-btn-penitencias-icon {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 16px;
+}
+
+.qd-toolbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.qd-toolbar-row .qd-filters-bar {
+    margin-bottom: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.qd-toolbar-row .qd-btn-primary-add {
+    padding: 8px 14px;
+    font-size: 12.5px;
+    min-height: 36px;
+    flex-shrink: 0;
+}
+
+.qd-chart-prod-section {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.qd-chart-prod-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.qd-chart-prod-title {
+    margin: 0;
+    font-size: 13.5px;
+    color: #f8fafc;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.qd-chart-prod-sub {
+    display: block;
+    font-size: 11.5px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+/* Tarjeta completada colapsada a una sola línea fina */
+.quest-diario-card.is-collapsed-done {
+    padding: 9px 12px !important;
+    cursor: pointer;
+    opacity: 0.86;
+    transition: opacity 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.quest-diario-card.is-collapsed-done:hover {
+    opacity: 1;
+    border-color: rgba(52, 211, 153, 0.45);
+}
+
+.qd-collapsed-done-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.qd-collapsed-done-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 800;
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(52, 211, 153, 0.42);
+    color: #34d399;
+}
+
+.qd-collapsed-done-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #cbd5e1;
+    text-decoration: line-through;
+    text-decoration-color: rgba(148, 163, 184, 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.qd-collapsed-done-pill {
+    flex-shrink: 0;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #6ee7b7;
+}
+
+.qd-collapsed-done-pill.is-settled {
+    background: rgba(148, 163, 184, 0.14);
+    border-color: rgba(148, 163, 184, 0.3);
+    color: #cbd5e1;
+}
+
+.qd-collapsed-chevron {
+    flex-shrink: 0;
+    width: 26px !important;
+    height: 26px !important;
+}
+
+@media (max-width: 600px) {
+    .ad-compact-header {
+        padding: 8px 10px;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    .ad-compact-subtitle {
+        display: none;
+    }
+    .ad-compact-title {
+        font-size: 16px;
+    }
+    .ad-compact-back {
+        width: 36px;
+        min-width: 36px;
+        padding: 0 !important;
+        border-radius: 10px;
+    }
+    .ad-compact-back .ad-back-txt {
+        display: none;
+    }
+    #panel-ad-habitos .qd-section-subtitle {
+        display: none;
+    }
+    .qd-toolbar-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .qd-toolbar-row .qd-btn-primary-add {
+        width: 100%;
+        min-height: 40px;
+    }
+    .quest-diario-card:not(.is-collapsed-done) {
+        padding: 12px !important;
+    }
+    .quest-diario-card .qd-title {
+        margin-top: 6px;
+        margin-bottom: 6px;
+        font-size: 15px;
+    }
+    .quest-diario-card .qd-timer-box {
+        margin-top: 6px;
+        padding: 8px 10px;
+    }
+    .quest-diario-card .qd-actions-row {
+        margin-top: 8px;
+    }
+    .skill-actions-grid.skill-actions-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .skill-actions-grid.skill-actions-4 .btn-skill-hora {
+        flex-direction: row;
+        gap: 6px;
+        min-height: 44px;
+        padding: 8px 10px;
+    }
+    .skill-actions-grid.skill-actions-4 .btn-hora-xp {
+        font-size: 11px;
+    }
+    .btn-skill-focus-card {
+        min-height: 44px;
+        font-size: 13px;
+    }
+}
+
+@media (pointer: coarse) {
+    .ad-compact-back,
+    .qd-btn-penitencias-icon {
+        min-width: 42px;
+        min-height: 42px;
+    }
+    .quest-diario-card.is-collapsed-done {
+        min-height: 46px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+}

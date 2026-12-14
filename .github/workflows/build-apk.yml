@@ -71,10 +71,14 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.66)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.67)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.66
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.67
             Esta versión nativa incluye:
+            - 📱 **Rediseño Móvil & Escalabilidad en Acciones y Desarrollo (v11.67)**:
+              - **Cabecera compacta y acciones limpias**: Botón `◀` y título `Acciones y Desarrollo` fusionados en una fila (sin subtítulo en móvil), **Penitencias** como botón de icono superior (`⚙️`) y **+ Nuevo Hábito / Misión** alineado con los filtros.
+              - **Gráficas unificadas & tarjetas compactas**: Gráfica detallada (`Día / Semana / Mes`) integrada dentro del acordeón `Ver panel`, detalles secundarios (`Omitible`, `-30 EXP`) dentro de `▼`, y misiones completadas colapsadas automáticamente a una sola línea fina al final de la lista.
+              - **Skills 2×2 & Margen Dock**: Botones `+15m / +30m / +1h / +2h` en cuadrícula 2×2 en móvil sobre **Iniciar práctica en vivo** y margen inferior fijo despejado sobre la barra flotante.
             - 🔄 **Reordenamiento Bidireccional en Nube + Anti-Apilado Auto-PC (v11.66)**:
               - **Orden de Cola Sincronizado (Emily ↔ Auto-PC)**: Al subir, bajar o mover una solicitud pendiente arriba en Emily o en Auto-PC, el nuevo orden se sincroniza tanto por LAN/MQTT como en Firestore (`autopcOrder`) para que nunca se pierda al reconectar.
               - **Cero Solicitudes Apiladas & Ctrl+V Global**: Detector calibrado para el botón Stop de Antigravity, candado previo con `transcript.jsonl` vivo y pegado rápido `Ctrl+V` de capturas en notas/portapapeles dentro de Auto-PC.

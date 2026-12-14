@@ -3290,9 +3290,15 @@ function renderizarQuestsDiarios() {
             return;
         }
 
+        var listaOrdenada = listaFiltrada.slice().sort(function(a, b) {
+            var ca = (a.estado === 'completada' || a.estado === 'penitencia_cumplida') ? 1 : 0;
+            var cb = (b.estado === 'completada' || b.estado === 'penitencia_cumplida') ? 1 : 0;
+            return ca - cb;
+        });
+
         var ahoraRender = new Date();
         var html = '';
-        listaFiltrada.forEach(function(q) {
+        listaOrdenada.forEach(function(q) {
             var esLibre = (q.tipoTiempo === 'libre');
             var esPenalizada = (q.estado === 'penalizada');
             var esCompletada = (q.estado === 'completada');
@@ -3473,34 +3479,45 @@ function renderizarQuestsDiarios() {
                     ? `<span class="qd-meta-chip">⏳ Omitible</span>`
                     : `<span class="qd-meta-chip is-mandatory">🚨 NO OMITIBLE</span>`);
 
-            var metaResumenQuick = `
-            <div class="qd-meta-pills">
-                <span class="qd-meta-chip is-exp">✨ +${q.exp || 40}% EXP</span>
-                ${badgeOmitible}
-                ${tienePenitenciaReal ? `<span class="qd-meta-chip is-penalty">💀 -${pExpCard} EXP</span>` : ''}
-            </div>`;
+            var badgeExpCompact = `<span class="qd-meta-chip is-exp">✨ +${q.exp || 40}% EXP</span>`;
+
+            if (esCerradaHoy && !isExpanded) {
+                var doneChipTxt = esPenitenciaCumplida ? 'Saldada' : ('+' + (q.exp || 40) + '% EXP');
+                html += `
+                <div class="${cardClass} is-collapsed-done" onclick="toggleDetalleQuest('${q.id}')" role="button" tabindex="0" aria-expanded="false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDetalleQuest('${q.id}');}">
+                    <div class="qd-collapsed-done-row">
+                        <span class="qd-collapsed-done-check" aria-hidden="true">✓</span>
+                        <span class="qd-collapsed-done-title">${q.titulo}</span>
+                        <span class="qd-collapsed-done-pill ${esPenitenciaCumplida ? 'is-settled' : ''}">${doneChipTxt}</span>
+                        <button type="button" class="btn-toggle-detalle qd-collapsed-chevron" onclick="event.stopPropagation(); toggleDetalleQuest('${q.id}')" title="Ver detalles" aria-label="Desplegar detalles de ${q.titulo}" aria-expanded="false">
+                            <span aria-hidden="true">▼</span>
+                        </button>
+                    </div>
+                </div>`;
+                return;
+            }
 
             html += `
             <div class="${cardClass}">
-                <!-- CABECERA COMPACTA RESPONSIVE (Badges arriba + Editar/Flecha a la derecha) -->
+                <!-- CABECERA COMPACTA RESPONSIVE (Estado + EXP arriba + Editar/Flecha a la derecha) -->
                 <div class="qd-card-header-row">
                     <div class="qd-badges-group">
                         ${badgeEstado}
+                        ${badgeExpCompact}
                         ${badgeRutina}
                     </div>
                     <div class="qd-card-header-actions">
                         <button type="button" class="btn-qd-edit-icon" onclick="event.stopPropagation(); abrirModalEditarQuestDiaria('${q.id}')" title="Editar hábito o misión" aria-label="Editar">
                             ✏️
                         </button>
-                        <button type="button" class="btn-toggle-detalle ${isExpanded ? 'active' : ''}" onclick="toggleDetalleQuest('${q.id}')" title="${isExpanded ? 'Ocultar información' : 'Desplegar información completa'}">
-                            <span>${isExpanded ? '▲' : '▼'}</span>
+                        <button type="button" class="btn-toggle-detalle ${isExpanded ? 'active' : ''}" onclick="toggleDetalleQuest('${q.id}')" aria-expanded="${isExpanded ? 'true' : 'false'}" title="${isExpanded ? 'Ocultar información' : 'Desplegar información completa'}">
+                            <span aria-hidden="true">${isExpanded ? '▲' : '▼'}</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- TÍTULO A ANCHO COMPLETO + METADATOS CLAVE -->
+                <!-- TÍTULO A ANCHO COMPLETO -->
                 <h3 class="qd-title ${esCerradaHoy ? 'is-completed' : ''}">${q.titulo}</h3>
-                ${metaResumenQuick}
 
                 ${bloqueTiempo}
 
@@ -3511,6 +3528,10 @@ function renderizarQuestsDiarios() {
 
                 <!-- PANEL DESPLEGABLE CON INFORMACIÓN COMPLETA -->
                 <div class="card-detalle-desplegable" id="quest-detalle-${q.id}" style="display: ${isExpanded ? 'flex' : 'none'};">
+                    <div class="qd-meta-pills" style="margin-top: 0;">
+                        ${badgeOmitible}
+                        ${tienePenitenciaReal ? `<span class="qd-meta-chip is-penalty">💀 -${pExpCard} EXP</span>` : ''}
+                    </div>
                     ${q.rutinaId ? `
                         <div class="qd-detail-routine-box">
                             <div>
@@ -3592,7 +3613,7 @@ function renderizarQuestsDiarios() {
         cont.innerHTML = html;
 
         setTimeout(function() {
-            if (typeof renderizarChartProductividadHabitos === 'function') {
+            if (_QD_PANEL_GRAFICA_ABIERTO && typeof renderizarChartProductividadHabitos === 'function') {
                 renderizarChartProductividadHabitos(FILTRO_CHART_HABITOS);
             }
         }, 50);
@@ -4014,6 +4035,7 @@ function completarQuestDiaria(id) {
     if (typeof programarAlarmasNativasQuests === 'function') programarAlarmasNativasQuests();
 
     alert("¡Excelente disciplina! Has completado '" + q.titulo + "' en su tiempo asignado.\n+" + pct + "% de EXP (" + expGanada + " EXP) añadida a tu avatar." + detalleAtrs);
+    if (typeof QUESTS_EXPANDIDAS !== 'undefined') QUESTS_EXPANDIDAS.delete(String(q.id));
     renderizarQuestsDiarios();
 }
 
@@ -4057,6 +4079,7 @@ function cumplirPenitenciaQuest(id) {
     if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
 
     alert("⚔️ ¡PENITENCIA CUMPLIDA! Has saldado tu falta con honor y templanza." + detalleAtrs);
+    if (typeof QUESTS_EXPANDIDAS !== 'undefined') QUESTS_EXPANDIDAS.delete(String(q.id));
     renderizarQuestsDiarios();
 }
 
@@ -5286,6 +5309,9 @@ function togglePanelGraficaHabitos() {
         actualizarResumenGraficoHabitosHud((window.APP_STATE && APP_STATE.questsDiarios) || []);
         setTimeout(function() {
             renderizarChartEstadoHabitosHud(_QD_ULTIMO_RESUMEN_HUD);
+            if (typeof renderizarChartProductividadHabitos === 'function') {
+                renderizarChartProductividadHabitos(FILTRO_CHART_HABITOS);
+            }
         }, 30);
     }
 }

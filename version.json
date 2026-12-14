@@ -1,5 +1,5 @@
 {
-  "version": "11.66",
-  "fecha": "2026-12-04",
-  "resumen": "Reordenamiento Bidireccional de Cola Auto-PC <-> Emily & Blindaje Anti-Apilado (v11.66): persistencia directa en Firestore del orden de pendientes (`autopcOrder`) para sincronizar movimientos entre Emily y Auto-PC incluso sin LAN/MQTT, detección reforzada anti-apilado en Antigravity y pegado rápido Ctrl+V de capturas en Auto-PC."
+  "version": "11.67",
+  "fecha": "2026-12-14",
+  "resumen": "Rediseño Móvil & Escalabilidad en Acciones y Desarrollo (v11.67): cabecera compacta en una fila sin subtítulo en móvil, Penitencias como icono superior y + Nuevo alineado con filtros, gráficas unificadas dentro de 'Ver panel', tarjetas más compactas con completadas auto-colapsadas al final en una línea, botones de tiempo de Skills en cuadrícula 2x2 y margen inferior libre sobre el dock flotante."
 }
