@@ -4343,32 +4343,99 @@ function cargarGym() {
 }
 
 // ==========================================================================
-// CÁLCULO BIOMECÁNICO DE DROIPSET AL FALLO EN 4 ETAPAS (v10.5)
+// CÁLCULO BIOMECÁNICO DE DROPSET / REST-PAUSE AL FALLO EN 4 ETAPAS (v11.69)
 // ==========================================================================
-function calcularEtapasDropset(pesoTotal) {
-    var p = parseFloat(pesoTotal);
-    if (isNaN(p) || p <= 0) p = 80;
+function calcularEtapasDropset(pesoTotal, repsBase, unidadPeso) {
+    var uPeso = (unidadPeso && String(unidadPeso).toLowerCase() === 'lb') ? 'lb' : 'kg';
+    var pRaw = (pesoTotal === '' || pesoTotal === null || pesoTotal === undefined) ? NaN : parseFloat(pesoTotal);
+    var p = (isNaN(pRaw) || pRaw < 0) ? (uPeso === 'lb' ? 175 : 80) : Math.round(pRaw * 10) / 10;
 
-    var esBarra = p >= 30;
-    var pesoBaseMinimo = esBarra ? 20 : 0;
+    var rParsed = (repsBase === '' || repsBase === null || repsBase === undefined) ? NaN : parseInt(repsBase, 10);
+    var tieneReps = !isNaN(rParsed) && rParsed > 0;
+    var r1 = tieneReps ? Math.max(1, rParsed) : null;
+
+    var umbralMinimoDropset = (uPeso === 'lb') ? 5 : 2.5;
+    var esIndivisible = p <= umbralMinimoDropset;
+
+    if (esIndivisible) {
+        var rp2 = tieneReps ? Math.max(1, Math.round(r1 * 0.40)) : null;
+        var rp3 = tieneReps ? Math.max(1, Math.round(r1 * 0.28)) : null;
+        var rp4 = tieneReps ? Math.max(1, Math.round(r1 * 0.20)) : null;
+        var etiquetaCarga = p > 0 ? (p + ' ' + uPeso + ' (fijo)') : 'Peso corporal';
+
+        var arrRP = [
+            {
+                num: 1,
+                titulo: "Serie Base · Al Fallo",
+                peso: p,
+                repsObjetivo: r1,
+                repsInfo: tieneReps ? (r1 + " reps al fallo") : "Reps objetivo al fallo",
+                discos: p > 0 ? ("Mantener " + p + " " + uPeso + " · al fallo") : "Peso corporal · al fallo",
+                detalle: p > 0 ? ("Mantener " + p + " " + uPeso + " · al fallo") : "Peso corporal · al fallo"
+            },
+            {
+                num: 2,
+                titulo: "Rest-Pause 1 · 15s",
+                peso: p,
+                repsObjetivo: rp2,
+                repsInfo: tieneReps ? ("~" + rp2 + " reps tras 15s") : "Pausa 15s · al fallo",
+                discos: "Pausa 15s · " + etiquetaCarga,
+                detalle: "Pausa 15s · " + etiquetaCarga
+            },
+            {
+                num: 3,
+                titulo: "Rest-Pause 2 · 15s",
+                peso: p,
+                repsObjetivo: rp3,
+                repsInfo: tieneReps ? ("~" + rp3 + " reps tras 15s") : "Pausa 15s · al fallo",
+                discos: "Pausa 15s · " + etiquetaCarga,
+                detalle: "Pausa 15s · " + etiquetaCarga
+            },
+            {
+                num: 4,
+                titulo: "Rest-Pause 3 · Remate",
+                peso: p,
+                repsObjetivo: rp4,
+                repsInfo: tieneReps ? ("~" + rp4 + " reps / parciales") : "Pausa 15s · agotamiento",
+                discos: "Pausa 15s · remate / parciales",
+                detalle: "Pausa 15s · remate / parciales"
+            }
+        ];
+
+        arrRP.modo = 'rest_pause';
+        arrRP.unidadPeso = uPeso;
+        arrRP.repsBase = r1;
+        arrRP.totalRepsEstimadas = tieneReps ? (r1 + rp2 + rp3 + rp4) : null;
+        arrRP.etapa1 = arrRP[0];
+        arrRP.etapa2 = arrRP[1];
+        arrRP.etapa3 = arrRP[2];
+        arrRP.etapa4 = arrRP[3];
+        return arrRP;
+    }
+
+    var esBarra = (uPeso === 'lb') ? (p >= 65) : (p >= 30);
+    var barraBase = (uPeso === 'lb') ? 45 : 20;
+    var pasoBarra = (uPeso === 'lb') ? 5 : 2.5;
+    var pesoBaseMinimo = esBarra ? barraBase : 0;
     var deltaTotal = p - pesoBaseMinimo;
 
     var p1 = p;
     var p2, p3, p4;
 
     if (esBarra) {
-        p4 = 20; // Barra olímpica sola (20 kg)
-        var paso1 = Math.round((deltaTotal * 0.33) / 2.5) * 2.5;
-        var paso2 = Math.round((deltaTotal * 0.33) / 2.5) * 2.5;
-        if (p === 80) { paso1 = 20; paso2 = 20; }
-        else if (p === 60) { paso1 = 15; paso2 = 15; }
-        else if (p === 50) { paso1 = 10; paso2 = 10; }
-        else if (p === 100) { paso1 = 25; paso2 = 25; }
-
-        p2 = Math.max(p4, p1 - paso1);
-        p3 = Math.max(p4, p2 - paso2);
+        p4 = barraBase;
+        var paso1 = Math.round((deltaTotal * 0.33) / pasoBarra) * pasoBarra;
+        var paso2 = Math.round((deltaTotal * 0.33) / pasoBarra) * pasoBarra;
+        if (uPeso === 'kg') {
+            if (p === 80) { paso1 = 20; paso2 = 20; }
+            else if (p === 60) { paso1 = 15; paso2 = 15; }
+            else if (p === 50) { paso1 = 10; paso2 = 10; }
+            else if (p === 100) { paso1 = 25; paso2 = 25; }
+        }
+        p2 = Math.max(p4, Math.round((p1 - paso1) * 10) / 10);
+        p3 = Math.max(p4, Math.round((p2 - paso2) * 10) / 10);
     } else {
-        var paso = Math.max(1, Math.round((p / 4) * 2) / 2);
+        var paso = Math.max(0.5, Math.round((p / 4) * 2) / 2);
         p2 = Math.max(0, Math.round((p1 - paso) * 10) / 10);
         p3 = Math.max(0, Math.round((p2 - paso) * 10) / 10);
         p4 = Math.max(0, Math.round((p3 - paso) * 10) / 10);
@@ -4376,37 +4443,52 @@ function calcularEtapasDropset(pesoTotal) {
 
     function detalleDiscosLado(bajTotal) {
         if (!esBarra) {
-            return bajTotal > 0 ? ("Bajar " + bajTotal + " kg de peso") : "Carga inicial";
+            return bajTotal > 0 ? ("Bajar " + bajTotal + " " + uPeso + " de peso") : "Misma carga · pausa 15s";
         }
         var porLado = Math.round((bajTotal / 2) * 100) / 100;
-        if (porLado <= 0) return "Carga completa de inicio";
-        if (porLado === 10) return "Quitar 1 disco de 10 kg por lado (-" + bajTotal + " kg total)";
-        if (porLado === 20) return "Quitar 1 disco de 20 kg (o dos de 10 kg) por lado (-" + bajTotal + " kg total)";
-        if (porLado === 15) return "Quitar 1 disco de 15 kg por lado (-" + bajTotal + " kg total)";
-        if (porLado === 5) return "Quitar 1 disco de 5 kg por lado (-" + bajTotal + " kg total)";
-        if (porLado === 7.5) return "Quitar 7.5 kg por lado (1 de 5 kg + 1 de 2.5 kg) (-" + bajTotal + " kg total)";
-        if (porLado === 12.5) return "Quitar 12.5 kg por lado (1 de 10 kg + 1 de 2.5 kg) (-" + bajTotal + " kg total)";
-        return "Quitar " + porLado + " kg en discos por lado (-" + bajTotal + " kg total)";
+        if (porLado <= 0) return "Misma carga · pausa 15s";
+        if (uPeso === 'kg') {
+            if (porLado === 10) return "Quitar 1 disco de 10 kg por lado (-" + bajTotal + " kg total)";
+            if (porLado === 20) return "Quitar 1 disco de 20 kg (o dos de 10 kg) por lado (-" + bajTotal + " kg total)";
+            if (porLado === 15) return "Quitar 1 disco de 15 kg por lado (-" + bajTotal + " kg total)";
+            if (porLado === 5) return "Quitar 1 disco de 5 kg por lado (-" + bajTotal + " kg total)";
+            if (porLado === 7.5) return "Quitar 7.5 kg por lado (1 de 5 kg + 1 de 2.5 kg) (-" + bajTotal + " kg total)";
+            if (porLado === 12.5) return "Quitar 12.5 kg por lado (1 de 10 kg + 1 de 2.5 kg) (-" + bajTotal + " kg total)";
+        }
+        return "Quitar " + porLado + " " + uPeso + " en discos por lado (-" + bajTotal + " " + uPeso + " total)";
     }
 
     var bajada1 = Math.round((p1 - p2) * 10) / 10;
     var bajada2 = Math.round((p2 - p3) * 10) / 10;
     var bajada3 = Math.round((p3 - p4) * 10) / 10;
 
+    var rd2 = tieneReps ? Math.max(1, Math.round(r1 * 0.75)) : null;
+    var rd3 = tieneReps ? Math.max(1, Math.round(r1 * 0.60)) : null;
+    var rd4 = tieneReps ? Math.max(1, Math.round(r1 * 0.50)) : null;
+
+    var descInicial = esBarra
+        ? ("Carga completa (" + Math.round(((p1 - barraBase) / 2) * 10) / 10 + " " + uPeso + " por lado)")
+        : "Carga inicial total";
+    var descFinal = (p4 === barraBase && esBarra)
+        ? ("Retirar discos (Barra sola " + barraBase + " " + uPeso + ")")
+        : (bajada3 > 0 ? detalleDiscosLado(bajada3) : "Sin carga adicional / pausa 15s");
+
     var arr = [
         {
             num: 1,
             titulo: "Serie Base (100% Carga)",
             peso: p1,
-            repsInfo: "Reps objetivo completas",
-            discos: esBarra ? ("Carga completa (" + Math.round((p1 - 20) / 2) + " kg en discos por lado)") : "Carga inicial total",
-            detalle: esBarra ? ("Carga completa (" + Math.round((p1 - 20) / 2) + " kg en discos por lado)") : "Carga inicial total"
+            repsObjetivo: r1,
+            repsInfo: tieneReps ? (r1 + " reps al fallo") : "Reps objetivo completas",
+            discos: descInicial,
+            detalle: descInicial
         },
         {
             num: 2,
             titulo: "Bajada 1 · Al Fallo",
             peso: p2,
-            repsInfo: "Reps al fallo muscular",
+            repsObjetivo: rd2,
+            repsInfo: tieneReps ? ("~" + rd2 + " reps al fallo") : "Reps al fallo muscular",
             discos: detalleDiscosLado(bajada1),
             detalle: detalleDiscosLado(bajada1)
         },
@@ -4414,7 +4496,8 @@ function calcularEtapasDropset(pesoTotal) {
             num: 3,
             titulo: "Bajada 2 · Al Fallo",
             peso: p3,
-            repsInfo: "Reps al fallo muscular",
+            repsObjetivo: rd3,
+            repsInfo: tieneReps ? ("~" + rd3 + " reps al fallo") : "Reps al fallo muscular",
             discos: detalleDiscosLado(bajada2),
             detalle: detalleDiscosLado(bajada2)
         },
@@ -4422,18 +4505,93 @@ function calcularEtapasDropset(pesoTotal) {
             num: 4,
             titulo: "Bajada 3 · Agotamiento Total",
             peso: p4,
-            repsInfo: "Reps al fallo extremo (vaciamiento)",
-            discos: (p4 === 20 && esBarra) ? "Retirar todos los discos restantes (Barra sola 20 kg)" : (bajada3 > 0 ? detalleDiscosLado(bajada3) : "Sin carga adicional"),
-            detalle: (p4 === 20 && esBarra) ? "Retirar todos los discos restantes (Barra sola 20 kg)" : (bajada3 > 0 ? detalleDiscosLado(bajada3) : "Sin carga adicional")
+            repsObjetivo: rd4,
+            repsInfo: tieneReps ? ("~" + rd4 + " reps al vacío") : "Reps al fallo extremo (vaciamiento)",
+            discos: descFinal,
+            detalle: descFinal
         }
     ];
 
+    arr.modo = 'dropset';
+    arr.unidadPeso = uPeso;
+    arr.repsBase = r1;
+    arr.totalRepsEstimadas = tieneReps ? (r1 + rd2 + rd3 + rd4) : null;
     arr.etapa1 = arr[0];
     arr.etapa2 = arr[1];
     arr.etapa3 = arr[2];
     arr.etapa4 = arr[3];
 
     return arr;
+}
+
+function construirHtmlPlanFalloSerie(pesoActual, repsActuales, uPeso) {
+    var unidad = uPeso || 'kg';
+    var etapas = calcularEtapasDropset(pesoActual, repsActuales, unidad);
+    var esRP = etapas.modo === 'rest_pause';
+    var colores = ['#38bdf8', '#818cf8', '#f59e0b', '#ef4444'];
+
+    var titulo = esRP
+        ? 'Plan Rest-Pause al Fallo (4 etapas · carga indivisible):'
+        : 'Plan Dropset al Fallo (4 etapas):';
+
+    var totalChip = etapas.totalRepsEstimadas
+        ? `<span style="margin-left:auto; font-size:10px; font-weight:700; color:${esRP ? '#38bdf8' : '#fbbf24'}; background:${esRP ? 'rgba(56,189,248,0.12)' : 'rgba(251,191,36,0.12)'}; border:1px solid ${esRP ? 'rgba(56,189,248,0.3)' : 'rgba(251,191,36,0.3)'}; padding:1px 7px; border-radius:999px;">~${etapas.totalRepsEstimadas} reps totales</span>`
+        : '';
+
+    var subnota = esRP
+        ? `<div style="font-size: 10.5px; color: #94a3b8; margin-bottom: 6px; line-height: 1.35;">Sin división posible con ${etapas[0].peso > 0 ? (etapas[0].peso + ' ' + unidad) : 'peso corporal'}: mantén la misma carga y descansa <strong style="color:#e2e8f0;">15s</strong> entre bloques.</div>`
+        : '';
+
+    var cardsHtml = etapas.map(function(et, i) {
+        var col = colores[i] || '#38bdf8';
+        var pesoTxt = et.peso > 0 ? (et.peso + ' ' + unidad) : 'Corporal';
+        var repsTxt = et.repsObjetivo != null
+            ? (` <span style="color:#e2e8f0; font-weight:700;">· ${i === 0 ? et.repsObjetivo : ('~' + et.repsObjetivo)} reps</span>`)
+            : '';
+        return `
+        <div style="background: rgba(255,255,255,0.03); padding: 5px 8px; border-radius: 6px; border-left: 2px solid ${col};">
+            <strong style="color:${col};">${et.num}ª:</strong> ${pesoTxt}${repsTxt}
+            <div style="color:#94a3b8; font-size:10px;">${et.discos || et.detalle || ''}</div>
+        </div>`;
+    }).join('');
+
+    return `
+        <div style="font-weight: 800; color: ${esRP ? '#38bdf8' : '#fbbf24'}; margin-bottom: 5px; font-size: 11px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+            <span>${esRP ? '⏱️' : '⚡'}</span>
+            <span>${titulo}</span>
+            ${totalChip}
+        </div>
+        ${subnota}
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; font-size: 11px;">
+            ${cardsHtml}
+        </div>`;
+}
+
+function actualizarPlanFalloSerieEnVivo(ejIdx, serieNum) {
+    var planEl = document.getElementById('dropset-plan-ej-' + ejIdx + '-s-' + serieNum);
+    if (!planEl) return;
+
+    var ej = (RUTINA_ACTIVA && RUTINA_ACTIVA.rutina && RUTINA_ACTIVA.rutina.ejercicios)
+        ? RUTINA_ACTIVA.rutina.ejercicios[ejIdx]
+        : null;
+    var uPeso = (ej && ej.unidadPeso) ? ej.unidadPeso : 'kg';
+
+    var inPeso = document.getElementById('input-peso-ej-' + ejIdx + '-s-' + serieNum);
+    var inReps = document.getElementById('input-reps-ej-' + ejIdx + '-s-' + serieNum);
+
+    var pesoVivo = inPeso ? parseFloat(inPeso.value) : (ej && ej.peso != null ? parseFloat(ej.peso) : 0);
+    if (isNaN(pesoVivo) || pesoVivo < 0) pesoVivo = 0;
+
+    var repsVivas = inReps ? parseInt(inReps.value, 10) : (ej ? (parseInt(ej.repeticionesPromedio, 10) || 10) : 10);
+    if (isNaN(repsVivas) || repsVivas < 1) repsVivas = 1;
+
+    planEl.innerHTML = construirHtmlPlanFalloSerie(pesoVivo, repsVivas, uPeso);
+
+    var badgeFallo = document.getElementById('badge-fallo-ej-' + ejIdx + '-s-' + serieNum);
+    if (badgeFallo) {
+        var umbral = (String(uPeso).toLowerCase() === 'lb') ? 5 : 2.5;
+        badgeFallo.textContent = (pesoVivo <= umbral) ? '🔥 Rest-Pause' : '🔥 Dropset';
+    }
 }
 
 var SUBFILTRO_RUTINA_MODAL_ACTIVO = 'todos';
@@ -4775,26 +4933,36 @@ function toggleAlFalloEjercicio(ejId) {
 
 function recalcularDropsetEjercicio(ejId) {
     var inPeso = document.getElementById('peso_rutina_custom_' + ejId);
+    var inReps = document.getElementById('reps_rutina_custom_' + ejId);
     var box = document.getElementById('dropset_preview_' + ejId);
     if (!box) return;
 
-    var peso = inPeso ? (parseFloat(inPeso.value) || 80) : 80;
-    var etapas = calcularEtapasDropset(peso);
+    var ejCat = (APP_STATE.ejercicios || []).find(function(e) { return e && String(e.id) === String(ejId); });
+    var uPeso = (ejCat && ejCat.unidadPeso) ? ejCat.unidadPeso : 'kg';
+    var pesoRaw = inPeso ? parseFloat(inPeso.value) : NaN;
+    var peso = (isNaN(pesoRaw) || pesoRaw < 0) ? 0 : pesoRaw;
+    var repsRaw = inReps ? parseInt(inReps.value, 10) : NaN;
+    var reps = (!isNaN(repsRaw) && repsRaw > 0) ? repsRaw : 10;
+
+    var etapas = calcularEtapasDropset(peso, reps, uPeso);
+    var esRP = etapas.modo === 'rest_pause';
 
     var html = `
         <div class="dropset-preview-header">
-            <span>🔥 ÚLTIMA SERIE: DROIPSET DE 4 ETAPAS AL FALLO</span>
-            <span style="color:#fbbf24; font-weight:800;">${peso} kg Base</span>
+            <span>${esRP ? '🔥 ÚLTIMA SERIE: REST-PAUSE AL FALLO (4 ETAPAS)' : '🔥 ÚLTIMA SERIE: DROPSET DE 4 ETAPAS AL FALLO'}</span>
+            <span style="color:#fbbf24; font-weight:800;">${peso > 0 ? (peso + ' ' + uPeso) : 'Corporal'} · ${reps} reps</span>
         </div>
         <div style="font-size: 11px; color: #cbd5e1; margin-bottom: 6px;">
-            Al agotar las reps con ${peso} kg, desciende peso de inmediato en 4 etapas sin descanso:
+            ${esRP
+                ? ('Carga indivisible (' + (peso > 0 ? (peso + ' ' + uPeso) : 'peso corporal') + '): mantén la misma carga con pausas de 15s entre etapas (~' + etapas.totalRepsEstimadas + ' reps totales):')
+                : ('Al agotar las ' + reps + ' reps con ' + peso + ' ' + uPeso + ', desciende peso de inmediato en 4 etapas sin descanso (~' + etapas.totalRepsEstimadas + ' reps totales):')}
         </div>`;
 
     etapas.forEach(function(et) {
         html += `
         <div class="dropset-stage-row">
             <span class="dropset-stage-num">Etapa ${et.num}:</span>
-            <span class="dropset-stage-peso">${et.peso} kg</span>
+            <span class="dropset-stage-peso">${et.peso > 0 ? (et.peso + ' ' + uPeso) : 'Corporal'}</span>
             <span class="dropset-stage-disc">➔ ${et.discos} (${et.repsInfo})</span>
         </div>`;
     });
@@ -4899,12 +5067,12 @@ function actualizarChecklistRutinaSegunTipo(tipo) {
 
                             <div class="stat-pill-box stat-pill-reps">
                                 <span class="stat-pill-label stat-pill-label-reps">${labelReps.replace(':', '')}</span>
-                                <input type="number" id="reps_rutina_custom_${ej.id}" min="1" max="${esTiempoEj ? 3600 : 999}" value="${repsDefault}" class="input-routine-stat input-routine-stat-reps">
+                                <input type="number" id="reps_rutina_custom_${ej.id}" min="1" max="${esTiempoEj ? 3600 : 999}" value="${repsDefault}" class="input-routine-stat input-routine-stat-reps" oninput="recalcularDropsetEjercicio('${ej.id}')">
                             </div>
 
                             <div class="stat-pill-box stat-pill-peso">
                                 <span class="stat-pill-label stat-pill-label-peso">PESO (${uPeso.toUpperCase()})</span>
-                                <input type="number" id="peso_rutina_custom_${ej.id}" min="0" max="999" step="2.5" value="${pesoDefault}" class="input-routine-stat input-routine-stat-peso" oninput="recalcularDropsetEjercicio('${ej.id}')">
+                                <input type="number" id="peso_rutina_custom_${ej.id}" min="0" max="999" step="0.5" value="${pesoDefault}" class="input-routine-stat input-routine-stat-peso" oninput="recalcularDropsetEjercicio('${ej.id}')">
                             </div>
                         </div>
 
@@ -5334,7 +5502,8 @@ function confirmarAgregarRutina() {
                 item.dropset = {
                     activo: true,
                     pesoInicial: customPeso,
-                    etapas: calcularEtapasDropset(customPeso)
+                    repsIniciales: customReps,
+                    etapas: calcularEtapasDropset(customPeso, customReps, item.unidadPeso || 'kg')
                 };
             } else {
                 item.dropset = null;
@@ -6928,7 +7097,9 @@ function cambiarPesoSerie(ejIdx, serieNum, delta, event) {
     }
     var inPeso = document.getElementById('input-peso-ej-' + ejIdx + '-s-' + serieNum);
     if (!inPeso) return;
-    var val = Math.round(((parseFloat(inPeso.value) || 80) + delta) * 10) / 10;
+    var curr = parseFloat(inPeso.value);
+    if (isNaN(curr) || curr < 0) curr = 0;
+    var val = Math.round((curr + delta) * 10) / 10;
     if (val < 0) val = 0;
     inPeso.value = val;
     alCambiarCargaSerie(ejIdx, serieNum);
@@ -7168,6 +7339,7 @@ function alCambiarCargaSerie(ejIdx, serieNum) {
     }
 
     actualizarBadgeFatigaSerie(ejIdx, serieNum, data);
+    actualizarPlanFalloSerieEnVivo(ejIdx, serieNum);
     actualizarGraficaFatigaSesion();
     if (typeof guardarEstadoSesionActivaEnStorage === 'function') guardarEstadoSesionActivaEnStorage();
 }
@@ -7890,49 +8062,18 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
             var pesoInicialSerie = esSerieCero ? (ej.ultimoPesoSerieCero || 0) : (pesoVal != null ? pesoVal : ((ej.tipo === 'calistenia' || ej.implemento === 'peso_corporal') ? 0 : (uPeso === 'lb' ? 175 : 80)));
             var repsInicialesSerie = esTiempoEj ? tiempoBase : (esSerieCero ? (ej.ultimaSerieCeroReps || ej.recordSerieCero || repsProm) : repsProm);
 
+            var esModoRestPauseInit = false;
             if (esFallo) {
-                var etapas = [];
                 try {
-                    etapas = calcularEtapasDropset(ej.peso || 80);
+                    var etapasInit = calcularEtapasDropset(pesoInicialSerie, repsInicialesSerie, uPeso);
+                    esModoRestPauseInit = etapasInit && etapasInit.modo === 'rest_pause';
+                    dropsetHtml = `
+                <div class="series-dropset-mini-strip" id="dropset-plan-ej-${ejIdx}-s-${s}">
+                    ${construirHtmlPlanFalloSerie(pesoInicialSerie, repsInicialesSerie, uPeso)}
+                </div>`;
                 } catch(err) {
                     console.error("Error calculando dropset:", err);
                 }
-                var e1 = (Array.isArray(etapas) ? etapas[0] : (etapas ? etapas.etapa1 : null)) || {};
-                var e2 = (Array.isArray(etapas) ? etapas[1] : (etapas ? etapas.etapa2 : null)) || {};
-                var e3 = (Array.isArray(etapas) ? etapas[2] : (etapas ? etapas.etapa3 : null)) || {};
-                var e4 = (Array.isArray(etapas) ? etapas[3] : (etapas ? etapas.etapa4 : null)) || {};
-
-                var p1 = e1.peso != null ? e1.peso : (ej.peso || 80);
-                var p2 = e2.peso != null ? e2.peso : Math.max(0, p1 - 20);
-                var p3 = e3.peso != null ? e3.peso : Math.max(0, p2 - 20);
-                var p4 = e4.peso != null ? e4.peso : (p1 >= 30 ? 20 : 0);
-
-                var d1 = e1.discos || e1.detalle || 'Carga inicial completa';
-                var d2 = e2.discos || e2.detalle || 'Bajar peso';
-                var d3 = e3.discos || e3.detalle || 'Bajar peso';
-                var d4 = e4.discos || e4.detalle || 'Barra sola / sin carga';
-
-                dropsetHtml = `
-                <div class="series-dropset-mini-strip">
-                    <div style="font-weight: 800; color: #fbbf24; margin-bottom: 5px; font-size: 11px; display: flex; align-items: center; gap: 5px;">
-                        <span>⚡</span>
-                        <span>Plan Dropset al Fallo (4 etapas):</span>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; font-size: 11px;">
-                        <div style="background: rgba(255,255,255,0.03); padding: 5px 8px; border-radius: 6px; border-left: 2px solid #38bdf8;">
-                            <strong style="color:#38bdf8;">1ª:</strong> ${p1} ${uPeso} <div style="color:#94a3b8; font-size:10px;">${d1}</div>
-                        </div>
-                        <div style="background: rgba(255,255,255,0.03); padding: 5px 8px; border-radius: 6px; border-left: 2px solid #818cf8;">
-                            <strong style="color:#818cf8;">2ª:</strong> ${p2} ${uPeso} <div style="color:#94a3b8; font-size:10px;">${d2}</div>
-                        </div>
-                        <div style="background: rgba(255,255,255,0.03); padding: 5px 8px; border-radius: 6px; border-left: 2px solid #f59e0b;">
-                            <strong style="color:#f59e0b;">3ª:</strong> ${p3} ${uPeso} <div style="color:#94a3b8; font-size:10px;">${d3}</div>
-                        </div>
-                        <div style="background: rgba(255,255,255,0.03); padding: 5px 8px; border-radius: 6px; border-left: 2px solid #ef4444;">
-                            <strong style="color:#ef4444;">4ª:</strong> ${p4} ${uPeso} <div style="color:#94a3b8; font-size:10px;">${d4}</div>
-                        </div>
-                    </div>
-                </div>`;
             }
 
             var badgeFatigaTxt = '';
@@ -7951,7 +8092,7 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
                     ? ('⏱️ Objetivo: superar ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')' + (pesoInicialSerie > 0 ? (' · ' + pesoInicialSerie + ' ' + uPeso) : ''))
                     : ('Objetivo: superar ' + repsInicialesSerie + ' reps' + (pesoInicialSerie > 0 ? (' · ' + pesoInicialSerie + ' ' + uPeso) : '')))
                 : (esTiempoEj ? ('⏱️ Meta: ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')') : (repsStr + (pesoVal ? (' · Base: ' + pesoVal + ' ' + uPeso) : '')));
-            var metaAccionSerie = esFallo ? '<span class="series-badge-dropset">🔥 Dropset</span>' : (!esSerieCero && !esM ? '<span class="series-tag-muted">+Descanso</span>' : '');
+            var metaAccionSerie = esFallo ? `<span class="series-badge-dropset" id="badge-fallo-ej-${ejIdx}-s-${s}">${esModoRestPauseInit ? '🔥 Rest-Pause' : '🔥 Dropset'}</span>` : (!esSerieCero && !esM ? '<span class="series-tag-muted">+Descanso</span>' : '');
 
             html += `
             <div class="series-item-wrapper${esSerieCero ? ' series-item-wrapper--cero' : ''}${esFallo ? ' series-item-wrapper--fallo' : ''}" id="wrapper-ej-${ejIdx}-s-${s}">
@@ -8030,7 +8171,7 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
                             <div style="display: flex; align-items: center; gap: 6px;">
                                 <div class="stepper-pill-box">
                                     <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, -2.5, event)">−</button>
-                                    <input type="number" class="input-peso-realizado" id="input-peso-ej-${ejIdx}-s-${s}" value="${pesoInicialSerie}" step="2.5" min="0" max="1000" oninput="alCambiarCargaSerie(${ejIdx}, ${s})" onclick="event.stopPropagation()">
+                                    <input type="number" class="input-peso-realizado" id="input-peso-ej-${ejIdx}-s-${s}" value="${pesoInicialSerie}" step="0.5" min="0" max="1000" oninput="alCambiarCargaSerie(${ejIdx}, ${s})" onclick="event.stopPropagation()">
                                     <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, 2.5, event)">+</button>
                                 </div>
                                 <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">${uPeso}</span>
@@ -8740,6 +8881,8 @@ function restaurarEstadoSesionActivaDeStorage(rutinaIdOIdx) {
 
                 if (inPeso && item.peso != null) inPeso.value = item.peso;
                 if (inReps && item.reps != null) inReps.value = item.reps;
+                actualizarBadgeFatigaSerie(ejIdx, s);
+                actualizarPlanFalloSerieEnVivo(ejIdx, s);
 
                 if (chk && item.checked) {
                     chk.checked = true;

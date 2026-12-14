@@ -1,5 +1,5 @@
 {
-  "version": "11.68",
+  "version": "11.69",
   "fecha": "2026-12-14",
-  "resumen": "Preservación y Reordenamiento Exacto de Ejercicios en Rutinas (v11.68): editar una rutina (para ajustar series/reps/peso) ya conserva el orden exacto original en lugar de reordenar según el Arsenal, muestra los ejercicios elegidos arriba en su orden (#1, #2...) y añade botones ↑ / ↓ dentro del editor para reordenarlos."
+  "resumen": "Plan al Fallo en Tiempo Real (Dropset + Rest-Pause para cargas indivisibles) (v11.69): al ajustar Carga o Reps en una serie FINAL AL FALLO, el plan de 4 etapas se recalcula al instante dividiendo las repeticiones según tu 1ª etapa, y si el peso es indivisible (≤ 2.5 kg o peso corporal) cambia automáticamente a Rest-Pause al Fallo con pausas de 15s."
 }
