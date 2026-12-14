@@ -71,10 +71,12 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.74)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.75)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.74
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.75
             Esta versión nativa incluye:
+            - 📄 **Nuevo Apartado / App `Currículum` (v11.75)**:
+              - Añadida la nueva app **Currículum** al menú principal con su vista dedicada (`#vista-curriculum`) conectada al enrutador, lista para desarrollar sus módulos de perfil, experiencia, plantillas y exportación.
             - 📊 **Cálculo Realista de Fatiga + Resumen Auditable al Finalizar Rutina (v11.74)**:
               - **Estadísticas precisas**: Curva fisiológica de carga (`0.45 + 0.55×ratio` cuando entrenas por debajo del peso base), reconciliación garantizada de cada serie completada al cerrar la rutina y redondeo limpio a 1 decimal (adiós `0.3999999999999999%`).
               - **Resumen completo al terminar**: Muestra cada ejercicio con sus series exactas (`Carga × Reps`), volumen total, tiempo, EXP e impacto exacto `+X% → Total hoy` por músculo, más botón directo **📊 Ver Estado**.

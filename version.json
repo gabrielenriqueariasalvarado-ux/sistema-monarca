@@ -1,5 +1,5 @@
 {
-  "version": "11.74",
+  "version": "11.75",
   "fecha": "2026-12-14",
-  "resumen": "Corrección de Estadísticas de Fatiga + Resumen Detallado al Finalizar Rutina (v11.74): corregida la curva de esfuerzo con cargas menores a la base, eliminado el error de decimales flotantes (0.3999999999999999%), reconciliadas todas las series completadas al cerrar la sesión y añadido resumen auditable por ejercicio (series, carga, reps) e impacto exacto por músculo con acceso directo a Estado Personal."
+  "resumen": "Nuevo Apartado / App 'Currículum' (v11.75): añadida la tarjeta 'Currículum' en el menú principal y su vista dedicada (#vista-curriculum) conectada al enrutador del sistema, lista para empezar a construirla."
 }
