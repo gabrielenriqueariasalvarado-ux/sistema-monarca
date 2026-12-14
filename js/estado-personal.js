@@ -781,6 +781,7 @@ function actualizarHudMusculo(key, subclave) {
         chipsHtml += `<button class="hud-chip ${activo}" onclick="seleccionarMusculoHeatmap('${g.key}')">${g.label}</button>`;
     });
 
+    var valFmt = Math.round((Number(val) || 0) * 10) / 10;
     hudCont.innerHTML = `
     <div class="hud-muscle-card" style="border-left: 4px solid ${estiloInfo.stroke || '#38bdf8'}; background: #121725; border-radius: 12px; padding: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); border-right: 1px solid rgba(255, 255, 255, 0.08); border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
         <div class="hud-muscle-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
@@ -789,10 +790,10 @@ function actualizarHudMusculo(key, subclave) {
         </div>
         <h3 class="hud-muscle-title" style="margin: 6px 0 8px 0; font-size: 18px; font-weight: 800; color: #f8fafc;">${meta.icono} ${meta.nombre}</h3>
         <div class="hud-fatigue-big" style="font-size: 28px; font-weight: 800; color: #f8fafc; margin-bottom: 8px;">
-            ${val}% <span style="font-size: 13px; font-weight: 600; color: #94a3b8;">Nivel de Desgaste</span>
+            ${valFmt}% <span style="font-size: 13px; font-weight: 600; color: #94a3b8;">Nivel de Desgaste</span>
         </div>
         <div class="hud-progress-track" style="width: 100%; height: 8px; background: #0b0e15; border-radius: 9999px; overflow: hidden; margin-bottom: 12px; border: 1px solid rgba(255, 255, 255, 0.06);">
-            <div class="hud-progress-fill" style="width: ${val}%; height: 100%; background: ${estiloInfo.stroke || '#38bdf8'}; border-radius: 9999px; transition: width 0.3s ease;"></div>
+            <div class="hud-progress-fill" style="width: ${Math.min(100, Math.max(0, valFmt))}%; height: 100%; background: ${estiloInfo.stroke || '#38bdf8'}; border-radius: 9999px; transition: width 0.3s ease;"></div>
         </div>
         <div class="hud-recovery-tip" style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #cbd5e1; line-height: 1.45;">
             <strong style="color: #f8fafc;">Consejo de Recuperación:</strong> ${meta.descanso}
@@ -2209,7 +2210,7 @@ function aplicarDesgasteEjercicioIndividual(ej, sumar, fraccion) {
         var subclave = ej.musculoPrincipal || 'enfoque';
         if (APP_STATE.desgasteMente) {
             var actM = Number(APP_STATE.desgasteMente[subclave]) || 0;
-            APP_STATE.desgasteMente[subclave] = Math.min(100, Math.max(0, actM + delta));
+            APP_STATE.desgasteMente[subclave] = Math.round(Math.min(100, Math.max(0, actM + delta)) * 10) / 10;
         }
         if (APP_STATE.fatigaMentalDiaria) {
             var actSNC = Number(APP_STATE.fatigaMentalDiaria.nivel) || 0;
@@ -2226,7 +2227,7 @@ function aplicarDesgasteEjercicioIndividual(ej, sumar, fraccion) {
                 var zPct = (Number(z.porcentaje) || 25) * factor;
                 zKeys.forEach(function(k) {
                     var actF = Number(APP_STATE.fatiga[k]) || 0;
-                    APP_STATE.fatiga[k] = Math.min(100, Math.max(0, actF + zPct));
+                    APP_STATE.fatiga[k] = Math.round(Math.min(100, Math.max(0, actF + zPct)) * 10) / 10;
                     if (!mKeys.includes(k)) mKeys.push(k);
                 });
             });
@@ -2247,7 +2248,7 @@ function aplicarDesgasteEjercicioIndividual(ej, sumar, fraccion) {
 
             mKeys.forEach(function(k) {
                 var actF = Number(APP_STATE.fatiga[k]) || 0;
-                APP_STATE.fatiga[k] = Math.min(100, Math.max(0, actF + fatigaVal));
+                APP_STATE.fatiga[k] = Math.round(Math.min(100, Math.max(0, actF + fatigaVal)) * 10) / 10;
             });
         }
 
@@ -7228,7 +7229,19 @@ function calcularFactorSerie(ejIdx, serieNum) {
     var pesoReal = inPeso ? (parseFloat(inPeso.value) || 0) : pesoBase;
     var repsHechas = inReps ? (parseFloat(inReps.value) || repsProm) : repsProm;
 
-    var factorPeso = (pesoBase > 0) ? (pesoReal / pesoBase) : (pesoReal > 0 ? (1 + (pesoReal / 20)) : 1);
+    var factorPeso = 1;
+    if (pesoBase > 0) {
+        if (pesoReal <= 0) {
+            factorPeso = 0.35;
+        } else if (pesoReal < pesoBase) {
+            // Curva fisiológica realista: bajar carga reduce fatiga pero nunca colapsa a ~10% si completas tus reps
+            factorPeso = 0.45 + 0.55 * (pesoReal / pesoBase);
+        } else {
+            factorPeso = pesoReal / pesoBase;
+        }
+    } else {
+        factorPeso = pesoReal > 0 ? (1 + (pesoReal / 20)) : 1;
+    }
     var factorReps = (repsProm > 0) ? (repsHechas / repsProm) : 1;
     var factorTotal = Math.round((factorPeso * factorReps) * 1000) / 1000;
 
@@ -9650,7 +9663,13 @@ function mostrarModalResumenFinalizacionRutina(titulo, mensaje, opts) {
         }
         if (win) win.style.borderColor = esPen ? 'rgba(239, 68, 68, 0.45)' : '';
         elMsg.style.borderColor = esPen ? 'rgba(239, 68, 68, 0.32)' : 'rgba(56, 189, 248, 0.16)';
-        elMsg.textContent = mensaje || 'Has completado tu rutina.';
+        if (opts.htmlContenido) {
+            elMsg.style.whiteSpace = 'normal';
+            elMsg.innerHTML = opts.htmlContenido;
+        } else {
+            elMsg.style.whiteSpace = 'pre-line';
+            elMsg.textContent = mensaje || 'Has completado tu rutina.';
+        }
         modal.style.display = 'flex';
         return;
     }
@@ -10357,45 +10376,96 @@ function ejecutarRutinaDinamica(opts) {
 
     var tieneMentales = false;
     var tieneFisicos = false;
-    var yaSeAplicoDesgasteEnVivo = Object.keys(HISTORIAL_FACTOR_SERIES || {}).length > 0;
+    var resumenEjerciciosAudit = [];
+    var fatigaAplicadaPorMusculo = {};
+    var volumenTotalSesion = 0;
 
     if (rutina.ejercicios) {
         rutina.ejercicios.forEach(function(ej, ejIdx) {
             var esSerieCeroEj = (ej.series === 0 || ej.esSerieCero);
             var numSeriesEj = ej.esMental ? 1 : (esSerieCeroEj ? 1 : Math.max(1, parseInt(ej.series, 10) || 3));
+            var esTiempoAudit = (!ej.esMental && typeof esEjercicioDeTiempo === 'function')
+                ? esEjercicioDeTiempo(ej)
+                : (!ej.esMental && ((ej.modalidadEsfuerzo === 'tiempo') || (ej.tiempoSegundos != null && ej.tiempoSegundos > 0)));
+            var uPesoAudit = obtenerUnidadPesoEjercicio(ej);
             var hechasEj = 0;
+            var seriesAudit = [];
+            var sumaFactorEj = 0;
+
             for (var sIdx = 1; sIdx <= numSeriesEj; sIdx++) {
                 var chkEj = document.getElementById('check-ej-' + ejIdx + '-s-' + sIdx);
-                if (chkEj && chkEj.checked) hechasEj++;
-            }
-            var ratioHechas = numSeriesEj > 0 ? (hechasEj / numSeriesEj) : 0;
+                if (chkEj && chkEj.checked) {
+                    hechasEj++;
+                    var keyS = ejIdx + '_' + sIdx;
+                    var dataS = calcularFactorSerie(ejIdx, sIdx);
+                    var factorRealS = (HISTORIAL_FACTOR_SERIES && HISTORIAL_FACTOR_SERIES[keyS] != null)
+                        ? HISTORIAL_FACTOR_SERIES[keyS]
+                        : dataS.factorTotal;
 
-            if (ej.esMental) {
-                tieneMentales = true;
-                if (!yaSeAplicoDesgasteEnVivo && (!esIncompleta || hechasEj > 0)) {
-                    if (typeof sumarExpMusculoMental === 'function' && ej.musculoPrincipal) {
-                        sumarExpMusculoMental(ej.musculoPrincipal, ej.expRecompensa || 25);
+                    // Reconciliar cualquier serie marcada que no hubiera impactado aún en APP_STATE.fatiga
+                    if (!HISTORIAL_FACTOR_SERIES || HISTORIAL_FACTOR_SERIES[keyS] == null) {
+                        aplicarDesgasteEjercicioIndividual(ej, true, (1 / numSeriesEj) * dataS.factorTotal);
+                        if (!HISTORIAL_FACTOR_SERIES) HISTORIAL_FACTOR_SERIES = {};
+                        HISTORIAL_FACTOR_SERIES[keyS] = dataS.factorTotal;
+                        factorRealS = dataS.factorTotal;
                     }
-                    var fm = APP_STATE.fatigaMentalDiaria || { nivel: 20 };
-                    var delta = Number(ej.fatigaEstimada) || 15;
-                    fm.nivel = Math.min(100, Math.max(0, (fm.nivel || 0) + delta));
-                    fm.estado = fm.nivel <= 25 ? "Mente Despejada" : (fm.nivel <= 60 ? "Carga Moderada" : (fm.nivel <= 85 ? "Fatiga Elevada" : "Saturación Neural"));
-                    APP_STATE.fatigaMentalDiaria = fm;
-                }
-            } else {
-                tieneFisicos = true;
-                if (!yaSeAplicoDesgasteEnVivo && (!esIncompleta || hechasEj > 0)) {
-                    var fatigaVal = (Number(ej.fatigaPorcentaje) || 20) * (esIncompleta ? ratioHechas : 1);
-                    var mKeys = mapearTextoAMusculos(ej.categorias || []);
-                    if (mKeys.length === 0 && ej.nombre) {
-                        mKeys = mapearTextoAMusculos(ej.nombre);
+
+                    sumaFactorEj += factorRealS;
+                    var fracS = (1 / numSeriesEj) * factorRealS;
+                    if (!ej.esMental) {
+                        var pesoKgEq = (uPesoAudit === 'lb') ? (dataS.pesoReal * 0.4536) : dataS.pesoReal;
+                        if (!esTiempoAudit) volumenTotalSesion += (pesoKgEq * dataS.repsHechas);
+
+                        if (ej.zonas && Array.isArray(ej.zonas) && ej.zonas.length > 0) {
+                            ej.zonas.forEach(function(z) {
+                                var zKeys = mapearTextoAMusculos(z.clave || z.nombre || z.zona);
+                                var zPct = (Number(z.porcentaje) || 25) * fracS;
+                                zKeys.forEach(function(k) {
+                                    fatigaAplicadaPorMusculo[k] = (fatigaAplicadaPorMusculo[k] || 0) + zPct;
+                                });
+                            });
+                        } else {
+                            var mKeysAudit = [];
+                            if (ej.categorias && ej.categorias.length > 0) mKeysAudit = mapearTextoAMusculos(ej.categorias);
+                            if (ej.musculoPrincipal) {
+                                mapearTextoAMusculos(ej.musculoPrincipal).forEach(function(k) {
+                                    if (!mKeysAudit.includes(k)) mKeysAudit.push(k);
+                                });
+                            }
+                            if (mKeysAudit.length === 0 && ej.nombre) mKeysAudit = mapearTextoAMusculos(ej.nombre);
+                            if (mKeysAudit.length === 0) mKeysAudit = ['core', 'pect_mayor'];
+                            var fValAudit = (Number(ej.fatigaPorcentaje) || 20) * fracS;
+                            mKeysAudit.forEach(function(k) {
+                                fatigaAplicadaPorMusculo[k] = (fatigaAplicadaPorMusculo[k] || 0) + fValAudit;
+                            });
+                        }
                     }
-                    mKeys.forEach(function(mKey) {
-                        var actual = Number(APP_STATE.fatiga[mKey]) || 0;
-                        APP_STATE.fatiga[mKey] = Math.min(100, Math.round(actual + fatigaVal));
+
+                    seriesAudit.push({
+                        s: sIdx,
+                        peso: dataS.pesoReal,
+                        reps: dataS.repsHechas,
+                        unidad: uPesoAudit,
+                        esTiempo: esTiempoAudit,
+                        factorPct: Math.round(factorRealS * 100)
                     });
                 }
             }
+
+            if (ej.esMental) {
+                tieneMentales = true;
+            } else {
+                tieneFisicos = true;
+            }
+
+            resumenEjerciciosAudit.push({
+                nombre: ej.nombre || ('Ejercicio #' + (ejIdx + 1)),
+                esMental: !!ej.esMental,
+                hechas: hechasEj,
+                totales: numSeriesEj,
+                series: seriesAudit,
+                fatigaMediaPct: hechasEj > 0 ? Math.round((sumaFactorEj / hechasEj) * 100) : 0
+            });
         });
     }
 
@@ -10907,14 +10977,124 @@ function ejecutarRutinaDinamica(opts) {
     if (destinoFinal === 'vista-ejercicios' && typeof cambiarCategoriaEjercicios === 'function') {
         cambiarCategoriaEjercicios('rutinas');
     }
+    // Construir resumen HTML auditable con series, cargas, reps e impacto exacto en estadísticas
+    var promedioCuerpoAhora = (APP_STATE.fatiga && APP_STATE.fatiga.promedioHoy != null) ? Math.round(APP_STATE.fatiga.promedioHoy) : 0;
+    var expResumenTxt = esIncompleta
+        ? (evalProg.penitenciaTotal > 0 ? ('-' + evalProg.penitenciaTotal + ' EXP') : '0 EXP')
+        : '+60 EXP';
+    var durTxtResumen = (duracionRegistro && duracionRegistro.duracionSegundos > 0)
+        ? formatearDuracionLargaRutina(duracionRegistro.duracionSegundos)
+        : '—';
+
+    var htmlEjerciciosAudit = resumenEjerciciosAudit.map(function(ejA) {
+        var chipsSeries = ejA.series.length > 0
+            ? ejA.series.map(function(sr) {
+                if (ejA.esMental) {
+                    return '<span style="display:inline-block; background:rgba(139,92,246,0.16); border:1px solid rgba(139,92,246,0.35); color:#ddd6fe; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:700;">🧠 Completada</span>';
+                }
+                var txtSr = sr.esTiempo
+                    ? ('S' + sr.s + ': ' + sr.reps + 's' + (sr.peso > 0 ? (' · ' + sr.peso + ' ' + sr.unidad) : ''))
+                    : ('S' + sr.s + ': ' + (sr.peso > 0 ? (sr.peso + ' ' + sr.unidad) : 'Corp.') + ' × ' + sr.reps);
+                return '<span style="display:inline-block; background:rgba(56,189,248,0.10); border:1px solid rgba(56,189,248,0.28); color:#e0f2fe; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:700;">' + txtSr + ' <span style="color:#94a3b8; font-weight:600;">(' + sr.factorPct + '%)</span></span>';
+            }).join(' ')
+            : '<span style="color:#94a3b8; font-size:11px;">Sin series completadas</span>';
+
+        return `
+        <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 9px; padding: 8px 10px; margin-bottom: 6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:5px;">
+                <strong style="color:#f8fafc; font-size:12px;">${ejA.nombre}</strong>
+                <span style="font-size:10.5px; font-weight:800; color:${ejA.hechas >= ejA.totales ? '#34d399' : '#fbbf24'}; white-space:nowrap;">${ejA.hechas}/${ejA.totales} series</span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:4px;">${chipsSeries}</div>
+        </div>`;
+    }).join('');
+
+    var musculosImpactadosList = Object.keys(fatigaAplicadaPorMusculo)
+        .map(function(k) {
+            var metaM = (typeof METADATOS_MUSCULOS !== 'undefined' && METADATOS_MUSCULOS[k]) ? METADATOS_MUSCULOS[k] : null;
+            var sumado = Math.round((fatigaAplicadaPorMusculo[k] || 0) * 10) / 10;
+            var totalHoy = Math.round((Number(APP_STATE.fatiga && APP_STATE.fatiga[k]) || 0) * 10) / 10;
+            return {
+                key: k,
+                icono: metaM ? metaM.icono : '💪',
+                nombre: metaM ? metaM.nombre : k,
+                sumado: sumado,
+                totalHoy: totalHoy
+            };
+        })
+        .filter(function(m) { return m.sumado > 0; })
+        .sort(function(a, b) { return b.sumado - a.sumado; });
+
+    var htmlMusculosAudit = musculosImpactadosList.length > 0
+        ? musculosImpactadosList.map(function(m) {
+            return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 8px; background:rgba(255,255,255,0.025); border-radius:7px; font-size:11.5px;">
+                <span style="color:#e2e8f0; font-weight:600;">${m.icono} ${m.nombre}</span>
+                <span style="white-space:nowrap; font-weight:800; color:#38bdf8;">+${m.sumado}% <span style="color:#94a3b8; font-weight:600;">(Total: ${m.totalHoy}%)</span></span>
+            </div>`;
+        }).join('')
+        : '<div style="color:#94a3b8; font-size:11.5px;">Sin desgaste físico aplicado en esta sesión.</div>';
+
+    var notasExtrasHtml = '';
+    if (sobrecargas.length > 0) {
+        notasExtrasHtml += '<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(16,185,129,0.10); border:1px solid rgba(16,185,129,0.30); font-size:11.5px; color:#a7f3d0;"><strong>🚀 Sobrecarga registrada:</strong><br>' +
+            sobrecargas.map(function(sc) {
+                return '• ' + sc.nombre + ': ' + sc.anterior + ' → ' + sc.nuevo + ' ' + sc.unidad + ' (+' + sc.diff + ')';
+            }).join('<br>') + '</div>';
+    }
+    if (recordsSerieCero.length > 0) {
+        notasExtrasHtml += '<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:rgba(251,191,36,0.10); border:1px solid rgba(251,191,36,0.30); font-size:11.5px; color:#fde68a;"><strong>🏆 Serie 0:</strong><br>' +
+            recordsSerieCero.map(function(rc) {
+                return '• ' + rc.nombre + ': ' + rc.reps + (rc.esTiempo ? 's' : ' reps') + (rc.esNuevoRecord ? ' (¡Nuevo Récord!)' : '');
+            }).join('<br>') + '</div>';
+    }
+    if (habitosCompletadosAuto > 0) {
+        notasExtrasHtml += '<div style="margin-top:8px; font-size:11.5px; color:#38bdf8;">⚡ Quest/Hábito diario vinculado completado automáticamente.</div>';
+    }
+
+    var htmlResumenAuditoria = `
+        <div style="font-size:12.5px; color:#cbd5e1; margin-bottom:10px;">
+            <strong style="color:#f8fafc;">${rutina.nombre}</strong>${esIncompleta ? ' <span style="color:#fca5a5;">(Incompleta)</span>' : ''}
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:12px;">
+            <div style="background:rgba(255,255,255,0.04); border-radius:8px; padding:7px 5px; text-align:center;">
+                <div style="font-size:10px; color:#94a3b8; font-weight:700;">SERIES</div>
+                <div style="font-size:13px; color:#f8fafc; font-weight:800;">${evalProg.seriesCompletadas}/${evalProg.totalSeries}</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.04); border-radius:8px; padding:7px 5px; text-align:center;">
+                <div style="font-size:10px; color:#94a3b8; font-weight:700;">VOLUMEN</div>
+                <div style="font-size:13px; color:#fbbf24; font-weight:800;">${Math.round(volumenTotalSesion)} kg</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.04); border-radius:8px; padding:7px 5px; text-align:center;">
+                <div style="font-size:10px; color:#94a3b8; font-weight:700;">TIEMPO</div>
+                <div style="font-size:12px; color:#38bdf8; font-weight:800;">${durTxtResumen}</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.04); border-radius:8px; padding:7px 5px; text-align:center;">
+                <div style="font-size:10px; color:#94a3b8; font-weight:700;">EXP</div>
+                <div style="font-size:12.5px; color:${esIncompleta && evalProg.penitenciaTotal > 0 ? '#fca5a5' : '#34d399'}; font-weight:800;">${expResumenTxt}</div>
+            </div>
+        </div>
+        <div style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:6px;">
+            🏋️ Resumen de Series, Carga y Reps
+        </div>
+        ${htmlEjerciciosAudit}
+        <div style="font-size:11px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.4px; margin:10px 0 6px 0; display:flex; justify-content:space-between; align-items:center;">
+            <span>📊 Impacto en Estadísticas (Desgaste)</span>
+            <span style="color:#38bdf8;">Cuerpo hoy: ${promedioCuerpoAhora}%</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:4px;">
+            ${htmlMusculosAudit}
+        </div>
+        ${notasExtrasHtml}`;
+
     if (esIncompleta) {
         mostrarModalResumenFinalizacionRutina(
             evalProg.penitenciaTotal > 0 ? 'PENITENCIA APLICADA · RUTINA INCOMPLETA' : 'SESIÓN PARCIAL REGISTRADA',
             msgAviso,
-            { esPenitencia: evalProg.penitenciaTotal > 0 }
+            { esPenitencia: evalProg.penitenciaTotal > 0, htmlContenido: htmlResumenAuditoria }
         );
     } else {
-        mostrarModalResumenFinalizacionRutina('SESIÓN COMPLETADA', msgAviso, { esPenitencia: false });
+        mostrarModalResumenFinalizacionRutina('SESIÓN COMPLETADA', msgAviso, { esPenitencia: false, htmlContenido: htmlResumenAuditoria });
     }
 }
 

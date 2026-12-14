@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.73)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.74)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.73
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.74
             Esta versión nativa incluye:
+            - 📊 **Cálculo Realista de Fatiga + Resumen Auditable al Finalizar Rutina (v11.74)**:
+              - **Estadísticas precisas**: Curva fisiológica de carga (`0.45 + 0.55×ratio` cuando entrenas por debajo del peso base), reconciliación garantizada de cada serie completada al cerrar la rutina y redondeo limpio a 1 decimal (adiós `0.3999999999999999%`).
+              - **Resumen completo al terminar**: Muestra cada ejercicio con sus series exactas (`Carga × Reps`), volumen total, tiempo, EXP e impacto exacto `+X% → Total hoy` por músculo, más botón directo **📊 Ver Estado**.
             - ➕ **Agregar y Quitar Series en Vivo durante la Rutina (v11.73)**:
               - Botón **`＋ Agregar serie`** (y **`− Quitar última`** si aún no está completada) al pie de cada ejercicio activo para sumar series al vuelo sin salir ni perder progreso.
               - Hereda automáticamente el peso y reps actuales, mueve `FINAL AL FALLO` (y su plan Dropset/Rest-Pause) a la nueva última serie si la anterior sigue pendiente, actualiza el progreso y se conserva aunque recargues la app.
