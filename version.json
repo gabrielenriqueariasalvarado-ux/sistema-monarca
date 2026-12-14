@@ -1,5 +1,5 @@
 {
-  "version": "11.75",
+  "version": "11.76",
   "fecha": "2026-12-14",
-  "resumen": "Nuevo Apartado / App 'Currículum' (v11.75): añadida la tarjeta 'Currículum' en el menú principal y su vista dedicada (#vista-curriculum) conectada al enrutador del sistema, lista para empezar a construirla."
+  "resumen": "Corrección de Tarjetas Recortadas en Finanzas Móvil (v11.76): fijado el grid de tarjetas a minmax(0, 1fr) con contención estricta (min-width: 0 / overflow: hidden), botones + Ingresar / - Retirar / ⇄ Ajustar ajustados a pantalla móvil, textos y montos sin desborde lateral, cabecera de botones 2x1 y margen inferior despejado sobre el dock."
 }

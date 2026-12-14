@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.75)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.76)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.75
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.76
             Esta versión nativa incluye:
+            - 💳 **Fix Móvil en Finanzas → Tarjetas (v11.76)**:
+              - **Cero tarjetas recortadas**: Reemplazado `grid-template-columns: 1fr` por `minmax(0, 1fr)` con contención estricta en `.tarjeta-banco-card`, `.tarjeta-deval-pill`, `.tarjeta-datos-cobro-mini` y `.tarjeta-hist-row` para que todos los botones (`Editar`, `Eliminar`, `Copiar/Enviar`, `+ Ingresar`, `- Retirar`, `⇄ Ajustar`) y montos entren completos en móvil.
+              - **Pulido móvil**: Botones `Ver Tasas` y `+ Nueva Tarjeta` alineados en cuadrícula 2 columnas y margen inferior despejado sobre el dock flotante.
             - 📄 **Nuevo Apartado / App `Currículum` (v11.75)**:
               - Añadida la nueva app **Currículum** al menú principal con su vista dedicada (`#vista-curriculum`) conectada al enrutador, lista para desarrollar sus módulos de perfil, experiencia, plantillas y exportación.
             - 📊 **Cálculo Realista de Fatiga + Resumen Auditable al Finalizar Rutina (v11.74)**:
