@@ -5629,6 +5629,8 @@ function renderizarDeudasYCronograma(f, vq, coincideFn) {
         if (d.pagada || d.esFlexible || d.tipoFrecuencia === 'libre') return;
         (d.cuotas || []).forEach(function(c) {
             if (!c.pagada) {
+                var montoBaseC = Number(c.monto) || Number(d.montoCuota) || 0;
+                var montoRestanteC = Math.max(0, Math.round((montoBaseC - (Number(c.montoAbonado) || 0)) * 100) / 100);
                 todasCuotasPendientes.push({
                     deudaId: d.id,
                     deudaNombre: d.nombre,
@@ -5636,7 +5638,7 @@ function renderizarDeudasYCronograma(f, vq, coincideFn) {
                     icono: d.iconoCategoria || '🛡️',
                     cuotaNum: c.num,
                     totalCuotas: d.cuotasTotal,
-                    monto: Number(c.monto) || Number(d.montoCuota) || 0,
+                    monto: montoRestanteC,
                     fecha: c.fecha
                 });
             }
@@ -5979,6 +5981,86 @@ function renderizarDeudasYCronograma(f, vq, coincideFn) {
     if (totalDeuEl) totalDeuEl.innerText = '$' + totPendientes.toFixed(2);
     var resDeuEl = document.getElementById('resumen-total-deudas');
     if (resDeuEl) resDeuEl.innerText = '$' + totPendientes.toFixed(2);
+
+    // 3. Renderizar Total Obligatorio de la Quincena en Curso (excluye deudas flexibles "a tu ritmo")
+    var boxQuincenaEl = document.getElementById('box-total-deudas-quincena');
+    if (boxQuincenaEl) {
+        function _infoQuincenaDeFecha(fechaIso) {
+            if (!fechaIso || typeof fechaIso !== 'string' || fechaIso.length < 10) return null;
+            var parts = fechaIso.slice(0, 10).split('-');
+            var y = parseInt(parts[0], 10);
+            var m = parseInt(parts[1], 10);
+            var d = parseInt(parts[2], 10);
+            if (isNaN(y) || isNaN(m) || isNaN(d) || m < 1 || m > 12) return null;
+            var q = (d <= 15) ? 1 : 2;
+            var meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            var ultimoDia = new Date(y, m, 0).getDate();
+            var rango = (q === 1) ? ('1–15 ' + meses[m - 1]) : ('16–' + ultimoDia + ' ' + meses[m - 1]);
+            var corte = (q === 1) ? ('15 ' + meses[m - 1]) : (ultimoDia + ' ' + meses[m - 1]);
+            return {
+                key: y + '-' + String(m).padStart(2, '0') + '-Q' + q,
+                rango: rango,
+                corte: corte,
+                etiqueta: 'Quincena ' + rango + ' ' + y
+            };
+        }
+
+        if (todasCuotasPendientes.length === 0) {
+            boxQuincenaEl.innerHTML = '';
+        } else {
+            var qActiva = _infoQuincenaDeFecha(todasCuotasPendientes[0].fecha);
+            var cuotasQuincenaActiva = [];
+            var qSiguiente = null;
+            var totalQuincenaSiguiente = 0;
+            var countQuincenaSiguiente = 0;
+
+            todasCuotasPendientes.forEach(function(item) {
+                var qi = _infoQuincenaDeFecha(item.fecha);
+                if (!qi || !qActiva) return;
+                if (qi.key === qActiva.key) {
+                    cuotasQuincenaActiva.push(item);
+                } else if (!qSiguiente) {
+                    qSiguiente = qi;
+                    totalQuincenaSiguiente += item.monto;
+                    countQuincenaSiguiente++;
+                } else if (qi.key === qSiguiente.key) {
+                    totalQuincenaSiguiente += item.monto;
+                    countQuincenaSiguiente++;
+                }
+            });
+
+            var totalQuincenaActiva = cuotasQuincenaActiva.reduce(function(acc, c) { return acc + (Number(c.monto) || 0); }, 0);
+            totalQuincenaActiva = Math.round(totalQuincenaActiva * 100) / 100;
+            totalQuincenaSiguiente = Math.round(totalQuincenaSiguiente * 100) / 100;
+
+            var desgloseHtml = cuotasQuincenaActiva.map(function(c) {
+                return '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11.5px; color:#cbd5e1; padding:3px 0; border-bottom:1px dashed rgba(255,255,255,0.06);">' +
+                    '<span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">• ' + escaparHTML(c.deudaNombre) + ' <span style="color:#94a3b8; font-size:10.5px;">(Cuota ' + c.cuotaNum + '/' + c.totalCuotas + ')</span></span>' +
+                    '<strong style="color:#fbbf24; white-space:nowrap; font-variant-numeric:tabular-nums;">$' + c.monto.toFixed(2) + '</strong>' +
+                '</div>';
+            }).join('');
+
+            var sigHtml = qSiguiente
+                ? '<div style="margin-top:8px; padding-top:7px; border-top:1px solid rgba(255,255,255,0.07); display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11px; color:#94a3b8;">' +
+                    '<span>📅 Siguiente (' + escaparHTML(qSiguiente.rango) + ' · ' + countQuincenaSiguiente + (countQuincenaSiguiente === 1 ? ' cuota' : ' cuotas') + '):</span>' +
+                    '<strong style="color:#7dd3fc; font-variant-numeric:tabular-nums;">$' + totalQuincenaSiguiente.toFixed(2) + '</strong>' +
+                  '</div>'
+                : '';
+
+            boxQuincenaEl.innerHTML =
+                '<div style="background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(15, 23, 42, 0.92) 100%); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;">' +
+                    '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px;">' +
+                        '<div style="min-width:0;">' +
+                            '<div style="font-size:11px; font-weight:800; color:#fbbf24; text-transform:uppercase; letter-spacing:0.4px;">📆 Total Quincena en Curso (' + escaparHTML(qActiva.rango) + ')</div>' +
+                            '<div style="font-size:10.5px; color:#94a3b8; margin-top:2px;">' + cuotasQuincenaActiva.length + (cuotasQuincenaActiva.length === 1 ? ' cuota fija obligatoria' : ' cuotas fijas obligatorias') + ' · Excluye deudas a tu ritmo</div>' +
+                        '</div>' +
+                        '<div style="font-size:20px; font-weight:900; color:#fbbf24; white-space:nowrap; font-variant-numeric:tabular-nums;">$' + totalQuincenaActiva.toFixed(2) + '</div>' +
+                    '</div>' +
+                    '<div style="display:flex; flex-direction:column; gap:2px;">' + desgloseHtml + '</div>' +
+                    sigHtml +
+                '</div>';
+        }
+    }
 
     return {
         totPendientes: totPendientes,

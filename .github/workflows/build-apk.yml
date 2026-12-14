@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.76)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.77)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.76
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.77
             Esta versión nativa incluye:
+            - 📆 **Total Obligatorio de Quincena en Deudas (v11.77)**:
+              - Muestra automáticamente el total de cuotas fijas de la **quincena en curso** (`1–15` o `16–30/31`) con el desglose de cada producto y **excluyendo las deudas a tu ritmo**.
+              - Al completar los pagos de una quincena, avanza automáticamente a la siguiente quincena (y muestra además un adelanto del total de la próxima quincena).
             - 💳 **Fix Móvil en Finanzas → Tarjetas (v11.76)**:
               - **Cero tarjetas recortadas**: Reemplazado `grid-template-columns: 1fr` por `minmax(0, 1fr)` con contención estricta en `.tarjeta-banco-card`, `.tarjeta-deval-pill`, `.tarjeta-datos-cobro-mini` y `.tarjeta-hist-row` para que todos los botones (`Editar`, `Eliminar`, `Copiar/Enviar`, `+ Ingresar`, `- Retirar`, `⇄ Ajustar`) y montos entren completos en móvil.
               - **Pulido móvil**: Botones `Ver Tasas` y `+ Nueva Tarjeta` alineados en cuadrícula 2 columnas y margen inferior despejado sobre el dock flotante.

@@ -1,5 +1,5 @@
 {
-  "version": "11.76",
+  "version": "11.77",
   "fecha": "2026-12-14",
-  "resumen": "Corrección de Tarjetas Recortadas en Finanzas Móvil (v11.76): fijado el grid de tarjetas a minmax(0, 1fr) con contención estricta (min-width: 0 / overflow: hidden), botones + Ingresar / - Retirar / ⇄ Ajustar ajustados a pantalla móvil, textos y montos sin desborde lateral, cabecera de botones 2x1 y margen inferior despejado sobre el dock."
+  "resumen": "Total de Cuotas Fijas de la Quincena en Curso en Deudas (v11.77): muestra el monto total exacto que debes pagar en la quincena activa (1–15 o 16–fin de mes) con el desglose de cada producto y excluyendo automáticamente las deudas 'a tu ritmo', avanzando automáticamente a la siguiente quincena al completar los pagos."
 }
