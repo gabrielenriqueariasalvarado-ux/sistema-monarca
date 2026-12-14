@@ -1,5 +1,5 @@
 {
-  "version": "11.72",
+  "version": "11.73",
   "fecha": "2026-12-14",
-  "resumen": "Sincronización de Repeticiones desde la Serie 1 (v11.72): al ajustar las repeticiones en la Serie 1 durante una rutina activa, todas las demás series pendientes del mismo ejercicio se actualizan automáticamente con esas mismas reps (incluyendo su fatiga y plan al Fallo) sin modificar las que ya fueron completadas."
+  "resumen": "Agregar / Quitar Series en Vivo durante la Rutina (v11.73): añadido botón '+ Agregar serie' (y '− Quitar última') al final de cada ejercicio dentro de la sesión activa; hereda carga y reps actuales, traslada automáticamente 'FINAL AL FALLO' a la nueva última serie si la anterior no se completó, y persiste las series añadidas al recargar."
 }

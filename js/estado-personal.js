@@ -8231,147 +8231,28 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
 
         for (var s = 1; s <= numSeries; s++) {
             var esFallo = (!esM && ej.alFallo && s === numSeries && !esSerieCero);
-            var dropsetHtml = '';
+            html += generarHtmlUnaSerieRutina(ej, ejIdx, s, {
+                esM: esM,
+                esSerieCero: esSerieCero,
+                esFallo: esFallo,
+                esTiempoEj: esTiempoEj,
+                tiempoBase: tiempoBase,
+                repsProm: repsProm,
+                repsStr: repsStr,
+                pesoVal: pesoVal,
+                uPeso: uPeso
+            });
+        }
 
-            var pesoInicialSerie = esSerieCero ? (ej.ultimoPesoSerieCero || 0) : (pesoVal != null ? pesoVal : ((ej.tipo === 'calistenia' || ej.implemento === 'peso_corporal') ? 0 : (uPeso === 'lb' ? 175 : 80)));
-            var repsInicialesSerie = esTiempoEj ? tiempoBase : (esSerieCero ? (ej.ultimaSerieCeroReps || ej.recordSerieCero || repsProm) : repsProm);
-
-            var esModoRestPauseInit = false;
-            if (esFallo) {
-                try {
-                    var etapasInit = calcularEtapasDropset(pesoInicialSerie, repsInicialesSerie, uPeso);
-                    esModoRestPauseInit = etapasInit && etapasInit.modo === 'rest_pause';
-                    dropsetHtml = `
-                <div class="series-dropset-mini-strip" id="dropset-plan-ej-${ejIdx}-s-${s}">
-                    ${construirHtmlPlanFalloSerie(pesoInicialSerie, repsInicialesSerie, uPeso)}
-                </div>`;
-                } catch(err) {
-                    console.error("Error calculando dropset:", err);
-                }
-            }
-
-            var badgeFatigaTxt = '';
-            if (esTiempoEj) {
-                badgeFatigaTxt = '100% fatiga · Meta base: ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')';
-            } else if (esSerieCero || pesoInicialSerie === 0) {
-                badgeFatigaTxt = '100% fatiga · Base corporal: ' + repsInicialesSerie + ' reps';
-            } else {
-                badgeFatigaTxt = '100% fatiga · Base: ' + pesoInicialSerie + ' ' + uPeso + ' × ' + repsProm + ' reps';
-            }
-
-            var tieneControlPeso = (!esSerieCero && pesoInicialSerie > 0) || (esSerieCero && pesoInicialSerie > 0);
-            var labelSerie = esM ? 'SESIÓN COMPLETA' : (esSerieCero ? 'SERIE 0 · SUPERAR RÉCORD' : (esFallo ? ('SERIE ' + s + ' · FINAL AL FALLO') : ('SERIE ' + s)));
-            var targetSerie = esSerieCero
-                ? (esTiempoEj
-                    ? ('⏱️ Objetivo: superar ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')' + (pesoInicialSerie > 0 ? (' · ' + pesoInicialSerie + ' ' + uPeso) : ''))
-                    : ('Objetivo: superar ' + repsInicialesSerie + ' reps' + (pesoInicialSerie > 0 ? (' · ' + pesoInicialSerie + ' ' + uPeso) : '')))
-                : (esTiempoEj ? ('⏱️ Meta: ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')') : (repsStr + (pesoVal ? (' · Base: ' + pesoVal + ' ' + uPeso) : '')));
-            var metaAccionSerie = esFallo ? `<span class="series-badge-dropset" id="badge-fallo-ej-${ejIdx}-s-${s}">${esModoRestPauseInit ? '🔥 Rest-Pause' : '🔥 Dropset'}</span>` : (!esSerieCero && !esM ? '<span class="series-tag-muted">+Descanso</span>' : '');
-
+        if (!esM && !esSerieCero) {
             html += `
-            <div class="series-item-wrapper${esSerieCero ? ' series-item-wrapper--cero' : ''}${esFallo ? ' series-item-wrapper--fallo' : ''}" id="wrapper-ej-${ejIdx}-s-${s}">
-                <div class="series-check-row${esFallo ? ' series-al-fallo' : ''}${esSerieCero ? ' series-serie-cero' : ''}" id="row-ej-${ejIdx}-s-${s}" onclick="toggleCheckSerie(event, ${ejIdx}, ${s})">
-                    <div class="series-row-left">
-                        <div class="series-checkbox-indicator" id="ind-ej-${ejIdx}-s-${s}">✓</div>
-                        <input type="checkbox" class="check-rutina-din" id="check-ej-${ejIdx}-s-${s}" style="display:none;" onchange="actualizarProgresoRutinaDinamica()">
-                        <div class="series-row-copy">
-                            <span class="series-label${esSerieCero ? ' series-label-cero' : ''}">${labelSerie}</span>
-                            <span class="series-target" id="target-ej-${ejIdx}-s-${s}">${targetSerie}</span>
-                        </div>
-                    </div>
-                    <div class="series-row-actions">
-                        ${metaAccionSerie}
-                        <button type="button" class="btn-check-serie-hecha" id="btn-check-action-ej-${ejIdx}-s-${s}" onclick="toggleCheckSerie(event, ${ejIdx}, ${s})">
-                            <span>✓</span> Marcar Hecha
-                        </button>
-                    </div>
-                </div>
-
-                ${!esM ? (esTiempoEj ? `
-                <div class="series-timer-card-panel" id="timer-panel-ej-${ejIdx}-s-${s}" onclick="event.stopPropagation()">
-                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; width: 100%;">
-                        <div style="display: flex; align-items: baseline; gap: 10px;">
-                            <span class="series-timer-digital" id="timer-display-ej-${ejIdx}-s-${s}">00:00</span>
-                            <span class="series-timer-meta" id="timer-meta-ej-${ejIdx}-s-${s}">🎯 Meta: ${tiempoBase}s (${formatearTiempoMMSS(tiempoBase)})</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 6px;">
-                            <button type="button" class="btn-timer-action btn-timer-play" id="btn-timer-play-ej-${ejIdx}-s-${s}" onclick="toggleTimerSerie(${ejIdx}, ${s}, event)">
-                                ▶️ Iniciar
-                            </button>
-                            <button type="button" class="btn-timer-action btn-timer-reset" onclick="reiniciarTimerSerie(${ejIdx}, ${s}, event)">
-                                ↺ Reset
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- AJUSTE DE SEGUNDOS REALIZADOS O LASTRE -->
-                    <div class="series-dual-controls-wrap" style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.08);">
-                        <div class="series-control-item${!pesoVal ? ' series-control-item--full' : ''}">
-                            <span class="series-control-label" style="color: #38bdf8;">⏱️ Segundos</span>
-                            <div style="display: flex; align-items: center; gap: 6px;">
-                                <div class="stepper-pill-box">
-                                    <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, -5, event)">−5s</button>
-                                    <input type="number" class="input-reps-realizadas" id="input-reps-ej-${ejIdx}-s-${s}" value="${tiempoBase}" min="1" max="3600" oninput="cambiarTiempoSerieManual(${ejIdx}, ${s})" onclick="event.stopPropagation()">
-                                    <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, 5, event)">+5s</button>
-                                </div>
-                                <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">seg</span>
-                            </div>
-                        </div>
-
-                        ${pesoVal ? `
-                        <div class="series-control-item">
-                            <span class="series-control-label" style="color: #fbbf24;">⚡ Lastre</span>
-                            <div style="display: flex; align-items: center; gap: 6px;">
-                                <div class="stepper-pill-box">
-                                    <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, -2.5, event)">−</button>
-                                    <input type="number" class="input-peso-realizado" id="input-peso-ej-${ejIdx}-s-${s}" value="${pesoVal}" step="2.5" min="0" max="1000" oninput="alCambiarCargaSerie(${ejIdx}, ${s})" onclick="event.stopPropagation()">
-                                    <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, 2.5, event)">+</button>
-                                </div>
-                                <button type="button" class="btn-unidad-peso-serie${uPeso === 'lb' ? ' is-lb' : ''}" data-unidad-ej="${ejIdx}" onclick="alternarUnidadPesoEnRutina(${ejIdx}, event)" title="Toca para cambiar entre kg y lb">${uPeso} ⇄</button>
-                            </div>
-                        </div>` : `<input type="hidden" id="input-peso-ej-${ejIdx}-s-${s}" value="0">`}
-                    </div>
-
-                    <div id="badge-fatiga-ej-${ejIdx}-s-${s}" class="badge-fatiga-reps" style="margin-top: 6px; font-size: 11px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3);">
-                        100% fatiga · Meta base: ${tiempoBase}s (${formatearTiempoMMSS(tiempoBase)})
-                    </div>
-                </div>` : `
-                <div class="series-reps-control-panel" id="panel-reps-ej-${ejIdx}-s-${s}" onclick="event.stopPropagation()">
-                    <div class="series-dual-controls-wrap">
-                        ${tieneControlPeso ? `
-                        <!-- AJUSTE DE PESO REAL (KG O LB) -->
-                        <div class="series-control-item">
-                            <span class="series-control-label" style="color: #fbbf24;">⚖️ Carga</span>
-                            <div style="display: flex; align-items: center; gap: 6px;">
-                                <div class="stepper-pill-box">
-                                    <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, -2.5, event)">−</button>
-                                    <input type="number" class="input-peso-realizado" id="input-peso-ej-${ejIdx}-s-${s}" value="${pesoInicialSerie}" step="0.5" min="0" max="1000" oninput="alCambiarCargaSerie(${ejIdx}, ${s})" onclick="event.stopPropagation()">
-                                    <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, 2.5, event)">+</button>
-                                </div>
-                                <button type="button" class="btn-unidad-peso-serie${uPeso === 'lb' ? ' is-lb' : ''}" data-unidad-ej="${ejIdx}" onclick="alternarUnidadPesoEnRutina(${ejIdx}, event)" title="Toca para cambiar entre kg y lb">${uPeso} ⇄</button>
-                            </div>
-                        </div>` : `<input type="hidden" id="input-peso-ej-${ejIdx}-s-${s}" value="0">`}
-
-                        <!-- AJUSTE DE REPETICIONES -->
-                        <div class="series-control-item${!tieneControlPeso ? ' series-control-item--full' : ''}">
-                            <span class="series-control-label" style="color: #38bdf8;">${esSerieCero ? '🏆 Reps' : '🎯 Reps'}</span>
-                            <div style="display: flex; align-items: center; gap: 6px;">
-                                <div class="stepper-pill-box">
-                                    <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, -1, event)">−</button>
-                                    <input type="number" class="input-reps-realizadas" id="input-reps-ej-${ejIdx}-s-${s}" value="${repsInicialesSerie}" min="1" max="999" oninput="alCambiarCargaSerie(${ejIdx}, ${s}, 'reps')" onclick="event.stopPropagation()">
-                                    <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, 1, event)">+</button>
-                                </div>
-                                <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">reps</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="badge-fatiga-ej-${ejIdx}-s-${s}" class="badge-fatiga-reps" style="font-size: 11px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3);">
-                        ${badgeFatigaTxt}
-                    </div>
-                </div>`) : ''}
-
-                ${dropsetHtml}
+            <div class="series-live-footer-actions" id="series-live-footer-ej-${ejIdx}" onclick="event.stopPropagation()">
+                <button type="button" class="btn-agregar-serie-viva" onclick="agregarSerieEnVivo(${ejIdx}, event)" title="Agregar una serie extra a este ejercicio">
+                    <span>＋</span> Agregar serie
+                </button>
+                <button type="button" class="btn-quitar-serie-viva" id="btn-quitar-serie-ej-${ejIdx}" onclick="quitarUltimaSerieEnVivo(${ejIdx}, event)" style="${numSeries > 1 ? '' : 'display:none;'}" title="Quitar la última serie si aún no está completada">
+                    <span>−</span> Quitar última
+                </button>
             </div>`;
         }
 
@@ -8383,6 +8264,344 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
     });
 
     return html;
+}
+
+function generarHtmlUnaSerieRutina(ej, ejIdx, s, opts) {
+    var o = opts || {};
+    var esM = !!o.esM;
+    var esSerieCero = !!o.esSerieCero;
+    var esFallo = !!o.esFallo;
+    var esTiempoEj = !!o.esTiempoEj;
+    var tiempoBase = o.tiempoBase || 60;
+    var repsProm = o.repsProm || obtenerRepsPromedioEjercicio(ej);
+    var repsStr = o.repsStr || (esTiempoEj ? ('⏱️ ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ') isométrico') : (ej.repeticiones || '8-10 reps'));
+    var pesoVal = (o.pesoVal !== undefined) ? o.pesoVal : ((!esM && ej.peso) ? parseFloat(ej.peso) : null);
+    var uPeso = o.uPeso || obtenerUnidadPesoEjercicio(ej);
+
+    var pesoInicialSerie = (o.pesoOverride != null && !isNaN(o.pesoOverride))
+        ? o.pesoOverride
+        : (esSerieCero ? (ej.ultimoPesoSerieCero || 0) : (pesoVal != null ? pesoVal : ((ej.tipo === 'calistenia' || ej.implemento === 'peso_corporal') ? 0 : (uPeso === 'lb' ? 175 : 80))));
+    var repsInicialesSerie = (o.repsOverride != null && !isNaN(o.repsOverride))
+        ? o.repsOverride
+        : (esTiempoEj ? tiempoBase : (esSerieCero ? (ej.ultimaSerieCeroReps || ej.recordSerieCero || repsProm) : repsProm));
+
+    var dropsetHtml = '';
+    var esModoRestPauseInit = false;
+    if (esFallo) {
+        try {
+            var etapasInit = calcularEtapasDropset(pesoInicialSerie, repsInicialesSerie, uPeso);
+            esModoRestPauseInit = etapasInit && etapasInit.modo === 'rest_pause';
+            dropsetHtml = `
+        <div class="series-dropset-mini-strip" id="dropset-plan-ej-${ejIdx}-s-${s}">
+            ${construirHtmlPlanFalloSerie(pesoInicialSerie, repsInicialesSerie, uPeso)}
+        </div>`;
+        } catch(err) {
+            console.error("Error calculando dropset:", err);
+        }
+    }
+
+    var badgeFatigaTxt = '';
+    if (esTiempoEj) {
+        badgeFatigaTxt = '100% fatiga · Meta base: ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')';
+    } else if (esSerieCero || pesoInicialSerie === 0) {
+        badgeFatigaTxt = '100% fatiga · Base corporal: ' + repsInicialesSerie + ' reps';
+    } else {
+        badgeFatigaTxt = '100% fatiga · Base: ' + pesoInicialSerie + ' ' + uPeso + ' × ' + repsProm + ' reps';
+    }
+
+    var tieneControlPeso = (!esSerieCero && (pesoVal > 0 || pesoInicialSerie > 0)) || (esSerieCero && pesoInicialSerie > 0);
+    var labelSerie = esM ? 'SESIÓN COMPLETA' : (esSerieCero ? 'SERIE 0 · SUPERAR RÉCORD' : (esFallo ? ('SERIE ' + s + ' · FINAL AL FALLO') : ('SERIE ' + s)));
+    var targetSerie = esSerieCero
+        ? (esTiempoEj
+            ? ('⏱️ Objetivo: superar ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')' + (pesoInicialSerie > 0 ? (' · ' + pesoInicialSerie + ' ' + uPeso) : ''))
+            : ('Objetivo: superar ' + repsInicialesSerie + ' reps' + (pesoInicialSerie > 0 ? (' · ' + pesoInicialSerie + ' ' + uPeso) : '')))
+        : (esTiempoEj ? ('⏱️ Meta: ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')') : (repsStr + (pesoVal ? (' · Base: ' + pesoVal + ' ' + uPeso) : '')));
+    var metaAccionSerie = esFallo ? `<span class="series-badge-dropset" id="badge-fallo-ej-${ejIdx}-s-${s}">${esModoRestPauseInit ? '🔥 Rest-Pause' : '🔥 Dropset'}</span>` : (!esSerieCero && !esM ? '<span class="series-tag-muted">+Descanso</span>' : '');
+
+    return `
+    <div class="series-item-wrapper${esSerieCero ? ' series-item-wrapper--cero' : ''}${esFallo ? ' series-item-wrapper--fallo' : ''}" id="wrapper-ej-${ejIdx}-s-${s}">
+        <div class="series-check-row${esFallo ? ' series-al-fallo' : ''}${esSerieCero ? ' series-serie-cero' : ''}" id="row-ej-${ejIdx}-s-${s}" onclick="toggleCheckSerie(event, ${ejIdx}, ${s})">
+            <div class="series-row-left">
+                <div class="series-checkbox-indicator" id="ind-ej-${ejIdx}-s-${s}">✓</div>
+                <input type="checkbox" class="check-rutina-din" id="check-ej-${ejIdx}-s-${s}" style="display:none;" onchange="actualizarProgresoRutinaDinamica()">
+                <div class="series-row-copy">
+                    <span class="series-label${esSerieCero ? ' series-label-cero' : ''}">${labelSerie}</span>
+                    <span class="series-target" id="target-ej-${ejIdx}-s-${s}">${targetSerie}</span>
+                </div>
+            </div>
+            <div class="series-row-actions">
+                ${metaAccionSerie}
+                <button type="button" class="btn-check-serie-hecha" id="btn-check-action-ej-${ejIdx}-s-${s}" onclick="toggleCheckSerie(event, ${ejIdx}, ${s})">
+                    <span>✓</span> Marcar Hecha
+                </button>
+            </div>
+        </div>
+
+        ${!esM ? (esTiempoEj ? `
+        <div class="series-timer-card-panel" id="timer-panel-ej-${ejIdx}-s-${s}" onclick="event.stopPropagation()">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; width: 100%;">
+                <div style="display: flex; align-items: baseline; gap: 10px;">
+                    <span class="series-timer-digital" id="timer-display-ej-${ejIdx}-s-${s}">00:00</span>
+                    <span class="series-timer-meta" id="timer-meta-ej-${ejIdx}-s-${s}">🎯 Meta: ${tiempoBase}s (${formatearTiempoMMSS(tiempoBase)})</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <button type="button" class="btn-timer-action btn-timer-play" id="btn-timer-play-ej-${ejIdx}-s-${s}" onclick="toggleTimerSerie(${ejIdx}, ${s}, event)">
+                        ▶️ Iniciar
+                    </button>
+                    <button type="button" class="btn-timer-action btn-timer-reset" onclick="reiniciarTimerSerie(${ejIdx}, ${s}, event)">
+                        ↺ Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- AJUSTE DE SEGUNDOS REALIZADOS O LASTRE -->
+            <div class="series-dual-controls-wrap" style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.08);">
+                <div class="series-control-item${!pesoVal ? ' series-control-item--full' : ''}">
+                    <span class="series-control-label" style="color: #38bdf8;">⏱️ Segundos</span>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div class="stepper-pill-box">
+                            <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, -5, event)">−5s</button>
+                            <input type="number" class="input-reps-realizadas" id="input-reps-ej-${ejIdx}-s-${s}" value="${repsInicialesSerie}" min="1" max="3600" oninput="cambiarTiempoSerieManual(${ejIdx}, ${s})" onclick="event.stopPropagation()">
+                            <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, 5, event)">+5s</button>
+                        </div>
+                        <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">seg</span>
+                    </div>
+                </div>
+
+                ${pesoVal ? `
+                <div class="series-control-item">
+                    <span class="series-control-label" style="color: #fbbf24;">⚡ Lastre</span>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div class="stepper-pill-box">
+                            <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, -2.5, event)">−</button>
+                            <input type="number" class="input-peso-realizado" id="input-peso-ej-${ejIdx}-s-${s}" value="${pesoInicialSerie}" step="0.5" min="0" max="1000" oninput="alCambiarCargaSerie(${ejIdx}, ${s})" onclick="event.stopPropagation()">
+                            <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, 2.5, event)">+</button>
+                        </div>
+                        <button type="button" class="btn-unidad-peso-serie${uPeso === 'lb' ? ' is-lb' : ''}" data-unidad-ej="${ejIdx}" onclick="alternarUnidadPesoEnRutina(${ejIdx}, event)" title="Toca para cambiar entre kg y lb">${uPeso} ⇄</button>
+                    </div>
+                </div>` : `<input type="hidden" id="input-peso-ej-${ejIdx}-s-${s}" value="0">`}
+            </div>
+
+            <div id="badge-fatiga-ej-${ejIdx}-s-${s}" class="badge-fatiga-reps" style="margin-top: 6px; font-size: 11px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3);">
+                100% fatiga · Meta base: ${tiempoBase}s (${formatearTiempoMMSS(tiempoBase)})
+            </div>
+        </div>` : `
+        <div class="series-reps-control-panel" id="panel-reps-ej-${ejIdx}-s-${s}" onclick="event.stopPropagation()">
+            <div class="series-dual-controls-wrap">
+                ${tieneControlPeso ? `
+                <!-- AJUSTE DE PESO REAL (KG O LB) -->
+                <div class="series-control-item">
+                    <span class="series-control-label" style="color: #fbbf24;">⚖️ Carga</span>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div class="stepper-pill-box">
+                            <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, -2.5, event)">−</button>
+                            <input type="number" class="input-peso-realizado" id="input-peso-ej-${ejIdx}-s-${s}" value="${pesoInicialSerie}" step="0.5" min="0" max="1000" oninput="alCambiarCargaSerie(${ejIdx}, ${s})" onclick="event.stopPropagation()">
+                            <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, 2.5, event)">+</button>
+                        </div>
+                        <button type="button" class="btn-unidad-peso-serie${uPeso === 'lb' ? ' is-lb' : ''}" data-unidad-ej="${ejIdx}" onclick="alternarUnidadPesoEnRutina(${ejIdx}, event)" title="Toca para cambiar entre kg y lb">${uPeso} ⇄</button>
+                    </div>
+                </div>` : `<input type="hidden" id="input-peso-ej-${ejIdx}-s-${s}" value="0">`}
+
+                <!-- AJUSTE DE REPETICIONES -->
+                <div class="series-control-item${!tieneControlPeso ? ' series-control-item--full' : ''}">
+                    <span class="series-control-label" style="color: #38bdf8;">${esSerieCero ? '🏆 Reps' : '🎯 Reps'}</span>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div class="stepper-pill-box">
+                            <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, -1, event)">−</button>
+                            <input type="number" class="input-reps-realizadas" id="input-reps-ej-${ejIdx}-s-${s}" value="${repsInicialesSerie}" min="1" max="999" oninput="alCambiarCargaSerie(${ejIdx}, ${s}, 'reps')" onclick="event.stopPropagation()">
+                            <button type="button" class="btn-rep-step" onclick="cambiarRepsSerie(${ejIdx}, ${s}, 1, event)">+</button>
+                        </div>
+                        <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">reps</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="badge-fatiga-ej-${ejIdx}-s-${s}" class="badge-fatiga-reps" style="font-size: 11px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3);">
+                ${badgeFatigaTxt}
+            </div>
+        </div>`) : ''}
+
+        ${dropsetHtml}
+    </div>`;
+}
+
+function _aplicarEstadoFalloASerieDOM(ejIdx, s, activo) {
+    var wrapper = document.getElementById('wrapper-ej-' + ejIdx + '-s-' + s);
+    var row = document.getElementById('row-ej-' + ejIdx + '-s-' + s);
+    if (!wrapper || !row) return;
+
+    var labelEl = row.querySelector('.series-label');
+    var actionsEl = row.querySelector('.series-row-actions');
+    var planEl = document.getElementById('dropset-plan-ej-' + ejIdx + '-s-' + s);
+    var badgeFallo = document.getElementById('badge-fallo-ej-' + ejIdx + '-s-' + s);
+    var tagDescanso = actionsEl ? actionsEl.querySelector('.series-tag-muted') : null;
+
+    if (activo) {
+        wrapper.classList.add('series-item-wrapper--fallo');
+        row.classList.add('series-al-fallo');
+        if (labelEl) labelEl.textContent = 'SERIE ' + s + ' · FINAL AL FALLO';
+        if (tagDescanso) tagDescanso.remove();
+        if (!badgeFallo && actionsEl) {
+            var btnHecha = document.getElementById('btn-check-action-ej-' + ejIdx + '-s-' + s);
+            var spanFallo = document.createElement('span');
+            spanFallo.className = 'series-badge-dropset';
+            spanFallo.id = 'badge-fallo-ej-' + ejIdx + '-s-' + s;
+            spanFallo.textContent = '🔥 Dropset';
+            if (btnHecha) actionsEl.insertBefore(spanFallo, btnHecha);
+            else actionsEl.prepend(spanFallo);
+        }
+        if (!planEl) {
+            planEl = document.createElement('div');
+            planEl.className = 'series-dropset-mini-strip';
+            planEl.id = 'dropset-plan-ej-' + ejIdx + '-s-' + s;
+            wrapper.appendChild(planEl);
+        }
+        actualizarPlanFalloSerieEnVivo(ejIdx, s);
+    } else {
+        wrapper.classList.remove('series-item-wrapper--fallo');
+        row.classList.remove('series-al-fallo');
+        if (labelEl) labelEl.textContent = 'SERIE ' + s;
+        if (badgeFallo) badgeFallo.remove();
+        if (planEl) planEl.remove();
+        if (!tagDescanso && actionsEl) {
+            var btnH = document.getElementById('btn-check-action-ej-' + ejIdx + '-s-' + s);
+            var spanTag = document.createElement('span');
+            spanTag.className = 'series-tag-muted';
+            spanTag.textContent = '+Descanso';
+            if (btnH) actionsEl.insertBefore(spanTag, btnH);
+            else actionsEl.prepend(spanTag);
+        }
+    }
+}
+
+function agregarSerieEnVivo(ejIdx, event, opts) {
+    if (event) {
+        if (event.stopPropagation) event.stopPropagation();
+        if (event.preventDefault) event.preventDefault();
+    }
+    if (!RUTINA_ACTIVA || !RUTINA_ACTIVA.rutina || !RUTINA_ACTIVA.rutina.ejercicios || !RUTINA_ACTIVA.rutina.ejercicios[ejIdx]) return;
+    var ej = RUTINA_ACTIVA.rutina.ejercicios[ejIdx];
+    var esM = !!(ej.esMental || ej.tipo === 'mental');
+    var esSerieCero = (!esM && (ej.series === 0 || ej.esSerieCero));
+    if (esM || esSerieCero) return;
+
+    var oldNum = Math.max(1, parseInt(ej.series) || 3);
+    if (oldNum >= 20) return;
+    var newNum = oldNum + 1;
+    var listEl = document.getElementById('series-list-ej-' + ejIdx);
+    if (!listEl) return;
+
+    var uPeso = obtenerUnidadPesoEjercicio(ej);
+    var pesoVal = ej.peso ? parseFloat(ej.peso) : null;
+    var esTiempoEj = (typeof esEjercicioDeTiempo === 'function')
+        ? esEjercicioDeTiempo(ej)
+        : ((ej.modalidadEsfuerzo === 'tiempo') || (ej.tiempoSegundos != null && ej.tiempoSegundos > 0));
+    var repsProm = obtenerRepsPromedioEjercicio(ej);
+    var tiempoBase = ej._tiempoBaseSesion || ej.tiempoSegundos || repsProm || 60;
+    var repsStr = esTiempoEj
+        ? ('⏱️ ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ') isométrico')
+        : (ej.repeticiones || '8-10 reps');
+
+    // Heredar carga y reps actuales de la serie anterior para comodidad inmediata
+    var prevPesoIn = document.getElementById('input-peso-ej-' + ejIdx + '-s-' + oldNum);
+    var prevRepsIn = document.getElementById('input-reps-ej-' + ejIdx + '-s-' + oldNum);
+    var pesoOverride = (prevPesoIn && prevPesoIn.value !== '') ? parseFloat(prevPesoIn.value) : null;
+    var repsOverride = (prevRepsIn && prevRepsIn.value !== '') ? parseFloat(prevRepsIn.value) : null;
+
+    var chkPrev = document.getElementById('check-ej-' + ejIdx + '-s-' + oldNum);
+    var moverFalloANueva = !!(ej.alFallo && !(chkPrev && chkPrev.checked));
+    if (moverFalloANueva) {
+        _aplicarEstadoFalloASerieDOM(ejIdx, oldNum, false);
+    }
+
+    ej.series = newNum;
+
+    var nuevaHtml = generarHtmlUnaSerieRutina(ej, ejIdx, newNum, {
+        esM: false,
+        esSerieCero: false,
+        esFallo: moverFalloANueva,
+        esTiempoEj: esTiempoEj,
+        tiempoBase: tiempoBase,
+        repsProm: repsProm,
+        repsStr: repsStr,
+        pesoVal: pesoVal,
+        uPeso: uPeso,
+        pesoOverride: (opts && opts.silenciosoRestore) ? null : pesoOverride,
+        repsOverride: (opts && opts.silenciosoRestore) ? null : repsOverride
+    });
+
+    var footerEl = document.getElementById('series-live-footer-ej-' + ejIdx);
+    if (footerEl) {
+        footerEl.insertAdjacentHTML('beforebegin', nuevaHtml);
+    } else {
+        listEl.insertAdjacentHTML('beforeend', nuevaHtml);
+    }
+
+    var seriesChip = document.getElementById('series-chip-ej-' + ejIdx);
+    if (seriesChip) {
+        seriesChip.textContent = newNum + ' ' + (newNum === 1 ? 'serie' : 'series') + ' × ' + (esTiempoEj ? (tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')') : repsStr);
+    }
+    var btnQuitar = document.getElementById('btn-quitar-serie-ej-' + ejIdx);
+    if (btnQuitar) btnQuitar.style.display = (newNum > 1) ? '' : 'none';
+
+    actualizarBadgeFatigaSerie(ejIdx, newNum);
+    if (moverFalloANueva) actualizarPlanFalloSerieEnVivo(ejIdx, newNum);
+
+    if (!(opts && opts.silenciosoRestore)) {
+        actualizarProgresoRutinaDinamica();
+        actualizarGraficaFatigaSesion();
+        if (typeof guardarEstadoSesionActivaEnStorage === 'function') guardarEstadoSesionActivaEnStorage();
+    }
+}
+
+function quitarUltimaSerieEnVivo(ejIdx, event) {
+    if (event) {
+        if (event.stopPropagation) event.stopPropagation();
+        if (event.preventDefault) event.preventDefault();
+    }
+    if (!RUTINA_ACTIVA || !RUTINA_ACTIVA.rutina || !RUTINA_ACTIVA.rutina.ejercicios || !RUTINA_ACTIVA.rutina.ejercicios[ejIdx]) return;
+    var ej = RUTINA_ACTIVA.rutina.ejercicios[ejIdx];
+    var numSeries = Math.max(1, parseInt(ej.series) || 3);
+    if (numSeries <= 1) return;
+
+    var chkLast = document.getElementById('check-ej-' + ejIdx + '-s-' + numSeries);
+    if (chkLast && chkLast.checked) {
+        if (typeof mostrarToast === 'function') {
+            mostrarToast('Desmarca la Serie ' + numSeries + ' antes de quitarla', 'info');
+        }
+        return;
+    }
+
+    var wrapperLast = document.getElementById('wrapper-ej-' + ejIdx + '-s-' + numSeries);
+    if (wrapperLast) wrapperLast.remove();
+
+    var newNum = numSeries - 1;
+    ej.series = newNum;
+
+    var chkNewLast = document.getElementById('check-ej-' + ejIdx + '-s-' + newNum);
+    if (ej.alFallo && !(chkNewLast && chkNewLast.checked)) {
+        _aplicarEstadoFalloASerieDOM(ejIdx, newNum, true);
+    }
+
+    var esTiempoEj = (typeof esEjercicioDeTiempo === 'function')
+        ? esEjercicioDeTiempo(ej)
+        : ((ej.modalidadEsfuerzo === 'tiempo') || (ej.tiempoSegundos != null && ej.tiempoSegundos > 0));
+    var repsProm = obtenerRepsPromedioEjercicio(ej);
+    var tiempoBase = ej._tiempoBaseSesion || ej.tiempoSegundos || repsProm || 60;
+    var repsStr = esTiempoEj
+        ? ('⏱️ ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ') isométrico')
+        : (ej.repeticiones || '8-10 reps');
+
+    var seriesChip = document.getElementById('series-chip-ej-' + ejIdx);
+    if (seriesChip) {
+        seriesChip.textContent = newNum + ' ' + (newNum === 1 ? 'serie' : 'series') + ' × ' + (esTiempoEj ? (tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')') : repsStr);
+    }
+    var btnQuitar = document.getElementById('btn-quitar-serie-ej-' + ejIdx);
+    if (btnQuitar) btnQuitar.style.display = (newNum > 1) ? '' : 'none';
+
+    actualizarProgresoRutinaDinamica();
+    actualizarGraficaFatigaSesion();
+    if (typeof guardarEstadoSesionActivaEnStorage === 'function') guardarEstadoSesionActivaEnStorage();
 }
 
 function setSeriesCardExpandedState(ejIdx, expanded) {
@@ -9003,10 +9222,15 @@ function guardarEstadoSesionActivaEnStorage() {
         }
 
         var unidadesPorEj = {};
+        var seriesCountPorEj = {};
         if (rutina && Array.isArray(rutina.ejercicios)) {
             rutina.ejercicios.forEach(function(ej, ejIdx) {
-                if (ej && !ej.esMental && ej.unidadPesoManual && ej.unidadPeso) {
+                if (!ej || ej.esMental) return;
+                if (ej.unidadPesoManual && ej.unidadPeso) {
                     unidadesPorEj[ejIdx] = ej.unidadPeso;
+                }
+                if (ej.series != null && ej.series > 0 && !ej.esSerieCero) {
+                    seriesCountPorEj[ejIdx] = parseInt(ej.series, 10);
                 }
             });
         }
@@ -9018,6 +9242,7 @@ function guardarEstadoSesionActivaEnStorage() {
             timestampGuardado: Date.now(),
             seriesData: seriesData,
             unidadesPorEj: unidadesPorEj,
+            seriesCountPorEj: seriesCountPorEj,
             expandedEjIndices: expandedEjIndices,
             historialFactores: HISTORIAL_FACTOR_SERIES || {},
             descanso: descansoData,
@@ -9046,6 +9271,20 @@ function restaurarEstadoSesionActivaDeStorage(rutinaIdOIdx) {
 
         if (sesion.historialFactores) {
             HISTORIAL_FACTOR_SERIES = sesion.historialFactores;
+        }
+
+        if (sesion.seriesCountPorEj && RUTINA_ACTIVA && RUTINA_ACTIVA.rutina && Array.isArray(RUTINA_ACTIVA.rutina.ejercicios)) {
+            Object.keys(sesion.seriesCountPorEj).forEach(function(idxKey) {
+                var idxNum = parseInt(idxKey, 10);
+                var targetCount = parseInt(sesion.seriesCountPorEj[idxKey], 10);
+                var ejRest = !isNaN(idxNum) ? RUTINA_ACTIVA.rutina.ejercicios[idxNum] : null;
+                if (!ejRest || ejRest.esMental || ejRest.esSerieCero || isNaN(targetCount) || targetCount < 1) return;
+                var curCount = Math.max(1, parseInt(ejRest.series, 10) || 3);
+                while (curCount < targetCount && curCount < 20) {
+                    agregarSerieEnVivo(idxNum, null, { silenciosoRestore: true });
+                    curCount++;
+                }
+            });
         }
 
         if (sesion.unidadesPorEj && RUTINA_ACTIVA && RUTINA_ACTIVA.rutina && Array.isArray(RUTINA_ACTIVA.rutina.ejercicios)) {

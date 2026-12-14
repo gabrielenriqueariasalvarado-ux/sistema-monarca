@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.72)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.73)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.72
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.73
             Esta versión nativa incluye:
+            - ➕ **Agregar y Quitar Series en Vivo durante la Rutina (v11.73)**:
+              - Botón **`＋ Agregar serie`** (y **`− Quitar última`** si aún no está completada) al pie de cada ejercicio activo para sumar series al vuelo sin salir ni perder progreso.
+              - Hereda automáticamente el peso y reps actuales, mueve `FINAL AL FALLO` (y su plan Dropset/Rest-Pause) a la nueva última serie si la anterior sigue pendiente, actualiza el progreso y se conserva aunque recargues la app.
             - 🎯 **Sincronización Automática de Reps desde la Serie 1 (v11.72)**:
               - Al ajustar las repeticiones en la **Serie 1** (con `-`/`+` o escribiendo), el resto de series pendientes de ese ejercicio se actualizan al instante con esas mismas reps (recalculando también su fatiga y el plan al Fallo), respetando intactas las series que ya hayas completado.
             - 🎵 **Modo Aleatorio Sin Repeticiones (v11.71)**:
