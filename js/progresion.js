@@ -3035,10 +3035,24 @@ function reconciliarQuestsConRutinasCompletadasHoy(omitirGuardado) {
 }
 window.reconciliarQuestsConRutinasCompletadasHoy = reconciliarQuestsConRutinasCompletadasHoy;
 
+function questRequiereCompletarEnRutina(q) {
+    if (!q || typeof q !== 'object') return false;
+    var tieneRutina = !!(q.rutinaId || q.rutinaVinculada || q.rutinaNombre);
+    return tieneRutina && q.permitirCierreManualSinRutina !== true;
+}
+window.questRequiereCompletarEnRutina = questRequiereCompletarEnRutina;
+
 function confirmarRutinaYaRealizadaQuest(id) {
     if (!APP_STATE.questsDiarios) return;
     var q = APP_STATE.questsDiarios.find(function(item) { return String(item.id) === String(id); });
     if (!q) return;
+    if (questRequiereCompletarEnRutina(q)) {
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('Entra a la rutina para completarla o finalizarla', '🏋️');
+        }
+        iniciarRutinaDesdeHabito(q.rutinaId || q.rutinaVinculada || '', q.id);
+        return;
+    }
     if (!confirm('¿Confirmas que ya completaste "' + (q.rutinaNombre || q.titulo) + '" hoy? Se limpiará la penitencia y se restaurará como Completada.')) return;
     marcarQuestCompletadaPorRutina(q, { manual: true });
     renderizarQuestsDiarios();
@@ -3208,9 +3222,10 @@ function renderizarQuestsDiarios() {
                         ? `<div class="alerta-penitencia-desc" style="color: #cbd5e1; margin-top: 3px;">📝 <strong>Motivo:</strong> ${_escaparHtmlQuestPenitencia(qp.motivoAbandono)}</div>`
                         : '';
                     var pExp = (qp.penitenciaExp !== undefined) ? qp.penitenciaExp : 30;
-                    var btnYaCumpliRut = (qp.rutinaId || qp.rutinaNombre)
-                        ? `<button type="button" class="btn-ya-complete-rutina-sm" onclick="confirmarRutinaYaRealizadaQuest('${qp.id}')" title="Si ya completaste esta rutina hoy, limpia la penitencia">✓ Ya la completé</button>`
-                        : '';
+                    var reqEnRutinaPen = questRequiereCompletarEnRutina(qp);
+                    var accionesPenHtml = reqEnRutinaPen
+                        ? `<button type="button" class="btn-ya-complete-rutina-sm" style="background: rgba(56, 189, 248, 0.18); color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); width: 100%;" onclick="iniciarRutinaDesdeHabito('${qp.rutinaId || qp.rutinaVinculada || ''}', '${qp.id}')" title="Debes entrar a la rutina para cerrarla (completa o incompleta)">🏋️ Entrar a la Rutina ▶</button>`
+                        : `<button type="button" class="btn-cumplir-penitencia-sm" onclick="cumplirPenitenciaQuest('${qp.id}')">✓ Cumplir Castigo</button>`;
                     return `
                     <div class="alerta-penitencia-item">
                         <div class="alerta-penitencia-item-body">
@@ -3219,16 +3234,13 @@ function renderizarQuestsDiarios() {
                                 <span class="badge-penitencia-exp">-${pExp} EXP</span>
                             </div>
                             <div class="alerta-penitencia-castigo">
-                                <strong>CASTIGO OBLIGATORIO:</strong> ${pNom}
+                                <strong>${reqEnRutinaPen ? 'LOCK DE RUTINA:' : 'CASTIGO OBLIGATORIO:'}</strong> ${reqEnRutinaPen ? 'Solo se cierra al entrar y finalizar la rutina' : pNom}
                             </div>
                             ${pDesc}
                             ${pMotivo}
                         </div>
                         <div class="alerta-penitencia-item-actions">
-                            ${btnYaCumpliRut}
-                            <button type="button" class="btn-cumplir-penitencia-sm" onclick="cumplirPenitenciaQuest('${qp.id}')">
-                                ✓ Cumplir Castigo
-                            </button>
+                            ${accionesPenHtml}
                         </div>
                     </div>`;
                 }).join('');
@@ -3422,8 +3434,12 @@ function renderizarQuestsDiarios() {
                 : '';
 
             // Botones de acción uniformes para fila responsive
+            var reqEnRutina = questRequiereCompletarEnRutina(q);
             var botonesAccion = '';
-            if (esLibre) {
+            if (reqEnRutina && !esCompletada && !esPenitenciaCumplida) {
+                var rutRefId = q.rutinaId || q.rutinaVinculada || '';
+                botonesAccion = `<button type="button" class="btn-qd-action" style="background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); font-weight: 800; width: 100%;" onclick="iniciarRutinaDesdeHabito('${rutRefId}', '${q.id}')" title="Entra a la rutina para completarla o finalizarla">🏋️ Entrar a la Rutina ▶</button>`;
+            } else if (esLibre) {
                 if (esCompletada) {
                     var btnRutinaHecha = q.rutinaId ? `<button type="button" class="btn-qd-timer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3);" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')">👁️ Rutina</button>` : '';
                     botonesAccion = btnRutinaHecha + `<button class="btn-qd-action btn-qd-done" disabled>✓ Cumplido</button>`;
@@ -3434,10 +3450,7 @@ function renderizarQuestsDiarios() {
                     botonesAccion = `${btnRutinaDirecto}<button class="btn-qd-action btn-qd-success" onclick="completarQuestDiaria('${q.id}')">✓ Completar</button>`;
                 }
             } else if (esPenalizada) {
-                var btnYaCompCard = (q.rutinaId || q.rutinaNombre)
-                    ? `<button type="button" class="btn-ya-complete-rutina-sm" onclick="confirmarRutinaYaRealizadaQuest('${q.id}')">✓ Ya completé</button>`
-                    : '';
-                botonesAccion = `${btnYaCompCard}<button class="btn-qd-action btn-qd-danger" onclick="cumplirPenitenciaQuest('${q.id}')">💀 Penitencia</button>`;
+                botonesAccion = `<button class="btn-qd-action btn-qd-danger" onclick="cumplirPenitenciaQuest('${q.id}')">💀 Penitencia</button>`;
             } else if (esCompletada) {
                 var btnRutinaComp = q.rutinaId ? `<button type="button" class="btn-qd-timer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3);" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')">👁️ Rutina</button>` : '';
                 botonesAccion = btnRutinaComp + `<button class="btn-qd-action btn-qd-done" disabled>✓ Hecho</button>`;
@@ -3983,6 +3996,14 @@ function completarQuestDiaria(id) {
     var q = APP_STATE.questsDiarios.find(function(item) { return String(item.id) === String(id); });
     if (!q) return;
 
+    if (questRequiereCompletarEnRutina(q)) {
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('Entra a la rutina para completarla o finalizarla', '🏋️');
+        }
+        iniciarRutinaDesdeHabito(q.rutinaId || q.rutinaVinculada || '', q.id);
+        return;
+    }
+
     if (q.estado === 'penalizada') {
         alert("Esta quest fue penalizada porque expiró su tiempo. Debes pagar la penitencia para limpiarla.");
         return;
@@ -4043,6 +4064,14 @@ function cumplirPenitenciaQuest(id) {
     if (!APP_STATE.questsDiarios) return;
     var q = APP_STATE.questsDiarios.find(function(item) { return String(item.id) === String(id); });
     if (!q) return;
+
+    if (questRequiereCompletarEnRutina(q)) {
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('La urgencia se cierra al finalizar la rutina desde adentro', '🏋️');
+        }
+        iniciarRutinaDesdeHabito(q.rutinaId || q.rutinaVinculada || '', q.id);
+        return;
+    }
 
     var castigo = q.penitenciaNombre || q.penitencia || "30 Flexiones";
     var instruc = q.penitenciaDesc ? "\n\nInstrucciones:\n" + q.penitenciaDesc : "";

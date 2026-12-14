@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.77)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.78)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.77
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.78
             Esta versión nativa incluye:
+            - 🔒 **Bloqueo de Cierre Manual en Hábitos con Rutina Vinculada (v11.78)**:
+              - Los hábitos/misiones vinculados a una rutina (como `Entrenar: Rutina Matutina`) ya no permiten marcarse como hechos ni cerrar su urgencia/penitencia desde fuera.
+              - Muestran únicamente **`🏋️ Entrar a la Rutina ▶`** y la urgencia se cierra automáticamente al finalizar la rutina desde adentro (con ejercicios completos o incompleta).
             - 📆 **Total Obligatorio de Quincena en Deudas (v11.77)**:
               - Muestra automáticamente el total de cuotas fijas de la **quincena en curso** (`1–15` o `16–30/31`) con el desglose de cada producto y **excluyendo las deudas a tu ritmo**.
               - Al completar los pagos de una quincena, avanza automáticamente a la siguiente quincena (y muestra además un adelanto del total de la próxima quincena).

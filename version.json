@@ -1,5 +1,5 @@
 {
-  "version": "11.77",
+  "version": "11.78",
   "fecha": "2026-12-14",
-  "resumen": "Total de Cuotas Fijas de la Quincena en Curso en Deudas (v11.77): muestra el monto total exacto que debes pagar en la quincena activa (1–15 o 16–fin de mes) con el desglose de cada producto y excluyendo automáticamente las deudas 'a tu ritmo', avanzando automáticamente a la siguiente quincena al completar los pagos."
+  "resumen": "Cierre Exclusivo desde la Rutina para Hábitos Vinculados (v11.78): los hábitos/misiones vinculados a una rutina ya no permiten marcarse como completados ni cerrar su urgencia/penitencia desde afuera; solo ofrecen '🏋️ Entrar a la Rutina ▶' y la urgencia se cierra automáticamente al terminar o salir de la rutina."
 }
