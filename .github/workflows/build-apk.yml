@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.67)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.68)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.67
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.68
             Esta versión nativa incluye:
+            - 🏋️ **Orden Exacto de Ejercicios al Editar/Guardar Rutinas (v11.68)**:
+              - **Cero reasignaciones involuntarias**: Al editar una rutina (por ejemplo para agregar más series o cambiar pesos) se conserva exactamente el orden original de sus ejercicios en vez de reordenarlos según el Arsenal global.
+              - **Reordenamiento directo (`#1, #2...` + `↑ / ↓`)**: Al editar o crear una rutina, los ejercicios seleccionados aparecen ordenados arriba con su número y flechas `↑ / ↓` para moverlos a tu gusto antes de guardar.
             - 📱 **Rediseño Móvil & Escalabilidad en Acciones y Desarrollo (v11.67)**:
               - **Cabecera compacta y acciones limpias**: Botón `◀` y título `Acciones y Desarrollo` fusionados en una fila (sin subtítulo en móvil), **Penitencias** como botón de icono superior (`⚙️`) y **+ Nuevo Hábito / Misión** alineado con los filtros.
               - **Gráficas unificadas & tarjetas compactas**: Gráfica detallada (`Día / Semana / Mes`) integrada dentro del acordeón `Ver panel`, detalles secundarios (`Omitible`, `-30 EXP`) dentro de `▼`, y misiones completadas colapsadas automáticamente a una sola línea fina al final de la lista.

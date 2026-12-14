@@ -1,5 +1,5 @@
 {
-  "version": "11.67",
+  "version": "11.68",
   "fecha": "2026-12-14",
-  "resumen": "Rediseño Móvil & Escalabilidad en Acciones y Desarrollo (v11.67): cabecera compacta en una fila sin subtítulo en móvil, Penitencias como icono superior y + Nuevo alineado con filtros, gráficas unificadas dentro de 'Ver panel', tarjetas más compactas con completadas auto-colapsadas al final en una línea, botones de tiempo de Skills en cuadrícula 2x2 y margen inferior libre sobre el dock flotante."
+  "resumen": "Preservación y Reordenamiento Exacto de Ejercicios en Rutinas (v11.68): editar una rutina (para ajustar series/reps/peso) ya conserva el orden exacto original en lugar de reordenar según el Arsenal, muestra los ejercicios elegidos arriba en su orden (#1, #2...) y añade botones ↑ / ↓ dentro del editor para reordenarlos."
 }

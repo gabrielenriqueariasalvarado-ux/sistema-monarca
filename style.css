@@ -32223,3 +32223,62 @@ button.ia-tool-chip.is-clickable:hover {
         justify-content: center;
     }
 }
+
+/* Controles de orden explícito en Modal Crear/Editar Rutina */
+.rutina-modal-order-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.rutina-order-pos-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.36);
+    color: #7dd3fc;
+}
+
+.btn-rutina-order-step {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 7px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(15, 23, 42, 0.85);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-rutina-order-step:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: rgba(56, 189, 248, 0.5);
+    color: #ffffff;
+}
+
+.btn-rutina-order-step:disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+}
+
+@media (pointer: coarse) {
+    .btn-rutina-order-step {
+        width: 32px;
+        height: 32px;
+    }
+}

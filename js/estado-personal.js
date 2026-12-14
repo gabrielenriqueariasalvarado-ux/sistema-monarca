@@ -4437,17 +4437,151 @@ function calcularEtapasDropset(pesoTotal) {
 }
 
 var SUBFILTRO_RUTINA_MODAL_ACTIVO = 'todos';
+var ORDEN_EJERCICIOS_MODAL_RUTINA = [];
+
+function _indiceEnOrdenModalRutina(ejId, esMental) {
+    var key = String(ejId);
+    var mentalFlag = Boolean(esMental);
+    for (var i = 0; i < ORDEN_EJERCICIOS_MODAL_RUTINA.length; i++) {
+        var it = ORDEN_EJERCICIOS_MODAL_RUTINA[i];
+        if (it && String(it.id) === key && Boolean(it.esMental) === mentalFlag) return i;
+    }
+    return -1;
+}
+
+function _sincronizarOrdenConCheckboxesModalRutina() {
+    var marcados = [];
+    document.querySelectorAll('input[name="ejercicios_rutina_check"]:checked').forEach(function(c) {
+        marcados.push({ id: String(c.value), esMental: false });
+    });
+    document.querySelectorAll('input[name="ejercicios_mentales_rutina_check"]:checked').forEach(function(c) {
+        marcados.push({ id: String(c.value), esMental: true });
+    });
+    var presentes = {};
+    marcados.forEach(function(m) {
+        presentes[(m.esMental ? 'M:' : 'F:') + m.id] = m;
+    });
+    var depurado = [];
+    var usados = {};
+    ORDEN_EJERCICIOS_MODAL_RUTINA.forEach(function(it) {
+        if (!it) return;
+        var k = (it.esMental ? 'M:' : 'F:') + String(it.id);
+        if (presentes[k] && !usados[k]) {
+            depurado.push({ id: String(it.id), esMental: Boolean(it.esMental) });
+            usados[k] = true;
+        }
+    });
+    marcados.forEach(function(m) {
+        var k = (m.esMental ? 'M:' : 'F:') + m.id;
+        if (!usados[k]) {
+            depurado.push(m);
+            usados[k] = true;
+        }
+    });
+    ORDEN_EJERCICIOS_MODAL_RUTINA = depurado;
+}
+
+function actualizarBadgesOrdenModalRutina() {
+    _sincronizarOrdenConCheckboxesModalRutina();
+    var total = ORDEN_EJERCICIOS_MODAL_RUTINA.length;
+    document.querySelectorAll('.rutina-modal-order-controls').forEach(function(el) {
+        el.style.display = 'none';
+    });
+    ORDEN_EJERCICIOS_MODAL_RUTINA.forEach(function(item, idx) {
+        var ctrlId = (item.esMental ? 'order_ctrl_men_' : 'order_ctrl_fis_') + item.id;
+        var ctrl = document.getElementById(ctrlId);
+        if (!ctrl) return;
+        ctrl.style.display = 'inline-flex';
+        var badge = ctrl.querySelector('.rutina-order-pos-badge');
+        if (badge) badge.textContent = '#' + (idx + 1);
+        var btnUp = ctrl.querySelector('.btn-rutina-order-up');
+        var btnDn = ctrl.querySelector('.btn-rutina-order-dn');
+        if (btnUp) btnUp.disabled = (idx === 0);
+        if (btnDn) btnDn.disabled = (idx === total - 1);
+    });
+}
+
+function reordenarTarjetasSeleccionadasEnModalRutina() {
+    var contCheck = document.getElementById('modal-rutina-checklist-ejercicios');
+    if (!contCheck) return;
+    _sincronizarOrdenConCheckboxesModalRutina();
+    if (ORDEN_EJERCICIOS_MODAL_RUTINA.length === 0) return;
+
+    var anchor = contCheck.firstChild;
+    var firstHeader = contCheck.querySelector('.rutina-modal-section-sep');
+    if (firstHeader && firstHeader === anchor) {
+        anchor = firstHeader.nextSibling;
+    }
+    ORDEN_EJERCICIOS_MODAL_RUTINA.forEach(function(item) {
+        var cardId = (item.esMental ? 'card_ej_mental_' : 'card_ej_rutina_') + item.id;
+        var card = document.getElementById(cardId);
+        if (!card || card.parentElement !== contCheck) return;
+        if (item.esMental) {
+            var mentalSep = contCheck.querySelector('.rutina-modal-section-sep-mental');
+            if (mentalSep) {
+                contCheck.appendChild(card);
+                return;
+            }
+        }
+        contCheck.insertBefore(card, anchor);
+    });
+}
+
+function moverOrdenEjercicioModalRutina(ejId, esMental, delta, event) {
+    if (event) {
+        if (event.stopPropagation) event.stopPropagation();
+        if (event.preventDefault) event.preventDefault();
+    }
+    _sincronizarOrdenConCheckboxesModalRutina();
+    var idx = _indiceEnOrdenModalRutina(ejId, esMental);
+    if (idx === -1) return;
+    var targetIdx = idx + delta;
+    if (targetIdx < 0 || targetIdx >= ORDEN_EJERCICIOS_MODAL_RUTINA.length) return;
+    var tmp = ORDEN_EJERCICIOS_MODAL_RUTINA[idx];
+    ORDEN_EJERCICIOS_MODAL_RUTINA[idx] = ORDEN_EJERCICIOS_MODAL_RUTINA[targetIdx];
+    ORDEN_EJERCICIOS_MODAL_RUTINA[targetIdx] = tmp;
+    reordenarTarjetasSeleccionadasEnModalRutina();
+    actualizarBadgesOrdenModalRutina();
+}
 
 function alCambiarCheckEjercicioRutina(ejId) {
     var card = document.getElementById('card_ej_rutina_' + ejId);
     var chk = document.getElementById('chk_rutina_' + ejId);
     if (!card || !chk) return;
+    var idxOrd = _indiceEnOrdenModalRutina(ejId, false);
     if (chk.checked) {
         card.classList.add('selected');
+        if (idxOrd === -1) {
+            ORDEN_EJERCICIOS_MODAL_RUTINA.push({ id: String(ejId), esMental: false });
+        }
     } else {
         card.classList.remove('selected');
+        if (idxOrd !== -1) {
+            ORDEN_EJERCICIOS_MODAL_RUTINA.splice(idxOrd, 1);
+        }
     }
     actualizarContadorEjerciciosSeleccionadosRutina();
+    actualizarBadgesOrdenModalRutina();
+}
+
+function alCambiarCheckEjercicioMentalRutina(ejId) {
+    var card = document.getElementById('card_ej_mental_' + ejId);
+    var chk = document.querySelector('input[name="ejercicios_mentales_rutina_check"][value="' + ejId + '"]');
+    if (!card || !chk) return;
+    var idxOrd = _indiceEnOrdenModalRutina(ejId, true);
+    if (chk.checked) {
+        card.classList.add('selected');
+        if (idxOrd === -1) {
+            ORDEN_EJERCICIOS_MODAL_RUTINA.push({ id: String(ejId), esMental: true });
+        }
+    } else {
+        card.classList.remove('selected');
+        if (idxOrd !== -1) {
+            ORDEN_EJERCICIOS_MODAL_RUTINA.splice(idxOrd, 1);
+        }
+    }
+    actualizarContadorEjerciciosSeleccionadosRutina();
+    actualizarBadgesOrdenModalRutina();
 }
 
 function actualizarContadorEjerciciosSeleccionadosRutina() {
@@ -4685,7 +4819,7 @@ function actualizarChecklistRutinaSegunTipo(tipo) {
 
     if (tipoSel === 'fisica' || tipoSel === 'hibrida') {
         if (tipoSel === 'hibrida') {
-            html += '<div style="font-weight: 800; font-size: 11.5px; text-transform: uppercase; color: #f8fafc; margin: 4px 0 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 4px;">🏋️ Ejercicios Físicos:</div>';
+            html += '<div class="rutina-modal-section-sep" style="font-weight: 800; font-size: 11.5px; text-transform: uppercase; color: #f8fafc; margin: 4px 0 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 4px;">🏋️ Ejercicios Físicos:</div>';
         }
         if (eFisicos.length === 0) {
             html += '<div style="color: #9ca3af; font-size: 12px; padding: 12px; text-align: center;">No tienes ejercicios físicos creados en tu Arsenal.</div>';
@@ -4738,7 +4872,7 @@ function actualizarChecklistRutinaSegunTipo(tipo) {
                 html += `
                 <div class="routine-checklist-card" id="card_ej_rutina_${ej.id}">
                     <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
-                        <label style="display: flex; align-items: flex-start; gap: 10px; flex: 1; cursor: pointer; margin: 0;">
+                        <label style="display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; cursor: pointer; margin: 0;">
                             <input type="checkbox" name="ejercicios_rutina_check" value="${ej.id}" id="chk_rutina_${ej.id}" onchange="alCambiarCheckEjercicioRutina('${ej.id}')" style="margin-top: 3px; width: 18px; height: 18px; accent-color: #38bdf8; cursor: pointer;">
                             <div style="flex: 1; min-width: 0;">
                                 <strong class="routine-checklist-title">${ej.nombre}</strong>
@@ -4747,6 +4881,11 @@ function actualizarChecklistRutinaSegunTipo(tipo) {
                                 </div>
                             </div>
                         </label>
+                        <div class="rutina-modal-order-controls" id="order_ctrl_fis_${ej.id}" style="display: none;">
+                            <span class="rutina-order-pos-badge">#1</span>
+                            <button type="button" class="btn-rutina-order-step btn-rutina-order-up" onclick="moverOrdenEjercicioModalRutina('${ej.id}', false, -1, event)" title="Subir orden" aria-label="Subir ejercicio">↑</button>
+                            <button type="button" class="btn-rutina-order-step btn-rutina-order-dn" onclick="moverOrdenEjercicioModalRutina('${ej.id}', false, 1, event)" title="Bajar orden" aria-label="Bajar ejercicio">↓</button>
+                        </div>
                     </div>
 
                     <!-- PANEL DE PARÁMETROS Y MODALIDADES -->
@@ -4803,7 +4942,7 @@ function actualizarChecklistRutinaSegunTipo(tipo) {
 
     if (tipoSel === 'mental' || tipoSel === 'hibrida') {
         if (tipoSel === 'hibrida') {
-            html += '<div style="font-weight: 800; font-size: 11.5px; text-transform: uppercase; color: #c084fc; margin: 14px 0 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 4px;">🧠 Ejercicios Mentales / Cognitivos:</div>';
+            html += '<div class="rutina-modal-section-sep rutina-modal-section-sep-mental" style="font-weight: 800; font-size: 11.5px; text-transform: uppercase; color: #c084fc; margin: 14px 0 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 4px;">🧠 Ejercicios Mentales / Cognitivos:</div>';
         }
         if (eMentales.length === 0) {
             html += '<div style="color: #9ca3af; font-size: 12px; padding: 12px; text-align: center;">No tienes protocolos mentales creados.</div>';
@@ -4813,13 +4952,20 @@ function actualizarChecklistRutinaSegunTipo(tipo) {
                     (APP_STATE.musculosMentales[ec.musculoPrincipal].icono + ' ' + APP_STATE.musculosMentales[ec.musculoPrincipal].nombre) : (ec.musculoPrincipal || 'Foco');
                 html += `
                 <div class="routine-checklist-card" id="card_ej_mental_${ec.id}">
-                    <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; margin: 0;">
-                        <input type="checkbox" name="ejercicios_mentales_rutina_check" value="${ec.id}" onchange="actualizarContadorEjerciciosSeleccionadosRutina()" style="margin-top: 3px; width: 18px; height: 18px; accent-color: #c084fc; cursor: pointer;">
-                        <div style="flex: 1;">
-                            <strong style="color: #c084fc; font-size: 13.5px; display: block; margin-bottom: 2px;">🧠 ${ec.nombre}</strong>
-                            <div style="font-size: 11.5px; color: #94a3b8;">⏱️ ${ec.duracionMinutos || 15} min · ${muscP} (+${ec.fatigaEstimada || 15}% fatiga SNC · +${ec.expRecompensa || 25} EXP)</div>
+                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+                        <label style="display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; cursor: pointer; margin: 0;">
+                            <input type="checkbox" name="ejercicios_mentales_rutina_check" value="${ec.id}" onchange="alCambiarCheckEjercicioMentalRutina('${ec.id}')" style="margin-top: 3px; width: 18px; height: 18px; accent-color: #c084fc; cursor: pointer;">
+                            <div style="flex: 1; min-width: 0;">
+                                <strong style="color: #c084fc; font-size: 13.5px; display: block; margin-bottom: 2px;">🧠 ${ec.nombre}</strong>
+                                <div style="font-size: 11.5px; color: #94a3b8;">⏱️ ${ec.duracionMinutos || 15} min · ${muscP} (+${ec.fatigaEstimada || 15}% fatiga SNC · +${ec.expRecompensa || 25} EXP)</div>
+                            </div>
+                        </label>
+                        <div class="rutina-modal-order-controls" id="order_ctrl_men_${ec.id}" style="display: none;">
+                            <span class="rutina-order-pos-badge">#1</span>
+                            <button type="button" class="btn-rutina-order-step btn-rutina-order-up" onclick="moverOrdenEjercicioModalRutina('${ec.id}', true, -1, event)" title="Subir orden" aria-label="Subir ejercicio">↑</button>
+                            <button type="button" class="btn-rutina-order-step btn-rutina-order-dn" onclick="moverOrdenEjercicioModalRutina('${ec.id}', true, 1, event)" title="Bajar orden" aria-label="Bajar ejercicio">↓</button>
                         </div>
-                    </label>
+                    </div>
                 </div>`;
             });
         }
@@ -4923,6 +5069,7 @@ function abrirModalNuevaRutina() {
     if (selPl) selPl.value = "";
 
     SUBFILTRO_RUTINA_MODAL_ACTIVO = 'todos';
+    ORDEN_EJERCICIOS_MODAL_RUTINA = [];
     var pills = document.querySelectorAll('.rutina-cat-pill');
     pills.forEach(function(p) { p.classList.remove('active'); });
     var pTodos = document.querySelector('.rutina-cat-pill[data-cat="todos"]');
@@ -4995,6 +5142,11 @@ function abrirModalEditarRutina(rutinaIdOIdx, event) {
     }
 
     SUBFILTRO_RUTINA_MODAL_ACTIVO = 'todos';
+    ORDEN_EJERCICIOS_MODAL_RUTINA = (rutina.ejercicios && Array.isArray(rutina.ejercicios))
+        ? rutina.ejercicios
+            .filter(function(ejRut) { return ejRut && ejRut.id != null; })
+            .map(function(ejRut) { return { id: String(ejRut.id), esMental: Boolean(ejRut.esMental) }; })
+        : [];
     var pills = document.querySelectorAll('.rutina-cat-pill');
     pills.forEach(function(p) { p.classList.remove('active'); });
     var pTodos = document.querySelector('.rutina-cat-pill[data-cat="todos"]');
@@ -5002,12 +5154,15 @@ function abrirModalEditarRutina(rutinaIdOIdx, event) {
 
     actualizarChecklistRutinaSegunTipo(inTipo ? inTipo.value : 'fisica');
 
-    // Marcar ejercicios seleccionados y precargar sus valores configurados
+    // Marcar ejercicios seleccionados y precargar sus valores configurados respetando el orden guardado
     if (rutina.ejercicios && Array.isArray(rutina.ejercicios)) {
         rutina.ejercicios.forEach(function(ejRut) {
             if (ejRut.esMental) {
                 var chkM = document.querySelector('input[name="ejercicios_mentales_rutina_check"][value="' + ejRut.id + '"]');
-                if (chkM) chkM.checked = true;
+                if (chkM) {
+                    chkM.checked = true;
+                    alCambiarCheckEjercicioMentalRutina(ejRut.id);
+                }
             } else {
                 var chkF = document.getElementById('chk_rutina_' + ejRut.id);
                 if (!chkF) {
@@ -5055,7 +5210,9 @@ function abrirModalEditarRutina(rutinaIdOIdx, event) {
         });
     }
 
+    reordenarTarjetasSeleccionadasEnModalRutina();
     actualizarContadorEjerciciosSeleccionadosRutina();
+    actualizarBadgesOrdenModalRutina();
 
     var m = document.getElementById('modal-nueva-rutina');
     if (m) m.style.display = 'flex';
@@ -5091,12 +5248,47 @@ function confirmarAgregarRutina() {
         return;
     }
 
+    _sincronizarOrdenConCheckboxesModalRutina();
+
+    var mapaFisicosById = {};
+    (APP_STATE.ejercicios || []).forEach(function(e) {
+        if (e && e.id != null) mapaFisicosById[String(e.id)] = e;
+    });
+    var mapaMentalesById = {};
+    (APP_STATE.ejerciciosCerebrales || []).forEach(function(ec) {
+        if (ec && ec.id != null) mapaMentalesById[String(ec.id)] = ec;
+    });
+
+    var mapaPreviosById = {};
+    if (editId && Array.isArray(APP_STATE.rutinas)) {
+        var rutPrev = APP_STATE.rutinas.find(function(r) { return r && (r.id === editId || r.codigo === editId); });
+        if (!rutPrev && editId.startsWith('RUT_IDX_')) {
+            var rPrevIdx = parseInt(editId.replace('RUT_IDX_', ''), 10);
+            if (!isNaN(rPrevIdx) && APP_STATE.rutinas[rPrevIdx]) rutPrev = APP_STATE.rutinas[rPrevIdx];
+        }
+        if (rutPrev && Array.isArray(rutPrev.ejercicios)) {
+            rutPrev.ejercicios.forEach(function(ejPrev) {
+                if (ejPrev && ejPrev.id != null) {
+                    mapaPreviosById[(ejPrev.esMental ? 'M:' : 'F:') + String(ejPrev.id)] = ejPrev;
+                }
+            });
+        }
+    }
+
     var selectedEjercicios = [];
 
-    var idsFisicos = Array.from(checkFisicos).map(function(c) { return c.value; });
-    (APP_STATE.ejercicios || []).forEach(function(e) {
-        if (idsFisicos.includes(String(e.id))) {
+    ORDEN_EJERCICIOS_MODAL_RUTINA.forEach(function(entry) {
+        if (!entry) return;
+        var ejKey = String(entry.id);
+        if (!entry.esMental) {
+            var e = mapaFisicosById[ejKey];
+            if (!e) return;
+            var prevEj = mapaPreviosById['F:' + ejKey] || null;
             var item = JSON.parse(JSON.stringify(e));
+            if (prevEj) {
+                if (prevEj.esPrincipal !== undefined) item.esPrincipal = prevEj.esPrincipal;
+                if (prevEj.grupoObjetivo !== undefined) item.grupoObjetivo = prevEj.grupoObjetivo;
+            }
             item.esMental = false;
 
             var inCustomSeries = document.getElementById('series_rutina_custom_' + e.id);
@@ -5111,7 +5303,7 @@ function confirmarAgregarRutina() {
             var repsDefault = esTiempoEj
                 ? ((typeof obtenerTiempoBaseEjercicio === 'function') ? obtenerTiempoBaseEjercicio(e) : (e.tiempoSegundos || 60))
                 : obtenerRepsPromedioEjercicio(e);
-            
+
             var parsedSeries = inCustomSeries ? parseInt(inCustomSeries.value) : (e.series != null ? e.series : 1);
             if (isNaN(parsedSeries) || parsedSeries < 0) parsedSeries = 0;
             var esSerieCero = (parsedSeries === 0) || (btnSerieCero ? btnSerieCero.classList.contains('active') : false);
@@ -5149,12 +5341,9 @@ function confirmarAgregarRutina() {
             }
 
             selectedEjercicios.push(item);
-        }
-    });
-
-    var idsMentales = Array.from(checkMentales).map(function(c) { return c.value; });
-    (APP_STATE.ejerciciosCerebrales || []).forEach(function(ec) {
-        if (idsMentales.includes(String(ec.id))) {
+        } else {
+            var ec = mapaMentalesById[ejKey];
+            if (!ec) return;
             selectedEjercicios.push({
                 id: ec.id,
                 nombre: ec.nombre,
