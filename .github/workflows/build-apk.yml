@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.69)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.70)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.69
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.70
             Esta versión nativa incluye:
+            - ⚖️ **Mancuernas en Libras (`lb`) + Cambio `kg ⇄ lb` en Vivo (v11.70)**:
+              - **Libras por defecto en mancuernas**: Todos los ejercicios con implemento `Mancuerna` (y al crear uno nuevo seleccionando Mancuerna) usan `lb` automáticamente.
+              - **Editable en tiempo real durante la rutina**: Toca el botón `lb ⇄` / `kg ⇄` junto a la carga o en la cabecera del ejercicio para alternar entre libras y kilos al instante; actualiza series, fatiga, Dropset/Rest-Pause y guarda tu preferencia automáticamente.
             - 🔥 **Plan al Fallo en Tiempo Real (Dropset + Rest-Pause) (v11.69)**:
               - **Modo Rest-Pause automático para cargas bajas/indivisibles**: Si un ejercicio usa `≤ 2.5 kg` (como `1 kg`) o peso corporal (`0 kg`), el plan cambia automáticamente a **Rest-Pause al Fallo (4 etapas · misma carga con pausas de 15s)** en vez de sugerir bajadas imposibles.
               - **Recálculo en vivo por Carga y Reps**: Al ajustar `CARGA` o `REPS` en tiempo real durante la rutina (y en el editor), las 4 etapas dividen al instante el peso y las repeticiones objetivo según la 1ª etapa.

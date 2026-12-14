@@ -1,5 +1,5 @@
 {
-  "version": "11.69",
+  "version": "11.70",
   "fecha": "2026-12-14",
-  "resumen": "Plan al Fallo en Tiempo Real (Dropset + Rest-Pause para cargas indivisibles) (v11.69): al ajustar Carga o Reps en una serie FINAL AL FALLO, el plan de 4 etapas se recalcula al instante dividiendo las repeticiones según tu 1ª etapa, y si el peso es indivisible (≤ 2.5 kg o peso corporal) cambia automáticamente a Rest-Pause al Fallo con pausas de 15s."
+  "resumen": "Mancuernas en Libras por Defecto + Selector kg/lb en Vivo durante la Rutina (v11.70): los ejercicios con mancuernas usan libras (lb) automáticamente, el selector del modal cambia a lb al elegir Mancuerna y ahora puedes tocar el botón kg ⇄ / lb ⇄ directamente en cualquier serie o cabecera durante la rutina para cambiar y guardar la unidad en tiempo real."
 }

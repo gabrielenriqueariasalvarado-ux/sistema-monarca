@@ -3352,7 +3352,8 @@ function parsearEjercicioTextoOJson(raw) {
             else if (/corporal|calistenia|peso corporal|bodyweight/.test(imp)) imp = 'peso_corporal';
             else imp = 'mancuerna';
 
-            var unidad = (item.unidadPeso || item.unidad || item.unit || "kg").toLowerCase();
+            var rawUnidad = item.unidadPeso || item.unidad || item.unit;
+            var unidad = rawUnidad ? String(rawUnidad).toLowerCase() : (imp === 'mancuerna' ? 'lb' : 'kg');
             if (/lb|libra/.test(unidad)) unidad = 'lb'; else unidad = 'kg';
 
             var peso = parseFloat(item.pesoReferencia || item.peso || item.weight) || 0;
@@ -3711,7 +3712,7 @@ function abrirModalEditarEjercicio(id) {
     if (inProm) inProm.value = ej.repeticionesPromedio || 10;
     if (inImp) inImp.value = ej.implemento || ej.equipamiento || "barra";
     if (inTipo) inTipo.value = ej.tipo || "gym";
-    if (inUni) inUni.value = ej.unidadPeso || "kg";
+    if (inUni) inUni.value = obtenerUnidadPesoEjercicio(ej);
 
     // Cargar modalidad de esfuerzo (repeticiones vs tiempo isométrico)
     var inTSeg = document.getElementById('modal-ejercicio-tiempo-segundos');
@@ -3864,6 +3865,7 @@ function confirmarAgregarEjercicio() {
             APP_STATE.ejercicios[idxExistente].implemento = implemento;
             APP_STATE.ejercicios[idxExistente].equipamiento = implemento;
             APP_STATE.ejercicios[idxExistente].unidadPeso = unidadPeso;
+            APP_STATE.ejercicios[idxExistente].unidadPesoManual = true;
             APP_STATE.ejercicios[idxExistente].especificaciones = desc || "Técnica biomecánica controlada.";
             APP_STATE.ejercicios[idxExistente].descripcion = desc || "Técnica biomecánica controlada.";
             APP_STATE.ejercicios[idxExistente].musculoPrincipal = muscPrincipal;
@@ -3912,6 +3914,7 @@ function confirmarAgregarEjercicio() {
         implemento: implemento,
         equipamiento: implemento,
         unidadPeso: unidadPeso,
+        unidadPesoManual: true,
         compuesto: esCompuesto,
         especificaciones: desc || "Técnica biomecánica controlada.",
         descripcion: desc || "Técnica biomecánica controlada.",
@@ -4094,7 +4097,7 @@ function generarCardEjercicioFisicoHtml(ej) {
         : ((ej.pesoReferencia != null && ej.pesoReferencia !== '' && !isNaN(parseFloat(ej.pesoReferencia)))
             ? parseFloat(ej.pesoReferencia)
             : ((ej.tipo === 'calistenia' || ej.tipo === 'movilidad') ? null : 80));
-    var unidadPeso = ej.unidadPeso || 'kg';
+    var unidadPeso = obtenerUnidadPesoEjercicio(ej);
     var pesoBadgeHtml = (pesoNum != null && pesoNum > 0)
         ? `<span class="badge-exercise-peso">⚡ Base: ${pesoNum} ${unidadPeso}</span>`
         : '';
@@ -4343,6 +4346,158 @@ function cargarGym() {
 }
 
 // ==========================================================================
+// UNIDAD DE PESO INTELIGENTE (MANCUERNAS = LB POR DEFECTO) + TOGGLE EN VIVO (v11.70)
+// ==========================================================================
+function esEjercicioConMancuernas(ej) {
+    if (!ej) return false;
+    var imp = String(ej.implemento || ej.equipamiento || '').toLowerCase().trim();
+    if (imp === 'mancuerna' || imp === 'mancuernas' || imp === 'dumbbell' || imp === 'dumbbells') return true;
+    var nom = String(ej.nombre || '').toLowerCase();
+    return /mancuerna|dumbbell/.test(nom);
+}
+
+function obtenerUnidadPesoEjercicio(ej) {
+    if (!ej) return 'kg';
+    if (ej.unidadPesoManual && (ej.unidadPeso === 'kg' || ej.unidadPeso === 'lb')) {
+        return ej.unidadPeso;
+    }
+    if (esEjercicioConMancuernas(ej)) {
+        return 'lb';
+    }
+    return (ej.unidadPeso && String(ej.unidadPeso).toLowerCase() === 'lb') ? 'lb' : 'kg';
+}
+
+function alCambiarImplementoModalEjercicio() {
+    var inImp = document.getElementById('modal-ejercicio-implemento');
+    var inUni = document.getElementById('modal-ejercicio-unidad-peso');
+    if (!inImp || !inUni) return;
+    if (inImp.value === 'mancuerna') {
+        inUni.value = 'lb';
+    } else if (!ID_EJERCICIO_EN_EDICION) {
+        inUni.value = 'kg';
+    }
+    if (typeof actualizarPromedioRepsModal === 'function') {
+        actualizarPromedioRepsModal();
+    }
+}
+
+function alternarUnidadPesoEnRutina(ejIdx, event) {
+    if (event) {
+        if (event.stopPropagation) event.stopPropagation();
+        if (event.preventDefault) event.preventDefault();
+    }
+    if (!RUTINA_ACTIVA || !RUTINA_ACTIVA.rutina || !RUTINA_ACTIVA.rutina.ejercicios || !RUTINA_ACTIVA.rutina.ejercicios[ejIdx]) return;
+
+    var ej = RUTINA_ACTIVA.rutina.ejercicios[ejIdx];
+    var uActual = obtenerUnidadPesoEjercicio(ej);
+    var nuevaUnidad = (uActual === 'lb') ? 'kg' : 'lb';
+
+    ej.unidadPeso = nuevaUnidad;
+    ej.unidadPesoManual = true;
+
+    // Persistir preferencia en la rutina guardada y en el Arsenal de ejercicios
+    if (APP_STATE && Array.isArray(APP_STATE.rutinas) && RUTINA_ACTIVA.idx != null && APP_STATE.rutinas[RUTINA_ACTIVA.idx]) {
+        var rGuardada = APP_STATE.rutinas[RUTINA_ACTIVA.idx];
+        if (Array.isArray(rGuardada.ejercicios) && rGuardada.ejercicios[ejIdx]) {
+            rGuardada.ejercicios[ejIdx].unidadPeso = nuevaUnidad;
+            rGuardada.ejercicios[ejIdx].unidadPesoManual = true;
+        }
+    }
+    if (APP_STATE && Array.isArray(APP_STATE.ejercicios)) {
+        var nomNorm = String(ej.nombre || '').trim().toLowerCase();
+        var matchCat = APP_STATE.ejercicios.find(function(item) {
+            return item && ((ej.id && String(item.id) === String(ej.id)) || (item.nombre && nomNorm && item.nombre.trim().toLowerCase() === nomNorm));
+        });
+        if (matchCat) {
+            matchCat.unidadPeso = nuevaUnidad;
+            matchCat.unidadPesoManual = true;
+        }
+    }
+    if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) {
+        MonarcaDB.save(APP_STATE);
+    }
+
+    aplicarUnidadPesoEnDOMRutina(ejIdx, nuevaUnidad);
+    if (typeof guardarEstadoSesionActivaEnStorage === 'function') {
+        guardarEstadoSesionActivaEnStorage();
+    }
+}
+
+function aplicarUnidadPesoEnDOMRutina(ejIdx, unidad) {
+    if (!RUTINA_ACTIVA || !RUTINA_ACTIVA.rutina || !RUTINA_ACTIVA.rutina.ejercicios || !RUTINA_ACTIVA.rutina.ejercicios[ejIdx]) return;
+    var ej = RUTINA_ACTIVA.rutina.ejercicios[ejIdx];
+    var uPeso = unidad || obtenerUnidadPesoEjercicio(ej);
+    var esM = !!(ej.esMental || ej.tipo === 'mental');
+    if (esM) return;
+
+    var esSerieCero = (ej.series === 0 || ej.esSerieCero);
+    var numSeries = esSerieCero ? 1 : Math.max(1, parseInt(ej.series) || 3);
+    var pesoVal = ej.peso ? parseFloat(ej.peso) : null;
+    var esTiempoEj = (typeof esEjercicioDeTiempo === 'function')
+        ? esEjercicioDeTiempo(ej)
+        : ((ej.modalidadEsfuerzo === 'tiempo') || (ej.tiempoSegundos != null && ej.tiempoSegundos > 0));
+    var repsProm = obtenerRepsPromedioEjercicio(ej);
+    var tiempoBase = ej._tiempoBaseSesion || ej.tiempoSegundos || repsProm || 60;
+    var repsStr = esTiempoEj
+        ? ('⏱️ ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ') isométrico')
+        : (ej.repeticiones || '8-10 reps');
+
+    // 1. Actualizar chip de peso en cabecera del ejercicio
+    var pesoChip = document.getElementById('peso-chip-ej-' + ejIdx);
+    if (pesoChip && pesoVal) {
+        pesoChip.textContent = '⚖️ ' + pesoVal + ' ' + uPeso + ' ⇄';
+        pesoChip.classList.toggle('is-lb', uPeso === 'lb');
+    }
+    var metaSub = document.getElementById('meta-sub-ej-' + ejIdx);
+    if (metaSub && esSerieCero && pesoVal) {
+        if (esTiempoEj) {
+            var recSegs = Math.max(Number(ej.recordSerieCero) || 0, tiempoBase);
+            var recFmt = recSegs + 's (' + formatearTiempoMMSS(recSegs) + ')';
+            metaSub.textContent = pesoVal + ' ' + uPeso + ' · Meta: ' + recFmt;
+        } else {
+            var ultReps = ej.ultimaSerieCeroReps || repsProm || 0;
+            metaSub.textContent = pesoVal + ' ' + uPeso + ' · Meta: ' + ultReps + ' reps';
+        }
+    }
+
+    // 2. Actualizar todos los botones toggle kg/lb del ejercicio
+    var botonesUnidad = document.querySelectorAll('[data-unidad-ej="' + ejIdx + '"]');
+    botonesUnidad.forEach(function(btn) {
+        btn.textContent = uPeso + ' ⇄';
+        btn.classList.toggle('is-lb', uPeso === 'lb');
+    });
+
+    // 3. Actualizar cada serie (target, fatiga y plan Dropset/Rest-Pause al Fallo)
+    for (var s = 1; s <= numSeries; s++) {
+        var chk = document.getElementById('check-ej-' + ejIdx + '-s-' + s);
+        var targetEl = document.getElementById('target-ej-' + ejIdx + '-s-' + s);
+        var data = calcularFactorSerie(ejIdx, s);
+        if (targetEl) {
+            if (chk && chk.checked) {
+                if (data.esTiempo) {
+                    var lastreTxt = data.pesoReal > 0 ? (' · Lastre: ' + data.pesoReal + ' ' + uPeso) : '';
+                    targetEl.innerHTML = '<strong style="color: #10b981;">✓ ' + data.repsHechas + 's (' + formatearTiempoMMSS(data.repsHechas) + ')' + lastreTxt + '</strong> <span style="font-size: 11px; opacity: 0.85; color: #94a3b8;">(' + Math.round(data.factorTotal * 100) + '% fatiga)</span>';
+                } else {
+                    var cargaHechaTxt = data.pesoReal > 0 ? (data.pesoReal + ' ' + uPeso) : 'Corporal';
+                    targetEl.innerHTML = '<strong style="color: #10b981;">✓ ' + cargaHechaTxt + ' × ' + data.repsHechas + ' reps</strong> <span style="font-size: 11px; opacity: 0.85; color: #94a3b8;">(' + Math.round(data.factorTotal * 100) + '% fatiga)</span>';
+                }
+            } else {
+                var pesoInicialSerie = esSerieCero ? (ej.ultimoPesoSerieCero || 0) : (pesoVal != null ? pesoVal : 0);
+                var repsInicialesSerie = esTiempoEj ? tiempoBase : (esSerieCero ? (ej.ultimaSerieCeroReps || ej.recordSerieCero || repsProm) : repsProm);
+                var targetTxt = esSerieCero
+                    ? (esTiempoEj
+                        ? ('⏱️ Objetivo: superar ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')' + (pesoInicialSerie > 0 ? (' · ' + pesoInicialSerie + ' ' + uPeso) : ''))
+                        : ('Objetivo: superar ' + repsInicialesSerie + ' reps' + (pesoInicialSerie > 0 ? (' · ' + pesoInicialSerie + ' ' + uPeso) : '')))
+                    : (esTiempoEj ? ('⏱️ Meta: ' + tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')') : (repsStr + (pesoVal ? (' · Base: ' + pesoVal + ' ' + uPeso) : '')));
+                targetEl.textContent = targetTxt;
+            }
+        }
+        actualizarBadgeFatigaSerie(ejIdx, s, data);
+        actualizarPlanFalloSerieEnVivo(ejIdx, s);
+    }
+}
+
+// ==========================================================================
 // CÁLCULO BIOMECÁNICO DE DROPSET / REST-PAUSE AL FALLO EN 4 ETAPAS (v11.69)
 // ==========================================================================
 function calcularEtapasDropset(pesoTotal, repsBase, unidadPeso) {
@@ -4574,7 +4729,7 @@ function actualizarPlanFalloSerieEnVivo(ejIdx, serieNum) {
     var ej = (RUTINA_ACTIVA && RUTINA_ACTIVA.rutina && RUTINA_ACTIVA.rutina.ejercicios)
         ? RUTINA_ACTIVA.rutina.ejercicios[ejIdx]
         : null;
-    var uPeso = (ej && ej.unidadPeso) ? ej.unidadPeso : 'kg';
+    var uPeso = obtenerUnidadPesoEjercicio(ej);
 
     var inPeso = document.getElementById('input-peso-ej-' + ejIdx + '-s-' + serieNum);
     var inReps = document.getElementById('input-reps-ej-' + ejIdx + '-s-' + serieNum);
@@ -4938,7 +5093,7 @@ function recalcularDropsetEjercicio(ejId) {
     if (!box) return;
 
     var ejCat = (APP_STATE.ejercicios || []).find(function(e) { return e && String(e.id) === String(ejId); });
-    var uPeso = (ejCat && ejCat.unidadPeso) ? ejCat.unidadPeso : 'kg';
+    var uPeso = obtenerUnidadPesoEjercicio(ejCat);
     var pesoRaw = inPeso ? parseFloat(inPeso.value) : NaN;
     var peso = (isNaN(pesoRaw) || pesoRaw < 0) ? 0 : pesoRaw;
     var repsRaw = inReps ? parseInt(inReps.value, 10) : NaN;
@@ -5006,7 +5161,7 @@ function actualizarChecklistRutinaSegunTipo(tipo) {
                 var labelReps = esTiempoEj ? "⏱️ Segs:" : "Reps:";
                 var pesoDefault = (ej.peso != null && !isNaN(ej.peso)) ? ej.peso : (ej.pesoReferencia || ((ej.tipo === 'calistenia' || ej.tipo === 'movilidad') ? 0 : 80));
                 var seriesDefault = (ej.series && ej.series > 1) ? ej.series : 3;
-                var uPeso = ej.unidadPeso || 'kg';
+                var uPeso = obtenerUnidadPesoEjercicio(ej);
                 var mapaImp = { 'barra': '🏋️ Barra', 'mancuerna': '💪 Mancuerna', 'maquina': '⚙️ Máquina', 'polea': '⛓️ Polea', 'discos': '💿 Discos', 'peso_corporal': '🤸 Corporal' };
                 var impTxt = mapaImp[ej.implemento || ej.equipamiento] || '';
 
@@ -5503,7 +5658,7 @@ function confirmarAgregarRutina() {
                     activo: true,
                     pesoInicial: customPeso,
                     repsIniciales: customReps,
-                    etapas: calcularEtapasDropset(customPeso, customReps, item.unidadPeso || 'kg')
+                    etapas: calcularEtapasDropset(customPeso, customReps, obtenerUnidadPesoEjercicio(item))
                 };
             } else {
                 item.dropset = null;
@@ -6900,7 +7055,7 @@ function _actualizarUIChipTiempoEjercicio(ejIdx, ej, nuevoTiempo) {
 
     var metaSub = document.getElementById('meta-sub-ej-' + ejIdx);
     if (metaSub) {
-        var uPeso = ej.unidadPeso || 'kg';
+        var uPeso = obtenerUnidadPesoEjercicio(ej);
         var pesoVal = (!ej.esMental && ej.peso) ? parseFloat(ej.peso) : null;
         metaSub.textContent = (pesoVal ? (pesoVal + ' ' + uPeso) : '🤸 Corporal') + ' · Meta: ' + fmt;
     }
@@ -7350,7 +7505,7 @@ function actualizarBadgeFatigaSerie(ejIdx, serieNum, data) {
     if (!data) data = calcularFactorSerie(ejIdx, serieNum);
 
     var ejActual = (RUTINA_ACTIVA && RUTINA_ACTIVA.rutina && RUTINA_ACTIVA.rutina.ejercicios) ? RUTINA_ACTIVA.rutina.ejercicios[ejIdx] : null;
-    var uPeso = (ejActual && ejActual.unidadPeso) ? ejActual.unidadPeso : 'kg';
+    var uPeso = obtenerUnidadPesoEjercicio(ejActual);
     var esTiempo = data.esTiempo || (ejActual && (ejActual.modalidadEsfuerzo === 'tiempo' || (ejActual.tiempoSegundos != null && ejActual.tiempoSegundos > 0)));
 
     var pct = Math.round(data.factorTotal * 100);
@@ -7447,7 +7602,7 @@ function toggleCheckSerie(e, ejIdx, serieNum) {
     chk.checked = !chk.checked;
     var data = calcularFactorSerie(ejIdx, serieNum);
     var ejActual = (RUTINA_ACTIVA && RUTINA_ACTIVA.rutina && RUTINA_ACTIVA.rutina.ejercicios) ? RUTINA_ACTIVA.rutina.ejercicios[ejIdx] : null;
-    var uPeso = (ejActual && ejActual.unidadPeso) ? ejActual.unidadPeso : 'kg';
+    var uPeso = obtenerUnidadPesoEjercicio(ejActual);
     var esSerieCeroEj = !!(ejActual && !ejActual.esMental && (ejActual.series === 0 || ejActual.esSerieCero));
 
     if (chk.checked) {
@@ -7947,7 +8102,7 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
         var muscleList = (ej.categorias || []).join(' · ');
         var ejJson = encodeURIComponent(JSON.stringify(ej));
         var icono = esM ? '🧠' : '🏋️';
-        var uPeso = ej.unidadPeso || 'kg';
+        var uPeso = obtenerUnidadPesoEjercicio(ej);
         var pesoVal = (!esM && ej.peso) ? parseFloat(ej.peso) : null;
         var mapaImp = {
             'barra': { icon: '🏋️', label: 'Barra' },
@@ -8021,7 +8176,7 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
             headerChips =
                 progressChipHtml +
                 '<span class="exercise-meta-chip" id="series-chip-ej-' + ejIdx + '">' + numSeries + ' ' + (numSeries === 1 ? 'serie' : 'series') + ' × ' + (esTiempoEj ? (tiempoBase + 's (' + formatearTiempoMMSS(tiempoBase) + ')') : repsStr) + '</span>' +
-                (pesoVal ? '<span class="exercise-meta-chip">⚖️ ' + pesoVal + ' ' + uPeso + '</span>' : '') +
+                (pesoVal ? '<span class="exercise-meta-chip exercise-meta-chip--peso-toggle' + (uPeso === 'lb' ? ' is-lb' : '') + '" id="peso-chip-ej-' + ejIdx + '" onclick="alternarUnidadPesoEnRutina(' + ejIdx + ', event)" title="Toca para cambiar entre kg y lb">⚖️ ' + pesoVal + ' ' + uPeso + ' ⇄</span>' : '') +
                 (impTxt ? '<span>' + impTxt + '</span>' : '') +
                 (muscleList ? '<span>· ' + muscleList + '</span>' : '');
         }
@@ -8153,7 +8308,7 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
                                     <input type="number" class="input-peso-realizado" id="input-peso-ej-${ejIdx}-s-${s}" value="${pesoVal}" step="2.5" min="0" max="1000" oninput="alCambiarCargaSerie(${ejIdx}, ${s})" onclick="event.stopPropagation()">
                                     <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, 2.5, event)">+</button>
                                 </div>
-                                <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">${uPeso}</span>
+                                <button type="button" class="btn-unidad-peso-serie${uPeso === 'lb' ? ' is-lb' : ''}" data-unidad-ej="${ejIdx}" onclick="alternarUnidadPesoEnRutina(${ejIdx}, event)" title="Toca para cambiar entre kg y lb">${uPeso} ⇄</button>
                             </div>
                         </div>` : `<input type="hidden" id="input-peso-ej-${ejIdx}-s-${s}" value="0">`}
                     </div>
@@ -8174,7 +8329,7 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
                                     <input type="number" class="input-peso-realizado" id="input-peso-ej-${ejIdx}-s-${s}" value="${pesoInicialSerie}" step="0.5" min="0" max="1000" oninput="alCambiarCargaSerie(${ejIdx}, ${s})" onclick="event.stopPropagation()">
                                     <button type="button" class="btn-kg-step" onclick="cambiarPesoSerie(${ejIdx}, ${s}, 2.5, event)">+</button>
                                 </div>
-                                <span style="font-size: 11px; color: #94a3b8; font-weight: 700;">${uPeso}</span>
+                                <button type="button" class="btn-unidad-peso-serie${uPeso === 'lb' ? ' is-lb' : ''}" data-unidad-ej="${ejIdx}" onclick="alternarUnidadPesoEnRutina(${ejIdx}, event)" title="Toca para cambiar entre kg y lb">${uPeso} ⇄</button>
                             </div>
                         </div>` : `<input type="hidden" id="input-peso-ej-${ejIdx}-s-${s}" value="0">`}
 
@@ -8828,12 +8983,22 @@ function guardarEstadoSesionActivaEnStorage() {
             };
         }
 
+        var unidadesPorEj = {};
+        if (rutina && Array.isArray(rutina.ejercicios)) {
+            rutina.ejercicios.forEach(function(ej, ejIdx) {
+                if (ej && !ej.esMental && ej.unidadPesoManual && ej.unidadPeso) {
+                    unidadesPorEj[ejIdx] = ej.unidadPeso;
+                }
+            });
+        }
+
         var sesionObj = {
             rutinaId: rId,
             rutinaNombre: rutina.nombre,
             rutinaIdx: RUTINA_ACTIVA.idx,
             timestampGuardado: Date.now(),
             seriesData: seriesData,
+            unidadesPorEj: unidadesPorEj,
             expandedEjIndices: expandedEjIndices,
             historialFactores: HISTORIAL_FACTOR_SERIES || {},
             descanso: descansoData,
@@ -8862,6 +9027,18 @@ function restaurarEstadoSesionActivaDeStorage(rutinaIdOIdx) {
 
         if (sesion.historialFactores) {
             HISTORIAL_FACTOR_SERIES = sesion.historialFactores;
+        }
+
+        if (sesion.unidadesPorEj && RUTINA_ACTIVA && RUTINA_ACTIVA.rutina && Array.isArray(RUTINA_ACTIVA.rutina.ejercicios)) {
+            Object.keys(sesion.unidadesPorEj).forEach(function(idxKey) {
+                var idxNum = parseInt(idxKey, 10);
+                var uGuardada = sesion.unidadesPorEj[idxKey];
+                if (!isNaN(idxNum) && (uGuardada === 'kg' || uGuardada === 'lb') && RUTINA_ACTIVA.rutina.ejercicios[idxNum]) {
+                    RUTINA_ACTIVA.rutina.ejercicios[idxNum].unidadPeso = uGuardada;
+                    RUTINA_ACTIVA.rutina.ejercicios[idxNum].unidadPesoManual = true;
+                    aplicarUnidadPesoEnDOMRutina(idxNum, uGuardada);
+                }
+            });
         }
 
         if (Array.isArray(sesion.seriesData)) {
@@ -8897,7 +9074,7 @@ function restaurarEstadoSesionActivaDeStorage(rutinaIdOIdx) {
                     }
                     var data = calcularFactorSerie(ejIdx, s);
                     var ejActual = (RUTINA_ACTIVA && RUTINA_ACTIVA.rutina && RUTINA_ACTIVA.rutina.ejercicios) ? RUTINA_ACTIVA.rutina.ejercicios[ejIdx] : null;
-                    var uPeso = (ejActual && ejActual.unidadPeso) ? ejActual.unidadPeso : 'kg';
+                    var uPeso = obtenerUnidadPesoEjercicio(ejActual);
                     if (targetEl) {
                         if (data.esTiempo) {
                             var lastreTxt = data.pesoReal > 0 ? (' · Lastre: ' + data.pesoReal + ' ' + uPeso) : '';
