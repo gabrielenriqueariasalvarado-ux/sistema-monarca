@@ -4052,8 +4052,8 @@ function generarCardEjercicioFisicoHtml(ej) {
             }
         }).join('');
     } else {
-        var fatigaImpactBadge = `<span class="badge-exercise-fatiga">🎯 +${ej.fatigaPorcentaje || 20}% a ${muscTarget}</span>`;
-        var muscleBadges = (ej.categorias || []).filter(function(c) { return c !== muscTarget; }).map(function(cat) {
+        var fatigaImpactBadge = `<span class="badge-exercise-fatiga">🎯 +${ej.fatigaPorcentaje || 20}% a ${formatearGrupoMuscularLimpio(muscTarget)}</span>`;
+        var muscleBadges = obtenerGruposMuscularesLegiblesEjercicio(ej).filter(function(g) { return g !== formatearGrupoMuscularLimpio(muscTarget); }).map(function(cat) {
             return `<span class="badge-exercise-muscle">${cat}</span>`;
         }).join('');
         badgesZonasHtml = fatigaImpactBadge + muscleBadges;
@@ -4344,6 +4344,52 @@ function eliminarEjercicio(id) {
 function cargarGym() {
     renderizarPortalesRutinas(APP_STATE.rutinas);
     renderizarGym(APP_STATE.gym);
+}
+
+function formatearGrupoMuscularLimpio(raw) {
+    if (!raw) return '';
+    var norm = String(raw).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[_\-]+/g, ' ').trim();
+    if (!norm) return '';
+    if (/pectoral|pecho|pect\b|aperturas/.test(norm)) return 'Pecho';
+    if (/deltoid|hombro/.test(norm)) return 'Hombros';
+    if (/bicep|braquial|braquiorradial/.test(norm)) return 'Bíceps';
+    if (/tricep/.test(norm)) return 'Tríceps';
+    if (/antebrazo|agarre|muneca/.test(norm)) return 'Antebrazos';
+    if (/espalda|dorsal|trapecio|romboide|lumbar|erector/.test(norm)) return 'Espalda';
+    if (/cuadricep/.test(norm)) return 'Cuádriceps';
+    if (/isquio|femoral/.test(norm)) return 'Isquios';
+    if (/gluteo/.test(norm)) return 'Glúteos';
+    if (/pantorrilla|gemelo|soleo/.test(norm)) return 'Pantorrillas';
+    if (/pierna|aductor|abductor|cadera/.test(norm)) return 'Piernas';
+    if (/core|abdom|oblicuo|transverso|plancha/.test(norm)) return 'Abdomen / Core';
+    // Fallback limpio sin guiones bajos
+    return norm.replace(/\b\w/g, function(ch) { return ch.toUpperCase(); });
+}
+
+function obtenerGruposMuscularesLegiblesEjercicio(ej) {
+    if (!ej) return [];
+    var fuentes = [];
+    if (Array.isArray(ej.categorias) && ej.categorias.length > 0) {
+        fuentes = fuentes.concat(ej.categorias);
+    }
+    if (Array.isArray(ej.zonas) && ej.zonas.length > 0) {
+        ej.zonas.forEach(function(z) {
+            if (z && (z.clave || z.nombre)) fuentes.push(z.clave || z.nombre);
+        });
+    }
+    if (ej.musculoPrincipal) fuentes.push(ej.musculoPrincipal);
+    if (ej.grupoAsignado) fuentes.push(ej.grupoAsignado);
+
+    var vistos = {};
+    var grupos = [];
+    fuentes.forEach(function(raw) {
+        var limpio = formatearGrupoMuscularLimpio(raw);
+        if (limpio && !vistos[limpio]) {
+            vistos[limpio] = true;
+            grupos.push(limpio);
+        }
+    });
+    return grupos;
 }
 
 // ==========================================================================
@@ -5170,15 +5216,10 @@ function actualizarChecklistRutinaSegunTipo(tipo) {
                 var badgesHtml = '';
                 badgesHtml += `<span class="badge-reps-target">🎯 ${repsBase}</span>`;
 
-                if (ej.zonas && Array.isArray(ej.zonas) && ej.zonas.length > 0) {
-                    ej.zonas.slice(0, 3).forEach(function(z) {
-                        var nomZ = String(z.clave || z.nombre || '').replace(/_/g, ' ');
-                        var pctZ = (z.porcentaje != null && z.porcentaje !== '') ? ` (${z.porcentaje}%)` : '';
-                        badgesHtml += `<span class="badge-musculo-mini">${nomZ}${pctZ}</span>`;
-                    });
-                } else if (ej.categorias && ej.categorias.length > 0) {
-                    ej.categorias.slice(0, 3).forEach(function(cat) {
-                        badgesHtml += `<span class="badge-musculo-mini">${String(cat).replace(/_/g, ' ')}</span>`;
+                var gruposEdit = obtenerGruposMuscularesLegiblesEjercicio(ej);
+                if (gruposEdit.length > 0) {
+                    gruposEdit.slice(0, 3).forEach(function(grp) {
+                        badgesHtml += `<span class="badge-musculo-mini">${grp}</span>`;
                     });
                 }
 
@@ -6188,7 +6229,8 @@ function abrirModalDetalleEjercicio(ej) {
     if (repsEl) repsEl.innerText = repsStr;
     if (fatEl) fatEl.innerText = '+' + (ej.fatigaPorcentaje || 20) + '% Carga';
     
-    var cats = (ej.categorias || []).join(' · ') || 'Grupos Principales';
+    var gruposDet = obtenerGruposMuscularesLegiblesEjercicio(ej);
+    var cats = gruposDet.length > 0 ? gruposDet.join(' · ') : 'Grupos Principales';
     if (muscEl) muscEl.innerText = cats;
     if (descEl) descEl.innerText = ej.descripcion || 'Sin descripción técnica registrada.';
 
@@ -8131,7 +8173,7 @@ function renderizarTarjetasEjerciciosSesion(ejercicios) {
 
         var esSerieCero = (!esM && (ej.series === 0 || ej.esSerieCero));
         var numSeries = esM ? 1 : (esSerieCero ? 1 : Math.max(1, parseInt(ej.series) || 3));
-        var muscleList = (ej.categorias || []).join(' · ');
+        var muscleList = obtenerGruposMuscularesLegiblesEjercicio(ej).join(' · ');
         var ejJson = encodeURIComponent(JSON.stringify(ej));
         var icono = esM ? '🧠' : '🏋️';
         var uPeso = obtenerUnidadPesoEjercicio(ej);
@@ -12500,8 +12542,8 @@ function renderizarModuloRutinaAleatoria() {
             var badgeComp = esComp
                 ? `<span style="font-size: 10px; font-weight: 800; background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99, 102, 241, 0.4); color: #c7d2fe; padding: 2px 7px; border-radius: 6px;">⭐ PRINCIPAL</span>`
                 : `<span style="font-size: 10px; font-weight: 700; background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.2); color: #94a3b8; padding: 2px 7px; border-radius: 6px;">ACCESORIO</span>`;
-            var muscleBadges = (ej.categorias || [ej.musculoPrincipal]).filter(Boolean).map(function(c) {
-                return `<span style="font-size: 10.5px; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1; padding: 2px 6px; border-radius: 4px;">${escaparHtmlRutina(formatearEtiquetaMusculoLimpia(c))}</span>`;
+            var muscleBadges = obtenerGruposMuscularesLegiblesEjercicio(ej).map(function(c) {
+                return `<span style="font-size: 10.5px; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.08); color: #cbd5e1; padding: 2px 6px; border-radius: 4px;">${escaparHtmlRutina(c)}</span>`;
             }).join(' ');
 
             html += `
@@ -13831,8 +13873,8 @@ function renderizarModuloRutinaAleatoriaPersonal() {
             var badgeComp = esComp
                 ? '<span style="font-size: 10px; font-weight: 800; background: rgba(99, 102, 241, 0.24); border: 1px solid rgba(129, 140, 248, 0.45); color: #e0e7ff; padding: 2px 7px; border-radius: 6px;">⭐ PRINCIPAL</span>'
                 : '<span style="font-size: 10px; font-weight: 700; background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.3); color: #bae6fd; padding: 2px 7px; border-radius: 6px;">ACCESORIO</span>';
-            var muscleBadges = (ej.categorias || [ej.musculoPrincipal]).filter(Boolean).map(function(c) {
-                return `<span style="font-size: 10.5px; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; padding: 2px 6px; border-radius: 5px;">${escaparHtmlRutina(formatearEtiquetaMusculoLimpia(c))}</span>`;
+            var muscleBadges = obtenerGruposMuscularesLegiblesEjercicio(ej).map(function(c) {
+                return `<span style="font-size: 10.5px; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; padding: 2px 6px; border-radius: 5px;">${escaparHtmlRutina(c)}</span>`;
             }).join(' ');
             var pesoTag = ej.peso > 0 ? (' · ' + ej.peso + ' ' + (ej.unidadPeso || 'kg')) : '';
 

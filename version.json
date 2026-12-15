@@ -1,5 +1,5 @@
 {
-  "version": "11.79",
+  "version": "11.80",
   "fecha": "2026-12-14",
-  "resumen": "Nueva Sub-App 'Trabajos Aleatorios' en Gestión de Labores (v11.79): permite registrar trabajos eventuales con pago (total o por día), descripción, horas que consume del día y selector de días de la semana (Lun–Dom) o días del mes (1–31), calculando $/hora y conectando sesiones completadas con las estadísticas mensuales de Labores."
+  "resumen": "Grupos Musculares Limpios en Ejercicios de Rutina (v11.80): eliminadas las claves técnicas con guiones bajos (Pectoral_Superior, Deltoides_Anterior, Triceps_Lateral, etc.) en las tarjetas de sesión, detalle, editor y generador, mostrando en su lugar grupos musculares claros y deduplicados (Pecho · Hombros, Hombros · Espalda, Bíceps · Antebrazos)."
 }

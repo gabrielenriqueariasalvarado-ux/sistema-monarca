@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.79)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.80)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.79
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.80
             Esta versión nativa incluye:
+            - 🏋️ **Grupos Musculares Limpios en Ejercicios (v11.80)**:
+              - Eliminadas las claves internas con guiones bajos (`Pectoral_Superior`, `Deltoides_Anterior`, `Triceps_Lateral`, `Espalda_Alta`) en las tarjetas de ejercicios de la rutina, detalle, editor y generador.
+              - Ahora se muestran grupos musculares legibles y sin duplicados (`Pecho · Hombros`, `Hombros · Espalda`, `Hombros · Tríceps`, `Bíceps · Antebrazos`).
             - ⚡ **Nueva Sub-App `Trabajos Aleatorios` en Gestión de Labores (v11.79)**:
               - 5º módulo en **Labores & Oficios** dedicado a trabajos eventuales y encargos puntuales.
               - Registra **trabajo**, **pago** (total o por día), **descripción**, **horas que consume al día** y selector interactivo de **días de la semana (`Lun–Dom`)** o **días del mes (`1–31`)**, calculando rendimiento `$/hora` y registrando sesiones completadas en las métricas mensuales de Labores.
