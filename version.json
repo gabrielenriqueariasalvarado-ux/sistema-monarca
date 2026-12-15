@@ -1,5 +1,5 @@
 {
-  "version": "11.86",
+  "version": "11.87",
   "fecha": "2026-12-15",
-  "resumen": "Selector de Rango (Semana / Quincena / Mes) y Fix de KPIs en Planificación de Cobros y Pagos (v11.86): corregido el indicador 'Falta por cobrar -$647' (que sumaba todas las cuotas futuras del año) y reemplazado por KPIs reales del rango elegido (Disponible Hoy, Por Cobrar +, Por Pagar -, Sobrante/Déficit) sincronizados con la guía cronológica por días."
+  "resumen": "Fix Cobros Boom Solutions (Sin Auto-Cobro + Pregunta a Hora Configurada + Limpieza de Duplicados) (v11.87): corregido el arrastre de pagos cobrados de otros meses o cortes futuros (Día 15/30), añadida confirmación a una hora configurable (por defecto 17:00) preguntando si ya cobraste antes de sumarlo a tu tarjeta, y detector con botón de limpieza de duplicados de Boom en Finanzas."
 }

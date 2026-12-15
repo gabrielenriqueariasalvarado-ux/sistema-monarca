@@ -5069,6 +5069,8 @@ function ejecutarCobroIngresoReal() {
             if (planMes) {
                 if (!planMes.pagosCobrados) planMes.pagosCobrados = {};
                 planMes.pagosCobrados[tipoPago] = true;
+                if (!planMes.cobrosConfirmados) planMes.cobrosConfirmados = {};
+                planMes.cobrosConfirmados[tipoPago] = Date.now();
                 if (!planMes.montosRealesCobrados) planMes.montosRealesCobrados = {};
                 planMes.montosRealesCobrados[tipoPago] = montoVal;
             }

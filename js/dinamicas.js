@@ -997,7 +997,16 @@ function sincronizarBoomConFinanzas() {
             ? obtenerEstadoCobroIngresoEnMes(ig, MES_BOOM_ACTUAL)
             : { cobrado: !!ig.cobrado, montoCobrado: ig.montoCobrado };
 
-        if (estCobB.cobrado) {
+        // Para ingresos recurrentes fijos, exigir confirmación explícita en MES_BOOM_ACTUAL (nunca arrastrar cobrado de otro mes)
+        var esRecBoomSync = (typeof esItemRecurrenteMensualReal === 'function') ? esItemRecurrenteMensualReal(ig, false) : (ig.tipo === 'fija');
+        var cobradoRealEsteMes = false;
+        if (esRecBoomSync) {
+            cobradoRealEsteMes = !!(ig.cobrosPorMes && ig.cobrosPorMes[MES_BOOM_ACTUAL] && ig.cobrosPorMes[MES_BOOM_ACTUAL].cobrado);
+        } else {
+            cobradoRealEsteMes = !!estCobB.cobrado;
+        }
+
+        if (cobradoRealEsteMes) {
             cobradosMesTipo[tipoPago] = true;
             planMes.pagosCobrados[tipoPago] = true;
             var realVal = (estCobB.montoCobrado !== undefined && estCobB.montoCobrado !== null && estCobB.montoCobrado !== '')
@@ -1007,18 +1016,191 @@ function sincronizarBoomConFinanzas() {
         }
     });
 
+    // Verificar fechas futuras: nunca asumir cobrado un corte futuro (ej. Día 30 cuando hoy es Día 15) sin confirmación explícita
+    var hoyDtSync = new Date();
+    var hoyMesKey = hoyDtSync.getFullYear() + '-' + String(hoyDtSync.getMonth() + 1).padStart(2, '0');
+    var hoyDiaNum = hoyDtSync.getDate();
+    var diaCorteMap = { bono3: 3, quincena1: 15, quincena2: 30 };
+
     ['bono3', 'quincena1', 'quincena2'].forEach(function(tp) {
+        var confirmadoManual = !!(planMes.cobrosConfirmados && planMes.cobrosConfirmados[tp]);
+        var esCorteFuturo = (MES_BOOM_ACTUAL > hoyMesKey) || (MES_BOOM_ACTUAL === hoyMesKey && hoyDiaNum < diaCorteMap[tp]);
+
         if (vinculadosTipo[tp] && !cobradosMesTipo[tp] && planMes.pagosCobrados[tp]) {
+            planMes.pagosCobrados[tp] = false;
+            delete planMes.montosRealesCobrados[tp];
+        } else if (esCorteFuturo && !confirmadoManual && !cobradosMesTipo[tp] && planMes.pagosCobrados[tp]) {
             planMes.pagosCobrados[tp] = false;
             delete planMes.montosRealesCobrados[tp];
         }
     });
 }
 
+function detectarDuplicadosBoomEnFinanzas() {
+    if (!APP_STATE || !APP_STATE.finanzas || !Array.isArray(APP_STATE.finanzas.ingresos)) return [];
+    var porCorte = { bono3: [], quincena1: [], quincena2: [] };
+    APP_STATE.finanzas.ingresos.forEach(function(ig) {
+        if (!ig) return;
+        var desc = ((ig.fuente || ig.concepto || ig.descripcion || ig.nombre || '') + ' ' + (ig.categoria || '')).toLowerCase();
+        var idStr = String(ig.id || '').toLowerCase();
+        var esBoom = idStr.indexOf('boom') !== -1 || desc.indexOf('boom') !== -1 || ig.origenLabor === 'LAB-BOOM';
+        if (!esBoom) return;
+        var dia = Number(ig.dia);
+        if (isNaN(dia) && ig.fecha) {
+            var p = String(ig.fecha).split('-');
+            if (p.length === 3) dia = Number(p[2]);
+        }
+        var tp = null;
+        if (idStr.indexOf('bono') !== -1 || desc.indexOf('bono') !== -1 || dia <= 5) tp = 'bono3';
+        else if (idStr.indexOf('quincena1') !== -1 || desc.indexOf('quincena 1') !== -1 || (dia > 5 && dia <= 15)) tp = 'quincena1';
+        else if (idStr.indexOf('quincena2') !== -1 || desc.indexOf('quincena 2') !== -1 || dia > 15) tp = 'quincena2';
+        if (tp) porCorte[tp].push(ig);
+    });
+    var dups = [];
+    Object.keys(porCorte).forEach(function(tp) {
+        if (porCorte[tp].length > 1) {
+            dups.push({ corte: tp, items: porCorte[tp] });
+        }
+    });
+    return dups;
+}
+
+function limpiarDuplicadosBoomEnFinanzas() {
+    var dups = detectarDuplicadosBoomEnFinanzas();
+    if (dups.length === 0) return;
+    if (!confirm('Se detectaron pagos duplicados de Boom Solutions en Finanzas (por ejemplo, dos ingresos para el día 15). ¿Deseas conservar solo 1 por cada corte y eliminar los duplicados?')) return;
+
+    var idsEliminar = {};
+    dups.forEach(function(grupo) {
+        // Priorizar conservar el más reciente o con monto más cercano al configurado, eliminando los demás
+        var ordenados = grupo.items.slice().sort(function(a, b) {
+            var aCob = (a.cobrosPorMes && a.cobrosPorMes[MES_BOOM_ACTUAL] && a.cobrosPorMes[MES_BOOM_ACTUAL].cobrado) ? 1 : 0;
+            var bCob = (b.cobrosPorMes && b.cobrosPorMes[MES_BOOM_ACTUAL] && b.cobrosPorMes[MES_BOOM_ACTUAL].cobrado) ? 1 : 0;
+            if (bCob !== aCob) return bCob - aCob;
+            return (Number(b.timestamp || 0) - Number(a.timestamp || 0));
+        });
+        for (var i = 1; i < ordenados.length; i++) {
+            idsEliminar[ordenados[i].id] = true;
+        }
+    });
+
+    APP_STATE.finanzas.ingresos = APP_STATE.finanzas.ingresos.filter(function(ig) {
+        return !ig || !idsEliminar[ig.id];
+    });
+    if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) MonarcaDB.save(APP_STATE);
+    renderizarSubAppBoom();
+    if (typeof renderizarFinanzas === 'function') renderizarFinanzas();
+    if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('Duplicados de Boom Solutions limpiados', '✅');
+}
+
+function _asegurarModalPreguntaCobroBoom() {
+    var modal = document.getElementById('modal-pregunta-cobro-boom');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'modal-pregunta-cobro-boom';
+    modal.className = 'modal-overlay';
+    modal.style.display = 'none';
+    modal.innerHTML = `
+        <div class="modal-system-window" style="max-width: 410px; border-color: rgba(16, 185, 129, 0.45);">
+            <div class="modal-system-header">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:18px;">💵</span>
+                    <span style="font-weight:800; font-size:13px; text-transform:uppercase;">Confirmación de Cobro · Boom</span>
+                </div>
+                <button type="button" class="modal-close-btn" onclick="posponerPreguntaCobroBoomHoy()">&times;</button>
+            </div>
+            <div style="padding: 16px 18px; display:flex; flex-direction:column; gap:12px;">
+                <div id="boom-pregunta-cobro-texto" style="font-size: 13.5px; color: #f8fafc; line-height: 1.5;"></div>
+                <div style="font-size: 11.5px; color: #94a3b8;">Solo se sumará a tu tarjeta si confirmas que ya recibiste el pago.</div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:4px;">
+                    <button type="button" onclick="posponerPreguntaCobroBoomHoy()" class="btn-secondary" style="padding:10px; border-radius:9px; font-weight:700; cursor:pointer;">⏳ Todavía no</button>
+                    <button type="button" id="btn-boom-confirmar-si-cobre" class="btn-primary" style="padding:10px; border-radius:9px; font-weight:800; cursor:pointer;">✅ Sí, elegir tarjeta</button>
+                </div>
+            </div>
+        </div>`;
+    document.body.appendChild(modal);
+    return modal;
+}
+
+var _TIPO_PAGO_PREGUNTA_BOOM = null;
+
+function posponerPreguntaCobroBoomHoy() {
+    var modal = document.getElementById('modal-pregunta-cobro-boom');
+    if (modal) modal.style.display = 'none';
+    if (_TIPO_PAGO_PREGUNTA_BOOM) {
+        var hoyStr = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
+        try {
+            localStorage.setItem('monarca_boom_cobro_preguntado_' + _TIPO_PAGO_PREGUNTA_BOOM, hoyStr);
+        } catch (e) {}
+    }
+    _TIPO_PAGO_PREGUNTA_BOOM = null;
+}
+
+function verificarPreguntaCobroBoomHoy() {
+    if (!window.APP_STATE || !APP_STATE.subappBoom) return;
+    asegurarEstructuraBoom();
+    var ahora = new Date();
+    var mesHoy = ahora.getFullYear() + '-' + String(ahora.getMonth() + 1).padStart(2, '0');
+    var diaHoy = ahora.getDate();
+    var ultDiaMes = new Date(ahora.getFullYear(), ahora.getMonth() + 1, 0).getDate();
+
+    var tipoHoy = null;
+    var nombrePago = '';
+    var montoPlan = 0;
+    var cfg = APP_STATE.subappBoom.config || {};
+    if (diaHoy === 3) {
+        tipoHoy = 'bono3';
+        nombrePago = 'el Bono Mensual (Día 3)';
+        montoPlan = Number(cfg.bonoDia3) || 40;
+    } else if (diaHoy === 15) {
+        tipoHoy = 'quincena1';
+        nombrePago = 'el Sueldo de la Quincena 1 (Día 15)';
+        montoPlan = Number(cfg.sueldoQuincena1) || 205;
+    } else if (diaHoy === 30 || (ultDiaMes < 30 && diaHoy === ultDiaMes)) {
+        tipoHoy = 'quincena2';
+        nombrePago = 'el Sueldo de la Quincena 2 (Día 30)';
+        montoPlan = Number(cfg.sueldoQuincena2) || 205;
+    }
+    if (!tipoHoy) return;
+
+    // Verificar si ya llegó la hora configurada de aviso (por defecto 17:00)
+    var horaAviso = cfg.horaAvisoCobro || '17:00';
+    var partesH = String(horaAviso).split(':');
+    var minObjetivo = (parseInt(partesH[0], 10) || 17) * 60 + (parseInt(partesH[1], 10) || 0);
+    var minAhora = ahora.getHours() * 60 + ahora.getMinutes();
+    if (minAhora < minObjetivo) return;
+
+    var planMes = APP_STATE.subappBoom.planificaciones && APP_STATE.subappBoom.planificaciones[mesHoy];
+    if (planMes && planMes.pagosCobrados && planMes.pagosCobrados[tipoHoy]) return;
+
+    var hoyStr = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal(ahora) : ahora.toISOString().slice(0, 10);
+    try {
+        if (localStorage.getItem('monarca_boom_cobro_preguntado_' + tipoHoy) === hoyStr) return;
+    } catch (e) {}
+
+    _TIPO_PAGO_PREGUNTA_BOOM = tipoHoy;
+    var modal = _asegurarModalPreguntaCobroBoom();
+    var txtEl = document.getElementById('boom-pregunta-cobro-texto');
+    if (txtEl) {
+        txtEl.innerHTML = '¿Ya cobraste <strong>' + nombrePago + '</strong> de <strong>Boom Solutions</strong> (~$' + montoPlan.toFixed(2) + ')?';
+    }
+    var btnSi = document.getElementById('btn-boom-confirmar-si-cobre');
+    if (btnSi) {
+        btnSi.onclick = function() {
+            var tp = _TIPO_PAGO_PREGUNTA_BOOM;
+            posponerPreguntaCobroBoomHoy();
+            MES_BOOM_ACTUAL = mesHoy;
+            if (tp) abrirModalCobroBoom(tp);
+        };
+    }
+    modal.style.display = 'flex';
+}
+
 function cargarSubAppBoom() {
     asegurarEstructuraBoom();
     sincronizarBoomConFinanzas();
     renderizarSubAppBoom();
+    setTimeout(verificarPreguntaCobroBoomHoy, 400);
 }
 
 function renderizarSubAppBoom() {
@@ -1188,13 +1370,21 @@ function renderizarSubAppBoom() {
 
     <!-- REMUNERACIÓN PROPORCIONADA & PAGOS FIJOS (15, 30 Y 3) -->
     <div style="margin-bottom: 22px;">
+        ${(function() {
+            var dupsBoom = detectarDuplicadosBoomEnFinanzas();
+            if (!dupsBoom.length) return '';
+            return '<div style="margin-bottom:10px; padding:10px 12px; border-radius:11px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.45); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">' +
+                '<span style="font-size:11.5px; color:#fde68a; font-weight:700;">⚠️ Detectados pagos duplicados de Boom Solutions en Finanzas para el mismo corte.</span>' +
+                '<button type="button" onclick="limpiarDuplicadosBoomEnFinanzas()" style="padding:5px 10px; border-radius:7px; border:none; background:#f59e0b; color:#0f172a; font-size:11px; font-weight:800; cursor:pointer;">🧹 Limpiar duplicados</button>' +
+            '</div>';
+        })()}
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
             <div>
                 <h3 style="font-size: 15px; font-weight: 800; color: #f8fafc; margin: 0 0 2px 0;">💰 Pagos y Sueldo Proporcionado del Mes</h3>
-                <span style="font-size: 11.5px; color: #6b7280;">Sueldo quincenal (15 y 30) junto con bono mensual (día 3). Pulsa para marcar cobrado.</span>
+                <span style="font-size: 11.5px; color: #6b7280;">Aviso automático de cobro a las <strong style="color:#7dd3fc;">${config.horaAvisoCobro || '17:00'}</strong> (solo se suma a tu tarjeta cuando tú confirmes).</span>
             </div>
             <button type="button" onclick="abrirModalConfigBoom()" style="background: none; border: none; color: #818cf8; font-size: 11.5px; font-weight: 700; cursor: pointer; text-decoration: underline;">
-                ✏️ Editar Montos
+                ✏️ Editar Montos / Hora
             </button>
         </div>
 
@@ -1591,10 +1781,12 @@ function abrirModalConfigBoom() {
     var inQ1 = document.getElementById('input-boom-sueldo-q1');
     var inQ2 = document.getElementById('input-boom-sueldo-q2');
     var inB3 = document.getElementById('input-boom-bono-dia3');
+    var inHoraAviso = document.getElementById('input-boom-hora-aviso-cobro');
 
     if (inQ1) inQ1.value = config.sueldoQuincena1 || '';
     if (inQ2) inQ2.value = config.sueldoQuincena2 || '';
     if (inB3) inB3.value = config.bonoDia3 || '';
+    if (inHoraAviso) inHoraAviso.value = config.horaAvisoCobro || '17:00';
 
     // Inicializar sábados del mes seleccionado en MODAL_SABADOS_CONFIG
     MODAL_SABADOS_CONFIG = {};
@@ -1689,14 +1881,17 @@ function guardarConfigBoom() {
     var inQ1 = document.getElementById('input-boom-sueldo-q1');
     var inQ2 = document.getElementById('input-boom-sueldo-q2');
     var inB3 = document.getElementById('input-boom-bono-dia3');
+    var inHoraAviso = document.getElementById('input-boom-hora-aviso-cobro');
 
     var q1 = inQ1 ? (Number(inQ1.value) || 0) : 0;
     var q2 = inQ2 ? (Number(inQ2.value) || 0) : 0;
     var b3 = inB3 ? (Number(inB3.value) || 0) : 0;
+    var horaAviso = (inHoraAviso && inHoraAviso.value) ? inHoraAviso.value : '17:00';
 
     APP_STATE.subappBoom.config.sueldoQuincena1 = q1;
     APP_STATE.subappBoom.config.sueldoQuincena2 = q2;
     APP_STATE.subappBoom.config.bonoDia3 = b3;
+    APP_STATE.subappBoom.config.horaAvisoCobro = horaAviso;
     APP_STATE.subappBoom.config.configUpdatedAt = Date.now();
 
     // Aplicar configuración de sábados libres al mes
@@ -9265,4 +9460,8 @@ if (typeof window !== 'undefined') {
     window.cambiarModoHorarioRegistroJornada = cambiarModoHorarioRegistroJornada;
     window.alCambiarLaborModalJornada = alCambiarLaborModalJornada;
     window.recalcularHorasRegistroJornada = recalcularHorasRegistroJornada;
+    window.detectarDuplicadosBoomEnFinanzas = detectarDuplicadosBoomEnFinanzas;
+    window.limpiarDuplicadosBoomEnFinanzas = limpiarDuplicadosBoomEnFinanzas;
+    window.verificarPreguntaCobroBoomHoy = verificarPreguntaCobroBoomHoy;
+    window.posponerPreguntaCobroBoomHoy = posponerPreguntaCobroBoomHoy;
 }
