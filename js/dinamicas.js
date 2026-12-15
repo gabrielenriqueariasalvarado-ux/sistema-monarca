@@ -571,6 +571,97 @@ function renderizarHistorialLabores() {
     contRegistros.innerHTML = htmlReg;
 }
 
+var _MODO_HORARIO_REG_JORNADA = 'horario'; // 'horario' | 'horas'
+
+function _parseHoraMinutosLabor(hhmm) {
+    if (!hhmm || typeof hhmm !== 'string') return null;
+    var m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    var h = parseInt(m[1], 10);
+    var mn = parseInt(m[2], 10);
+    if (isNaN(h) || isNaN(mn) || h < 0 || h > 23 || mn < 0 || mn > 59) return null;
+    return h * 60 + mn;
+}
+
+function _diffMinutosHorarioLabor(iniMin, finMin) {
+    if (iniMin == null || finMin == null) return 0;
+    var diff = finMin - iniMin;
+    if (diff < 0) diff += 24 * 60;
+    return diff;
+}
+
+function calcularHorarioConBreakLabor(entrada, breakIni, breakFin, salida) {
+    var mEnt = _parseHoraMinutosLabor(entrada);
+    var mBIni = _parseHoraMinutosLabor(breakIni);
+    var mBFin = _parseHoraMinutosLabor(breakFin);
+    var mSal = _parseHoraMinutosLabor(salida);
+
+    if (mEnt == null || mSal == null) {
+        return { valido: false, horasEfectivas: 0, breakHoras: 0, etiqueta: '' };
+    }
+
+    if (mBIni != null && mBFin != null) {
+        var b1 = _diffMinutosHorarioLabor(mEnt, mBIni);
+        var b2 = _diffMinutosHorarioLabor(mBFin, mSal);
+        var brk = _diffMinutosHorarioLabor(mBIni, mBFin);
+        var hEf = Math.round(((b1 + b2) / 60) * 100) / 100;
+        var hBrk = Math.round((brk / 60) * 100) / 100;
+        return {
+            valido: hEf > 0,
+            horasEfectivas: hEf,
+            breakHoras: hBrk,
+            etiqueta: entrada + '–' + breakIni + ' · Break · ' + breakFin + '–' + salida
+        };
+    }
+
+    var totalMin = _diffMinutosHorarioLabor(mEnt, mSal);
+    var hTot = Math.round((totalMin / 60) * 100) / 100;
+    return {
+        valido: hTot > 0,
+        horasEfectivas: hTot,
+        breakHoras: 0,
+        etiqueta: entrada + '–' + salida
+    };
+}
+
+function cambiarModoHorarioRegistroJornada(modo) {
+    _MODO_HORARIO_REG_JORNADA = (modo === 'horas') ? 'horas' : 'horario';
+    var blkH = document.getElementById('bloque-reg-jornada-horario');
+    var btnH = document.getElementById('btn-reg-modo-horario');
+    var btnM = document.getElementById('btn-reg-modo-horas');
+    if (blkH) blkH.style.display = (_MODO_HORARIO_REG_JORNADA === 'horario') ? 'block' : 'none';
+    if (btnH) btnH.classList.toggle('active', _MODO_HORARIO_REG_JORNADA === 'horario');
+    if (btnM) btnM.classList.toggle('active', _MODO_HORARIO_REG_JORNADA === 'horas');
+    if (_MODO_HORARIO_REG_JORNADA === 'horario') {
+        recalcularHorasRegistroJornada();
+    }
+}
+
+function alCambiarLaborModalJornada() {
+    var sel = document.getElementById('select-reg-labor-id');
+    var labId = sel ? sel.value : '';
+    var usaHorarioPorDefecto = (labId === 'LAB-BOOM' || labId === 'LAB-TRAINER' || labId === 'LAB-ALEATORIOS');
+    cambiarModoHorarioRegistroJornada(usaHorarioPorDefecto ? 'horario' : 'horas');
+}
+
+function recalcularHorasRegistroJornada() {
+    var ent = (document.getElementById('input-reg-labor-entrada') || {}).value || '';
+    var bIni = (document.getElementById('input-reg-labor-break-ini') || {}).value || '';
+    var bFin = (document.getElementById('input-reg-labor-break-fin') || {}).value || '';
+    var sal = (document.getElementById('input-reg-labor-salida') || {}).value || '';
+    var calc = calcularHorarioConBreakLabor(ent, bIni, bFin, sal);
+    var inHor = document.getElementById('input-reg-labor-horas');
+    var prev = document.getElementById('preview-reg-labor-horario');
+    if (calc.valido && inHor) {
+        inHor.value = calc.horasEfectivas.toFixed(1);
+    }
+    if (prev) {
+        prev.textContent = calc.valido
+            ? ('⏱️ ' + calc.horasEfectivas.toFixed(1) + 'h efectivas · ' + calc.etiqueta + (calc.breakHoras > 0 ? (' (Break ' + calc.breakHoras.toFixed(1) + 'h)') : ''))
+            : '⚠️ Ingresa hora de entrada y salida';
+    }
+}
+
 function abrirModalRegistroJornada(laborIdOpt) {
     var m = document.getElementById('modal-registro-jornada-labor');
     if (!m) return;
@@ -587,7 +678,7 @@ function abrirModalRegistroJornada(laborIdOpt) {
     }
 
     var inHor = document.getElementById('input-reg-labor-horas');
-    if (inHor) inHor.value = "2.0";
+    if (inHor) inHor.value = "8.0";
 
     var inHon = document.getElementById('input-reg-labor-honorarios');
     if (inHon) inHon.value = "0";
@@ -595,6 +686,7 @@ function abrirModalRegistroJornada(laborIdOpt) {
     var inDesc = document.getElementById('input-reg-labor-desc');
     if (inDesc) inDesc.value = "";
 
+    alCambiarLaborModalJornada();
     document.body.classList.add('modal-open');
     m.style.display = 'flex';
 }
@@ -630,8 +722,21 @@ function guardarRegistroJornada() {
     var desc = inDesc ? inDesc.value.trim() : '';
     var hon = inHon ? (Number(inHon.value) || 0) : 0;
 
+    var horarioTextoReg = '';
+    if (_MODO_HORARIO_REG_JORNADA === 'horario') {
+        var entR = (document.getElementById('input-reg-labor-entrada') || {}).value || '';
+        var bIniR = (document.getElementById('input-reg-labor-break-ini') || {}).value || '';
+        var bFinR = (document.getElementById('input-reg-labor-break-fin') || {}).value || '';
+        var salR = (document.getElementById('input-reg-labor-salida') || {}).value || '';
+        var calcR = calcularHorarioConBreakLabor(entR, bIniR, bFinR, salR);
+        if (calcR.valido) {
+            horas = calcR.horasEfectivas;
+            horarioTextoReg = calcR.etiqueta;
+        }
+    }
+
     if (!laborId) { alert("Selecciona una labor."); return; }
-    if (horas <= 0) { alert("Ingresa las horas dedicadas (mínimo 0.25 hrs)."); if (inHor) inHor.focus(); return; }
+    if (horas <= 0) { alert("Ingresa un horario válido o las horas dedicadas (mínimo 0.25 hrs)."); if (inHor) inHor.focus(); return; }
     if (!desc) { alert("Ingresa una breve descripción de lo realizado en la jornada."); if (inDesc) inDesc.focus(); return; }
 
     if (!APP_STATE.registrosLabores) APP_STATE.registrosLabores = [];
@@ -641,7 +746,8 @@ function guardarRegistroJornada() {
         laborId: laborId,
         fecha: fechaVal,
         horas: horas,
-        descripcion: desc,
+        horarioTexto: horarioTextoReg,
+        descripcion: horarioTextoReg ? ('[' + horarioTextoReg + '] ' + desc) : desc,
         honorarios: hon,
         timestamp: Date.now()
     };
@@ -8569,6 +8675,7 @@ var FILTRO_TRABAJOS_ALEATORIOS = 'todos'; // 'todos' | 'activos' | 'completados'
 var FORM_TRABAJO_ALEATORIO_ABIERTO = false;
 var ID_TRABAJO_ALEATORIO_EDIT = null;
 var MODO_DIAS_TRABAJO_ALEATORIO = 'semana'; // 'semana' | 'mes'
+var MODO_HORARIO_TRABAJO_ALEATORIO = 'horario'; // 'horario' | 'horas'
 var DIAS_SEMANA_TEMP_ALEATORIO = [];
 var DIAS_MES_TEMP_ALEATORIO = [];
 
@@ -8663,6 +8770,37 @@ function cambiarFiltroTrabajosAleatorios(filtro) {
     renderizarSubAppTrabajosAleatorios();
 }
 
+function cambiarModoHorarioTrabajoAleatorio(modo) {
+    MODO_HORARIO_TRABAJO_ALEATORIO = (modo === 'horas') ? 'horas' : 'horario';
+    var blkHor = document.getElementById('aleat-bloque-horario');
+    var blkMan = document.getElementById('aleat-bloque-horas-manual');
+    var btnHor = document.getElementById('aleat-btn-tipo-horario');
+    var btnMan = document.getElementById('aleat-btn-tipo-horas');
+    if (blkHor) blkHor.style.display = (MODO_HORARIO_TRABAJO_ALEATORIO === 'horario') ? 'block' : 'none';
+    if (blkMan) blkMan.style.display = (MODO_HORARIO_TRABAJO_ALEATORIO === 'horas') ? 'block' : 'none';
+    if (btnHor) btnHor.classList.toggle('active', MODO_HORARIO_TRABAJO_ALEATORIO === 'horario');
+    if (btnMan) btnMan.classList.toggle('active', MODO_HORARIO_TRABAJO_ALEATORIO === 'horas');
+    if (MODO_HORARIO_TRABAJO_ALEATORIO === 'horario') {
+        recalcularHorarioTrabajoAleatorioUI();
+    }
+}
+
+function recalcularHorarioTrabajoAleatorioUI() {
+    var ent = (document.getElementById('aleat-input-entrada') || {}).value || '';
+    var bIni = (document.getElementById('aleat-input-break-ini') || {}).value || '';
+    var bFin = (document.getElementById('aleat-input-break-fin') || {}).value || '';
+    var sal = (document.getElementById('aleat-input-salida') || {}).value || '';
+    var calc = calcularHorarioConBreakLabor(ent, bIni, bFin, sal);
+    var inHor = document.getElementById('aleat-input-horas');
+    var prev = document.getElementById('aleat-preview-horario');
+    if (calc.valido && inHor) inHor.value = calc.horasEfectivas.toFixed(1);
+    if (prev) {
+        prev.textContent = calc.valido
+            ? ('⏱️ ' + calc.horasEfectivas.toFixed(1) + 'h efectivas/día · ' + calc.etiqueta + (calc.breakHoras > 0 ? (' (Break ' + calc.breakHoras.toFixed(1) + 'h)') : ''))
+            : '⚠️ Define entrada y salida (el break es opcional)';
+    }
+}
+
 function guardarTrabajoAleatorio() {
     var lista = asegurarTrabajosAleatorios();
     var inTit = document.getElementById('aleat-input-titulo');
@@ -8683,6 +8821,25 @@ function guardarTrabajoAleatorio() {
     var tipoPago = (inTipoPago && inTipoPago.value === 'por_dia') ? 'por_dia' : 'total';
     var horasDia = inHoras ? (parseFloat(inHoras.value) || 0) : 0;
     if (horasDia < 0) horasDia = 0;
+
+    var tipoHorario = (MODO_HORARIO_TRABAJO_ALEATORIO === 'horas') ? 'horas' : 'horario';
+    var horaEntrada = '';
+    var horaBreakInicio = '';
+    var horaBreakFin = '';
+    var horaSalida = '';
+    var horarioTexto = '';
+    if (tipoHorario === 'horario') {
+        horaEntrada = (document.getElementById('aleat-input-entrada') || {}).value || '';
+        horaBreakInicio = (document.getElementById('aleat-input-break-ini') || {}).value || '';
+        horaBreakFin = (document.getElementById('aleat-input-break-fin') || {}).value || '';
+        horaSalida = (document.getElementById('aleat-input-salida') || {}).value || '';
+        var calcH = calcularHorarioConBreakLabor(horaEntrada, horaBreakInicio, horaBreakFin, horaSalida);
+        if (calcH.valido) {
+            horasDia = calcH.horasEfectivas;
+            horarioTexto = calcH.etiqueta;
+        }
+    }
+
     var descripcion = inDesc ? inDesc.value.trim() : '';
 
     var modoDias = MODO_DIAS_TRABAJO_ALEATORIO === 'mes' ? 'mes' : 'semana';
@@ -8697,6 +8854,12 @@ function guardarTrabajoAleatorio() {
             lista[idxEd].pago = Math.round(pago * 100) / 100;
             lista[idxEd].tipoPago = tipoPago;
             lista[idxEd].horasDia = Math.round(horasDia * 10) / 10;
+            lista[idxEd].tipoHorario = tipoHorario;
+            lista[idxEd].horaEntrada = horaEntrada;
+            lista[idxEd].horaBreakInicio = horaBreakInicio;
+            lista[idxEd].horaBreakFin = horaBreakFin;
+            lista[idxEd].horaSalida = horaSalida;
+            lista[idxEd].horarioTexto = horarioTexto;
             lista[idxEd].descripcion = descripcion;
             lista[idxEd].modoDias = modoDias;
             lista[idxEd].diasSemana = diasSemana;
@@ -8710,6 +8873,12 @@ function guardarTrabajoAleatorio() {
             pago: Math.round(pago * 100) / 100,
             tipoPago: tipoPago,
             horasDia: Math.round(horasDia * 10) / 10,
+            tipoHorario: tipoHorario,
+            horaEntrada: horaEntrada,
+            horaBreakInicio: horaBreakInicio,
+            horaBreakFin: horaBreakFin,
+            horaSalida: horaSalida,
+            horarioTexto: horarioTexto,
             descripcion: descripcion,
             modoDias: modoDias,
             diasSemana: diasSemana,
@@ -8741,6 +8910,7 @@ function editarTrabajoAleatorio(id) {
     ID_TRABAJO_ALEATORIO_EDIT = item.id;
     FORM_TRABAJO_ALEATORIO_ABIERTO = true;
     MODO_DIAS_TRABAJO_ALEATORIO = (item.modoDias === 'mes') ? 'mes' : 'semana';
+    MODO_HORARIO_TRABAJO_ALEATORIO = (item.tipoHorario === 'horas' && !item.horaEntrada) ? 'horas' : 'horario';
     DIAS_SEMANA_TEMP_ALEATORIO = Array.isArray(item.diasSemana) ? item.diasSemana.slice() : [];
     DIAS_MES_TEMP_ALEATORIO = Array.isArray(item.diasMes) ? item.diasMes.slice() : [];
 
@@ -8751,11 +8921,20 @@ function editarTrabajoAleatorio(id) {
     var inTipoPago = document.getElementById('aleat-input-tipo-pago');
     var inHoras = document.getElementById('aleat-input-horas');
     var inDesc = document.getElementById('aleat-input-desc');
+    var inEnt = document.getElementById('aleat-input-entrada');
+    var inBIni = document.getElementById('aleat-input-break-ini');
+    var inBFin = document.getElementById('aleat-input-break-fin');
+    var inSal = document.getElementById('aleat-input-salida');
     if (inTit) inTit.value = item.titulo || '';
     if (inPago) inPago.value = item.pago != null ? item.pago : '';
     if (inTipoPago) inTipoPago.value = item.tipoPago || 'total';
     if (inHoras) inHoras.value = item.horasDia != null ? item.horasDia : '';
     if (inDesc) inDesc.value = item.descripcion || '';
+    if (inEnt && item.horaEntrada) inEnt.value = item.horaEntrada;
+    if (inBIni) inBIni.value = item.horaBreakInicio || '';
+    if (inBFin) inBFin.value = item.horaBreakFin || '';
+    if (inSal && item.horaSalida) inSal.value = item.horaSalida;
+    if (MODO_HORARIO_TRABAJO_ALEATORIO === 'horario') recalcularHorarioTrabajoAleatorioUI();
 
     var formBox = document.getElementById('aleat-form-box');
     if (formBox && formBox.scrollIntoView) formBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -8880,7 +9059,7 @@ function renderizarSubAppTrabajosAleatorios() {
                     <input type="text" id="aleat-input-titulo" class="modal-input" placeholder="Ej: Instalación de cámaras, mudanza, diseño web...">
                 </div>
 
-                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap:8px;">
+                <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:8px;">
                     <div>
                         <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Pago ($)</label>
                         <input type="number" id="aleat-input-pago" class="modal-input" placeholder="0.00" min="0" step="0.5">
@@ -8892,9 +9071,47 @@ function renderizarSubAppTrabajosAleatorios() {
                             <option value="por_dia">Por cada día</option>
                         </select>
                     </div>
-                    <div>
+                </div>
+
+                <!-- HORARIO DE JORNADA (ENTRADA -> BREAK -> SALIDA) O HORAS LIBRES -->
+                <div style="background:rgba(9,13,22,0.65); border:1px solid rgba(56,189,248,0.22); border-radius:11px; padding:10px;">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
+                        <button type="button" id="aleat-btn-tipo-horario" class="btn-modalidad-pill${MODO_HORARIO_TRABAJO_ALEATORIO === 'horario' ? ' active' : ''}" onclick="cambiarModoHorarioTrabajoAleatorio('horario')" style="padding:6px 8px; font-size:11px;">🕐 Por Horario (Break)</button>
+                        <button type="button" id="aleat-btn-tipo-horas" class="btn-modalidad-pill${MODO_HORARIO_TRABAJO_ALEATORIO === 'horas' ? ' active' : ''}" onclick="cambiarModoHorarioTrabajoAleatorio('horas')" style="padding:6px 8px; font-size:11px;">⏱️ Horas libres</button>
+                    </div>
+
+                    <div id="aleat-bloque-horario" style="display:${MODO_HORARIO_TRABAJO_ALEATORIO === 'horario' ? 'block' : 'none'};">
+                        <div style="font-size:10px; font-weight:800; color:#38bdf8; text-transform:uppercase; margin-bottom:4px;">1er Bloque · Entrada → Inicio Break</div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:7px; margin-bottom:7px;">
+                            <div>
+                                <label style="display:block; font-size:10px; color:#94a3b8; margin-bottom:2px;">Hora inicio</label>
+                                <input type="time" id="aleat-input-entrada" class="modal-input" value="08:00" oninput="recalcularHorarioTrabajoAleatorioUI()" style="color-scheme:dark;">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:10px; color:#94a3b8; margin-bottom:2px;">Inicio break (opc.)</label>
+                                <input type="time" id="aleat-input-break-ini" class="modal-input" value="12:00" oninput="recalcularHorarioTrabajoAleatorioUI()" style="color-scheme:dark;">
+                            </div>
+                        </div>
+
+                        <div style="font-size:10px; font-weight:800; color:#fbbf24; text-transform:uppercase; margin-bottom:4px;">2do Bloque · Fin Break → Salida</div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:7px; margin-bottom:7px;">
+                            <div>
+                                <label style="display:block; font-size:10px; color:#94a3b8; margin-bottom:2px;">Fin break (opc.)</label>
+                                <input type="time" id="aleat-input-break-fin" class="modal-input" value="13:00" oninput="recalcularHorarioTrabajoAleatorioUI()" style="color-scheme:dark;">
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:10px; color:#94a3b8; margin-bottom:2px;">Hora salida</label>
+                                <input type="time" id="aleat-input-salida" class="modal-input" value="17:00" oninput="recalcularHorarioTrabajoAleatorioUI()" style="color-scheme:dark;">
+                            </div>
+                        </div>
+                        <div id="aleat-preview-horario" style="font-size:11px; font-weight:700; color:#6ee7b7; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.28); border-radius:7px; padding:5px 9px;">
+                            ⏱️ 8.0h efectivas/día · 08:00–12:00 · Break · 13:00–17:00 (Break 1.0h)
+                        </div>
+                    </div>
+
+                    <div id="aleat-bloque-horas-manual" style="display:${MODO_HORARIO_TRABAJO_ALEATORIO === 'horas' ? 'block' : 'none'};">
                         <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Horas que consume / día</label>
-                        <input type="number" id="aleat-input-horas" class="modal-input" placeholder="Ej: 4" min="0" max="24" step="0.5">
+                        <input type="number" id="aleat-input-horas" class="modal-input" placeholder="Ej: 4" value="8" min="0" max="24" step="0.5">
                     </div>
                 </div>
 
@@ -8973,6 +9190,7 @@ function renderizarSubAppTrabajosAleatorios() {
                 </div>
 
                 <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                    ${t.horarioTexto ? `<span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(16,185,129,0.12); color:#6ee7b7; border:1px solid rgba(16,185,129,0.28);">🕐 ${_escHtmlTrabajoAleatorio(t.horarioTexto)}</span>` : ''}
                     <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(56,189,248,0.12); color:#7dd3fc; border:1px solid rgba(56,189,248,0.25);">⏱️ ${Number(t.horasDia) || 0}h/día${calc.numDias > 1 ? (' (' + calc.horasTotales + 'h total)') : ''}</span>
                     <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(255,255,255,0.05); color:#e2e8f0; border:1px solid rgba(255,255,255,0.1);">${diasBadgeTxt}</span>
                     ${t.tipoPago === 'por_dia' ? `<span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(16,185,129,0.1); color:#6ee7b7; border:1px solid rgba(16,185,129,0.25);">💵 ${pagoDetalle}</span>` : ''}
@@ -9042,4 +9260,9 @@ if (typeof window !== 'undefined') {
     window.editarTrabajoAleatorio = editarTrabajoAleatorio;
     window.toggleCompletarTrabajoAleatorio = toggleCompletarTrabajoAleatorio;
     window.eliminarTrabajoAleatorio = eliminarTrabajoAleatorio;
+    window.cambiarModoHorarioTrabajoAleatorio = cambiarModoHorarioTrabajoAleatorio;
+    window.recalcularHorarioTrabajoAleatorioUI = recalcularHorarioTrabajoAleatorioUI;
+    window.cambiarModoHorarioRegistroJornada = cambiarModoHorarioRegistroJornada;
+    window.alCambiarLaborModalJornada = alCambiarLaborModalJornada;
+    window.recalcularHorasRegistroJornada = recalcularHorasRegistroJornada;
 }

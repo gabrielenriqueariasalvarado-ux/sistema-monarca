@@ -1,5 +1,5 @@
 {
-  "version": "11.83",
+  "version": "11.84",
   "fecha": "2026-12-15",
-  "resumen": "Inventario Vendidos: Separación Por Cobrar vs Cobrados + Selección de Tarjeta al Cobrar (v11.83): las ventas pendientes por cobrar y las ya cobradas ahora se muestran en bloques separados con filtros rápidos, tarjetas más limpias en móvil (sin bloques de observación vacíos) y selector obligatorio de tarjeta de Finanzas al cobrar cualquier cuota."
+  "resumen": "Horarios con Break (Entrada → Inicio Break · Fin Break → Salida) en Labores y Trabajos Aleatorios (v11.84): Boom Solutions, Personal Trainer, Trabajos Aleatorios y el registro de sesiones ahora permiten ingresar hora de entrada, inicio de break, fin de break y hora de salida calculando automáticamente las horas efectivas del día."
 }
