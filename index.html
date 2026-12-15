@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.84">
+    <link rel="stylesheet" href="style.css?v=11.85">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.84</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.85</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.84</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.85</div>
                     </div>
                 </div>
             </div>
@@ -1086,7 +1086,7 @@
         </div>
     </div>
 
-    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v11.84) -->
+    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v11.85) -->
     <div id="vista-papeles" class="tab-content" style="padding-bottom: 100px;">
         <button type="button" class="btn-back-system" onclick="cambiarVista('vista-perfil')">
             <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
@@ -2195,7 +2195,7 @@
             <div id="vista-finanzas-planificacion" style="display: none;">
                 <div class="plan-subtabs-nav" id="plan-subtabs-nav">
                     <button type="button" class="plan-subtab-btn active" id="subtab-plan-cola" onclick="cambiarSubtabPlanificacionFin('cola')">
-                        <span>📋</span> Cola de Pagos
+                        <span>📅</span> Cobros y Pagos
                     </button>
                     <button type="button" class="plan-subtab-btn" id="subtab-plan-deudas" onclick="cambiarSubtabPlanificacionFin('deudas')">
                         <span>🛡️</span> Deudas <span id="badge-plan-deudas-count" class="fin-plan-tab-badge" style="display: none;">0</span>
@@ -2208,16 +2208,19 @@
                     </button>
                 </div>
 
-                <!-- SUB-VISTA C1: COLA DE PAGOS (ABONOS / COMPRAS PLANEADAS) -->
+                <!-- SUB-VISTA C1: PLANIFICACIÓN DE COBROS Y PAGOS (GUÍA POR DÍA) -->
                 <div id="plan-subvista-cola">
                     <div class="finanzas-plan-topbar">
                         <div style="min-width: 0; flex: 1;">
-                            <h3 class="card-subtitle" style="margin: 0;">📋 PLANIFICACIÓN DE PAGOS &amp; COMPRAS</h3>
+                            <h3 class="card-subtitle" style="margin: 0;">📅 PLANIFICACIÓN DE COBROS Y PAGOS</h3>
                             <div style="font-size: 11.5px; color: #94a3b8; margin-top: 4px; line-height: 1.4;">
-                                Con lo que vayas cobrando (y el saldo de tus tarjetas), visualiza qué puedes <strong>pagar</strong>, <strong>abonar por partes</strong> o <strong>comprar</strong> dentro de tus gastos programados, deudas y compras planeadas.
+                                Guía ordenada día por día con tus <strong>cobros (+)</strong> y <strong>pagos (-)</strong> para saber exactamente qué pagar apenas recibas cada dinero.
                             </div>
                         </div>
                         <div class="plan-topbar-actions">
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalIngreso('aleatoria')" title="Agregar cobro / ingreso" style="background: rgba(16, 185, 129, 0.16); border-color: #10b981; color: #6ee7b7;">
+                                💰 + Cobro
+                            </button>
                             <button type="button" class="btn-add-finanza" onclick="abrirModalCompraPlanificada()" title="Agregar compra planeada" style="background: rgba(168, 85, 247, 0.2); border-color: #c084fc; color: #f3e8ff;">
                                 🛒 + Compra
                             </button>
@@ -4733,7 +4736,7 @@
         </div>
     </div>
 
-    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v11.84) -->
+    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v11.85) -->
     <div id="vista-subapp-aleatorios" class="tab-content" style="padding-bottom: 100px;">
         <button class="btn-back-system" onclick="cambiarVista('vista-labores')">
             <span style="font-size: 16px;">◀</span> VOLVER A LABORES
@@ -5486,7 +5489,7 @@
         </div>
     </div>
 
-    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v11.84) -->
+    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v11.85) -->
     <div id="vista-curriculum" class="tab-content">
         <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
             <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
@@ -7144,7 +7147,7 @@
                     </div>
                 </div>
 
-                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v11.84) -->
+                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v11.85) -->
                 <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 12px; margin-bottom: 14px;">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;">
                         <button type="button" id="btn-reg-modo-horario" class="btn-modalidad-pill active" onclick="cambiarModoHorarioRegistroJornada('horario')" style="padding: 7px 8px; font-size: 11.5px;">🕐 Por Horario (Break)</button>
@@ -9005,30 +9008,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.84"></script>
-    <script src="js/permisos.js?v=11.84"></script>
-    <script src="js/perfil.js?v=11.84"></script>
-    <script src="js/progresion.js?v=11.84"></script>
-    <script src="js/estado-personal.js?v=11.84"></script>
-    <script src="js/finanzas.js?v=11.84"></script>
-    <script src="js/ideas.js?v=11.84"></script>
-    <script src="js/mqtt-autopc.js?v=11.84"></script>
-    <script src="js/dinamicas.js?v=11.84"></script>
-    <script src="js/calendario.js?v=11.84"></script>
-    <script src="js/inventario.js?v=11.84"></script>
-    <script src="js/reproductor.js?v=11.84"></script>
-    <script src="js/ia-monarca-tools.js?v=11.84"></script>
-    <script src="js/ia.js?v=11.84"></script>
-    <script src="js/jarvis-voz.js?v=11.84"></script>
+    <script src="js/core.js?v=11.85"></script>
+    <script src="js/permisos.js?v=11.85"></script>
+    <script src="js/perfil.js?v=11.85"></script>
+    <script src="js/progresion.js?v=11.85"></script>
+    <script src="js/estado-personal.js?v=11.85"></script>
+    <script src="js/finanzas.js?v=11.85"></script>
+    <script src="js/ideas.js?v=11.85"></script>
+    <script src="js/mqtt-autopc.js?v=11.85"></script>
+    <script src="js/dinamicas.js?v=11.85"></script>
+    <script src="js/calendario.js?v=11.85"></script>
+    <script src="js/inventario.js?v=11.85"></script>
+    <script src="js/reproductor.js?v=11.85"></script>
+    <script src="js/ia-monarca-tools.js?v=11.85"></script>
+    <script src="js/ia.js?v=11.85"></script>
+    <script src="js/jarvis-voz.js?v=11.85"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.84"></script>
+    <script type="module" src="js/firebase-config.js?v=11.85"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.84')
+                navigator.serviceWorker.register('sw.js?v=11.85')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

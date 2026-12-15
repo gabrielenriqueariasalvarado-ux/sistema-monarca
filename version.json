@@ -1,5 +1,5 @@
 {
-  "version": "11.84",
+  "version": "11.85",
   "fecha": "2026-12-15",
-  "resumen": "Horarios con Break (Entrada → Inicio Break · Fin Break → Salida) en Labores y Trabajos Aleatorios (v11.84): Boom Solutions, Personal Trainer, Trabajos Aleatorios y el registro de sesiones ahora permiten ingresar hora de entrada, inicio de break, fin de break y hora de salida calculando automáticamente las horas efectivas del día."
+  "resumen": "Planificación Cronológica de Cobros y Pagos Día por Día (v11.85): el apartado Planificación → Cobros y Pagos ahora abre por defecto la 'Guía por Días' ordenando cobros (+) y pagos (-) cronológicamente, calculando tu saldo proyectado tras cada movimiento y ofreciendo botones rápidos de Cobrar y Pagar."
 }

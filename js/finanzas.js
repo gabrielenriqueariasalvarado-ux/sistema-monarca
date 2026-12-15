@@ -10144,6 +10144,268 @@ function moverPrioridadItemPlanificacion(tipo, id, delta) {
     renderizarPlanificacionFinanzas();
 }
 
+function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv) {
+    var hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    var hoyISO = (typeof obtenerClaveFechaLocal === 'function')
+        ? obtenerClaveFechaLocal(hoy)
+        : hoy.toISOString().slice(0, 10);
+    var manana = new Date(hoy.getTime() + 86400000);
+    var mananaISO = (typeof obtenerClaveFechaLocal === 'function')
+        ? obtenerClaveFechaLocal(manana)
+        : manana.toISOString().slice(0, 10);
+
+    var mesRef = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.mesSeleccionado) || hoyISO.slice(0, 7);
+    var partesMes = mesRef.split('-');
+    var anioRef = parseInt(partesMes[0], 10) || hoy.getFullYear();
+    var numMesRef = parseInt(partesMes[1], 10) || (hoy.getMonth() + 1);
+    var maxFechaLim = new Date(hoy.getFullYear(), hoy.getMonth() + 2, 0);
+    var maxFechaISO = (typeof obtenerClaveFechaLocal === 'function')
+        ? obtenerClaveFechaLocal(maxFechaLim)
+        : maxFechaLim.toISOString().slice(0, 10);
+
+    function _normFecha(fRaw, diaOpt) {
+        if (fRaw && typeof fRaw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(fRaw.trim())) {
+            return fRaw.trim().slice(0, 10);
+        }
+        var dNum = parseInt(diaOpt, 10);
+        if (!isNaN(dNum) && dNum >= 1 && dNum <= 31) {
+            var ultD = new Date(anioRef, numMesRef, 0).getDate();
+            var dClamped = Math.min(dNum, ultD);
+            return anioRef + '-' + String(numMesRef).padStart(2, '0') + '-' + String(dClamped).padStart(2, '0');
+        }
+        return '';
+    }
+
+    var eventos = [];
+
+    // 1. Cobros pendientes (ingresos no cobrados)
+    (fin.ingresos || []).forEach(function(ing) {
+        if (!ing || ing.cobrado) return;
+        var m = Number(ing.monto) || 0;
+        if (m <= 0) return;
+        var fIso = _normFecha(ing.fecha, ing.dia);
+        if (fIso && fIso > maxFechaISO) return;
+        eventos.push({
+            tipoEvento: 'cobro',
+            subtipo: 'ingreso',
+            fecha: fIso || '9999-12-31',
+            sinFecha: !fIso,
+            monto: Math.round(m * 100) / 100,
+            titulo: ing.fuente || ing.concepto || 'Ingreso por cobrar',
+            sub: ing.categoria || 'Cobro',
+            id: ing.id
+        });
+    });
+
+    // 2. Gastos programados pendientes
+    (fin.gastos || []).forEach(function(g) {
+        if (!g || g.tipo !== 'programado' || g.pagado) return;
+        var totG = Number(g.monto) || 0;
+        var abG = Number(g.montoAbonado) || 0;
+        var restG = Math.max(0, Math.round((totG - abG) * 100) / 100);
+        if (restG <= 0.005) return;
+        var fIso = _normFecha(g.fecha, g.dia);
+        if (fIso && fIso > maxFechaISO) return;
+        eventos.push({
+            tipoEvento: 'pago',
+            subtipo: 'gasto',
+            fecha: fIso || '9999-12-31',
+            sinFecha: !fIso,
+            monto: restG,
+            titulo: g.concepto || 'Gasto programado',
+            sub: 'Gasto Programado',
+            id: g.id
+        });
+    });
+
+    // 3. Cuotas de deudas fijas pendientes (excluye flexibles a tu ritmo)
+    (fin.deudas || []).forEach(function(d) {
+        if (!d || d.pagada || d.esFlexible || d.tipoFrecuencia === 'libre') return;
+        if (typeof normalizarDeuda === 'function') normalizarDeuda(d);
+        (d.cuotas || []).forEach(function(c) {
+            if (!c || c.pagada) return;
+            var fIso = _normFecha(c.fecha);
+            if (fIso && fIso > maxFechaISO) return;
+            var baseC = Number(c.monto) || Number(d.montoCuota) || 0;
+            var restC = Math.max(0, Math.round((baseC - (Number(c.montoAbonado) || 0)) * 100) / 100);
+            if (restC <= 0.005) return;
+            eventos.push({
+                tipoEvento: 'pago',
+                subtipo: 'deuda_cuota',
+                fecha: fIso || '9999-12-31',
+                sinFecha: !fIso,
+                monto: restC,
+                titulo: d.nombre || 'Cuota de deuda',
+                sub: 'Cuota ' + c.num + ' de ' + (d.cuotasTotal || '?'),
+                deudaId: d.id,
+                cuotaNum: c.num
+            });
+        });
+    });
+
+    // 4. Compras planeadas pendientes
+    (fin.planificacionCompras || []).forEach(function(c) {
+        if (!c || c.completado) return;
+        var totC = Number(c.montoObjetivo) || 0;
+        var abC = Number(c.montoAbonado) || 0;
+        var restC = Math.max(0, Math.round((totC - abC) * 100) / 100);
+        if (restC <= 0.005) return;
+        var fIso = _normFecha(c.fechaObjetivo);
+        eventos.push({
+            tipoEvento: 'pago',
+            subtipo: 'compra',
+            fecha: fIso || '9999-12-31',
+            sinFecha: !fIso,
+            monto: restC,
+            titulo: c.nombre || 'Compra planeada',
+            sub: 'Compra Planeada',
+            id: c.id
+        });
+    });
+
+    if (eventos.length === 0) {
+        return `
+        <div class="finanzas-empty-hint" style="margin-top: 8px;">
+            <div style="font-size: 28px; margin-bottom: 8px;">📅</div>
+            <div style="font-weight: 700; color: #f8fafc; font-size: 14px;">Sin cobros ni pagos pendientes próximos</div>
+            <div style="font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.45;">
+                Cuando tengas ingresos por cobrar, cuotas de deudas o gastos programados aparecerán aquí en orden de días con tu saldo proyectado paso a paso.
+            </div>
+        </div>`;
+    }
+
+    // Ordenar cronológicamente; en el mismo día: Cobros (+) primero, luego Pagos (-)
+    eventos.sort(function(a, b) {
+        if (a.fecha !== b.fecha) return a.fecha < b.fecha ? -1 : 1;
+        if (a.tipoEvento !== b.tipoEvento) return a.tipoEvento === 'cobro' ? -1 : 1;
+        return b.monto - a.monto;
+    });
+
+    // Agrupar por día y calcular saldo proyectado acumulado paso a paso
+    var grupos = [];
+    var mapaGrupos = {};
+    var saldoCorrido = Number(disp && disp.disponibleHoyUsd) || 0;
+
+    eventos.forEach(function(ev) {
+        if (ev.tipoEvento === 'cobro') {
+            saldoCorrido = Math.round((saldoCorrido + ev.monto) * 100) / 100;
+        } else {
+            saldoCorrido = Math.round((saldoCorrido - ev.monto) * 100) / 100;
+        }
+        ev.saldoDespues = saldoCorrido;
+
+        var gKey = ev.sinFecha ? 'SIN_FECHA' : ev.fecha;
+        if (!mapaGrupos[gKey]) {
+            var lblDia = 'Sin fecha fija';
+            var esAtrasado = false;
+            var esHoy = false;
+            if (!ev.sinFecha) {
+                var p = ev.fecha.split('-');
+                var meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+                var diasSem = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+                var dt = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+                var fechaCorta = diasSem[dt.getDay()] + ' ' + parseInt(p[2], 10) + ' ' + meses[parseInt(p[1], 10) - 1];
+                if (ev.fecha < hoyISO) {
+                    lblDia = '🚨 Retrasado · ' + fechaCorta;
+                    esAtrasado = true;
+                } else if (ev.fecha === hoyISO) {
+                    lblDia = '🔔 HOY · ' + fechaCorta;
+                    esHoy = true;
+                } else if (ev.fecha === mananaISO) {
+                    lblDia = '⏳ MAÑANA · ' + fechaCorta;
+                } else {
+                    lblDia = '📅 ' + fechaCorta;
+                }
+            } else {
+                lblDia = '🛒 Sin fecha fija (Cuando sobre saldo)';
+            }
+            mapaGrupos[gKey] = {
+                key: gKey,
+                label: lblDia,
+                esAtrasado: esAtrasado,
+                esHoy: esHoy,
+                cobrosDia: 0,
+                pagosDia: 0,
+                saldoFinDia: saldoCorrido,
+                items: []
+            };
+            grupos.push(mapaGrupos[gKey]);
+        }
+        if (ev.tipoEvento === 'cobro') mapaGrupos[gKey].cobrosDia += ev.monto;
+        else mapaGrupos[gKey].pagosDia += ev.monto;
+        mapaGrupos[gKey].saldoFinDia = saldoCorrido;
+        mapaGrupos[gKey].items.push(ev);
+    });
+
+    return '<div style="display:flex; flex-direction:column; gap:12px; margin-top:6px;">' + grupos.map(function(g) {
+        var hdrBg = g.esAtrasado
+            ? 'rgba(239, 68, 68, 0.14)'
+            : (g.esHoy ? 'rgba(245, 158, 11, 0.16)' : 'rgba(56, 189, 248, 0.1)');
+        var hdrBorder = g.esAtrasado
+            ? 'rgba(239, 68, 68, 0.38)'
+            : (g.esHoy ? 'rgba(245, 158, 11, 0.42)' : 'rgba(56, 189, 248, 0.25)');
+        var hdrColor = g.esAtrasado ? '#fca5a5' : (g.esHoy ? '#fde68a' : '#7dd3fc');
+
+        var resumenDiaParts = [];
+        if (g.cobrosDia > 0) resumenDiaParts.push('<span style="color:#34d399;">+$' + g.cobrosDia.toFixed(2) + '</span>');
+        if (g.pagosDia > 0) resumenDiaParts.push('<span style="color:#fca5a5;">-$' + g.pagosDia.toFixed(2) + '</span>');
+
+        var rowsHtml = g.items.map(function(ev) {
+            var esCobro = ev.tipoEvento === 'cobro';
+            var borderL = esCobro ? '#10b981' : '#f59e0b';
+            var montoColor = esCobro ? '#34d399' : '#fca5a5';
+            var sign = esCobro ? '+$' : '-$';
+            var saldoTxt = ev.saldoDespues >= 0
+                ? ('Queda: <strong style="color:#6ee7b7;">$' + ev.saldoDespues.toFixed(2) + '</strong>')
+                : ('Falta: <strong style="color:#fca5a5;">-$' + Math.abs(ev.saldoDespues).toFixed(2) + '</strong>');
+
+            var btnAccion = '';
+            if (esCobro) {
+                btnAccion = '<button type="button" onclick="cobrarIngresoUI(\'' + escaparHTML(ev.id) + '\')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(16,185,129,0.45); background:rgba(16,185,129,0.16); color:#6ee7b7; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">💰 Cobrar</button>';
+            } else if (ev.subtipo === 'deuda_cuota') {
+                btnAccion = '<button type="button" onclick="pagarCuotaDeudaUI(\'' + escaparHTML(ev.deudaId) + '\', ' + ev.cuotaNum + ')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(245,158,11,0.45); background:rgba(245,158,11,0.16); color:#fde68a; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">💳 Pagar</button>';
+            } else if (ev.subtipo === 'gasto') {
+                btnAccion = '<button type="button" onclick="abrirModalAbonoPlanificacion(\'gasto\',\'' + escaparHTML(ev.id) + '\',\'completo\')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(245,158,11,0.45); background:rgba(245,158,11,0.16); color:#fde68a; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">💳 Pagar</button>';
+            } else if (ev.subtipo === 'compra') {
+                btnAccion = '<button type="button" onclick="abrirModalAbonoPlanificacion(\'compra\',\'' + escaparHTML(ev.id) + '\',\'abono\')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(168,85,247,0.45); background:rgba(168,85,247,0.16); color:#e9d5ff; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">🛒 Abonar</button>';
+            }
+
+            return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 10px; background:rgba(15,23,42,0.75); border:1px solid rgba(255,255,255,0.07); border-left:3px solid ${borderL}; border-radius:10px;">
+                <div style="min-width:0; flex:1;">
+                    <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                        <span style="font-size:10px; font-weight:800; padding:1px 6px; border-radius:5px; background:${esCobro ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)'}; color:${esCobro ? '#6ee7b7' : '#fde68a'};">${esCobro ? 'COBRO' : 'PAGO'}</span>
+                        <strong style="font-size:12.5px; color:#f8fafc; word-break:break-word;">${escaparHTML(ev.titulo)}</strong>
+                    </div>
+                    <div style="font-size:10.5px; color:#94a3b8; margin-top:2px;">
+                        ${escaparHTML(ev.sub)} · ${saldoTxt}
+                    </div>
+                </div>
+                <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex-shrink:0;">
+                    <strong style="font-size:14px; color:${montoColor}; font-variant-numeric:tabular-nums;">${sign}${ev.monto.toFixed(2)}</strong>
+                    ${btnAccion}
+                </div>
+            </div>`;
+        }).join('');
+
+        return `
+        <div style="background:rgba(9,13,22,0.62); border:1px solid ${hdrBorder}; border-radius:13px; overflow:hidden;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 11px; background:${hdrBg}; border-bottom:1px solid ${hdrBorder}; flex-wrap:wrap;">
+                <strong style="font-size:11.5px; color:${hdrColor}; text-transform:uppercase; letter-spacing:0.3px;">${g.label}</strong>
+                <div style="display:flex; align-items:center; gap:8px; font-size:11px; font-weight:800; font-variant-numeric:tabular-nums;">
+                    ${resumenDiaParts.join(' · ')}
+                    <span style="color:#94a3b8;">|</span>
+                    <span style="color:${g.saldoFinDia >= 0 ? '#34d399' : '#fca5a5'};">Saldo: ${g.saldoFinDia >= 0 ? '$' : '-$'}${Math.abs(g.saldoFinDia).toFixed(2)}</span>
+                </div>
+            </div>
+            <div style="padding:8px; display:flex; flex-direction:column; gap:6px;">
+                ${rowsHtml}
+            </div>
+        </div>`;
+    }).join('') + '</div>';
+}
+
 function renderizarPlanificacionFinanzas() {
     var cont = document.getElementById('contenedor-planificacion-finanzas-root');
     var fin = (APP_STATE && APP_STATE.finanzas) || DEFAULT_STATE.finanzas;
@@ -10233,8 +10495,9 @@ function renderizarPlanificacionFinanzas() {
             </div>
         </div>`;
 
-    var filtroAct = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.filtroPlanificacion) || 'todos';
+    var filtroAct = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.filtroPlanificacion) || 'guia';
     var filtrosDef = [
+        { k: 'guia', lbl: '📅 Guía por Días' },
         { k: 'todos', lbl: '📋 Pendientes (' + todosItems.filter(function(x) { return !x.completo; }).length + ')' },
         { k: 'cubribles', lbl: '🟢 Alcanza Hoy (' + countCubribles + ')' },
         { k: 'gasto', lbl: '📅 Gastos Prog.' },
@@ -10246,6 +10509,11 @@ function renderizarPlanificacionFinanzas() {
     var filtrosHtml = '<div class="plan-filtros-bar">' + filtrosDef.map(function(fDef) {
         return '<button type="button" class="plan-filtro-pill ' + (filtroAct === fDef.k ? 'active' : '') + '" onclick="cambiarFiltroPlanificacionUI(\'' + fDef.k + '\')">' + fDef.lbl + '</button>';
     }).join('') + '</div>';
+
+    if (filtroAct === 'guia') {
+        cont.innerHTML = kpiHtml + filtrosHtml + _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv);
+        return;
+    }
 
     var listaFiltrada = todosItems.filter(function(it) {
         if (filtroAct === 'completados') return it.completo;

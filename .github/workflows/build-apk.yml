@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.84)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.85)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.84
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.85
             Esta versión nativa incluye:
+            - 📅 **Guía Cronológica de Cobros y Pagos Día por Día (v11.85)**:
+              - En **Finanzas → Planificación → Cobros y Pagos**, la vista por defecto **`📅 Guía por Días`** ordena cronológicamente todos tus **cobros (`+`)** y **pagos (`-`)** (cuotas de deudas, gastos programados y compras).
+              - Calcula tu **saldo proyectado tras cada paso** (`Queda` / `Falta`) para servirte de guía exacta apenas cobres, con botones rápidos **`💰 Cobrar`** y **`💳 Pagar`** en cada fila.
             - 🕐 **Horarios con Break en Labores y Trabajos Aleatorios (v11.84)**:
               - Tanto en **Trabajos Aleatorios** como en **Registrar Sesión de Labor** (por defecto en **Boom Solutions**, **Personal Trainer** y **Trabajos Aleatorios**), ahora puedes registrar **1er Bloque (`Entrada → Inicio Break`)** y **2do Bloque (`Fin Break → Salida`)** en lugar de solo horas sueltas.
               - Calcula automáticamente las **horas efectivas** del día y muestra el horario completo en la tarjeta y en el historial (con opción **⏱️ Horas libres** si no tiene horario fijo).
