@@ -2191,11 +2191,170 @@ function confirmarVentaProducto() {
 }
 
 // ==========================================================================
-// 4. APARTADO DE VENDIDOS (HISTORIAL DE VENTAS)
+// ==========================================================================
+// 4. APARTADO DE VENDIDOS (HISTORIAL DE VENTAS · POR COBRAR VS COBRADOS v11.83)
 // ==========================================================================
 
+var FILTRO_ESTADO_VENTAS_INV = 'todos'; // 'todos' | 'pendientes' | 'cobradas'
+var COBRADAS_COLAPSADAS_INV = false;
+
+function cambiarFiltroEstadoVentasInv(nuevoEstado) {
+    if (nuevoEstado !== 'todos' && nuevoEstado !== 'pendientes' && nuevoEstado !== 'cobradas') {
+        nuevoEstado = 'todos';
+    }
+    FILTRO_ESTADO_VENTAS_INV = nuevoEstado;
+    filtrarVentasInventario();
+}
+
+function toggleSeccionCobradasInv() {
+    COBRADAS_COLAPSADAS_INV = !COBRADAS_COLAPSADAS_INV;
+    filtrarVentasInventario();
+}
+
+function _evaluarCobroVentaInv(venta) {
+    var cant = Number(venta.cantidad) || 1;
+    var unit = Number(venta.precioUnitario) || 0;
+    var total = Number(venta.totalVenta) || (cant * unit);
+    var esCredito = venta.modalidad === 'credito';
+    var cuotas = Array.isArray(venta.cuotas) ? venta.cuotas : [];
+    var totalCobrado = 0;
+    if (esCredito) {
+        cuotas.forEach(function(cq) {
+            if (cq.cobrado) totalCobrado += (Number(cq.monto) || 0);
+        });
+    } else {
+        totalCobrado = total;
+    }
+    var pendiente = Math.max(0, Math.round((total - totalCobrado) * 100) / 100);
+    var estaCobrada = esCredito
+        ? (cuotas.length > 0 ? cuotas.every(function(cq) { return !!cq.cobrado; }) : pendiente <= 0.005)
+        : true;
+    return {
+        cant: cant,
+        unit: unit,
+        total: total,
+        esCredito: esCredito,
+        cuotas: cuotas,
+        totalCobrado: Math.round(totalCobrado * 100) / 100,
+        pendiente: pendiente,
+        estaCobrada: estaCobrada
+    };
+}
+
+function _construirHtmlTarjetaVentaInv(venta) {
+    var ev = _evaluarCobroVentaInv(venta);
+    var cant = ev.cant;
+    var unit = ev.unit;
+    var total = ev.total;
+    var esCredito = ev.esCredito;
+    var cuotas = ev.cuotas;
+    var totalCobrado = ev.totalCobrado;
+    var esVU = esProductoVentaUnicaInv(venta);
+
+    var badgeModalidadHtml = esCredito
+        ? `<span class="badge-pago-credito">💳 Crédito (${cuotas.length === 1 ? '1 parte' : cuotas.length + ' cuotas'})</span>`
+        : `<span class="badge-pago-contado">💵 Contado</span>`;
+
+    var htmlCuotasBloque = '';
+    if (esCredito && cuotas.length > 0) {
+        htmlCuotasBloque = `
+        <div style="margin-top: 9px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 9px 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; gap: 6px; flex-wrap: wrap;">
+                <span style="font-size: 10.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase;">Acuerdo de Cuotas</span>
+                <span style="font-size: 11px; font-weight: 700; color: #cbd5e1;">Cobrado: $${totalCobrado.toFixed(2)} / $${total.toFixed(2)}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px;">`;
+
+        cuotas.forEach(function(cq) {
+            var yaCobrada = !!cq.cobrado;
+            var mMonto = (Number(cq.monto) || 0).toFixed(2);
+            var labelParteVendidos = (cuotas.length === 1) ? 'Parte Única' : `Parte ${cq.numero}`;
+            var badgeTarjetaCuota = (yaCobrada && cq.tarjetaTitulo)
+                ? `<span style="font-size: 10px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.28); padding: 2px 6px; border-radius: 5px;">💳 ${escaparHTMLInv(cq.tarjetaTitulo)}</span>`
+                : '';
+            htmlCuotasBloque += `
+            <div class="cuota-card-vendidos ${yaCobrada ? 'cobrada' : 'pendiente'}">
+                <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+                    <span style="font-size: 12px; font-weight: 800; color: #f8fafc;">${labelParteVendidos}: $${mMonto}</span>
+                    <span style="font-size: 10.5px; color: #94a3b8;">📅 ${escaparHTMLInv(cq.fecha)}</span>
+                    ${badgeTarjetaCuota}
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    ${yaCobrada
+                        ? `<span style="font-size: 10.5px; font-weight: 800; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 7px; border-radius: 5px;">✅ Cobrada</span>
+                           <button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroCuotaVentaUI('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Desmarcar cobro de esta cuota">↩</button>`
+                        : `<span style="font-size: 10.5px; font-weight: 700; color: #fbbf24; background: rgba(245, 158, 11, 0.12); padding: 2px 7px; border-radius: 5px;">⏳ Pendiente</span>
+                           <button type="button" class="btn-cobro-wa-fin is-compact" onclick="abrirCobroWhatsAppDesdeCuotaInventario('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Enviar cobro amable y datos de tarjeta por WhatsApp">💬 WA</button>
+                           <button type="button" class="btn-cobrar-ingreso" onclick="cobrarCuotaVentaUI('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Cobrar cuota (elige a qué tarjeta se añade)">💰 Cobrar</button>`
+                    }
+                </div>
+            </div>`;
+        });
+
+        htmlCuotasBloque += `</div></div>`;
+    }
+
+    var obsHtml = (venta.observacion && String(venta.observacion).trim())
+        ? `<div style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.08); border-left: 3px solid #38bdf8; border-radius: 8px; padding: 7px 10px; font-size: 12px; color: #cbd5e1; line-height: 1.4; margin-top: 6px;">
+               <strong style="color: #f8fafc;">📝</strong> ${escaparHTMLInv(venta.observacion)}
+           </div>`
+        : '';
+
+    var borderColorCard = ev.estaCobrada ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.35)';
+    var accentLeft = ev.estaCobrada ? '#10b981' : '#f59e0b';
+
+    return `
+    <div class="card inventario-venta-card" style="margin-bottom: 0; padding: 14px 14px 12px 14px; border-radius: 14px; background: #121725; border: 1px solid ${borderColorCard}; border-left: 3.5px solid ${accentLeft}; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+            <div style="min-width: 0; flex: 1;">
+                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 5px; flex-wrap: wrap;">
+                    ${(esVU && venta.categoriaId === '__VENTA_UNICA__')
+                        ? '<span class="badge-venta-unica-inv">✨ Venta Única</span>'
+                        : `<span style="font-size: 10.5px; font-weight: 800; background: rgba(255, 255, 255, 0.05); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.08); padding: 2px 7px; border-radius: 6px;">
+                                ${escaparHTMLInv(venta.categoriaIcono || '🏷️')} ${escaparHTMLInv(venta.categoriaNombre || 'General')}
+                           </span>${esVU ? '<span class="badge-venta-unica-inv">✨ Venta Única</span>' : ''}`
+                    }
+                    ${badgeModalidadHtml}
+                    ${venta.cliente ? `<span style="font-size: 10.5px; font-weight: 700; background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 2px 7px; border-radius: 6px;">👤 ${escaparHTMLInv(venta.cliente)}</span>` : ''}
+                    ${venta.tarjetaTitulo ? `<span style="font-size: 10.5px; font-weight: 700; background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); padding: 2px 7px; border-radius: 6px;">💳 ${escaparHTMLInv(venta.tarjetaTitulo)}</span>` : ''}
+                </div>
+
+                <h4 style="margin: 0 0 4px 0; font-size: 15px; font-weight: 800; color: #f8fafc; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <span>${escaparHTMLInv(venta.productoNombre)}</span>
+                    ${venta.varianteDetalle ? `<span class="variant-pill" style="font-size: 11px; background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">👕 ${escaparHTMLInv(venta.varianteDetalle)}</span>` : ''}
+                </h4>
+
+                <div style="font-size: 12px; color: #94a3b8;">
+                    <strong style="color: #e2e8f0;">${cant} unid${cant > 1 ? 'es' : ''}</strong> × $${unit.toFixed(2)} · 📅 ${escaparHTMLInv(venta.fecha)}${venta.hora ? ' · ' + escaparHTMLInv(venta.hora) : ''}
+                </div>
+            </div>
+
+            <div style="text-align: right; flex-shrink: 0;">
+                <div style="font-size: 19px; font-weight: 900; color: ${ev.estaCobrada ? '#34d399' : '#fbbf24'}; font-variant-numeric: tabular-nums;">
+                    $${total.toFixed(2)}
+                </div>
+                <div style="font-size: 10.5px; font-weight: 800; color: ${ev.estaCobrada ? '#6ee7b7' : '#fde68a'};">
+                    ${ev.estaCobrada ? '✅ Cobrado' : ('⏳ Falta $' + ev.pendiente.toFixed(2))}
+                </div>
+            </div>
+        </div>
+
+        ${obsHtml}
+        ${htmlCuotasBloque}
+
+        <div style="display: flex; justify-content: flex-end; margin-top: 2px;">
+            <button type="button"
+                    onclick="anularVentaInventario('${escaparHTMLInv(venta.id)}')"
+                    style="border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255,255,255,0.03); color: #94a3b8; padding: 4px 9px; font-size: 10.5px; font-weight: 700; border-radius: 7px; cursor: pointer;"
+                    title="Anular venta y reincorporar las unidades al stock">
+                ↩ Revertir Venta (+${cant} stock)
+            </button>
+        </div>
+    </div>`;
+}
+
 /**
- * Renderiza el listado completo de productos vendidos
+ * Renderiza el listado de productos vendidos separando Por Cobrar vs Cobrados
  */
 function renderizarVendidosInventario(listaManual) {
     asegurarEstructuraInventario();
@@ -2222,135 +2381,215 @@ function renderizarVendidosInventario(listaManual) {
         return;
     }
 
-    var html = '<div class="inventario-ventas-list" style="display: flex; flex-direction: column; gap: 12px;">';
+    var pendientes = [];
+    var cobradas = [];
+    var totalPendienteUsd = 0;
+    var totalCobradoUsd = 0;
 
-    ventas.forEach(function(venta) {
-        var cant = Number(venta.cantidad) || 1;
-        var unit = Number(venta.precioUnitario) || 0;
-        var total = Number(venta.totalVenta) || (cant * unit);
-        var esVU = esProductoVentaUnicaInv(venta);
-
-        var esCredito = venta.modalidad === 'credito';
-        var cuotas = Array.isArray(venta.cuotas) ? venta.cuotas : [];
-
-        var totalCobrado = 0;
-        if (esCredito) {
-            cuotas.forEach(function(cq) {
-                if (cq.cobrado) totalCobrado += (Number(cq.monto) || 0);
-            });
+    ventas.forEach(function(v) {
+        var ev = _evaluarCobroVentaInv(v);
+        if (ev.estaCobrada) {
+            cobradas.push(v);
+            totalCobradoUsd += ev.total;
         } else {
-            totalCobrado = total;
+            pendientes.push(v);
+            totalPendienteUsd += ev.pendiente;
         }
-
-        var badgeModalidadHtml = esCredito
-            ? `<span class="badge-pago-credito">💳 Crédito (${cuotas.length === 1 ? '1 parte diferida' : cuotas.length + ' cuotas'})</span>`
-            : `<span class="badge-pago-contado">💵 Al Contado</span>`;
-
-        var htmlCuotasBloque = '';
-        if (esCredito && cuotas.length > 0) {
-            htmlCuotasBloque = `
-            <div style="margin-top: 10px; background: rgba(0, 0, 0, 0.2); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 10px 12px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <span style="font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase;">Acuerdo de Cuotas:</span>
-                    <span style="font-size: 11.5px; font-weight: 700; color: #cbd5e1;">Cobrado: $${totalCobrado.toFixed(2)} / $${total.toFixed(2)}</span>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 6px;">`;
-
-            cuotas.forEach(function(cq) {
-                var yaCobrada = !!cq.cobrado;
-                var mMonto = (Number(cq.monto) || 0).toFixed(2);
-                var labelParteVendidos = (cuotas.length === 1) ? 'Parte Única' : `Parte ${cq.numero}`;
-                htmlCuotasBloque += `
-                <div class="cuota-card-vendidos ${yaCobrada ? 'cobrada' : 'pendiente'}">
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span style="font-size: 12px; font-weight: 800; color: #f8fafc;">${labelParteVendidos}: $${mMonto}</span>
-                        <span style="font-size: 11px; color: #94a3b8;">📅 Acordado: ${escaparHTMLInv(cq.fecha)}</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                        ${yaCobrada
-                            ? `<span style="font-size: 10.5px; font-weight: 800; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 7px; border-radius: 5px;">✅ Cobrada</span>
-                               <button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroCuotaVentaUI('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Desmarcar cobro de esta cuota">↩</button>`
-                            : `<span style="font-size: 10.5px; font-weight: 700; color: #fbbf24; background: rgba(245, 158, 11, 0.12); padding: 2px 7px; border-radius: 5px;">⏳ Pendiente</span>
-                               <button type="button" class="btn-cobro-wa-fin is-compact" onclick="abrirCobroWhatsAppDesdeCuotaInventario('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Enviar cobro amable y datos de tarjeta por WhatsApp">💬 WA</button>
-                               <button type="button" class="btn-cobrar-ingreso" onclick="cobrarCuotaVentaUI('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Cobrar cuota (elige tarjeta en Finanzas)">💰 Cobrar</button>`
-                        }
-                    </div>
-                </div>`;
-            });
-
-            htmlCuotasBloque += `</div></div>`;
-        }
-
-        html += `
-        <div class="card inventario-venta-card" style="margin-bottom: 0; padding: 16px 18px; border-radius: 14px; background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 14px;">
-            <div style="flex: 1; min-width: 240px;">
-                <!-- Fila de Metadatos: Categoría, Venta Única, Modalidad y Fecha/Hora -->
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
-                    ${(esVU && venta.categoriaId === '__VENTA_UNICA__')
-                        ? '<span class="badge-venta-unica-inv">✨ Venta Única</span>'
-                        : `<span style="font-size: 11px; font-weight: 800; background: rgba(255, 255, 255, 0.05); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.08); padding: 2px 8px; border-radius: 6px;">
-                                ${escaparHTMLInv(venta.categoriaIcono || '🏷️')} ${escaparHTMLInv(venta.categoriaNombre || 'General')}
-                           </span>${esVU ? '<span class="badge-venta-unica-inv">✨ Venta Única</span>' : ''}`
-                    }
-                    ${badgeModalidadHtml}
-                    ${venta.tarjetaTitulo ? `<span style="font-size: 10.5px; font-weight: 700; background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); padding: 2px 7px; border-radius: 6px;">💳 ${escaparHTMLInv(venta.tarjetaTitulo)}</span>` : ''}
-                    ${venta.cliente ? `<span style="font-size: 11px; font-weight: 700; background: rgba(56, 189, 248, 0.12); color: #38bdf8; padding: 2px 8px; border-radius: 6px;">👤 ${escaparHTMLInv(venta.cliente)}</span>` : ''}
-                    ${venta.marca ? `<span style="font-size: 10.5px; font-weight: 700; background: rgba(255, 255, 255, 0.05); color: #94a3b8; padding: 2px 6px; border-radius: 5px;">🏷️ ${escaparHTMLInv(venta.marca)}</span>` : ''}
-                    <span style="font-size: 11.5px; color: #6b7280; font-weight: 600;">
-                        📅 ${escaparHTMLInv(venta.fecha)} ${venta.hora ? '· ' + escaparHTMLInv(venta.hora) : ''}
-                    </span>
-                </div>
-
-                <!-- Nombre del Producto Vendido y Variante -->
-                <h4 style="margin: 0 0 6px 0; font-size: 16px; font-weight: 800; color: #f8fafc; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span>${escaparHTMLInv(venta.productoNombre)}</span>
-                    ${venta.varianteDetalle ? `<span class="variant-pill" style="font-size: 11.5px; background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">👕 ${escaparHTMLInv(venta.varianteDetalle)}</span>` : ''}
-                </h4>
-
-                <!-- Cantidad y Precio -->
-                <div style="font-size: 13px; color: #cbd5e1; margin-bottom: 10px;">
-                    Cantidad: <strong style="color: #f8fafc;">${cant} unid${cant > 1 ? 'es' : ''}</strong> · Precio unitario: <strong>$${unit.toFixed(2)}</strong>
-                </div>
-
-                <!-- Observación (Requerimiento explícito) -->
-                <div style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.08); border-left: 3.5px solid #111827; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; color: #cbd5e1; line-height: 1.45;">
-                    <strong style="color: #f8fafc;">📝 Observación:</strong> 
-                    <span>${venta.observacion ? escaparHTMLInv(venta.observacion) : '<em style="color: #9ca3af;">Sin observación registrada</em>'}</span>
-                </div>
-
-                <!-- Desglose de cuotas si es a crédito -->
-                ${htmlCuotasBloque}
-            </div>
-
-            <!-- Columna Derecha: Monto Total y Botón Revertir -->
-            <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; min-height: 80px;">
-                <div>
-                    <span style="font-size: 10.5px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">${esCredito ? 'TOTAL VENTA' : 'TOTAL COBRADO'}</span>
-                    <div style="font-size: 22px; font-weight: 800; color: #f8fafc; margin-top: 1px;">
-                        $${total.toFixed(2)}
-                    </div>
-                    ${esCredito ? `<div style="font-size: 11px; font-weight: 700; color: ${totalCobrado >= total ? '#10b981' : '#fbbf24'};">En Cuenta: $${totalCobrado.toFixed(2)}</div>` : ''}
-                </div>
-                <button type="button" 
-                        onclick="anularVentaInventario('${escaparHTMLInv(venta.id)}')" 
-                        style="border: 1px solid rgba(255, 255, 255, 0.08); background: #121725; color: #6b7280; padding: 5px 10px; font-size: 11px; font-weight: 700; border-radius: 7px; cursor: pointer; transition: all 0.2s ease; margin-top: 12px;" 
-                        title="Anular venta y reincorporar las unidades al stock">
-                    ↩ Revertir Venta (+${cant} stock)
-                </button>
-            </div>
-        </div>`;
     });
 
-    html += '</div>';
-    cont.innerHTML = html;
+    var filtrosHtml = `
+    <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+        <button type="button" onclick="cambiarFiltroEstadoVentasInv('pendientes')" style="flex: 1 1 auto; padding: 7px 10px; border-radius: 999px; border: 1px solid ${FILTRO_ESTADO_VENTAS_INV === 'pendientes' ? 'rgba(245,158,11,0.6)' : 'rgba(255,255,255,0.1)'}; background: ${FILTRO_ESTADO_VENTAS_INV === 'pendientes' ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.04)'}; color: ${FILTRO_ESTADO_VENTAS_INV === 'pendientes' ? '#fde68a' : '#94a3b8'}; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+            ⏳ Por Cobrar (${pendientes.length}) · $${totalPendienteUsd.toFixed(2)}
+        </button>
+        <button type="button" onclick="cambiarFiltroEstadoVentasInv('cobradas')" style="flex: 1 1 auto; padding: 7px 10px; border-radius: 999px; border: 1px solid ${FILTRO_ESTADO_VENTAS_INV === 'cobradas' ? 'rgba(16,185,129,0.6)' : 'rgba(255,255,255,0.1)'}; background: ${FILTRO_ESTADO_VENTAS_INV === 'cobradas' ? 'rgba(16,185,129,0.18)' : 'rgba(255,255,255,0.04)'}; color: ${FILTRO_ESTADO_VENTAS_INV === 'cobradas' ? '#6ee7b7' : '#94a3b8'}; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+            ✅ Cobrados (${cobradas.length}) · $${totalCobradoUsd.toFixed(2)}
+        </button>
+        <button type="button" onclick="cambiarFiltroEstadoVentasInv('todos')" style="padding: 7px 11px; border-radius: 999px; border: 1px solid ${FILTRO_ESTADO_VENTAS_INV === 'todos' ? 'rgba(56,189,248,0.55)' : 'rgba(255,255,255,0.1)'}; background: ${FILTRO_ESTADO_VENTAS_INV === 'todos' ? 'rgba(56,189,248,0.16)' : 'rgba(255,255,255,0.04)'}; color: ${FILTRO_ESTADO_VENTAS_INV === 'todos' ? '#bae6fd' : '#94a3b8'}; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+            Todos (${ventas.length})
+        </button>
+    </div>`;
+
+    var cuerpoHtml = '';
+
+    if (FILTRO_ESTADO_VENTAS_INV === 'todos' || FILTRO_ESTADO_VENTAS_INV === 'pendientes') {
+        cuerpoHtml += `
+        <div style="margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); margin-bottom: 10px;">
+                <span style="font-size: 11.5px; font-weight: 900; color: #fde68a; text-transform: uppercase; letter-spacing: 0.4px;">⏳ Por Cobrar (${pendientes.length})</span>
+                <strong style="font-size: 13px; color: #fbbf24; font-variant-numeric: tabular-nums;">Pendiente: $${totalPendienteUsd.toFixed(2)}</strong>
+            </div>
+            ${pendientes.length > 0
+                ? '<div class="inventario-ventas-list" style="display: flex; flex-direction: column; gap: 10px;">' + pendientes.map(_construirHtmlTarjetaVentaInv).join('') + '</div>'
+                : '<div style="text-align:center; padding: 14px; font-size: 12px; color: #6ee7b7; background: rgba(16,185,129,0.07); border: 1px dashed rgba(16,185,129,0.28); border-radius: 11px;">🎉 ¡Todo al día! No tienes productos pendientes por cobrar.</div>'
+            }
+        </div>`;
+    }
+
+    if (FILTRO_ESTADO_VENTAS_INV === 'todos' || FILTRO_ESTADO_VENTAS_INV === 'cobradas') {
+        var colapsado = (FILTRO_ESTADO_VENTAS_INV === 'todos' && COBRADAS_COLAPSADAS_INV);
+        cuerpoHtml += `
+        <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.32); margin-bottom: 10px; ${FILTRO_ESTADO_VENTAS_INV === 'todos' ? 'cursor: pointer;' : ''}" ${FILTRO_ESTADO_VENTAS_INV === 'todos' ? 'onclick="toggleSeccionCobradasInv()"' : ''}>
+                <span style="font-size: 11.5px; font-weight: 900; color: #6ee7b7; text-transform: uppercase; letter-spacing: 0.4px;">✅ Cobrados (${cobradas.length})</span>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <strong style="font-size: 13px; color: #34d399; font-variant-numeric: tabular-nums;">$${totalCobradoUsd.toFixed(2)}</strong>
+                    ${FILTRO_ESTADO_VENTAS_INV === 'todos' ? `<span style="font-size: 11px; color: #94a3b8; font-weight: 700;">${colapsado ? '▸ Ver' : '▾ Ocultar'}</span>` : ''}
+                </div>
+            </div>
+            ${!colapsado ? (
+                cobradas.length > 0
+                    ? '<div class="inventario-ventas-list" style="display: flex; flex-direction: column; gap: 10px;">' + cobradas.map(_construirHtmlTarjetaVentaInv).join('') + '</div>'
+                    : '<div style="text-align:center; padding: 14px; font-size: 12px; color: #94a3b8; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.12); border-radius: 11px;">Aún no hay productos cobrados.</div>'
+            ) : ''}
+        </div>`;
+    }
+
+    cont.innerHTML = filtrosHtml + cuerpoHtml;
 
     if (!listaManual && typeof actualizarGraficaCobrosCreditoInventario === 'function') {
         actualizarGraficaCobrosCreditoInventario();
     }
 }
 
+var _COBRO_INV_PENDIENTE = null;
+
+function _asegurarModalCobroTarjetaInventario() {
+    var modal = document.getElementById('modal-cobro-tarjeta-inventario');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'modal-cobro-tarjeta-inventario';
+    modal.className = 'modal-overlay';
+    modal.style.display = 'none';
+    modal.onclick = function(e) {
+        if (e.target === modal) cerrarModalCobroTarjetaInventario();
+    };
+    modal.innerHTML = `
+        <div class="modal-system-window" style="max-width: 420px;">
+            <div class="modal-system-header">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <span style="font-size:18px;">💳</span>
+                    <span style="font-weight:800; font-size:13px; text-transform:uppercase;">Confirmar Cobro · Elegir Tarjeta</span>
+                </div>
+                <button type="button" class="modal-close-btn" onclick="cerrarModalCobroTarjetaInventario()">&times;</button>
+            </div>
+            <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;">
+                <div id="inv-cobro-tarjeta-resumen" style="background: rgba(15,23,42,0.7); border: 1px solid rgba(56,189,248,0.25); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: #e2e8f0; line-height: 1.45;"></div>
+                <div>
+                    <label style="display:block; font-size:11.5px; font-weight:800; color:#cbd5e1; margin-bottom:6px;">¿A qué tarjeta se añade este cobro?</label>
+                    <select id="inv-cobro-tarjeta-select" class="modal-input" style="background:#0f131d; font-weight:700;"></select>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-top:4px;">
+                    <button type="button" onclick="cerrarModalCobroTarjetaInventario()" class="btn-secondary" style="padding:10px; border-radius:9px; font-weight:700; cursor:pointer;">Cancelar</button>
+                    <button type="button" onclick="confirmarCobroCuotaTarjetaInventario()" class="btn-primary" style="padding:10px; border-radius:9px; font-weight:800; cursor:pointer;">✅ Confirmar Cobro</button>
+                </div>
+            </div>
+        </div>`;
+    document.body.appendChild(modal);
+    return modal;
+}
+
+function cerrarModalCobroTarjetaInventario() {
+    var modal = document.getElementById('modal-cobro-tarjeta-inventario');
+    if (modal) modal.style.display = 'none';
+    _COBRO_INV_PENDIENTE = null;
+}
+
+function abrirModalCobroTarjetaInventario(venta, cuota) {
+    var modal = _asegurarModalCobroTarjetaInventario();
+    _COBRO_INV_PENDIENTE = { ventaId: venta.id, cuotaId: cuota.id };
+
+    var monto = Number(cuota.monto) || 0;
+    var resEl = document.getElementById('inv-cobro-tarjeta-resumen');
+    if (resEl) {
+        resEl.innerHTML =
+            '<div style="font-weight:800; color:#f8fafc; font-size:14px;">' + escaparHTMLInv(venta.productoNombre || 'Producto') + (venta.varianteDetalle ? (' · ' + escaparHTMLInv(venta.varianteDetalle)) : '') + '</div>' +
+            (venta.cliente ? ('<div style="font-size:11.5px; color:#7dd3fc; margin-top:2px;">👤 Cliente: ' + escaparHTMLInv(venta.cliente) + '</div>') : '') +
+            '<div style="margin-top:6px; font-size:18px; font-weight:900; color:#34d399;">+$' + monto.toFixed(2) + ' USD</div>';
+    }
+
+    var selEl = document.getElementById('inv-cobro-tarjeta-select');
+    if (selEl) {
+        var optsHtml = '';
+        if (typeof construirOpcionesTarjetasHTML === 'function') {
+            optsHtml = construirOpcionesTarjetasHTML(venta.tarjetaId || '');
+        }
+        if (!optsHtml || optsHtml.indexOf('<option') === -1) {
+            var tarjetas = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
+            optsHtml = tarjetas.map(function(t) {
+                var tit = (typeof construirTituloTarjeta === 'function') ? construirTituloTarjeta(t) : (t.alias || t.banco || 'Tarjeta');
+                return '<option value="' + escaparHTMLInv(t.id) + '">💳 ' + escaparHTMLInv(tit) + '</option>';
+            }).join('') + '<option value="__EFECTIVO__">💵 Efectivo / Sin tarjeta</option>';
+        }
+        selEl.innerHTML = optsHtml;
+    }
+
+    modal.style.display = 'flex';
+}
+
+function confirmarCobroCuotaTarjetaInventario() {
+    if (!_COBRO_INV_PENDIENTE) return;
+    asegurarEstructuraInventario();
+    var venta = APP_STATE.inventario.ventas.find(function(v) { return v.id === _COBRO_INV_PENDIENTE.ventaId; });
+    if (!venta || !Array.isArray(venta.cuotas)) {
+        cerrarModalCobroTarjetaInventario();
+        return;
+    }
+    var cuota = venta.cuotas.find(function(c) { return c.id === _COBRO_INV_PENDIENTE.cuotaId; });
+    if (!cuota) {
+        cerrarModalCobroTarjetaInventario();
+        return;
+    }
+
+    var selEl = document.getElementById('inv-cobro-tarjeta-select');
+    var tarjetaId = selEl ? selEl.value : '__EFECTIVO__';
+    var monto = Number(cuota.monto) || 0;
+    var tarjetaTitulo = '';
+
+    if (tarjetaId && tarjetaId !== '__EFECTIVO__' && typeof aplicarMovimientoEnTarjeta === 'function' && monto > 0) {
+        var notaMov = 'Cobro venta: ' + (venta.productoNombre || 'Producto') + (venta.cliente ? (' (' + venta.cliente + ')') : '');
+        var resMov = aplicarMovimientoEnTarjeta(tarjetaId, 'ingreso', monto, 'USD', notaMov);
+        if (resMov && resMov.ok && resMov.tarjeta) {
+            tarjetaTitulo = (typeof construirTituloTarjeta === 'function') ? construirTituloTarjeta(resMov.tarjeta) : (resMov.tarjeta.alias || resMov.tarjeta.banco || 'Tarjeta');
+        }
+    }
+
+    cuota.cobrado = true;
+    cuota.fechaCobrado = new Date().toISOString();
+    if (tarjetaId && tarjetaId !== '__EFECTIVO__') {
+        cuota.tarjetaId = tarjetaId;
+        cuota.tarjetaTitulo = tarjetaTitulo || 'Tarjeta';
+        venta.tarjetaId = tarjetaId;
+        venta.tarjetaTitulo = cuota.tarjetaTitulo;
+    }
+
+    if (APP_STATE.finanzas && Array.isArray(APP_STATE.finanzas.ingresos)) {
+        var ing = APP_STATE.finanzas.ingresos.find(function(ig) {
+            return (ig.ventaId === venta.id && ig.cuotaId === cuota.id) || ig.id === ('ING-CR-' + cuota.id);
+        });
+        if (ing) {
+            ing.cobrado = true;
+            ing.fechaCobro = cuota.fechaCobrado;
+            ing.montoCobrado = monto;
+            if (tarjetaId && tarjetaId !== '__EFECTIVO__') {
+                ing.tarjetaId = tarjetaId;
+                ing.tarjetaTitulo = cuota.tarjetaTitulo;
+            }
+        }
+    }
+
+    cerrarModalCobroTarjetaInventario();
+    MonarcaDB.save(APP_STATE);
+    renderizarVendidosInventario();
+    if (typeof renderizarFinanzasSiActivo === 'function') renderizarFinanzasSiActivo();
+    if (typeof renderizarTarjetasFinanzas === 'function') renderizarTarjetasFinanzas();
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca(tarjetaTitulo ? ('Cobrado y añadido a ' + tarjetaTitulo) : 'Cuota marcada como cobrada', '✅');
+    }
+}
+
 /**
- * Marca una cuota de venta a crédito como cobrada (usando el modal Finanzas cuando existe enlace)
+ * Marca una cuota de venta a crédito como cobrada (siempre preguntando a qué tarjeta se añade)
  */
 function cobrarCuotaVentaUI(ventaId, cuotaId) {
     asegurarEstructuraInventario();
@@ -2364,22 +2603,13 @@ function cobrarCuotaVentaUI(ventaId, cuotaId) {
         var ing = APP_STATE.finanzas.ingresos.find(function(ig) {
             return (ig.ventaId === ventaId && ig.cuotaId === cuotaId) || ig.id === ('ING-CR-' + cuotaId);
         });
-        if (ing) {
-            if (typeof cobrarIngresoUI === 'function' && document.getElementById('modal-confirmar-cobro-ingreso')) {
-                cobrarIngresoUI(ing.id);
-                return;
-            }
-            ing.cobrado = true;
-            ing.fechaCobro = new Date().toISOString();
+        if (ing && typeof cobrarIngresoUI === 'function' && document.getElementById('modal-confirmar-cobro-ingreso')) {
+            cobrarIngresoUI(ing.id);
+            return;
         }
     }
 
-    cuota.cobrado = true;
-    cuota.fechaCobrado = new Date().toISOString();
-
-    MonarcaDB.save(APP_STATE);
-    renderizarVendidosInventario();
-    if (typeof renderizarFinanzasSiActivo === 'function') renderizarFinanzasSiActivo();
+    abrirModalCobroTarjetaInventario(venta, cuota);
 }
 
 /**

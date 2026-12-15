@@ -1,5 +1,5 @@
 {
-  "version": "11.82",
+  "version": "11.83",
   "fecha": "2026-12-15",
-  "resumen": "Nuevo Apartado 'Papeles & Documentos' en Perfil (v11.82): registra tu cédula, licencias, trimestres, RCV, pasaporte o cualquier documento con fecha de caducidad y días de aviso previo, con alertas automáticas de vencimiento, atajos rápidos, copia de serial y orden por urgencia."
+  "resumen": "Inventario Vendidos: Separación Por Cobrar vs Cobrados + Selección de Tarjeta al Cobrar (v11.83): las ventas pendientes por cobrar y las ya cobradas ahora se muestran en bloques separados con filtros rápidos, tarjetas más limpias en móvil (sin bloques de observación vacíos) y selector obligatorio de tarjeta de Finanzas al cobrar cualquier cuota."
 }

@@ -71,10 +71,14 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.82)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.83)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.82
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.83
             Esta versión nativa incluye:
+            - 💰 **Inventario → Vendidos: Por Cobrar vs Cobrados + Selector de Tarjeta (v11.83)**:
+              - Separa automáticamente los productos **⏳ Por Cobrar** arriba de los **✅ Cobrados** abajo (con botón para ocultar/ver cobrados y filtros rápidos con subtotales).
+              - Al cobrar cualquier cuota, siempre pregunta **a qué tarjeta de Finanzas** (o efectivo) se añade el dinero y acredita el saldo automáticamente.
+              - Interfaz móvil más limpia: oculta filas vacías de "Sin observación", ajusta la 5ª tarjeta KPI a ancho completo y deja margen libre sobre el dock.
             - 🪪 **Nuevo Apartado `Papeles & Documentos` en Perfil (v11.82)**:
               - Registra tu cédula, licencias, trimestres, RCV, pasaporte, RIF o cualquier documento con **fecha de caducidad**, **días de aviso previo**, número/serial (con botón de copiar) y notas.
               - Muestra alertas automáticas de documentos **vencidos** o **por vencer** tanto dentro del apartado como en el resumen directo de **Perfil**, ordenados por urgencia.

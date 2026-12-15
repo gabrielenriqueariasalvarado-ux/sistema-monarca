@@ -20195,6 +20195,15 @@ input.fin-gasto-monto-input {
     #vista-finanzas {
         padding-bottom: 100px;
     }
+    #vista-inventario {
+        padding-bottom: 100px;
+    }
+    .inventario-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .inventario-kpi-grid > .inventario-kpi-card:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
     #vista-finanzas-tarjetas,
     #contenedor-tarjetas-finanzas-root {
         min-width: 0;
