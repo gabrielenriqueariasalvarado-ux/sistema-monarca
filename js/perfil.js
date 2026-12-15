@@ -1169,6 +1169,9 @@ function renderizarPerfil(perfil) {
         ${renderizarTarjetaResumenAutoPCEnPerfil()}
     </div>
 
+    <!-- 2A. PAPELES Y DOCUMENTOS (CADUCIDADES Y RECORDATORIOS) -->
+    ${renderizarTarjetaResumenPapelesEnPerfil()}
+
     <!-- 2B. PERMISOS DEL DISPOSITIVO -->
     <div id="perfil-permisos-card" class="perfil-permisos-card">
         <div class="perfil-permisos-left">
@@ -1278,6 +1281,539 @@ function renderizarPerfil(perfil) {
     if (window.MonarcaPermisos && typeof window.MonarcaPermisos.actualizarResumenPerfil === 'function') {
         window.MonarcaPermisos.actualizarResumenPerfil();
     }
+    if (typeof verificarAlertasPapelesProximos === 'function') {
+        verificarAlertasPapelesProximos();
+    }
+}
+
+// ==========================================================================
+// APARTADO EN PERFIL: PAPELES & DOCUMENTOS CON ALERTAS DE CADUCIDAD (v11.82)
+// ==========================================================================
+
+var FILTRO_PAPELES_ACTIVO = 'todos'; // 'todos' | 'alertas' | 'vigentes'
+var FORM_PAPEL_ABIERTO = false;
+var ID_PAPEL_EN_EDICION = null;
+
+var _CATEGORIAS_PAPELES = {
+    identidad: { icon: '🪪', label: 'Identidad', color: '#38bdf8' },
+    vehiculo: { icon: '🚗', label: 'Vehículo / Licencias', color: '#f59e0b' },
+    salud: { icon: '🏥', label: 'Salud / Certificados', color: '#10b981' },
+    legal: { icon: '🏛️', label: 'Legal / Impuestos', color: '#a855f7' },
+    otros: { icon: '📄', label: 'Otros', color: '#94a3b8' }
+};
+
+function asegurarArrayPapelesDocumentos() {
+    if (!window.APP_STATE) return [];
+    if (!Array.isArray(APP_STATE.papelesDocumentos)) {
+        APP_STATE.papelesDocumentos = [];
+    }
+    return APP_STATE.papelesDocumentos;
+}
+
+function _escHtmlPapel(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function evaluarEstadoCaducidadPapel(doc) {
+    if (!doc || !doc.fechaCaducidad) {
+        return { estado: 'sin_fecha', diffDias: null, etiqueta: '∞ Sin caducidad', color: '#94a3b8', bg: 'rgba(148,163,184,0.12)', border: 'rgba(148,163,184,0.28)', orden: 4 };
+    }
+    var parts = String(doc.fechaCaducidad).slice(0, 10).split('-');
+    if (parts.length !== 3) {
+        return { estado: 'sin_fecha', diffDias: null, etiqueta: '∞ Sin caducidad', color: '#94a3b8', bg: 'rgba(148,163,184,0.12)', border: 'rgba(148,163,184,0.28)', orden: 4 };
+    }
+    var hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    var fCad = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    fCad.setHours(0, 0, 0, 0);
+    if (isNaN(fCad.getTime())) {
+        return { estado: 'sin_fecha', diffDias: null, etiqueta: '∞ Sin caducidad', color: '#94a3b8', bg: 'rgba(148,163,184,0.12)', border: 'rgba(148,163,184,0.28)', orden: 4 };
+    }
+
+    var diffDias = Math.round((fCad.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
+    var diasAviso = Math.max(1, parseInt(doc.diasAviso, 10) || 30);
+
+    if (diffDias < 0) {
+        var dAbs = Math.abs(diffDias);
+        return {
+            estado: 'vencido',
+            diffDias: diffDias,
+            etiqueta: '🚨 Venció hace ' + dAbs + (dAbs === 1 ? ' día' : ' días'),
+            color: '#fca5a5',
+            bg: 'rgba(239, 68, 68, 0.16)',
+            border: 'rgba(239, 68, 68, 0.45)',
+            orden: 0
+        };
+    }
+    if (diffDias === 0) {
+        return {
+            estado: 'por_vencer',
+            diffDias: 0,
+            etiqueta: '🔔 ¡Vence hoy!',
+            color: '#fde68a',
+            bg: 'rgba(245, 158, 11, 0.2)',
+            border: 'rgba(245, 158, 11, 0.55)',
+            orden: 1
+        };
+    }
+    if (diffDias <= diasAviso) {
+        return {
+            estado: 'por_vencer',
+            diffDias: diffDias,
+            etiqueta: '⚠️ Vence en ' + diffDias + (diffDias === 1 ? ' día' : ' días'),
+            color: '#fde68a',
+            bg: 'rgba(245, 158, 11, 0.15)',
+            border: 'rgba(245, 158, 11, 0.45)',
+            orden: 2
+        };
+    }
+    return {
+        estado: 'vigente',
+        diffDias: diffDias,
+        etiqueta: '✓ Vigente (' + diffDias + ' días)',
+        color: '#6ee7b7',
+        bg: 'rgba(16, 185, 129, 0.14)',
+        border: 'rgba(16, 185, 129, 0.35)',
+        orden: 3
+    };
+}
+
+function obtenerResumenAlertasPapeles() {
+    var docs = asegurarArrayPapelesDocumentos();
+    var vencidos = 0;
+    var porVencer = 0;
+    var vigentes = 0;
+    var alertas = [];
+    docs.forEach(function(d) {
+        var ev = evaluarEstadoCaducidadPapel(d);
+        if (ev.estado === 'vencido') {
+            vencidos++;
+            alertas.push({ doc: d, ev: ev });
+        } else if (ev.estado === 'por_vencer') {
+            porVencer++;
+            alertas.push({ doc: d, ev: ev });
+        } else {
+            vigentes++;
+        }
+    });
+    alertas.sort(function(a, b) { return (a.ev.diffDias || 0) - (b.ev.diffDias || 0); });
+    return { total: docs.length, vencidos: vencidos, porVencer: porVencer, vigentes: vigentes, alertas: alertas };
+}
+
+function renderizarTarjetaResumenPapelesEnPerfil() {
+    var res = obtenerResumenAlertasPapeles();
+    var badgeTxt = 'Sin registrar';
+    var badgeStyle = 'background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.28);';
+    var descTxt = 'Registra tu cédula, licencias, trimestres y documentos para recibir avisos antes de que caduquen.';
+
+    if (res.vencidos > 0) {
+        badgeTxt = '🚨 ' + res.vencidos + (res.vencidos === 1 ? ' vencido' : ' vencidos');
+        badgeStyle = 'background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45);';
+        descTxt = res.alertas[0].doc.nombre + ' (' + res.alertas[0].ev.etiqueta.replace(/^🚨\s*/, '') + '). Toca para gestionar.';
+    } else if (res.porVencer > 0) {
+        badgeTxt = '⚠️ ' + res.porVencer + ' por vencer';
+        badgeStyle = 'background: rgba(245,158,11,0.18); color: #fde68a; border: 1px solid rgba(245,158,11,0.45);';
+        descTxt = 'Próximo: ' + res.alertas[0].doc.nombre + ' (' + res.alertas[0].ev.etiqueta.replace(/^⚠️\s*/, '') + ').';
+    } else if (res.total > 0) {
+        badgeTxt = '✓ ' + res.total + (res.total === 1 ? ' al día' : ' al día');
+        badgeStyle = 'background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35);';
+        descTxt = 'Todos tus documentos registrados están vigentes y monitoreados.';
+    }
+
+    return `
+    <div id="perfil-papeles-card" class="perfil-permisos-card" style="border-color: ${res.vencidos > 0 ? 'rgba(239,68,68,0.42)' : (res.porVencer > 0 ? 'rgba(245,158,11,0.42)' : 'rgba(56,189,248,0.28)')}; cursor: pointer;" onclick="if(!event.target.closest('button')) abrirVistaPapeles();">
+        <div class="perfil-permisos-left">
+            <div class="perfil-permisos-icon" style="background: rgba(56,189,248,0.14); border-color: rgba(56,189,248,0.32);">🪪</div>
+            <div style="min-width: 0; flex: 1;">
+                <div class="perfil-permisos-title-row">
+                    <h3 class="perfil-permisos-title">Papeles &amp; Documentos</h3>
+                    <span class="perfil-permisos-badge" style="${badgeStyle}">${badgeTxt}</span>
+                </div>
+                <p class="perfil-permisos-desc">${_escHtmlPapel(descTxt)}</p>
+            </div>
+        </div>
+        <button type="button" class="btn-perfil-permisos-open" onclick="abrirVistaPapeles()">
+            Abrir ›
+        </button>
+    </div>`;
+}
+
+function abrirVistaPapeles() {
+    if (typeof cambiarVista === 'function') {
+        cambiarVista('vista-papeles');
+    }
+}
+
+function cargarVistaPapeles() {
+    asegurarArrayPapelesDocumentos();
+    renderizarVistaPapeles();
+}
+
+function toggleFormularioPapel(forzar) {
+    FORM_PAPEL_ABIERTO = (typeof forzar === 'boolean') ? forzar : !FORM_PAPEL_ABIERTO;
+    if (!FORM_PAPEL_ABIERTO) ID_PAPEL_EN_EDICION = null;
+    renderizarVistaPapeles();
+}
+
+function aplicarPresetPapel(nombre, categoria, diasAviso) {
+    var inNom = document.getElementById('papel-input-nombre');
+    var inCat = document.getElementById('papel-input-categoria');
+    var inAviso = document.getElementById('papel-input-aviso');
+    if (inNom) inNom.value = nombre || '';
+    if (inCat && categoria) inCat.value = categoria;
+    if (inAviso && diasAviso) inAviso.value = diasAviso;
+    var inFecha = document.getElementById('papel-input-fecha');
+    if (inFecha) inFecha.focus();
+}
+
+function cambiarFiltroPapeles(f) {
+    if (f !== 'todos' && f !== 'alertas' && f !== 'vigentes') f = 'todos';
+    FILTRO_PAPELES_ACTIVO = f;
+    renderizarVistaPapeles();
+}
+
+function guardarPapelDocumento() {
+    var docs = asegurarArrayPapelesDocumentos();
+    var inNom = document.getElementById('papel-input-nombre');
+    var inCat = document.getElementById('papel-input-categoria');
+    var inNum = document.getElementById('papel-input-numero');
+    var inFecha = document.getElementById('papel-input-fecha');
+    var inAviso = document.getElementById('papel-input-aviso');
+    var inNotas = document.getElementById('papel-input-notas');
+
+    var nombre = inNom ? inNom.value.trim() : '';
+    if (!nombre) {
+        alert('Escribe el nombre del documento (ej: Cédula, Licencia, Trimestres).');
+        if (inNom) inNom.focus();
+        return;
+    }
+
+    var categoria = (inCat && _CATEGORIAS_PAPELES[inCat.value]) ? inCat.value : 'identidad';
+    var numero = inNum ? inNum.value.trim() : '';
+    var fechaCaducidad = inFecha ? inFecha.value.trim() : '';
+    var diasAviso = inAviso ? Math.max(1, parseInt(inAviso.value, 10) || 30) : 30;
+    var notas = inNotas ? inNotas.value.trim() : '';
+    var now = Date.now();
+
+    if (ID_PAPEL_EN_EDICION) {
+        var idx = docs.findIndex(function(d) { return d && String(d.id) === String(ID_PAPEL_EN_EDICION); });
+        if (idx !== -1) {
+            docs[idx].nombre = nombre;
+            docs[idx].categoria = categoria;
+            docs[idx].numero = numero;
+            docs[idx].fechaCaducidad = fechaCaducidad;
+            docs[idx].diasAviso = diasAviso;
+            docs[idx].notas = notas;
+            docs[idx].fechaActualizacion = now;
+        }
+    } else {
+        docs.unshift({
+            id: 'DOC-' + now + '-' + Math.random().toString(36).slice(2, 6),
+            nombre: nombre,
+            categoria: categoria,
+            numero: numero,
+            fechaCaducidad: fechaCaducidad,
+            diasAviso: diasAviso,
+            notas: notas,
+            fechaCreacion: now,
+            fechaActualizacion: now
+        });
+    }
+
+    if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) {
+        MonarcaDB.save(APP_STATE);
+    }
+    ID_PAPEL_EN_EDICION = null;
+    FORM_PAPEL_ABIERTO = false;
+    renderizarVistaPapeles();
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('Documento guardado en Papeles', '🪪');
+    }
+}
+
+function editarPapelDocumento(id) {
+    var docs = asegurarArrayPapelesDocumentos();
+    var doc = docs.find(function(d) { return d && String(d.id) === String(id); });
+    if (!doc) return;
+
+    ID_PAPEL_EN_EDICION = doc.id;
+    FORM_PAPEL_ABIERTO = true;
+    renderizarVistaPapeles();
+
+    var inNom = document.getElementById('papel-input-nombre');
+    var inCat = document.getElementById('papel-input-categoria');
+    var inNum = document.getElementById('papel-input-numero');
+    var inFecha = document.getElementById('papel-input-fecha');
+    var inAviso = document.getElementById('papel-input-aviso');
+    var inNotas = document.getElementById('papel-input-notas');
+    if (inNom) inNom.value = doc.nombre || '';
+    if (inCat) inCat.value = doc.categoria || 'identidad';
+    if (inNum) inNum.value = doc.numero || '';
+    if (inFecha) inFecha.value = doc.fechaCaducidad || '';
+    if (inAviso) inAviso.value = doc.diasAviso || 30;
+    if (inNotas) inNotas.value = doc.notas || '';
+
+    var formBox = document.getElementById('papel-form-box');
+    if (formBox && formBox.scrollIntoView) formBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function eliminarPapelDocumento(id) {
+    var docs = asegurarArrayPapelesDocumentos();
+    var idx = docs.findIndex(function(d) { return d && String(d.id) === String(id); });
+    if (idx === -1) return;
+    if (!confirm('¿Eliminar "' + (docs[idx].nombre || 'este documento') + '" de tus Papeles?')) return;
+    docs.splice(idx, 1);
+    if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) {
+        MonarcaDB.save(APP_STATE);
+    }
+    renderizarVistaPapeles();
+}
+
+function copiarNumeroPapelPorId(id) {
+    var docs = asegurarArrayPapelesDocumentos();
+    var doc = docs.find(function(d) { return d && String(d.id) === String(id); });
+    var val = doc && doc.numero ? String(doc.numero) : '';
+    if (!val) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(function() {
+            if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('Número copiado: ' + val, '📋');
+        }).catch(function() {});
+    }
+}
+
+function verificarAlertasPapelesProximos() {
+    var res = obtenerResumenAlertasPapeles();
+    if (!res.alertas || res.alertas.length === 0) return;
+    var hoyKey = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
+    var storageKey = 'monarca_papeles_alerta_notificada_dia';
+    try {
+        if (localStorage.getItem(storageKey) === hoyKey) return;
+        localStorage.setItem(storageKey, hoyKey);
+    } catch (e) {}
+    var primero = res.alertas[0];
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('Papeles: ' + primero.doc.nombre + ' · ' + primero.ev.etiqueta.replace(/^[🚨⚠️🔔]\s*/, ''), '🪪');
+    }
+}
+
+function renderizarVistaPapeles() {
+    var cont = document.getElementById('contenedor-vista-papeles');
+    if (!cont) return;
+
+    var docs = asegurarArrayPapelesDocumentos();
+    var res = obtenerResumenAlertasPapeles();
+
+    var docsEvaluados = docs.map(function(d) {
+        return { doc: d, ev: evaluarEstadoCaducidadPapel(d) };
+    }).sort(function(a, b) {
+        if (a.ev.orden !== b.ev.orden) return a.ev.orden - b.ev.orden;
+        var da = (a.ev.diffDias == null) ? 999999 : a.ev.diffDias;
+        var db = (b.ev.diffDias == null) ? 999999 : b.ev.diffDias;
+        return da - db;
+    });
+
+    var filtrados = docsEvaluados.filter(function(item) {
+        if (FILTRO_PAPELES_ACTIVO === 'alertas') return item.ev.estado === 'vencido' || item.ev.estado === 'por_vencer';
+        if (FILTRO_PAPELES_ACTIVO === 'vigentes') return item.ev.estado === 'vigente' || item.ev.estado === 'sin_fecha';
+        return true;
+    });
+
+    var alertasBannerHtml = '';
+    if (res.alertas.length > 0) {
+        var listaAl = res.alertas.slice(0, 4).map(function(a) {
+            return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:11.5px; padding:4px 0; border-bottom:1px dashed rgba(255,255,255,0.08);">
+                <span style="color:#f8fafc; font-weight:700;">• ${_escHtmlPapel(a.doc.nombre)}</span>
+                <span style="color:${a.ev.color}; font-weight:800; white-space:nowrap;">${a.ev.etiqueta}</span>
+            </div>`;
+        }).join('');
+        alertasBannerHtml = `
+        <div style="background: linear-gradient(135deg, rgba(239,68,68,0.14) 0%, rgba(245,158,11,0.12) 100%); border: 1px solid rgba(245,158,11,0.45); border-radius: 13px; padding: 12px 13px; margin-bottom: 14px;">
+            <div style="font-size:11.5px; font-weight:800; color:#fde68a; text-transform:uppercase; letter-spacing:0.35px; margin-bottom:6px;">
+                🔔 Avisos de Renovación (${res.alertas.length})
+            </div>
+            ${listaAl}
+        </div>`;
+    }
+
+    var formHtml = '';
+    if (FORM_PAPEL_ABIERTO) {
+        formHtml = `
+        <div id="papel-form-box" style="background: rgba(15,23,42,0.82); border: 1px solid rgba(56,189,248,0.38); border-radius: 14px; padding: 14px; margin-bottom: 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="color:#38bdf8; font-size:13px;">${ID_PAPEL_EN_EDICION ? '✎ Editar Documento' : '🪪 Registrar Nuevo Papel / Documento'}</strong>
+                <button type="button" onclick="toggleFormularioPapel(false)" style="background:transparent; border:none; color:#94a3b8; font-size:12px; font-weight:700; cursor:pointer;">✕ Cerrar</button>
+            </div>
+
+            ${!ID_PAPEL_EN_EDICION ? `
+            <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+                <button type="button" onclick="aplicarPresetPapel('Cédula de Identidad', 'identidad', 60)" style="padding:4px 8px; border-radius:7px; border:1px solid rgba(56,189,248,0.3); background:rgba(56,189,248,0.1); color:#bae6fd; font-size:11px; font-weight:700; cursor:pointer;">🪪 Cédula</button>
+                <button type="button" onclick="aplicarPresetPapel('Licencia de Conducir', 'vehiculo', 45)" style="padding:4px 8px; border-radius:7px; border:1px solid rgba(245,158,11,0.3); background:rgba(245,158,11,0.1); color:#fde68a; font-size:11px; font-weight:700; cursor:pointer;">🚗 Licencia</button>
+                <button type="button" onclick="aplicarPresetPapel('Trimestres del Vehículo', 'vehiculo', 15)" style="padding:4px 8px; border-radius:7px; border:1px solid rgba(245,158,11,0.3); background:rgba(245,158,11,0.1); color:#fde68a; font-size:11px; font-weight:700; cursor:pointer;">🧾 Trimestres</button>
+                <button type="button" onclick="aplicarPresetPapel('Seguro RCV', 'vehiculo', 30)" style="padding:4px 8px; border-radius:7px; border:1px solid rgba(245,158,11,0.3); background:rgba(245,158,11,0.1); color:#fde68a; font-size:11px; font-weight:700; cursor:pointer;">🛡️ RCV</button>
+                <button type="button" onclick="aplicarPresetPapel('Pasaporte', 'identidad', 90)" style="padding:4px 8px; border-radius:7px; border:1px solid rgba(56,189,248,0.3); background:rgba(56,189,248,0.1); color:#bae6fd; font-size:11px; font-weight:700; cursor:pointer;">🛂 Pasaporte</button>
+                <button type="button" onclick="aplicarPresetPapel('RIF', 'legal', 30)" style="padding:4px 8px; border-radius:7px; border:1px solid rgba(168,85,247,0.3); background:rgba(168,85,247,0.1); color:#e9d5ff; font-size:11px; font-weight:700; cursor:pointer;">🏛️ RIF</button>
+            </div>` : ''}
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Documento / Papel *</label>
+                    <input type="text" id="papel-input-nombre" class="modal-input" placeholder="Ej: Cédula, Licencia 3er grado, Trimestres...">
+                </div>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:8px;">
+                    <div>
+                        <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Categoría</label>
+                        <select id="papel-input-categoria" class="modal-input" style="background:#0f131d;">
+                            <option value="identidad">🪪 Identidad</option>
+                            <option value="vehiculo">🚗 Vehículo / Licencias</option>
+                            <option value="salud">🏥 Salud / Certificados</option>
+                            <option value="legal">🏛️ Legal / Impuestos</option>
+                            <option value="otros">📄 Otros</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Número / Serial (opcional)</label>
+                        <input type="text" id="papel-input-numero" class="modal-input" placeholder="Ej: V-28.123.456">
+                    </div>
+                </div>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap:8px;">
+                    <div>
+                        <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Fecha de caducidad</label>
+                        <input type="date" id="papel-input-fecha" class="modal-input" style="color-scheme: dark;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Avisar días antes</label>
+                        <input type="number" id="papel-input-aviso" class="modal-input" value="30" min="1" max="365">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Notas / Dónde está guardado</label>
+                    <textarea id="papel-input-notas" class="modal-input" rows="2" placeholder="Ej: Carpeta azul, renovar en SAIME/INTT, costo aproximado..."></textarea>
+                </div>
+
+                <div style="display:flex; gap:8px; margin-top:2px;">
+                    <button type="button" onclick="guardarPapelDocumento()" style="flex:1; padding:10px 14px; border-radius:9px; border:none; background:linear-gradient(135deg, #38bdf8 0%, #0284c7 100%); color:#0f172a; font-weight:800; font-size:13px; cursor:pointer;">
+                        💾 ${ID_PAPEL_EN_EDICION ? 'Guardar Cambios' : 'Guardar Papel'}
+                    </button>
+                    <button type="button" onclick="toggleFormularioPapel(false)" style="padding:10px 14px; border-radius:9px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#cbd5e1; font-weight:700; font-size:12.5px; cursor:pointer;">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    var cardsHtml = '';
+    if (filtrados.length === 0) {
+        cardsHtml = `
+        <div style="text-align:center; padding:28px 16px; background:rgba(15,23,42,0.5); border:1px dashed rgba(56,189,248,0.28); border-radius:14px;">
+            <div style="font-size:28px; margin-bottom:6px;">🪪</div>
+            <div style="font-size:14px; font-weight:800; color:#f8fafc; margin-bottom:4px;">Sin documentos en esta vista</div>
+            <div style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Registra tu cédula, licencias, trimestres, pasaporte o cualquier papel con fecha de vencimiento para que Emily te avise con tiempo.</div>
+            <button type="button" onclick="toggleFormularioPapel(true)" style="padding:8px 14px; border-radius:8px; border:1px solid rgba(56,189,248,0.45); background:rgba(56,189,248,0.14); color:#7dd3fc; font-weight:800; font-size:12px; cursor:pointer;">
+                ＋ Registrar primer documento
+            </button>
+        </div>`;
+    } else {
+        cardsHtml = filtrados.map(function(item) {
+            var d = item.doc;
+            var ev = item.ev;
+            var cat = _CATEGORIAS_PAPELES[d.categoria] || _CATEGORIAS_PAPELES.otros;
+            var fechaFmt = d.fechaCaducidad ? d.fechaCaducidad.split('-').reverse().join('/') : 'Sin fecha límite';
+            return `
+            <div style="background:rgba(15,23,42,0.74); border:1px solid ${ev.border}; border-left:3px solid ${ev.color}; border-radius:13px; padding:12px 13px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+                    <div style="min-width:0; flex:1;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <span style="font-size:15px;">${cat.icon}</span>
+                            <strong style="font-size:14.5px; color:#f8fafc; word-break:break-word;">${_escHtmlPapel(d.nombre)}</strong>
+                        </div>
+                        <div style="font-size:11px; color:#94a3b8; margin-top:2px;">${cat.label}${d.numero ? (' · <strong style="color:#cbd5e1;">' + _escHtmlPapel(d.numero) + '</strong>') : ''}</div>
+                    </div>
+                    <span style="font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; background:${ev.bg}; color:${ev.color}; border:1px solid ${ev.border}; white-space:nowrap;">${ev.etiqueta}</span>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:${d.notas ? '8px' : '10px'}; font-size:11px;">
+                    <span style="padding:3px 8px; border-radius:7px; background:rgba(255,255,255,0.05); color:#e2e8f0; border:1px solid rgba(255,255,255,0.09);">📅 Caduca: <strong>${fechaFmt}</strong></span>
+                    ${d.fechaCaducidad ? `<span style="padding:3px 8px; border-radius:7px; background:rgba(56,189,248,0.1); color:#7dd3fc; border:1px solid rgba(56,189,248,0.22);">🔔 Aviso: ${d.diasAviso || 30}d antes</span>` : ''}
+                </div>
+
+                ${d.notas ? `<div style="font-size:11.5px; color:#94a3b8; margin-bottom:10px; line-height:1.4;">📝 ${_escHtmlPapel(d.notas)}</div>` : ''}
+
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    ${d.numero ? `<button type="button" onclick="copiarNumeroPapelPorId('${d.id}')" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(16,185,129,0.35); background:rgba(16,185,129,0.12); color:#6ee7b7; font-size:11px; font-weight:700; cursor:pointer;">📋 Copiar N°</button>` : ''}
+                    <button type="button" onclick="editarPapelDocumento('${d.id}')" style="flex:1; min-width:110px; padding:6px 10px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer;">
+                        ✎ Editar / Renovar
+                    </button>
+                    <button type="button" onclick="eliminarPapelDocumento('${d.id}')" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(239,68,68,0.32); background:rgba(239,68,68,0.1); color:#fca5a5; font-size:11.5px; font-weight:700; cursor:pointer;">
+                        ✕
+                    </button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    cont.innerHTML = `
+    <div class="card" style="border-top: 3px solid #38bdf8;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex; align-items:center; gap:11px; min-width:0; flex:1 1 200px;">
+                <div style="width:44px; height:44px; border-radius:11px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); display:flex; align-items:center; justify-content:center; font-size:23px; flex-shrink:0;">🪪</div>
+                <div style="min-width:0;">
+                    <h2 style="margin:0; font-size:18px; font-weight:800; color:#f8fafc;">Papeles &amp; Documentos</h2>
+                    <span style="font-size:11.5px; color:#94a3b8;">Cédula, licencias, trimestres y recordatorios de caducidad</span>
+                </div>
+            </div>
+            <button type="button" onclick="toggleFormularioPapel()" style="padding:8px 14px; border-radius:9px; border:none; background:linear-gradient(135deg, #38bdf8 0%, #0284c7 100%); color:#0f172a; font-weight:800; font-size:12px; cursor:pointer;">
+                ＋ Nuevo Papel
+            </button>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:14px;">
+            <div style="background:rgba(9,13,22,0.75); border:1px solid rgba(255,255,255,0.08); border-top:2px solid #38bdf8; border-radius:11px; padding:9px 8px; text-align:center;">
+                <div style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">Total</div>
+                <div style="font-size:18px; font-weight:900; color:#f8fafc;">${res.total}</div>
+            </div>
+            <div style="background:rgba(9,13,22,0.75); border:1px solid rgba(255,255,255,0.08); border-top:2px solid #f59e0b; border-radius:11px; padding:9px 8px; text-align:center;">
+                <div style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">Por Vencer</div>
+                <div style="font-size:18px; font-weight:900; color:#fbbf24;">${res.porVencer}</div>
+            </div>
+            <div style="background:rgba(9,13,22,0.75); border:1px solid rgba(255,255,255,0.08); border-top:2px solid #ef4444; border-radius:11px; padding:9px 8px; text-align:center;">
+                <div style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">Vencidos</div>
+                <div style="font-size:18px; font-weight:900; color:#fca5a5;">${res.vencidos}</div>
+            </div>
+        </div>
+
+        ${alertasBannerHtml}
+        ${formHtml}
+
+        <div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
+            <button type="button" onclick="cambiarFiltroPapeles('todos')" style="padding:6px 12px; border-radius:999px; border:1px solid ${FILTRO_PAPELES_ACTIVO === 'todos' ? 'rgba(56,189,248,0.5)' : 'rgba(255,255,255,0.1)'}; background:${FILTRO_PAPELES_ACTIVO === 'todos' ? 'rgba(56,189,248,0.16)' : 'rgba(255,255,255,0.04)'}; color:${FILTRO_PAPELES_ACTIVO === 'todos' ? '#bae6fd' : '#94a3b8'}; font-size:11.5px; font-weight:700; cursor:pointer;">Todos (${res.total})</button>
+            <button type="button" onclick="cambiarFiltroPapeles('alertas')" style="padding:6px 12px; border-radius:999px; border:1px solid ${FILTRO_PAPELES_ACTIVO === 'alertas' ? 'rgba(245,158,11,0.55)' : 'rgba(255,255,255,0.1)'}; background:${FILTRO_PAPELES_ACTIVO === 'alertas' ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.04)'}; color:${FILTRO_PAPELES_ACTIVO === 'alertas' ? '#fde68a' : '#94a3b8'}; font-size:11.5px; font-weight:700; cursor:pointer;">Alertas (${res.alertas.length})</button>
+            <button type="button" onclick="cambiarFiltroPapeles('vigentes')" style="padding:6px 12px; border-radius:999px; border:1px solid ${FILTRO_PAPELES_ACTIVO === 'vigentes' ? 'rgba(16,185,129,0.5)' : 'rgba(255,255,255,0.1)'}; background:${FILTRO_PAPELES_ACTIVO === 'vigentes' ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.04)'}; color:${FILTRO_PAPELES_ACTIVO === 'vigentes' ? '#6ee7b7' : '#94a3b8'}; font-size:11.5px; font-weight:700; cursor:pointer;">Vigentes (${res.vigentes})</button>
+        </div>
+
+        ${cardsHtml}
+    </div>`;
+}
+
+if (typeof window !== 'undefined') {
+    window.abrirVistaPapeles = abrirVistaPapeles;
+    window.cargarVistaPapeles = cargarVistaPapeles;
+    window.renderizarVistaPapeles = renderizarVistaPapeles;
+    window.toggleFormularioPapel = toggleFormularioPapel;
+    window.aplicarPresetPapel = aplicarPresetPapel;
+    window.cambiarFiltroPapeles = cambiarFiltroPapeles;
+    window.guardarPapelDocumento = guardarPapelDocumento;
+    window.editarPapelDocumento = editarPapelDocumento;
+    window.eliminarPapelDocumento = eliminarPapelDocumento;
+    window.copiarNumeroPapelPorId = copiarNumeroPapelPorId;
+    window.verificarAlertasPapelesProximos = verificarAlertasPapelesProximos;
 }
 
 // --- FUNCIONES DEL CENTRO DE SINCRONIZACIÓN ---

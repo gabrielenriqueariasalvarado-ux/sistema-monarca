@@ -1,5 +1,5 @@
 {
-  "version": "11.81",
+  "version": "11.82",
   "fecha": "2026-12-15",
-  "resumen": "Selector Modo Alarma / Sin Alarma en Auto-PC y Emily (v11.81): añadido botón directo '🔔 Alarma: ON / 🔕 Sin Alarma' en la barra principal de Auto-PC y control remoto sincronizado vía MQTT en la vista Auto-PC de Emily para silenciar tu PC a distancia (apagando al instante cualquier alarma activa)."
+  "resumen": "Nuevo Apartado 'Papeles & Documentos' en Perfil (v11.82): registra tu cédula, licencias, trimestres, RCV, pasaporte o cualquier documento con fecha de caducidad y días de aviso previo, con alertas automáticas de vencimiento, atajos rápidos, copia de serial y orden por urgencia."
 }

@@ -846,6 +846,10 @@ function cambiarVista(vistaId, noPushState, opts) {
             if (typeof cargarVistaAutoPC === 'function') cargarVistaAutoPC();
             else cargarPerfil();
             break;
+        case 'vista-papeles':
+            if (typeof cargarVistaPapeles === 'function') cargarVistaPapeles();
+            else cargarPerfil();
+            break;
         case 'vista-acciones-progresion':
             if (typeof cambiarTabAccionesDesarrollo === 'function') {
                 var tabAD = (window.TAB_ACCIONES_DESARROLLO_ACTIVA && window.TAB_ACCIONES_DESARROLLO_ACTIVA !== 'conocimiento') ? window.TAB_ACCIONES_DESARROLLO_ACTIVA : 'quests';
@@ -988,7 +992,7 @@ function retrocederNavegacionMonarca() {
         return true;
     }
 
-    if (vistaActual === 'vista-autopc') {
+    if (vistaActual === 'vista-autopc' || vistaActual === 'vista-papeles') {
         cambiarVista('vista-perfil');
         return true;
     }
@@ -2569,7 +2573,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '11.81';
+var MONARCA_APP_VERSION = '11.82';
 var MONARCA_APP_VERSION_FECHA = '2026-12-14';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';

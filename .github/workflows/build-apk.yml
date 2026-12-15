@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.81)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.82)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.81
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.82
             Esta versión nativa incluye:
+            - 🪪 **Nuevo Apartado `Papeles & Documentos` en Perfil (v11.82)**:
+              - Registra tu cédula, licencias, trimestres, RCV, pasaporte, RIF o cualquier documento con **fecha de caducidad**, **días de aviso previo**, número/serial (con botón de copiar) y notas.
+              - Muestra alertas automáticas de documentos **vencidos** o **por vencer** tanto dentro del apartado como en el resumen directo de **Perfil**, ordenados por urgencia.
             - 🔔 **Modo Alarma / Sin Alarma en Auto-PC y Emily (v11.81)**:
               - Botón directo **`🔔 Alarma: ON` / `🔕 Sin Alarma`** en la barra principal de Auto-PC en tu computadora.
               - Control remoto sincronizado vía MQTT en **Emily → Auto-PC** para alternar entre **Modo Alarma** y **Sin Alarma** desde el teléfono cuando programas a distancia (silenciando al instante cualquier alarma que esté sonando).
