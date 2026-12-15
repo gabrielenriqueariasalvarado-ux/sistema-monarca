@@ -1,5 +1,5 @@
 {
-  "version": "11.92",
+  "version": "11.93",
   "fecha": "2026-12-15",
-  "resumen": "Nueva App 'Planes' en Desarrollo (v11.92): añadida la tarjeta 'Planes' con insignia 'EN DESARROLLO' en el menú principal y su vista base (vista-planes) conectada al enrutador."
+  "resumen": "Posponer Bloque Horario Finalizado +30m / +1h / +2h (v11.93): añadidas opciones rápidas de posposición de 30 minutos, 1 hora y 2 horas en el modal de cierre de bloque horario del Calendario."
 }

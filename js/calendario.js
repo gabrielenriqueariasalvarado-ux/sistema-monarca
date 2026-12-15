@@ -5407,7 +5407,10 @@ function posponerCierreBloqueCalendario(minutos) {
         });
         if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
         if (typeof mostrarToastMonarca === 'function') {
-            mostrarToastMonarca('Se volverá a preguntar en ' + mins + ' min', '⏰');
+            var txtPos = mins >= 60
+                ? ((mins % 60 === 0 ? (mins / 60) : (mins / 60).toFixed(1)) + (mins === 60 ? ' hora' : ' horas'))
+                : (mins + ' min');
+            mostrarToastMonarca('Se volverá a preguntar en ' + txtPos, '⏰');
         }
     }
     _cerrarModalCierreYAvanzar();
