@@ -647,6 +647,35 @@ function sanearDatosFinanzasRecurrentesYCategorias(f) {
         }
     }
 
+    // Limpiar entradas ficticias de pruebas antiguas (ej. "Venta Auriculares Pro") y ventas de Almacén huérfanas
+    if (Array.isArray(f.ingresos) && f.ingresos.length > 0) {
+        var ventasInvMap = null;
+        if (typeof APP_STATE !== 'undefined' && APP_STATE && APP_STATE.inventario && Array.isArray(APP_STATE.inventario.ventas)) {
+            ventasInvMap = {};
+            APP_STATE.inventario.ventas.forEach(function(v) {
+                if (v && v.id) ventasInvMap[v.id] = true;
+            });
+        }
+        var huboLimpiezaFicticia = false;
+        f.ingresos = f.ingresos.filter(function(item) {
+            if (!item) return false;
+            var txtIng = String(item.fuente || item.concepto || item.nombre || item.titulo || '').toLowerCase().trim();
+            var esFicticioAuric = txtIng.indexOf('venta auriculares pro') !== -1;
+            var esVentaHuerfana = !!(item.ventaId && ventasInvMap && !ventasInvMap[item.ventaId] && !item.cobrado);
+            if (esFicticioAuric || esVentaHuerfana) {
+                if (item.id && typeof registrarTombstone === 'function') {
+                    registrarTombstone('finanzas_ingresos', item.id);
+                }
+                huboLimpiezaFicticia = true;
+                return false;
+            }
+            return true;
+        });
+        if (huboLimpiezaFicticia && typeof MonarcaDB !== 'undefined' && typeof APP_STATE !== 'undefined' && APP_STATE) {
+            MonarcaDB.save(APP_STATE);
+        }
+    }
+
     (f.ingresos || []).forEach(function(item) {
         if (!item) return;
         if (esItemRecurrenteMensualReal(item, false) && item.fecha && typeof item.fecha === 'string' && item.fecha.length >= 10) {

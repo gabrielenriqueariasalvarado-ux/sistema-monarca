@@ -71,11 +71,11 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.88)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.89)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.88
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.89
             Esta versión nativa incluye:
-            - 🚀 **Fix Pagos de Boom Solutions (Sin Auto-Cobro + Aviso con Hora + Limpieza de Duplicados) (v11.88)**:
+            - 🚀 **Fix Pagos de Boom Solutions (Sin Auto-Cobro + Aviso con Hora + Limpieza de Duplicados) (v11.89)**:
               - Corregido el bug que marcaba el Día 15 o Día 30 como `COBRADO` por arrastre de otro mes o sin confirmación explícita.
               - Nueva **hora de aviso configurable** (por defecto `17:00` en *Editar Montos / Hora*): los días 3, 15 y 30 te pregunta *«¿Ya cobraste…?»* y solo suma a tu tarjeta si tú confirmas.
               - Detector automático + botón **`🧹 Limpiar duplicados`** dentro de Boom Solutions si tienes dos entradas de Boom para el mismo corte en Finanzas.

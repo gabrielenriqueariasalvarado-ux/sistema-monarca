@@ -1,5 +1,5 @@
 {
-  "version": "11.88",
+  "version": "11.89",
   "fecha": "2026-12-15",
-  "resumen": "Protección, Auto-Restauración y Cobro Definitivo de Entradas Fijas de Labores (v11.88): bloqueada la eliminación de entradas fijas vinculadas a Labores (Boom Solutions) en Finanzas, auto-restauración de cortes faltantes (Día 3/15/30) y deduplicación automática sin repetidos, confirmación explícita antes de acreditar a tarjeta ('¿Estás seguro que este pago ya se encuentra en tus cuentas?') y cobros definitivos no reversibles sincronizados entre Labores y Finanzas."
+  "resumen": "Limpieza automática de entradas ficticias/huérfanas de Almacén (v11.89): purga permanente (con tombstone en nube) de registros ficticios de prueba como 'Venta Auriculares Pro' y de entradas pendientes de Almacén cuya venta ya no exista en Inventario."
 }
