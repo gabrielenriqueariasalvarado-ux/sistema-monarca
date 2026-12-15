@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.78)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.79)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.78
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.79
             Esta versión nativa incluye:
+            - ⚡ **Nueva Sub-App `Trabajos Aleatorios` en Gestión de Labores (v11.79)**:
+              - 5º módulo en **Labores & Oficios** dedicado a trabajos eventuales y encargos puntuales.
+              - Registra **trabajo**, **pago** (total o por día), **descripción**, **horas que consume al día** y selector interactivo de **días de la semana (`Lun–Dom`)** o **días del mes (`1–31`)**, calculando rendimiento `$/hora` y registrando sesiones completadas en las métricas mensuales de Labores.
             - 🔒 **Bloqueo de Cierre Manual en Hábitos con Rutina Vinculada (v11.78)**:
               - Los hábitos/misiones vinculados a una rutina (como `Entrenar: Rutina Matutina`) ya no permiten marcarse como hechos ni cerrar su urgencia/penitencia desde fuera.
               - Muestran únicamente **`🏋️ Entrar a la Rutina ▶`** y la urgencia se cierra automáticamente al finalizar la rutina desde adentro (con ejercicios completos o incompleta).

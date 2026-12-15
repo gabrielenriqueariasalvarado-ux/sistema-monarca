@@ -41,6 +41,14 @@ const LABORES_OFICIALES = [
         descripcion: "Helados artesanales, postres y preparación de recetas conectado con el apartado Repostería de Almacén.",
         color: "#ec4899",
         tagline: "En Planeación · Almacén"
+    },
+    {
+        id: "LAB-ALEATORIOS",
+        nombre: "Trabajos Aleatorios",
+        icono: "⚡",
+        descripcion: "Trabajos eventuales y encargos puntuales con pago, horas diarias y días de la semana o mes.",
+        color: "#f59e0b",
+        tagline: "Eventuales · Día o Mes"
     }
 ];
 
@@ -302,6 +310,18 @@ function renderizarLabores() {
                 } else {
                     statPillTxt += ` · ${repSnap.totalProductos} alm.`;
                 }
+            } else if (lab.id === 'LAB-ALEATORIOS') {
+                var listaAleat = (APP_STATE.trabajosAleatorios && Array.isArray(APP_STATE.trabajosAleatorios))
+                    ? APP_STATE.trabajosAleatorios
+                    : [];
+                var activosAleat = listaAleat.filter(function(t) { return t && !t.completado; }).length;
+                if (sesionesLab === 0 && hLab === 0) {
+                    statPillTxt = activosAleat > 0
+                        ? `⚡ ${activosAleat} ${activosAleat === 1 ? 'activo' : 'activos'}`
+                        : `⚡ Sin trabajos activos`;
+                } else if (activosAleat > 0) {
+                    statPillTxt += ` · ${activosAleat} act.`;
+                }
             }
 
             htmlCat += `
@@ -363,6 +383,8 @@ function abrirSubAppLabor(laborId) {
         cambiarVista('vista-subapp-trainer');
     } else if (laborId === 'LAB-REPOSTERIA') {
         cambiarVista('vista-subapp-reposteria');
+    } else if (laborId === 'LAB-ALEATORIOS') {
+        cambiarVista('vista-subapp-aleatorios');
     }
 }
 
@@ -8537,4 +8559,487 @@ if (typeof window !== 'undefined') {
     window.eliminarIdeaReposteria = eliminarIdeaReposteria;
     window.abrirAlmacenReposteriaDesdeLabor = abrirAlmacenReposteriaDesdeLabor;
     window.abrirNuevoProductoReposteriaDesdeLabor = abrirNuevoProductoReposteriaDesdeLabor;
+}
+
+// ==========================================================================
+// SUB-APP 5: TRABAJOS ALEATORIOS / EVENTUALES (v11.79)
+// ==========================================================================
+
+var FILTRO_TRABAJOS_ALEATORIOS = 'todos'; // 'todos' | 'activos' | 'completados'
+var FORM_TRABAJO_ALEATORIO_ABIERTO = false;
+var ID_TRABAJO_ALEATORIO_EDIT = null;
+var MODO_DIAS_TRABAJO_ALEATORIO = 'semana'; // 'semana' | 'mes'
+var DIAS_SEMANA_TEMP_ALEATORIO = [];
+var DIAS_MES_TEMP_ALEATORIO = [];
+
+var _DIAS_SEMANA_ALEAT_LABORES = [
+    { key: 'lun', label: 'Lun' },
+    { key: 'mar', label: 'Mar' },
+    { key: 'mie', label: 'Mié' },
+    { key: 'jue', label: 'Jue' },
+    { key: 'vie', label: 'Vie' },
+    { key: 'sab', label: 'Sáb' },
+    { key: 'dom', label: 'Dom' }
+];
+
+function asegurarTrabajosAleatorios() {
+    if (!window.APP_STATE) return [];
+    if (!Array.isArray(APP_STATE.trabajosAleatorios)) {
+        APP_STATE.trabajosAleatorios = [];
+    }
+    return APP_STATE.trabajosAleatorios;
+}
+
+function _escHtmlTrabajoAleatorio(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function cargarSubAppTrabajosAleatorios() {
+    asegurarTrabajosAleatorios();
+    renderizarSubAppTrabajosAleatorios();
+}
+
+function toggleFormularioTrabajoAleatorio(forzarEstado) {
+    if (typeof forzarEstado === 'boolean') {
+        FORM_TRABAJO_ALEATORIO_ABIERTO = forzarEstado;
+    } else {
+        FORM_TRABAJO_ALEATORIO_ABIERTO = !FORM_TRABAJO_ALEATORIO_ABIERTO;
+    }
+    if (!FORM_TRABAJO_ALEATORIO_ABIERTO) {
+        ID_TRABAJO_ALEATORIO_EDIT = null;
+        DIAS_SEMANA_TEMP_ALEATORIO = [];
+        DIAS_MES_TEMP_ALEATORIO = [];
+        MODO_DIAS_TRABAJO_ALEATORIO = 'semana';
+    }
+    renderizarSubAppTrabajosAleatorios();
+}
+
+function cambiarModoDiasTrabajoAleatorio(modo) {
+    MODO_DIAS_TRABAJO_ALEATORIO = (modo === 'mes') ? 'mes' : 'semana';
+    var panelSem = document.getElementById('aleat-panel-dias-semana');
+    var panelMes = document.getElementById('aleat-panel-dias-mes');
+    var btnSem = document.getElementById('aleat-btn-modo-semana');
+    var btnMes = document.getElementById('aleat-btn-modo-mes');
+    if (panelSem) panelSem.style.display = (MODO_DIAS_TRABAJO_ALEATORIO === 'semana') ? 'flex' : 'none';
+    if (panelMes) panelMes.style.display = (MODO_DIAS_TRABAJO_ALEATORIO === 'mes') ? 'grid' : 'none';
+    if (btnSem) btnSem.classList.toggle('active', MODO_DIAS_TRABAJO_ALEATORIO === 'semana');
+    if (btnMes) btnMes.classList.toggle('active', MODO_DIAS_TRABAJO_ALEATORIO === 'mes');
+}
+
+function toggleDiaSemanaTrabajoAleatorio(key, btnEl) {
+    var idx = DIAS_SEMANA_TEMP_ALEATORIO.indexOf(key);
+    if (idx === -1) DIAS_SEMANA_TEMP_ALEATORIO.push(key);
+    else DIAS_SEMANA_TEMP_ALEATORIO.splice(idx, 1);
+    if (btnEl) {
+        var activo = DIAS_SEMANA_TEMP_ALEATORIO.indexOf(key) !== -1;
+        btnEl.style.background = activo ? 'rgba(245, 158, 11, 0.24)' : 'rgba(255,255,255,0.04)';
+        btnEl.style.borderColor = activo ? 'rgba(251, 191, 36, 0.7)' : 'rgba(255,255,255,0.12)';
+        btnEl.style.color = activo ? '#fde68a' : '#94a3b8';
+    }
+}
+
+function toggleDiaMesTrabajoAleatorio(diaNum, btnEl) {
+    var d = parseInt(diaNum, 10);
+    if (isNaN(d) || d < 1 || d > 31) return;
+    var idx = DIAS_MES_TEMP_ALEATORIO.indexOf(d);
+    if (idx === -1) DIAS_MES_TEMP_ALEATORIO.push(d);
+    else DIAS_MES_TEMP_ALEATORIO.splice(idx, 1);
+    DIAS_MES_TEMP_ALEATORIO.sort(function(a, b) { return a - b; });
+    if (btnEl) {
+        var activo = DIAS_MES_TEMP_ALEATORIO.indexOf(d) !== -1;
+        btnEl.style.background = activo ? 'rgba(56, 189, 248, 0.25)' : 'rgba(255,255,255,0.04)';
+        btnEl.style.borderColor = activo ? 'rgba(56, 189, 248, 0.7)' : 'rgba(255,255,255,0.1)';
+        btnEl.style.color = activo ? '#e0f2fe' : '#94a3b8';
+    }
+}
+
+function cambiarFiltroTrabajosAleatorios(filtro) {
+    if (filtro !== 'todos' && filtro !== 'activos' && filtro !== 'completados') filtro = 'todos';
+    FILTRO_TRABAJOS_ALEATORIOS = filtro;
+    renderizarSubAppTrabajosAleatorios();
+}
+
+function guardarTrabajoAleatorio() {
+    var lista = asegurarTrabajosAleatorios();
+    var inTit = document.getElementById('aleat-input-titulo');
+    var inPago = document.getElementById('aleat-input-pago');
+    var inTipoPago = document.getElementById('aleat-input-tipo-pago');
+    var inHoras = document.getElementById('aleat-input-horas');
+    var inDesc = document.getElementById('aleat-input-desc');
+
+    var titulo = inTit ? inTit.value.trim() : '';
+    if (!titulo) {
+        alert('Escribe el nombre del trabajo.');
+        if (inTit) inTit.focus();
+        return;
+    }
+
+    var pago = inPago ? (parseFloat(inPago.value) || 0) : 0;
+    if (pago < 0) pago = 0;
+    var tipoPago = (inTipoPago && inTipoPago.value === 'por_dia') ? 'por_dia' : 'total';
+    var horasDia = inHoras ? (parseFloat(inHoras.value) || 0) : 0;
+    if (horasDia < 0) horasDia = 0;
+    var descripcion = inDesc ? inDesc.value.trim() : '';
+
+    var modoDias = MODO_DIAS_TRABAJO_ALEATORIO === 'mes' ? 'mes' : 'semana';
+    var diasSemana = modoDias === 'semana' ? DIAS_SEMANA_TEMP_ALEATORIO.slice() : [];
+    var diasMes = modoDias === 'mes' ? DIAS_MES_TEMP_ALEATORIO.slice() : [];
+
+    var now = Date.now();
+    if (ID_TRABAJO_ALEATORIO_EDIT) {
+        var idxEd = lista.findIndex(function(t) { return t && String(t.id) === String(ID_TRABAJO_ALEATORIO_EDIT); });
+        if (idxEd !== -1) {
+            lista[idxEd].titulo = titulo;
+            lista[idxEd].pago = Math.round(pago * 100) / 100;
+            lista[idxEd].tipoPago = tipoPago;
+            lista[idxEd].horasDia = Math.round(horasDia * 10) / 10;
+            lista[idxEd].descripcion = descripcion;
+            lista[idxEd].modoDias = modoDias;
+            lista[idxEd].diasSemana = diasSemana;
+            lista[idxEd].diasMes = diasMes;
+            lista[idxEd].fechaActualizacion = now;
+        }
+    } else {
+        lista.unshift({
+            id: 'ALEAT-' + now + '-' + Math.random().toString(36).slice(2, 6),
+            titulo: titulo,
+            pago: Math.round(pago * 100) / 100,
+            tipoPago: tipoPago,
+            horasDia: Math.round(horasDia * 10) / 10,
+            descripcion: descripcion,
+            modoDias: modoDias,
+            diasSemana: diasSemana,
+            diasMes: diasMes,
+            completado: false,
+            registradoEnLabores: false,
+            fechaCreacion: now,
+            fechaActualizacion: now
+        });
+    }
+
+    if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) {
+        MonarcaDB.save(APP_STATE);
+    }
+
+    ID_TRABAJO_ALEATORIO_EDIT = null;
+    FORM_TRABAJO_ALEATORIO_ABIERTO = false;
+    DIAS_SEMANA_TEMP_ALEATORIO = [];
+    DIAS_MES_TEMP_ALEATORIO = [];
+    renderizarSubAppTrabajosAleatorios();
+    if (typeof renderizarLabores === 'function') renderizarLabores();
+}
+
+function editarTrabajoAleatorio(id) {
+    var lista = asegurarTrabajosAleatorios();
+    var item = lista.find(function(t) { return t && String(t.id) === String(id); });
+    if (!item) return;
+
+    ID_TRABAJO_ALEATORIO_EDIT = item.id;
+    FORM_TRABAJO_ALEATORIO_ABIERTO = true;
+    MODO_DIAS_TRABAJO_ALEATORIO = (item.modoDias === 'mes') ? 'mes' : 'semana';
+    DIAS_SEMANA_TEMP_ALEATORIO = Array.isArray(item.diasSemana) ? item.diasSemana.slice() : [];
+    DIAS_MES_TEMP_ALEATORIO = Array.isArray(item.diasMes) ? item.diasMes.slice() : [];
+
+    renderizarSubAppTrabajosAleatorios();
+
+    var inTit = document.getElementById('aleat-input-titulo');
+    var inPago = document.getElementById('aleat-input-pago');
+    var inTipoPago = document.getElementById('aleat-input-tipo-pago');
+    var inHoras = document.getElementById('aleat-input-horas');
+    var inDesc = document.getElementById('aleat-input-desc');
+    if (inTit) inTit.value = item.titulo || '';
+    if (inPago) inPago.value = item.pago != null ? item.pago : '';
+    if (inTipoPago) inTipoPago.value = item.tipoPago || 'total';
+    if (inHoras) inHoras.value = item.horasDia != null ? item.horasDia : '';
+    if (inDesc) inDesc.value = item.descripcion || '';
+
+    var formBox = document.getElementById('aleat-form-box');
+    if (formBox && formBox.scrollIntoView) formBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function _calcularTotalesTrabajoAleatorio(t) {
+    var numDias = (t.modoDias === 'mes')
+        ? (Array.isArray(t.diasMes) ? t.diasMes.length : 0)
+        : (Array.isArray(t.diasSemana) ? t.diasSemana.length : 0);
+    var diasEfectivos = Math.max(1, numDias);
+    var horasDia = Number(t.horasDia) || 0;
+    var horasTotales = Math.round((horasDia * diasEfectivos) * 10) / 10;
+    var pagoBase = Number(t.pago) || 0;
+    var pagoTotal = (t.tipoPago === 'por_dia')
+        ? Math.round((pagoBase * diasEfectivos) * 100) / 100
+        : Math.round(pagoBase * 100) / 100;
+    var pagoPorHora = horasTotales > 0 ? Math.round((pagoTotal / horasTotales) * 100) / 100 : 0;
+    return {
+        numDias: numDias,
+        diasEfectivos: diasEfectivos,
+        horasTotales: horasTotales,
+        pagoTotal: pagoTotal,
+        pagoPorHora: pagoPorHora
+    };
+}
+
+function toggleCompletarTrabajoAleatorio(id) {
+    var lista = asegurarTrabajosAleatorios();
+    var item = lista.find(function(t) { return t && String(t.id) === String(id); });
+    if (!item) return;
+
+    item.completado = !item.completado;
+    item.fechaActualizacion = Date.now();
+
+    // Al marcar como completado por primera vez, registrar también en historial mensual de Labores
+    if (item.completado && !item.registradoEnLabores) {
+        var calc = _calcularTotalesTrabajoAleatorio(item);
+        if (!Array.isArray(APP_STATE.registrosLabores)) APP_STATE.registrosLabores = [];
+        var hoyISO = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
+        APP_STATE.registrosLabores.unshift({
+            id: 'RL-ALEAT-' + Date.now(),
+            laborId: 'LAB-ALEATORIOS',
+            laborNombre: 'Trabajos Aleatorios',
+            fecha: hoyISO,
+            horas: calc.horasTotales || Number(item.horasDia) || 1,
+            honorarios: calc.pagoTotal,
+            nota: item.titulo + (item.descripcion ? (' · ' + item.descripcion) : ''),
+            timestamp: Date.now()
+        });
+        item.registradoEnLabores = true;
+    }
+
+    if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) {
+        MonarcaDB.save(APP_STATE);
+    }
+    renderizarSubAppTrabajosAleatorios();
+    if (typeof renderizarLabores === 'function') renderizarLabores();
+}
+
+function eliminarTrabajoAleatorio(id) {
+    var lista = asegurarTrabajosAleatorios();
+    var idx = lista.findIndex(function(t) { return t && String(t.id) === String(id); });
+    if (idx === -1) return;
+    if (!confirm('¿Eliminar el trabajo "' + (lista[idx].titulo || 'sin título') + '"?')) return;
+    lista.splice(idx, 1);
+    if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) {
+        MonarcaDB.save(APP_STATE);
+    }
+    renderizarSubAppTrabajosAleatorios();
+    if (typeof renderizarLabores === 'function') renderizarLabores();
+}
+
+function renderizarSubAppTrabajosAleatorios() {
+    var cont = document.getElementById('subapp-aleatorios-content');
+    if (!cont) return;
+
+    var lista = asegurarTrabajosAleatorios();
+    var activos = lista.filter(function(t) { return t && !t.completado; });
+    var completados = lista.filter(function(t) { return t && t.completado; });
+
+    var totalPagoActivos = 0;
+    var totalHorasDiaActivos = 0;
+    var totalHorasCicloActivos = 0;
+    activos.forEach(function(t) {
+        var c = _calcularTotalesTrabajoAleatorio(t);
+        totalPagoActivos += c.pagoTotal;
+        totalHorasDiaActivos += (Number(t.horasDia) || 0);
+        totalHorasCicloActivos += c.horasTotales;
+    });
+    var promHora = totalHorasCicloActivos > 0 ? (totalPagoActivos / totalHorasCicloActivos) : 0;
+
+    var filtrados = lista.filter(function(t) {
+        if (!t) return false;
+        if (FILTRO_TRABAJOS_ALEATORIOS === 'activos') return !t.completado;
+        if (FILTRO_TRABAJOS_ALEATORIOS === 'completados') return !!t.completado;
+        return true;
+    });
+
+    var formHtml = '';
+    if (FORM_TRABAJO_ALEATORIO_ABIERTO) {
+        var pillsSemana = _DIAS_SEMANA_ALEAT_LABORES.map(function(d) {
+            var act = DIAS_SEMANA_TEMP_ALEATORIO.indexOf(d.key) !== -1;
+            return `<button type="button" onclick="toggleDiaSemanaTrabajoAleatorio('${d.key}', this)" style="flex:1 1 38px; padding:7px 4px; border-radius:8px; border:1px solid ${act ? 'rgba(251,191,36,0.7)' : 'rgba(255,255,255,0.12)'}; background:${act ? 'rgba(245,158,11,0.24)' : 'rgba(255,255,255,0.04)'}; color:${act ? '#fde68a' : '#94a3b8'}; font-size:11.5px; font-weight:800; cursor:pointer;">${d.label}</button>`;
+        }).join('');
+
+        var pillsMes = '';
+        for (var dm = 1; dm <= 31; dm++) {
+            var actM = DIAS_MES_TEMP_ALEATORIO.indexOf(dm) !== -1;
+            pillsMes += `<button type="button" onclick="toggleDiaMesTrabajoAleatorio(${dm}, this)" style="padding:6px 2px; border-radius:7px; border:1px solid ${actM ? 'rgba(56,189,248,0.7)' : 'rgba(255,255,255,0.1)'}; background:${actM ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.04)'}; color:${actM ? '#e0f2fe' : '#94a3b8'}; font-size:11px; font-weight:800; cursor:pointer;">${dm}</button>`;
+        }
+
+        formHtml = `
+        <div id="aleat-form-box" style="background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 14px; padding: 14px; margin-bottom: 16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <strong style="color:#fbbf24; font-size:13px;">${ID_TRABAJO_ALEATORIO_EDIT ? '✎ Editar Trabajo Aleatorio' : '⚡ Nuevo Trabajo Aleatorio'}</strong>
+                <button type="button" onclick="toggleFormularioTrabajoAleatorio(false)" style="background:transparent; border:none; color:#94a3b8; font-size:12px; font-weight:700; cursor:pointer;">✕ Cerrar</button>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Trabajo / Encargo *</label>
+                    <input type="text" id="aleat-input-titulo" class="modal-input" placeholder="Ej: Instalación de cámaras, mudanza, diseño web...">
+                </div>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap:8px;">
+                    <div>
+                        <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Pago ($)</label>
+                        <input type="number" id="aleat-input-pago" class="modal-input" placeholder="0.00" min="0" step="0.5">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Modalidad de pago</label>
+                        <select id="aleat-input-tipo-pago" class="modal-input" style="background:#0f131d;">
+                            <option value="total">Pago total</option>
+                            <option value="por_dia">Por cada día</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Horas que consume / día</label>
+                        <input type="number" id="aleat-input-horas" class="modal-input" placeholder="Ej: 4" min="0" max="24" step="0.5">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:4px;">Descripción / Detalles</label>
+                    <textarea id="aleat-input-desc" class="modal-input" rows="2" placeholder="Cliente, ubicación, materiales o notas clave..."></textarea>
+                </div>
+
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:#cbd5e1; margin-bottom:6px;">Días que lo vas a trabajar:</label>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
+                        <button type="button" id="aleat-btn-modo-semana" class="btn-modalidad-pill${MODO_DIAS_TRABAJO_ALEATORIO === 'semana' ? ' active' : ''}" onclick="cambiarModoDiasTrabajoAleatorio('semana')" style="padding:7px 8px; font-size:11.5px;">📅 Días de la semana</button>
+                        <button type="button" id="aleat-btn-modo-mes" class="btn-modalidad-pill${MODO_DIAS_TRABAJO_ALEATORIO === 'mes' ? ' active' : ''}" onclick="cambiarModoDiasTrabajoAleatorio('mes')" style="padding:7px 8px; font-size:11.5px;">🗓️ Días del mes</button>
+                    </div>
+
+                    <div id="aleat-panel-dias-semana" style="display:${MODO_DIAS_TRABAJO_ALEATORIO === 'semana' ? 'flex' : 'none'}; gap:5px; flex-wrap:wrap;">
+                        ${pillsSemana}
+                    </div>
+                    <div id="aleat-panel-dias-mes" style="display:${MODO_DIAS_TRABAJO_ALEATORIO === 'mes' ? 'grid' : 'none'}; grid-template-columns: repeat(7, minmax(0, 1fr)); gap:4px;">
+                        ${pillsMes}
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:8px; margin-top:4px;">
+                    <button type="button" onclick="guardarTrabajoAleatorio()" style="flex:1; padding:10px 14px; border-radius:9px; border:none; background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color:#0f172a; font-weight:800; font-size:13px; cursor:pointer;">
+                        💾 ${ID_TRABAJO_ALEATORIO_EDIT ? 'Guardar Cambios' : 'Guardar Trabajo'}
+                    </button>
+                    <button type="button" onclick="toggleFormularioTrabajoAleatorio(false)" style="padding:10px 14px; border-radius:9px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#cbd5e1; font-weight:700; font-size:12.5px; cursor:pointer;">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    var cardsHtml = '';
+    if (filtrados.length === 0) {
+        cardsHtml = `
+        <div style="text-align:center; padding:28px 16px; background:rgba(15,23,42,0.5); border:1px dashed rgba(245,158,11,0.28); border-radius:14px;">
+            <div style="font-size:28px; margin-bottom:6px;">⚡</div>
+            <div style="font-size:14px; font-weight:800; color:#f8fafc; margin-bottom:4px;">Sin trabajos en esta vista</div>
+            <div style="font-size:12px; color:#94a3b8; margin-bottom:12px;">Agrega un trabajo eventual con su pago, horas diarias y los días de la semana o mes que lo vas a realizar.</div>
+            <button type="button" onclick="toggleFormularioTrabajoAleatorio(true)" style="padding:8px 14px; border-radius:8px; border:1px solid rgba(251,191,36,0.45); background:rgba(245,158,11,0.15); color:#fbbf24; font-weight:800; font-size:12px; cursor:pointer;">
+                ＋ Agregar primer trabajo
+            </button>
+        </div>`;
+    } else {
+        cardsHtml = filtrados.map(function(t) {
+            var calc = _calcularTotalesTrabajoAleatorio(t);
+            var diasBadgeTxt = 'Sin días definidos';
+            if (t.modoDias === 'mes' && Array.isArray(t.diasMes) && t.diasMes.length > 0) {
+                diasBadgeTxt = '🗓️ Días del mes: ' + t.diasMes.join(', ');
+            } else if (Array.isArray(t.diasSemana) && t.diasSemana.length > 0) {
+                var mapaSem = { lun: 'Lun', mar: 'Mar', mie: 'Mié', jue: 'Jue', vie: 'Vie', sab: 'Sáb', dom: 'Dom' };
+                diasBadgeTxt = '📅 ' + t.diasSemana.map(function(k) { return mapaSem[k] || k; }).join(' · ');
+            }
+
+            var pagoDetalle = (t.tipoPago === 'por_dia' && calc.numDias > 1)
+                ? ('$' + calc.pagoTotal.toFixed(2) + ' ($' + (Number(t.pago) || 0).toFixed(2) + '/día)')
+                : ('$' + calc.pagoTotal.toFixed(2));
+
+            return `
+            <div style="background:rgba(15,23,42,0.72); border:1px solid ${t.completado ? 'rgba(16,185,129,0.32)' : 'rgba(245,158,11,0.28)'}; border-left:3px solid ${t.completado ? '#10b981' : '#f59e0b'}; border-radius:13px; padding:12px 13px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+                    <div style="min-width:0; flex:1;">
+                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <strong style="font-size:14.5px; color:#f8fafc; word-break:break-word;">${_escHtmlTrabajoAleatorio(t.titulo)}</strong>
+                            <span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:${t.completado ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)'}; color:${t.completado ? '#34d399' : '#fbbf24'};">${t.completado ? '✓ COMPLETADO' : '⚡ ACTIVO'}</span>
+                        </div>
+                        ${t.descripcion ? `<div style="font-size:12px; color:#94a3b8; margin-top:4px; line-height:1.4;">${_escHtmlTrabajoAleatorio(t.descripcion)}</div>` : ''}
+                    </div>
+                    <div style="text-align:right; flex-shrink:0;">
+                        <div style="font-size:16px; font-weight:900; color:#34d399; font-variant-numeric:tabular-nums;">$${calc.pagoTotal.toFixed(2)}</div>
+                        ${calc.pagoPorHora > 0 ? `<div style="font-size:10.5px; color:#94a3b8; font-weight:700;">$${calc.pagoPorHora.toFixed(2)}/h</div>` : ''}
+                    </div>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                    <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(56,189,248,0.12); color:#7dd3fc; border:1px solid rgba(56,189,248,0.25);">⏱️ ${Number(t.horasDia) || 0}h/día${calc.numDias > 1 ? (' (' + calc.horasTotales + 'h total)') : ''}</span>
+                    <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(255,255,255,0.05); color:#e2e8f0; border:1px solid rgba(255,255,255,0.1);">${diasBadgeTxt}</span>
+                    ${t.tipoPago === 'por_dia' ? `<span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(16,185,129,0.1); color:#6ee7b7; border:1px solid rgba(16,185,129,0.25);">💵 ${pagoDetalle}</span>` : ''}
+                </div>
+
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" onclick="toggleCompletarTrabajoAleatorio('${t.id}')" style="flex:1; min-width:130px; padding:7px 10px; border-radius:8px; border:1px solid ${t.completado ? 'rgba(148,163,184,0.3)' : 'rgba(16,185,129,0.45)'}; background:${t.completado ? 'rgba(148,163,184,0.1)' : 'rgba(16,185,129,0.15)'}; color:${t.completado ? '#cbd5e1' : '#34d399'}; font-size:11.5px; font-weight:800; cursor:pointer;">
+                        ${t.completado ? '↺ Reabrir' : '✓ Completar y Registrar'}
+                    </button>
+                    <button type="button" onclick="editarTrabajoAleatorio('${t.id}')" style="padding:7px 11px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer;">
+                        ✎ Editar
+                    </button>
+                    <button type="button" onclick="eliminarTrabajoAleatorio('${t.id}')" style="padding:7px 10px; border-radius:8px; border:1px solid rgba(239,68,68,0.32); background:rgba(239,68,68,0.1); color:#fca5a5; font-size:11.5px; font-weight:700; cursor:pointer;">
+                        ✕
+                    </button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    cont.innerHTML = `
+        <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:8px; margin-bottom:14px;">
+            <div style="background:rgba(9,13,22,0.75); border:1px solid rgba(255,255,255,0.08); border-top:2px solid #f59e0b; border-radius:12px; padding:10px 11px;">
+                <div style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">Activos</div>
+                <div style="font-size:18px; font-weight:900; color:#fbbf24;">${activos.length}</div>
+                <div style="font-size:10.5px; color:#64748b;">${completados.length} completados</div>
+            </div>
+            <div style="background:rgba(9,13,22,0.75); border:1px solid rgba(255,255,255,0.08); border-top:2px solid #10b981; border-radius:12px; padding:10px 11px;">
+                <div style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">Pago Estimado</div>
+                <div style="font-size:18px; font-weight:900; color:#34d399;">$${totalPagoActivos.toFixed(2)}</div>
+                <div style="font-size:10.5px; color:#64748b;">${promHora > 0 ? ('~$' + promHora.toFixed(2) + '/hora') : 'En trabajos activos'}</div>
+            </div>
+            <div style="background:rgba(9,13,22,0.75); border:1px solid rgba(255,255,255,0.08); border-top:2px solid #38bdf8; border-radius:12px; padding:10px 11px;">
+                <div style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">Consumo Diario</div>
+                <div style="font-size:18px; font-weight:900; color:#7dd3fc;">${totalHorasDiaActivos.toFixed(1)}h</div>
+                <div style="font-size:10.5px; color:#64748b;">Horas / día activos</div>
+            </div>
+            <div style="background:rgba(9,13,22,0.75); border:1px solid rgba(255,255,255,0.08); border-top:2px solid #a855f7; border-radius:12px; padding:10px 11px;">
+                <div style="font-size:10px; font-weight:700; color:#94a3b8; text-transform:uppercase;">Total Horas</div>
+                <div style="font-size:18px; font-weight:900; color:#d8b4fe;">${totalHorasCicloActivos.toFixed(1)}h</div>
+                <div style="font-size:10.5px; color:#64748b;">Días programados</div>
+            </div>
+        </div>
+
+        ${formHtml}
+
+        <div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap;">
+            <button type="button" onclick="cambiarFiltroTrabajosAleatorios('todos')" style="padding:6px 12px; border-radius:999px; border:1px solid ${FILTRO_TRABAJOS_ALEATORIOS === 'todos' ? 'rgba(251,191,36,0.5)' : 'rgba(255,255,255,0.1)'}; background:${FILTRO_TRABAJOS_ALEATORIOS === 'todos' ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.04)'}; color:${FILTRO_TRABAJOS_ALEATORIOS === 'todos' ? '#fde68a' : '#94a3b8'}; font-size:11.5px; font-weight:700; cursor:pointer;">Todos (${lista.length})</button>
+            <button type="button" onclick="cambiarFiltroTrabajosAleatorios('activos')" style="padding:6px 12px; border-radius:999px; border:1px solid ${FILTRO_TRABAJOS_ALEATORIOS === 'activos' ? 'rgba(251,191,36,0.5)' : 'rgba(255,255,255,0.1)'}; background:${FILTRO_TRABAJOS_ALEATORIOS === 'activos' ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.04)'}; color:${FILTRO_TRABAJOS_ALEATORIOS === 'activos' ? '#fde68a' : '#94a3b8'}; font-size:11.5px; font-weight:700; cursor:pointer;">Activos (${activos.length})</button>
+            <button type="button" onclick="cambiarFiltroTrabajosAleatorios('completados')" style="padding:6px 12px; border-radius:999px; border:1px solid ${FILTRO_TRABAJOS_ALEATORIOS === 'completados' ? 'rgba(16,185,129,0.5)' : 'rgba(255,255,255,0.1)'}; background:${FILTRO_TRABAJOS_ALEATORIOS === 'completados' ? 'rgba(16,185,129,0.18)' : 'rgba(255,255,255,0.04)'}; color:${FILTRO_TRABAJOS_ALEATORIOS === 'completados' ? '#6ee7b7' : '#94a3b8'}; font-size:11.5px; font-weight:700; cursor:pointer;">Completados (${completados.length})</button>
+        </div>
+
+        ${cardsHtml}
+    `;
+}
+
+if (typeof window !== 'undefined') {
+    window.asegurarTrabajosAleatorios = asegurarTrabajosAleatorios;
+    window.cargarSubAppTrabajosAleatorios = cargarSubAppTrabajosAleatorios;
+    window.renderizarSubAppTrabajosAleatorios = renderizarSubAppTrabajosAleatorios;
+    window.toggleFormularioTrabajoAleatorio = toggleFormularioTrabajoAleatorio;
+    window.cambiarModoDiasTrabajoAleatorio = cambiarModoDiasTrabajoAleatorio;
+    window.toggleDiaSemanaTrabajoAleatorio = toggleDiaSemanaTrabajoAleatorio;
+    window.toggleDiaMesTrabajoAleatorio = toggleDiaMesTrabajoAleatorio;
+    window.cambiarFiltroTrabajosAleatorios = cambiarFiltroTrabajosAleatorios;
+    window.guardarTrabajoAleatorio = guardarTrabajoAleatorio;
+    window.editarTrabajoAleatorio = editarTrabajoAleatorio;
+    window.toggleCompletarTrabajoAleatorio = toggleCompletarTrabajoAleatorio;
+    window.eliminarTrabajoAleatorio = eliminarTrabajoAleatorio;
 }

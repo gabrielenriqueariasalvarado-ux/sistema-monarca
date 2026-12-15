@@ -1,5 +1,5 @@
 {
-  "version": "11.78",
+  "version": "11.79",
   "fecha": "2026-12-14",
-  "resumen": "Cierre Exclusivo desde la Rutina para Hábitos Vinculados (v11.78): los hábitos/misiones vinculados a una rutina ya no permiten marcarse como completados ni cerrar su urgencia/penitencia desde afuera; solo ofrecen '🏋️ Entrar a la Rutina ▶' y la urgencia se cierra automáticamente al terminar o salir de la rutina."
+  "resumen": "Nueva Sub-App 'Trabajos Aleatorios' en Gestión de Labores (v11.79): permite registrar trabajos eventuales con pago (total o por día), descripción, horas que consume del día y selector de días de la semana (Lun–Dom) o días del mes (1–31), calculando $/hora y conectando sesiones completadas con las estadísticas mensuales de Labores."
 }
