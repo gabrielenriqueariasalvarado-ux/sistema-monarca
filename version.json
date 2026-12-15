@@ -1,5 +1,5 @@
 {
-  "version": "11.89",
+  "version": "11.90",
   "fecha": "2026-12-15",
-  "resumen": "Limpieza automática de entradas ficticias/huérfanas de Almacén (v11.89): purga permanente (con tombstone en nube) de registros ficticios de prueba como 'Venta Auriculares Pro' y de entradas pendientes de Almacén cuya venta ya no exista en Inventario."
+  "resumen": "Botón 'Enviar a PC' Funcional + Orden Cronológico (Más Vieja → Más Nueva) (v11.90): el botón '📤 Enviar a PC' en Emily ahora encola y envía TODAS las solicitudes pendientes en orden estricto de la más vieja a la más nueva, entregando por MQTT en tiempo real (funciona en 4G/5G y Wi-Fi), puente LAN y Firestore Nube, sincronizando también el orden exacto en Auto-PC."
 }

@@ -1545,7 +1545,7 @@ function mostrarVistaCategoriasGrid() {
             <div class="category-card-footer">
                 <span class="category-card-count"><strong>${pendientesCat}</strong> ${pendientesCat === 1 ? 'pendiente' : 'pendientes'}${enColaPC > 0 ? ` <span class="category-card-autopc-pill">🤖 ${enColaPC} Auto-PC</span>` : ''}</span>
                 <div style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    ${esEmily && enColaPC > 0 ? `<button type="button" class="btn-emily-export-pc" onclick="event.stopPropagation(); enviarColaPendienteAAutoPCLocal();" title="Enviar cola directa a Auto-PC o copiar lote para Pegar lote">📤 Enviar a PC</button>` : ''}
+                    ${esEmily && pendientesCat > 0 ? `<button type="button" class="btn-emily-export-pc" onclick="event.stopPropagation(); enviarColaPendienteAAutoPCLocal();" title="Enviar todas las solicitudes pendientes de Emily a Auto-PC (de la más vieja a la más nueva)">📤 Enviar a PC</button>` : ''}
                     <span class="category-card-explore">Explorar ›</span>
                 </div>
             </div>
@@ -1587,13 +1587,16 @@ function abrirDetalleCategoriaIdeas(catNombre) {
     if (!tituloLimpio) tituloLimpio = catNombre;
     var esEmily = esCategoriaEmily(catNombre);
     var ideas = APP_STATE.ideas || [];
+    var pendientesEmily = esEmily ? ideas.filter(function(i) {
+        return i && !i.hecha && esCategoriaEmily(i.categoria);
+    }).length : 0;
     var enColaPC = esEmily ? ideas.filter(function(i) {
         if (!i || i.hecha || !esCategoriaEmily(i.categoria)) return false;
         var st = obtenerEstadoAutoPCIdea(i);
         return st === 'pending' || st === 'running';
     }).length : 0;
 
-    if (esEmily && enColaPC > 0 && typeof _precargarImagenesAutoPCEnRAM === 'function') {
+    if (esEmily && (enColaPC > 0 || pendientesEmily > 0) && typeof _precargarImagenesAutoPCEnRAM === 'function') {
         setTimeout(_precargarImagenesAutoPCEnRAM, 10);
     }
 
@@ -1614,7 +1617,7 @@ function abrirDetalleCategoriaIdeas(catNombre) {
                         </p>
                     </div>
                 </div>
-                ${esEmily && enColaPC > 0 ? `<button type="button" class="btn-emily-export-pc btn-emily-export-pc-lg" onclick="enviarColaPendienteAAutoPCLocal();" title="Enviar directo a Auto-PC o copiar lote para Pegar lote">📤 Enviar ${enColaPC} a Auto-PC</button>` : ''}
+                ${esEmily && pendientesEmily > 0 ? `<button type="button" class="btn-emily-export-pc btn-emily-export-pc-lg" onclick="enviarColaPendienteAAutoPCLocal();" title="Enviar todas las solicitudes pendientes de Emily a Auto-PC (de la más vieja a la más nueva)">📤 Enviar ${pendientesEmily} a Auto-PC</button>` : ''}
             </div>`;
     }
 
@@ -1854,6 +1857,12 @@ function construirPayloadSolicitudAutoPC(idea, promptLimpio) {
         executionMode: modoAutoPCAWireFormat(modoItem),
         createdAt: Number(idea.timestamp) || Date.now()
     };
+    if (Number(idea.autopcOrder) > 0) {
+        payload.autopcOrder = Number(idea.autopcOrder);
+    }
+    if (Number(idea.autopcOrderUpdatedAt) > 0) {
+        payload.autopcOrderUpdatedAt = Number(idea.autopcOrderUpdatedAt);
+    }
     var listaImgs = obtenerListaImagenesIdea(idea);
     if (listaImgs.length > 0) {
         var first = listaImgs[0];
@@ -1978,6 +1987,8 @@ function _construirLoteExportacionAutoPCSync(ideasOverride) {
             executionMode: modoAutoPCAWireFormat(modoItem),
             subcategoria: String(idea.subcategoria || 'General'),
             createdAt: Number(idea.timestamp) || Date.now(),
+            autopcOrder: Number(idea.autopcOrder) || ((idx + 1) * 10),
+            autopcOrderUpdatedAt: Number(idea.autopcOrderUpdatedAt) || Date.now(),
             hasImage: media.hasImage,
             imageDocId: media.imageDocId,
             imageName: media.imageName,
@@ -2379,21 +2390,153 @@ function _mostrarModalConfigIpYRespaldoAutoPC(jsonStr, cantidad, infoEstado) {
     document.body.appendChild(overlay);
 }
 
+function _obtenerTodasIdeasPendientesEmilyCronologicas() {
+    var ideas = (typeof APP_STATE !== 'undefined' && APP_STATE && Array.isArray(APP_STATE.ideas))
+        ? APP_STATE.ideas
+        : [];
+    var pendientes = ideas.filter(function(i) {
+        return i && !i.hecha && esCategoriaEmily(i.categoria);
+    });
+    // Orden estricto de la más vieja a la más nueva (FIFO cronológico)
+    pendientes.sort(function(a, b) {
+        var ta = Number(a.timestamp) || 0;
+        var tb = Number(b.timestamp) || 0;
+        if (ta !== tb) return ta - tb;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+    });
+    return pendientes;
+}
+
+async function _enviarLotePorMqttAutoPCOrdenado(batchItems, ordenActualizadoMs) {
+    var res = { sent: 0, total: Array.isArray(batchItems) ? batchItems.length : 0, connected: false };
+    if (!Array.isArray(batchItems) || batchItems.length === 0) return res;
+    if (!window.MonarcaMQTT || typeof window.MonarcaMQTT.enviarSolicitud !== 'function') return res;
+
+    try {
+        var stMqtt = typeof window.MonarcaMQTT.getStatus === 'function' ? window.MonarcaMQTT.getStatus() : null;
+        if (!stMqtt || !stMqtt.connected) {
+            if (typeof window.MonarcaMQTT.connect === 'function') {
+                try { window.MonarcaMQTT.connect(); } catch (igConn) {}
+                for (var w = 0; w < 10; w++) {
+                    await new Promise(function(r) { setTimeout(r, 180); });
+                    stMqtt = typeof window.MonarcaMQTT.getStatus === 'function' ? window.MonarcaMQTT.getStatus() : null;
+                    if (stMqtt && stMqtt.connected) break;
+                }
+            }
+        }
+        res.connected = Boolean(stMqtt && stMqtt.connected);
+        if (!res.connected) return res;
+
+        for (var i = 0; i < batchItems.length; i++) {
+            var bi = batchItems[i];
+            var imgsWire = Array.isArray(bi.imagenes) ? bi.imagenes : [];
+            var mqttImagenes = imgsWire.map(function(im) {
+                return {
+                    imageDocId: im.imageDocId || '',
+                    imageName: im.imageName || 'captura.png',
+                    imageMime: im.imageMime || 'image/jpeg',
+                    imageDataUrl: (imgsWire.length === 1 && im.imageDataUrl && im.imageDataUrl.length <= 360000) ? im.imageDataUrl : ''
+                };
+            });
+            var mqttPayload = {
+                ideaId: String(bi.id),
+                text: String(bi.text || ''),
+                executionMode: bi.executionMode || 'automatic',
+                subcategoria: String(bi.subcategoria || 'General'),
+                createdAt: Number(bi.createdAt) || Date.now(),
+                updatedAt: Date.now(),
+                autopcOrder: Number(bi.autopcOrder) || ((i + 1) * 10),
+                autopcOrderUpdatedAt: Number(ordenActualizadoMs) || Date.now(),
+                hasImage: Boolean(bi.hasImage),
+                imageDocId: bi.imageDocId || '',
+                imageName: bi.imageName || 'captura.png',
+                imageMime: bi.imageMime || 'image/jpeg',
+                imageDataUrl: (mqttImagenes[0] && mqttImagenes[0].imageDataUrl) ? mqttImagenes[0].imageDataUrl : '',
+                imageDocIds: Array.isArray(bi.imageDocIds) ? bi.imageDocIds : [],
+                imageNames: Array.isArray(bi.imageNames) ? bi.imageNames : [],
+                imageMimes: Array.isArray(bi.imageMimes) ? bi.imageMimes : [],
+                imagenesCount: Number(bi.imagenesCount) || mqttImagenes.length,
+                imagenes: mqttImagenes
+            };
+            var okItem = await window.MonarcaMQTT.enviarSolicitud(mqttPayload).catch(function() { return false; });
+            if (okItem) res.sent++;
+            if (i < batchItems.length - 1) {
+                await new Promise(function(r) { setTimeout(r, 65); });
+            }
+        }
+
+        if (res.sent > 0 && batchItems.length > 1 && typeof window.MonarcaMQTT.reordenarColaPC === 'function') {
+            var orderedIds = batchItems.map(function(x) { return String(x.id); });
+            await window.MonarcaMQTT.reordenarColaPC(
+                { orderedIds: orderedIds, updatedAt: Number(ordenActualizadoMs) || Date.now() },
+                { preferLan: false, timeoutMs: 3500 }
+            ).catch(function() { return null; });
+        }
+    } catch (igMqtt) {}
+    return res;
+}
+
 async function enviarColaPendienteAAutoPCLocal(bridgeBaseUrl) {
-    var prep = _construirLoteExportacionAutoPCSync();
-    if (!prep.batch.items || prep.batch.items.length === 0) {
+    // 1. Reunir TODAS las solicitudes pendientes de Emily en orden estricto: más viejas -> más nuevas
+    var todasPendientes = _obtenerTodasIdeasPendientesEmilyCronologicas();
+    if (!todasPendientes || todasPendientes.length === 0) {
         if (typeof mostrarToastMonarca === 'function') {
-            mostrarToastMonarca('No hay solicitudes pendientes en cola PC', '🤖');
+            mostrarToastMonarca('No hay solicitudes pendientes en Emily para enviar a Auto-PC', '🤖');
         }
         return { mode: 'empty', count: 0 };
     }
 
+    var btns = document.querySelectorAll('.btn-emily-export-pc');
+    btns.forEach(function(b) {
+        if (!b.dataset.origLabel) b.dataset.origLabel = b.textContent;
+        b.textContent = '⏳ Enviando ' + todasPendientes.length + ' a PC...';
+    });
+
+    // 2. Encolar todas las pendientes de Emily y fijar orden cronológico (más vieja primero)
+    var ahoraMs = Date.now();
+    var modoDef = obtenerModoProgramacionAutoPC();
+    for (var pIdx = 0; pIdx < todasPendientes.length; pIdx++) {
+        var ideaP = todasPendientes[pIdx];
+        var stActual = obtenerEstadoAutoPCIdea(ideaP);
+        var modoItemP = ideaP.autopcModoProgramacion
+            ? normalizarModoProgramacionAutoPC(ideaP.autopcModoProgramacion)
+            : modoDef;
+        ideaP.autopcModoProgramacion = modoItemP;
+        var promptLimpioP = aplicarModoProgramacionAPromptAutoPC(
+            String(ideaP.textoPrompt || '').trim() || obtenerTextoPromptLimpio(ideaP.texto || ''),
+            modoItemP
+        );
+        ideaP.textoPrompt = promptLimpioP;
+        if (stActual !== 'running') {
+            ideaP.autopcStatus = 'pending';
+        }
+        ideaP.autopcPendienteSubida = true;
+        ideaP.autopcNotifConfirmada = false;
+        ideaP.completadaPorAutoPC = false;
+        ideaP.autopcOrder = (pIdx + 1) * 10;
+        ideaP.autopcOrderUpdatedAt = ahoraMs;
+        ideaP.fechaActualizacion = ahoraMs;
+
+        var payloadMapP = construirPayloadSolicitudAutoPC(ideaP, promptLimpioP);
+        AUTOPC_SOLICITUDES_MAP[String(ideaP.id)] = Object.assign({
+            status: ideaP.autopcStatus || 'pending',
+            notifConfirmada: false,
+            updatedAt: ahoraMs
+        }, payloadMapP);
+    }
+
+    MonarcaDB.save(APP_STATE);
+    sincronizarVigilanciaNativaAutoPC(false);
+    reRenderSiVistaIdeasActiva();
+
+    // 3. Precargar imágenes y construir lote ordenado (más viejas -> más nuevas)
+    await _precargarImagenesAutoPCEnRAM(todasPendientes);
+    var prep = _construirLoteExportacionAutoPCSync(todasPendientes);
     var esMovil = _esMovilOAPKAutoPC();
     var jsonStr = JSON.stringify(prep.batch);
     var asyncClipPromise = Promise.resolve(false);
     var syncExecOk = false;
 
-    // En PC navegador copiamos en tick 0 para respaldo instantáneo con el portapapeles de Windows
     if (!esMovil) {
         asyncClipPromise = (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function')
             ? navigator.clipboard.writeText(jsonStr).then(function() { return true; }).catch(function() { return false; })
@@ -2401,29 +2544,24 @@ async function enviarColaPendienteAAutoPCLocal(bridgeBaseUrl) {
         syncExecOk = _copiarTextoSincronoExec(jsonStr);
     }
 
-    var btns = document.querySelectorAll('.btn-emily-export-pc');
-    btns.forEach(function(b) {
-        if (!b.dataset.origLabel) b.dataset.origLabel = b.textContent;
-        b.textContent = '⏳ Enviando a Auto-PC...';
-    });
-
-    if (prep.faltantes && prep.faltantes.length > 0) {
-        var fullBatch = await construirLoteExportacionAutoPC();
-        var fullJson = JSON.stringify(fullBatch);
-        if (fullJson !== jsonStr) {
-            jsonStr = fullJson;
-            if (!esMovil && typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-                try { await navigator.clipboard.writeText(jsonStr); syncExecOk = true; } catch (ig) {}
-            }
-        }
-        prep.batch = fullBatch;
-    }
-
     var copied = esMovil ? false : (syncExecOk || (await asyncClipPromise));
 
-    // 1. Intentar puente directo (127.0.0.1 en PC, o Wi-Fi LAN nativo UDP/HTTP en APK Android)
-    var bridgeRes = await _enviarViaPuenteDirectoAutoPC(jsonStr, bridgeBaseUrl);
-    if (bridgeRes.ok) {
+    // 4. Entregar en orden (más vieja -> más nueva) por MQTT (funciona en 4G/5G/Wi-Fi), LAN Wi-Fi y Nube Firestore
+    var mqttRes = await _enviarLotePorMqttAutoPCOrdenado(prep.batch.items, ahoraMs);
+    var bridgeRes = { ok: false, mode: 'none' };
+    if (!esMovil || bridgeBaseUrl || _obtenerPluginPuenteLocalAutoPC()) {
+        bridgeRes = await _enviarViaPuenteDirectoAutoPC(jsonStr, bridgeBaseUrl).catch(function() { return { ok: false, mode: 'none' }; });
+    }
+    var cloudRes = await _subirLotePendienteNubeAutoPC(prep.batch.items);
+
+    var entregado = Boolean(
+        mqttRes.sent > 0 ||
+        bridgeRes.ok ||
+        cloudRes.uploaded > 0 ||
+        (cloudRes.alreadyInCloud > 0 && !cloudRes.quota429 && cloudRes.failed === 0)
+    );
+
+    if (entregado) {
         var huboLimpiezaLocal = false;
         if (APP_STATE && Array.isArray(APP_STATE.ideas)) {
             prep.batch.items.forEach(function(bi) {
@@ -2439,43 +2577,40 @@ async function enviarColaPendienteAAutoPCLocal(bridgeBaseUrl) {
                 reRenderSiVistaIdeasActiva();
             }
         }
+
+        var canales = [];
+        if (mqttRes.sent > 0) canales.push('MQTT ⚡');
+        if (bridgeRes.ok) canales.push((bridgeRes.mode === 'lan_native' || bridgeRes.mode === 'lan_udp') ? 'Wi-Fi' : 'PC Directo');
+        if (cloudRes.uploaded > 0 || cloudRes.alreadyInCloud > 0) canales.push('Nube ☁️');
+        var canalTxt = canales.length > 0 ? (' (' + canales.join(' + ') + ')') : '';
+        var totalEnviadas = prep.batch.items.length;
+
+        btns = document.querySelectorAll('.btn-emily-export-pc');
         btns.forEach(function(b) {
-            b.textContent = '✅ Enviadas a Auto-PC';
+            b.textContent = '✅ Enviadas (' + totalEnviadas + ')';
             setTimeout(function() {
                 if (b && b.dataset.origLabel) b.textContent = b.dataset.origLabel;
-            }, 2400);
+            }, 2600);
         });
         if (typeof mostrarToastMonarca === 'function') {
-            var sufijo = (bridgeRes.mode === 'lan_native' || bridgeRes.mode === 'lan_udp') ? ' por Wi-Fi 🚀' : ' 🚀';
             mostrarToastMonarca(
-                prep.batch.items.length === 1
-                    ? ('1 solicitud enviada directo a Auto-PC' + sufijo)
-                    : (prep.batch.items.length + ' solicitudes enviadas directo a Auto-PC' + sufijo),
+                totalEnviadas === 1
+                    ? ('1 solicitud enviada a Auto-PC' + canalTxt)
+                    : (totalEnviadas + ' solicitudes enviadas en orden (más vieja → más nueva)' + canalTxt),
                 '🤖'
             );
         }
-        return { mode: bridgeRes.mode, count: prep.batch.items.length, json: jsonStr, url: bridgeRes.url };
+        return {
+            mode: mqttRes.sent > 0 ? 'mqtt' : (bridgeRes.ok ? bridgeRes.mode : 'cloud'),
+            count: totalEnviadas,
+            mqtt: mqttRes,
+            bridge: bridgeRes,
+            cloud: cloudRes
+        };
     }
 
-    // 2. Si está fuera de casa o en navegador móvil, enviar/reintentar activamente por Firebase Firestore
-    var cloudRes = await _subirLotePendienteNubeAutoPC(prep.batch.items);
-    if (cloudRes.uploaded > 0 || (cloudRes.alreadyInCloud > 0 && !cloudRes.quota429 && cloudRes.failed === 0)) {
-        btns.forEach(function(b) {
-            b.textContent = '☁️ Enviadas vía Nube';
-            setTimeout(function() {
-                if (b && b.dataset.origLabel) b.textContent = b.dataset.origLabel;
-            }, 2400);
-        });
-        if (typeof mostrarToastMonarca === 'function') {
-            var msgNube = cloudRes.uploaded > 0
-                ? (cloudRes.uploaded + ' solicitud(es) enviada(s) a la cola nube de Auto-PC 🚀')
-                : (cloudRes.alreadyInCloud + ' solicitud(es) ya sincronizadas en la cola nube de Auto-PC');
-            mostrarToastMonarca(msgNube, '☁️');
-        }
-        return { mode: 'cloud', count: prep.batch.items.length, cloud: cloudRes };
-    }
-
-    // 3. Fallback honesto si ni LAN ni Nube pudieron entregar en este momento
+    // 5. Fallback honesto si ni MQTT ni LAN ni Nube pudieron entregar en este momento
+    btns = document.querySelectorAll('.btn-emily-export-pc');
     btns.forEach(function(b) {
         b.textContent = copied ? '✅ Copiadas en PC' : (b.dataset.origLabel || '📤 Enviar a PC');
         setTimeout(function() {
@@ -2486,7 +2621,7 @@ async function enviarColaPendienteAAutoPCLocal(bridgeBaseUrl) {
     if (!esMovil && copied) {
         if (typeof mostrarToastMonarca === 'function') {
             mostrarToastMonarca(
-                '✅ ' + prep.batch.items.length + ' solicitudes listas · Auto-PC las cargará en 1s (o usa "Pegar lote")',
+                '✅ ' + prep.batch.items.length + ' solicitudes listas (más vieja → más nueva) · Auto-PC las cargará en 1s',
                 '🤖'
             );
         }
