@@ -10144,25 +10144,76 @@ function moverPrioridadItemPlanificacion(tipo, id, delta) {
     renderizarPlanificacionFinanzas();
 }
 
-function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv) {
+function cambiarRangoGuiaPlanificacionUI(rango) {
+    if (!window.ESTADO_FINANZAS) window.ESTADO_FINANZAS = {};
+    if (rango !== 'semana' && rango !== 'quincena' && rango !== 'mes') rango = 'quincena';
+    window.ESTADO_FINANZAS.rangoPlanificacion = rango;
+    renderizarPlanificacionFinanzas();
+}
+if (typeof window !== 'undefined') {
+    window.cambiarRangoGuiaPlanificacionUI = cambiarRangoGuiaPlanificacionUI;
+}
+
+function _obtenerVentanaRangoPlanificacion(rango) {
     var hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
-    var hoyISO = (typeof obtenerClaveFechaLocal === 'function')
-        ? obtenerClaveFechaLocal(hoy)
-        : hoy.toISOString().slice(0, 10);
-    var manana = new Date(hoy.getTime() + 86400000);
-    var mananaISO = (typeof obtenerClaveFechaLocal === 'function')
-        ? obtenerClaveFechaLocal(manana)
-        : manana.toISOString().slice(0, 10);
+    var toIso = function(d) {
+        return (typeof obtenerClaveFechaLocal === 'function')
+            ? obtenerClaveFechaLocal(d)
+            : d.toISOString().slice(0, 10);
+    };
+    var hoyISO = toIso(hoy);
+    var y = hoy.getFullYear();
+    var m = hoy.getMonth(); // 0..11
+    var dia = hoy.getDate();
+    var meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
-    var mesRef = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.mesSeleccionado) || hoyISO.slice(0, 7);
+    if (rango === 'semana') {
+        var dow = (hoy.getDay() + 6) % 7; // 0=Lun .. 6=Dom
+        var iniSem = new Date(y, m, dia - dow);
+        var finSem = new Date(y, m, dia - dow + 6);
+        return {
+            rango: 'semana',
+            hoyISO: hoyISO,
+            inicioISO: toIso(iniSem),
+            finISO: toIso(finSem),
+            etiqueta: 'Semana (' + iniSem.getDate() + ' ' + meses[iniSem.getMonth()] + ' – ' + finSem.getDate() + ' ' + meses[finSem.getMonth()] + ')'
+        };
+    }
+
+    if (rango === 'mes') {
+        var iniMes = new Date(y, m, 1);
+        var finMes = new Date(y, m + 1, 0);
+        return {
+            rango: 'mes',
+            hoyISO: hoyISO,
+            inicioISO: toIso(iniMes),
+            finISO: toIso(finMes),
+            etiqueta: 'Mes completo (' + meses[m] + ' ' + y + ')'
+        };
+    }
+
+    // Default: 'quincena' (1-15 o 16-fin de mes)
+    var ultDiaMes = new Date(y, m + 1, 0).getDate();
+    var esQ1 = dia <= 15;
+    var iniQ = new Date(y, m, esQ1 ? 1 : 16);
+    var finQ = new Date(y, m, esQ1 ? 15 : ultDiaMes);
+    return {
+        rango: 'quincena',
+        hoyISO: hoyISO,
+        inicioISO: toIso(iniQ),
+        finISO: toIso(finQ),
+        etiqueta: 'Quincena (' + (esQ1 ? '1–15 ' : ('16–' + ultDiaMes + ' ')) + meses[m] + ')'
+    };
+}
+
+function _recolectarEventosGuiaPlanificacion(fin, ventana) {
+    var hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    var mesRef = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.mesSeleccionado) || ventana.hoyISO.slice(0, 7);
     var partesMes = mesRef.split('-');
     var anioRef = parseInt(partesMes[0], 10) || hoy.getFullYear();
     var numMesRef = parseInt(partesMes[1], 10) || (hoy.getMonth() + 1);
-    var maxFechaLim = new Date(hoy.getFullYear(), hoy.getMonth() + 2, 0);
-    var maxFechaISO = (typeof obtenerClaveFechaLocal === 'function')
-        ? obtenerClaveFechaLocal(maxFechaLim)
-        : maxFechaLim.toISOString().slice(0, 10);
 
     function _normFecha(fRaw, diaOpt) {
         if (fRaw && typeof fRaw === 'string' && /^\d{4}-\d{2}-\d{2}/.test(fRaw.trim())) {
@@ -10177,21 +10228,34 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv) {
         return '';
     }
 
-    var eventos = [];
+    // Incluye retrasados (<= finISO) y los que caen dentro del rango seleccionado
+    function _dentroDeVentana(fIso) {
+        if (!fIso) return false;
+        return fIso <= ventana.finISO;
+    }
 
-    // 1. Cobros pendientes (ingresos no cobrados)
+    var eventos = [];
+    var totalPorCobrar = 0;
+    var totalPorPagar = 0;
+    var countCobros = 0;
+    var countPagos = 0;
+
+    // 1. Cobros pendientes (ingresos no cobrados dentro de la ventana o retrasados)
     (fin.ingresos || []).forEach(function(ing) {
         if (!ing || ing.cobrado) return;
         var m = Number(ing.monto) || 0;
         if (m <= 0) return;
         var fIso = _normFecha(ing.fecha, ing.dia);
-        if (fIso && fIso > maxFechaISO) return;
+        if (!_dentroDeVentana(fIso)) return;
+        var mR = Math.round(m * 100) / 100;
+        totalPorCobrar += mR;
+        countCobros++;
         eventos.push({
             tipoEvento: 'cobro',
             subtipo: 'ingreso',
-            fecha: fIso || '9999-12-31',
-            sinFecha: !fIso,
-            monto: Math.round(m * 100) / 100,
+            fecha: fIso,
+            sinFecha: false,
+            monto: mR,
             titulo: ing.fuente || ing.concepto || 'Ingreso por cobrar',
             sub: ing.categoria || 'Cobro',
             id: ing.id
@@ -10206,12 +10270,14 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv) {
         var restG = Math.max(0, Math.round((totG - abG) * 100) / 100);
         if (restG <= 0.005) return;
         var fIso = _normFecha(g.fecha, g.dia);
-        if (fIso && fIso > maxFechaISO) return;
+        if (!_dentroDeVentana(fIso)) return;
+        totalPorPagar += restG;
+        countPagos++;
         eventos.push({
             tipoEvento: 'pago',
             subtipo: 'gasto',
-            fecha: fIso || '9999-12-31',
-            sinFecha: !fIso,
+            fecha: fIso,
+            sinFecha: false,
             monto: restG,
             titulo: g.concepto || 'Gasto programado',
             sub: 'Gasto Programado',
@@ -10219,22 +10285,24 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv) {
         });
     });
 
-    // 3. Cuotas de deudas fijas pendientes (excluye flexibles a tu ritmo)
+    // 3. Cuotas de deudas fijas pendientes dentro de la ventana (excluye flexibles a tu ritmo)
     (fin.deudas || []).forEach(function(d) {
         if (!d || d.pagada || d.esFlexible || d.tipoFrecuencia === 'libre') return;
         if (typeof normalizarDeuda === 'function') normalizarDeuda(d);
         (d.cuotas || []).forEach(function(c) {
             if (!c || c.pagada) return;
             var fIso = _normFecha(c.fecha);
-            if (fIso && fIso > maxFechaISO) return;
+            if (!_dentroDeVentana(fIso)) return;
             var baseC = Number(c.monto) || Number(d.montoCuota) || 0;
             var restC = Math.max(0, Math.round((baseC - (Number(c.montoAbonado) || 0)) * 100) / 100);
             if (restC <= 0.005) return;
+            totalPorPagar += restC;
+            countPagos++;
             eventos.push({
                 tipoEvento: 'pago',
                 subtipo: 'deuda_cuota',
-                fecha: fIso || '9999-12-31',
-                sinFecha: !fIso,
+                fecha: fIso,
+                sinFecha: false,
                 monto: restC,
                 titulo: d.nombre || 'Cuota de deuda',
                 sub: 'Cuota ' + c.num + ' de ' + (d.cuotasTotal || '?'),
@@ -10244,7 +10312,7 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv) {
         });
     });
 
-    // 4. Compras planeadas pendientes
+    // 4. Compras planeadas pendientes con fecha dentro de la ventana
     (fin.planificacionCompras || []).forEach(function(c) {
         if (!c || c.completado) return;
         var totC = Number(c.montoObjetivo) || 0;
@@ -10252,11 +10320,14 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv) {
         var restC = Math.max(0, Math.round((totC - abC) * 100) / 100);
         if (restC <= 0.005) return;
         var fIso = _normFecha(c.fechaObjetivo);
+        if (!fIso || !_dentroDeVentana(fIso)) return;
+        totalPorPagar += restC;
+        countPagos++;
         eventos.push({
             tipoEvento: 'pago',
             subtipo: 'compra',
-            fecha: fIso || '9999-12-31',
-            sinFecha: !fIso,
+            fecha: fIso,
+            sinFecha: false,
             monto: restC,
             titulo: c.nombre || 'Compra planeada',
             sub: 'Compra Planeada',
@@ -10264,23 +10335,42 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv) {
         });
     });
 
-    if (eventos.length === 0) {
-        return `
-        <div class="finanzas-empty-hint" style="margin-top: 8px;">
-            <div style="font-size: 28px; margin-bottom: 8px;">📅</div>
-            <div style="font-weight: 700; color: #f8fafc; font-size: 14px;">Sin cobros ni pagos pendientes próximos</div>
-            <div style="font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.45;">
-                Cuando tengas ingresos por cobrar, cuotas de deudas o gastos programados aparecerán aquí en orden de días con tu saldo proyectado paso a paso.
-            </div>
-        </div>`;
-    }
-
-    // Ordenar cronológicamente; en el mismo día: Cobros (+) primero, luego Pagos (-)
     eventos.sort(function(a, b) {
         if (a.fecha !== b.fecha) return a.fecha < b.fecha ? -1 : 1;
         if (a.tipoEvento !== b.tipoEvento) return a.tipoEvento === 'cobro' ? -1 : 1;
         return b.monto - a.monto;
     });
+
+    return {
+        eventos: eventos,
+        totalPorCobrar: Math.round(totalPorCobrar * 100) / 100,
+        totalPorPagar: Math.round(totalPorPagar * 100) / 100,
+        countCobros: countCobros,
+        countPagos: countPagos
+    };
+}
+
+function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventana, packEventos) {
+    var hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    var hoyISO = ventana.hoyISO;
+    var manana = new Date(hoy.getTime() + 86400000);
+    var mananaISO = (typeof obtenerClaveFechaLocal === 'function')
+        ? obtenerClaveFechaLocal(manana)
+        : manana.toISOString().slice(0, 10);
+
+    var eventos = packEventos.eventos || [];
+
+    if (eventos.length === 0) {
+        return `
+        <div class="finanzas-empty-hint" style="margin-top: 8px;">
+            <div style="font-size: 28px; margin-bottom: 8px;">📅</div>
+            <div style="font-weight: 700; color: #f8fafc; font-size: 14px;">Sin cobros ni pagos pendientes en ${escaparHTML(ventana.etiqueta)}</div>
+            <div style="font-size: 12px; color: #94a3b8; margin-top: 6px; line-height: 1.45;">
+                Prueba cambiando el rango superior a <strong>Esta Quincena</strong> o <strong>Mes Entero</strong>, o agrega un nuevo cobro o pago.
+            </div>
+        </div>`;
+    }
 
     // Agrupar por día y calcular saldo proyectado acumulado paso a paso
     var grupos = [];
@@ -10449,56 +10539,61 @@ function renderizarPlanificacionFinanzas() {
     totalFaltaUsd = Math.round(totalFaltaUsd * 100) / 100;
     var pctGlobal = totalPlanUsd > 0 ? Math.min(100, Math.round((totalAbonadoUsd / totalPlanUsd) * 100)) : 0;
 
-    var diffPlan = Math.round((disp.disponibleHoyUsd - totalFaltaUsd) * 100) / 100;
-    var diffColor = diffPlan >= 0 ? '#34d399' : '#fbbf24';
-    var diffLabel = diffPlan >= 0 ? 'Sobrante tras Plan' : 'Falta por Cobrar';
-    var diffValorTxt = diffPlan >= 0 ? ('+$' + diffPlan.toFixed(2)) : ('-$' + Math.abs(diffPlan).toFixed(2));
-    var diffSubTxt = diffPlan >= 0
-        ? '¡Cubres el 100% de tu plan!'
-        : (disp.pendientePorCobrarMesUsd > 0 ? ('Por cobrar este mes: $' + disp.pendientePorCobrarMesUsd.toFixed(2)) : 'Pendiente de próximos ingresos');
+    var rangoAct = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.rangoPlanificacion) || 'quincena';
+    var ventanaRango = _obtenerVentanaRangoPlanificacion(rangoAct);
+    var packGuia = _recolectarEventosGuiaPlanificacion(fin, ventanaRango);
+
+    var balancePeriodo = Math.round((disp.disponibleHoyUsd + packGuia.totalPorCobrar - packGuia.totalPorPagar) * 100) / 100;
+    var balColor = balancePeriodo >= 0 ? '#34d399' : '#fca5a5';
+    var balLabel = balancePeriodo >= 0 ? 'Sobrante Proyectado' : 'Déficit del Período';
+    var balValorTxt = balancePeriodo >= 0 ? ('+$' + balancePeriodo.toFixed(2)) : ('-$' + Math.abs(balancePeriodo).toFixed(2));
+    var balSubTxt = balancePeriodo >= 0
+        ? 'Disponible + Cobros cubren los pagos'
+        : ('Faltan $' + Math.abs(balancePeriodo).toFixed(2) + ' para cubrir pagos');
 
     var dispSubParts = [];
     if (disp.cantidadTarjetas > 0) dispSubParts.push('Tarjetas: ' + formatearUsdTarjeta(disp.enTarjetasUsd));
     if (Math.abs(disp.cajaSinTarjetaUsd) > 0.005) dispSubParts.push('Caja: ' + (disp.cajaSinTarjetaUsd >= 0 ? '$' : '-$') + Math.abs(disp.cajaSinTarjetaUsd).toFixed(2));
     if (dispSubParts.length === 0) dispSubParts.push('Marca cobros o agrega saldo en Tarjetas');
 
-    var kpiHtml = `
+    var rangoSelectorHtml = `
+        <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:6px; margin-bottom:10px; background:rgba(9,13,22,0.75); padding:5px; border-radius:11px; border:1px solid rgba(56,189,248,0.2);">
+            <button type="button" onclick="cambiarRangoGuiaPlanificacionUI('semana')" style="padding:7px 4px; border-radius:8px; border:1px solid ${rangoAct === 'semana' ? 'rgba(56,189,248,0.6)' : 'transparent'}; background:${rangoAct === 'semana' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${rangoAct === 'semana' ? '#e0f2fe' : '#94a3b8'}; font-size:11.5px; font-weight:800; cursor:pointer;">📅 Semana</button>
+            <button type="button" onclick="cambiarRangoGuiaPlanificacionUI('quincena')" style="padding:7px 4px; border-radius:8px; border:1px solid ${rangoAct === 'quincena' ? 'rgba(56,189,248,0.6)' : 'transparent'}; background:${rangoAct === 'quincena' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${rangoAct === 'quincena' ? '#e0f2fe' : '#94a3b8'}; font-size:11.5px; font-weight:800; cursor:pointer;">📆 Quincena</button>
+            <button type="button" onclick="cambiarRangoGuiaPlanificacionUI('mes')" style="padding:7px 4px; border-radius:8px; border:1px solid ${rangoAct === 'mes' ? 'rgba(56,189,248,0.6)' : 'transparent'}; background:${rangoAct === 'mes' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${rangoAct === 'mes' ? '#e0f2fe' : '#94a3b8'}; font-size:11.5px; font-weight:800; cursor:pointer;">🗓️ Mes Entero</button>
+        </div>
+        <div style="font-size:11px; font-weight:700; color:#7dd3fc; margin-bottom:8px; text-align:center;">
+            Mostrando: ${escaparHTML(ventanaRango.etiqueta)} (+ retrasados pendientes)
+        </div>`;
+
+    var kpiHtml = rangoSelectorHtml + `
         <div class="plan-kpi-grid">
-            <div class="plan-kpi-box" style="border-top: 2px solid #10b981;">
+            <div class="plan-kpi-box" style="border-top: 2px solid #38bdf8;">
                 <div class="plan-kpi-label">Disponible Hoy</div>
-                <div class="plan-kpi-value" style="color: #34d399;">$${disp.disponibleHoyUsd.toFixed(2)}</div>
+                <div class="plan-kpi-value" style="color: #7dd3fc;">$${disp.disponibleHoyUsd.toFixed(2)}</div>
                 <div class="plan-kpi-sub">${dispSubParts.join(' · ')}</div>
             </div>
-            <div class="plan-kpi-box" style="border-top: 2px solid #a855f7;">
-                <div class="plan-kpi-label">Plan Total</div>
-                <div class="plan-kpi-value" style="color: #e9d5ff;">$${totalPlanUsd.toFixed(2)}</div>
-                <div class="plan-kpi-sub">Abonado: $${totalAbonadoUsd.toFixed(2)}</div>
+            <div class="plan-kpi-box" style="border-top: 2px solid #10b981;">
+                <div class="plan-kpi-label">Por Cobrar</div>
+                <div class="plan-kpi-value" style="color: #34d399;">+$${packGuia.totalPorCobrar.toFixed(2)}</div>
+                <div class="plan-kpi-sub">${packGuia.countCobros} ${packGuia.countCobros === 1 ? 'cobro pendiente' : 'cobros pendientes'}</div>
             </div>
             <div class="plan-kpi-box" style="border-top: 2px solid #f59e0b;">
-                <div class="plan-kpi-label">Por Pagar / Comprar</div>
-                <div class="plan-kpi-value" style="color: #fbbf24;">$${totalFaltaUsd.toFixed(2)}</div>
-                <div class="plan-kpi-sub">${tasaBcv > 0 ? ('≈ ' + formatearTasaBsDisplay(totalFaltaUsd * tasaBcv, 2) + ' BCV') : 'Sin tasa BCV en caché'}</div>
+                <div class="plan-kpi-label">Por Pagar</div>
+                <div class="plan-kpi-value" style="color: #fbbf24;">-$${packGuia.totalPorPagar.toFixed(2)}</div>
+                <div class="plan-kpi-sub">${packGuia.countPagos} ${packGuia.countPagos === 1 ? 'pago' : 'pagos'}${tasaBcv > 0 ? (' · ≈ ' + formatearTasaBsDisplay(packGuia.totalPorPagar * tasaBcv, 0)) : ''}</div>
             </div>
-            <div class="plan-kpi-box" style="border-top: 2px solid #38bdf8;">
-                <div class="plan-kpi-label">${diffLabel}</div>
-                <div class="plan-kpi-value" style="color: ${diffColor};">${diffValorTxt}</div>
-                <div class="plan-kpi-sub">${diffSubTxt}</div>
-            </div>
-        </div>
-        <div class="plan-global-progress-card">
-            <div class="plan-global-progress-top">
-                <span><strong>Progreso del Plan:</strong> ${pctGlobal}% cubierto ($${totalAbonadoUsd.toFixed(2)} de $${totalPlanUsd.toFixed(2)})</span>
-                <span style="color: #34d399; font-weight: 700;">${countCubribles} ${countCubribles === 1 ? 'ítem cubrible hoy' : 'ítems cubribles hoy'}</span>
-            </div>
-            <div class="plan-progress-track">
-                <div class="plan-progress-fill" style="width: ${pctGlobal}%; background: linear-gradient(90deg, #a855f7, #10b981);"></div>
+            <div class="plan-kpi-box" style="border-top: 2px solid ${balColor};">
+                <div class="plan-kpi-label">${balLabel}</div>
+                <div class="plan-kpi-value" style="color: ${balColor};">${balValorTxt}</div>
+                <div class="plan-kpi-sub">${balSubTxt}</div>
             </div>
         </div>`;
 
     var filtroAct = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.filtroPlanificacion) || 'guia';
     var filtrosDef = [
-        { k: 'guia', lbl: '📅 Guía por Días' },
-        { k: 'todos', lbl: '📋 Pendientes (' + todosItems.filter(function(x) { return !x.completo; }).length + ')' },
+        { k: 'guia', lbl: '📅 Guía por Días (' + packGuia.eventos.length + ')' },
+        { k: 'todos', lbl: '📋 Cola Total (' + todosItems.filter(function(x) { return !x.completo; }).length + ')' },
         { k: 'cubribles', lbl: '🟢 Alcanza Hoy (' + countCubribles + ')' },
         { k: 'gasto', lbl: '📅 Gastos Prog.' },
         { k: 'deuda', lbl: '🛡️ Deudas' },
@@ -10511,7 +10606,7 @@ function renderizarPlanificacionFinanzas() {
     }).join('') + '</div>';
 
     if (filtroAct === 'guia') {
-        cont.innerHTML = kpiHtml + filtrosHtml + _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv);
+        cont.innerHTML = kpiHtml + filtrosHtml + _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventanaRango, packGuia);
         return;
     }
 
