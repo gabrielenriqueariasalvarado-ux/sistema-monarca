@@ -950,6 +950,9 @@ function sincronizarBoomConFinanzas() {
     if (typeof sanearDatosFinanzasRecurrentesYCategorias === 'function' && APP_STATE && APP_STATE.finanzas) {
         sanearDatosFinanzasRecurrentesYCategorias(APP_STATE.finanzas);
     }
+    if (typeof asegurarEntradasFijasLaboresEnFinanzas === 'function' && APP_STATE && APP_STATE.finanzas) {
+        asegurarEntradasFijasLaboresEnFinanzas(APP_STATE.finanzas);
+    }
     var planMes = APP_STATE.subappBoom.planificaciones[MES_BOOM_ACTUAL];
     if (!planMes) return;
     if (!planMes.pagosCobrados) planMes.pagosCobrados = {};
@@ -1402,9 +1405,9 @@ function renderizarSubAppBoom() {
                     <div style="font-size: 22px; font-weight: 800; color: ${cobradoB3 ? '#34d399' : '#f8fafc'};">$${(cobradoB3 ? realB3 : bono3).toFixed(2)}</div>
                     <span style="font-size: 11px; color: #64748b;">${cobradoB3 && realB3 !== bono3 ? 'Cobrado real (Plan: $' + bono3.toFixed(2) + ')' : 'Incentivo mensual fijo'}</span>
                 </div>
-                <button type="button" class="btn-system" onclick="toggleCobroBoom('bono3')" style="width: 100%; justify-content: center; padding: 7px; font-size: 11.5px; font-weight: 700; background: ${cobradoB3 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.06)'}; color: ${cobradoB3 ? '#34d399' : '#f8fafc'}; border: 1px solid ${cobradoB3 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255,255,255,0.1)'};" title="${cobradoB3 ? 'Toca para revertir cobro a pendiente' : 'Marcar y registrar monto cobrado'}">
-                    ${cobradoB3 ? '✓ Cobrado (Revertir ↩)' : 'Marcar como Cobrado'}
-                </button>
+                ${cobradoB3
+                    ? `<button type="button" class="btn-system" disabled style="width: 100%; justify-content: center; padding: 7px; font-size: 11.5px; font-weight: 700; background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); cursor: default; opacity: 0.92;" title="Cobro definitivo acreditado en tu cuenta">✓ Cobrado en Cuenta 🔒</button>`
+                    : `<button type="button" class="btn-system" onclick="toggleCobroBoom('bono3')" style="width: 100%; justify-content: center; padding: 7px; font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: #f8fafc; border: 1px solid rgba(255,255,255,0.1);" title="Confirmar que ya está en tu cuenta y sumarlo a tu tarjeta">💰 Confirmar Cobro</button>`}
             </div>
 
             <!-- PAGO 2: QUINCENA DÍA 15 -->
@@ -1420,9 +1423,9 @@ function renderizarSubAppBoom() {
                     <div style="font-size: 22px; font-weight: 800; color: ${cobradoQ1 ? '#34d399' : '#f8fafc'};">$${(cobradoQ1 ? realQ1 : sueldoQ1).toFixed(2)}</div>
                     <span style="font-size: 11px; color: #64748b;">${cobradoQ1 && realQ1 !== sueldoQ1 ? 'Cobrado real (Plan: $' + sueldoQ1.toFixed(2) + ')' : 'Primer corte quincenal'}</span>
                 </div>
-                <button type="button" class="btn-system" onclick="toggleCobroBoom('quincena1')" style="width: 100%; justify-content: center; padding: 7px; font-size: 11.5px; font-weight: 700; background: ${cobradoQ1 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.06)'}; color: ${cobradoQ1 ? '#34d399' : '#f8fafc'}; border: 1px solid ${cobradoQ1 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255,255,255,0.1)'};" title="${cobradoQ1 ? 'Toca para revertir cobro a pendiente' : 'Marcar y registrar monto cobrado'}">
-                    ${cobradoQ1 ? '✓ Cobrado (Revertir ↩)' : 'Marcar como Cobrado'}
-                </button>
+                ${cobradoQ1
+                    ? `<button type="button" class="btn-system" disabled style="width: 100%; justify-content: center; padding: 7px; font-size: 11.5px; font-weight: 700; background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); cursor: default; opacity: 0.92;" title="Cobro definitivo acreditado en tu cuenta">✓ Cobrado en Cuenta 🔒</button>`
+                    : `<button type="button" class="btn-system" onclick="toggleCobroBoom('quincena1')" style="width: 100%; justify-content: center; padding: 7px; font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: #f8fafc; border: 1px solid rgba(255,255,255,0.1);" title="Confirmar que ya está en tu cuenta y sumarlo a tu tarjeta">💰 Confirmar Cobro</button>`}
             </div>
 
             <!-- PAGO 3: QUINCENA DÍA 30 -->
@@ -1438,9 +1441,9 @@ function renderizarSubAppBoom() {
                     <div style="font-size: 22px; font-weight: 800; color: ${cobradoQ2 ? '#34d399' : '#f8fafc'};">$${(cobradoQ2 ? realQ2 : sueldoQ2).toFixed(2)}</div>
                     <span style="font-size: 11px; color: #64748b;">${cobradoQ2 && realQ2 !== sueldoQ2 ? 'Cobrado real (Plan: $' + sueldoQ2.toFixed(2) + ')' : 'Segundo corte quincenal'}</span>
                 </div>
-                <button type="button" class="btn-system" onclick="toggleCobroBoom('quincena2')" style="width: 100%; justify-content: center; padding: 7px; font-size: 11.5px; font-weight: 700; background: ${cobradoQ2 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(255,255,255,0.06)'}; color: ${cobradoQ2 ? '#34d399' : '#f8fafc'}; border: 1px solid ${cobradoQ2 ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255,255,255,0.1)'};" title="${cobradoQ2 ? 'Toca para revertir cobro a pendiente' : 'Marcar y registrar monto cobrado'}">
-                    ${cobradoQ2 ? '✓ Cobrado (Revertir ↩)' : 'Marcar como Cobrado'}
-                </button>
+                ${cobradoQ2
+                    ? `<button type="button" class="btn-system" disabled style="width: 100%; justify-content: center; padding: 7px; font-size: 11.5px; font-weight: 700; background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); cursor: default; opacity: 0.92;" title="Cobro definitivo acreditado en tu cuenta">✓ Cobrado en Cuenta 🔒</button>`
+                    : `<button type="button" class="btn-system" onclick="toggleCobroBoom('quincena2')" style="width: 100%; justify-content: center; padding: 7px; font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: #f8fafc; border: 1px solid rgba(255,255,255,0.1);" title="Confirmar que ya está en tu cuenta y sumarlo a tu tarjeta">💰 Confirmar Cobro</button>`}
             </div>
         </div>
     </div>
@@ -1686,76 +1689,12 @@ function abrirModalCobroBoom(tipoPago) {
 }
 
 function revertirCobroBoom(tipoPago) {
-    asegurarEstructuraBoom();
-    var planMes = APP_STATE.subappBoom.planificaciones[MES_BOOM_ACTUAL];
-    if (!planMes || !planMes.pagosCobrados) return;
-
-    var label = tipoPago === 'bono3' ? 'Bono Mensual (Día 3)' : (tipoPago === 'quincena1' ? 'Sueldo Quincena 1 (Día 15)' : 'Sueldo Quincena 2 (Día 30)');
-
-    var accion = function() {
-        planMes.pagosCobrados[tipoPago] = false;
-        if (planMes.montosRealesCobrados) {
-            delete planMes.montosRealesCobrados[tipoPago];
-        }
-
-        var idFinanza = "ING-BOOM-" + MES_BOOM_ACTUAL + "-" + tipoPago;
-        if (APP_STATE.finanzas && Array.isArray(APP_STATE.finanzas.ingresos)) {
-            APP_STATE.finanzas.ingresos.forEach(function(ig) {
-                var d = ((ig.fuente || ig.concepto || ig.descripcion || '') + ' ' + (ig.categoria || '')).toLowerCase();
-                var esB = ig.id === idFinanza || String(ig.id || '').toLowerCase().indexOf('boom') !== -1 || d.indexOf('boom') !== -1;
-                if (!esB) return;
-                var esRecB = (typeof esItemRecurrenteMensualReal === 'function') ? esItemRecurrenteMensualReal(ig, false) : false;
-                if (!esRecB && ig.id !== idFinanza) {
-                    var mesIgB = (typeof _inferirMesItemNoRecurrenteFinanzas === 'function') ? _inferirMesItemNoRecurrenteFinanzas(ig, false) : (ig.fecha ? String(ig.fecha).slice(0, 7) : '');
-                    if (mesIgB && mesIgB !== MES_BOOM_ACTUAL) return;
-                }
-                var dia = Number(ig.dia);
-                if (isNaN(dia) && ig.fecha) {
-                    var p = ig.fecha.split('-');
-                    if (p.length === 3) dia = Number(p[2]);
-                }
-                var coincide = (tipoPago === 'bono3' && (d.indexOf('bono') !== -1 || d.indexOf('cesta') !== -1 || dia <= 5)) ||
-                               (tipoPago === 'quincena1' && (d.indexOf('quincena 1') !== -1 || (dia > 5 && dia <= 15))) ||
-                               (tipoPago === 'quincena2' && (d.indexOf('quincena 2') !== -1 || dia > 15));
-                if (coincide) {
-                    var estMesB = (typeof obtenerEstadoCobroIngresoEnMes === 'function')
-                        ? obtenerEstadoCobroIngresoEnMes(ig, MES_BOOM_ACTUAL)
-                        : ig;
-                    if (estMesB.cobrado && typeof revertirTarjetasMovimientoFinanzas === 'function') {
-                        revertirTarjetasMovimientoFinanzas(ig, true, MES_BOOM_ACTUAL);
-                    }
-                    if (esRecB && typeof obtenerORegistrarCobroMesIngresoFinanzas === 'function') {
-                        var regMesRev = obtenerORegistrarCobroMesIngresoFinanzas(ig, MES_BOOM_ACTUAL);
-                        regMesRev.cobrado = false;
-                        regMesRev.montoCobrado = null;
-                        regMesRev.fechaCobro = '';
-                        regMesRev.tarjetasMovs = [];
-                        if (typeof _sincronizarEspejoEstadoHoyItemFinanzas === 'function') _sincronizarEspejoEstadoHoyItemFinanzas(ig, false);
-                    } else {
-                        ig.cobrado = false;
-                        delete ig.montoCobrado;
-                        delete ig.fechaCobro;
-                    }
-                }
-            });
-        }
-
-        MonarcaDB.save(APP_STATE);
-        renderizarSubAppBoom();
-        if (typeof renderizarFinanzasSiActivo === 'function') renderizarFinanzasSiActivo();
-        if (typeof renderizarFinanzas === 'function' && document.getElementById('vista-finanzas') && document.getElementById('vista-finanzas').classList.contains('active')) {
-            renderizarFinanzas(APP_STATE.finanzas);
-        }
-        if (typeof mostrarNotificacion === 'function') {
-            mostrarNotificacion("↩ Cobro revertido a pendiente exitosamente.", "info");
-        }
-    };
-
-    if (typeof solicitarReversionCobro === 'function') {
-        solicitarReversionCobro("¿Estás seguro de que deseas revertir el cobro de " + label + "? Se devolverá a estado pendiente y se actualizará el saldo de tu cuenta.", accion);
-    } else if (confirm("¿Estás seguro de que deseas revertir este cobro y devolverlo a estado pendiente?")) {
-        accion();
+    if (typeof mostrarNotificacion === 'function') {
+        mostrarNotificacion("🔒 Los cobros fijos de Boom Solutions confirmados son definitivos y no se pueden revertir.", "warning");
+    } else {
+        alert("🔒 Los cobros fijos de Boom Solutions confirmados son definitivos y no se pueden revertir.");
     }
+    return;
 }
 
 function toggleCobroBoom(tipoPago) {

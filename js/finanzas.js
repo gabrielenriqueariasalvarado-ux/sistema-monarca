@@ -1059,11 +1059,179 @@ function construirBadgesTarjetasMovHTML(item, estMesOpt) {
     return '';
 }
 
+function esIngresoFijoDeLabor(item) {
+    if (!item) return false;
+    if (item.esLaborProtegida === true) return true;
+    if (item.origenLabor === 'LAB-BOOM') return true;
+    var idStr = String(item.id || '').toLowerCase();
+    if (idStr.indexOf('boom') !== -1) return true;
+    var desc = ((item.fuente || item.concepto || item.nombre || item.titulo || item.descripcion || '') + ' ' + (item.categoria || '')).toLowerCase();
+    if (item.tipo === 'fija' && (desc.indexOf('boom solutions') !== -1 || desc.indexOf('pago quincenal boom') !== -1 || desc.indexOf('bono boom') !== -1 || (desc.indexOf('boom') !== -1 && (desc.indexOf('sueldo') !== -1 || desc.indexOf('quincena') !== -1 || desc.indexOf('bono') !== -1)))) {
+        return true;
+    }
+    if (item.origenLabor && item.tipo === 'fija') return true;
+    return false;
+}
+
+function _clasificarCorteBoomIngreso(ig) {
+    if (!ig) return null;
+    if (ig.corteBoom === 'bono3' || ig.corteBoom === 'quincena1' || ig.corteBoom === 'quincena2') {
+        return ig.corteBoom;
+    }
+    var desc = ((ig.fuente || ig.concepto || ig.descripcion || ig.nombre || '') + ' ' + (ig.categoria || '')).toLowerCase();
+    var idStr = String(ig.id || '').toLowerCase();
+    var esBoom = idStr.indexOf('boom') !== -1 || desc.indexOf('boom') !== -1 || ig.origenLabor === 'LAB-BOOM';
+    if (!esBoom) return null;
+
+    var dia = Number(ig.dia);
+    if (isNaN(dia) && ig.fecha) {
+        var p = String(ig.fecha).split('-');
+        if (p.length === 3) dia = Number(p[2]);
+    }
+    if (idStr.indexOf('bono') !== -1 || idStr.indexOf('cesta') !== -1 || desc.indexOf('bono') !== -1 || desc.indexOf('cesta') !== -1 || (!isNaN(dia) && dia <= 5)) {
+        return 'bono3';
+    }
+    if (idStr.indexOf('quincena1') !== -1 || idStr.indexOf('q1') !== -1 || desc.indexOf('quincena 1') !== -1 || desc.indexOf('primer corte') !== -1 || (!isNaN(dia) && dia > 5 && dia <= 15)) {
+        return 'quincena1';
+    }
+    if (idStr.indexOf('quincena2') !== -1 || idStr.indexOf('q2') !== -1 || desc.indexOf('quincena 2') !== -1 || desc.indexOf('segundo corte') !== -1 || (!isNaN(dia) && dia > 15)) {
+        return 'quincena2';
+    }
+    return null;
+}
+
+var _ASEGURANDO_LABORES_FIN = false;
+function asegurarEntradasFijasLaboresEnFinanzas(f) {
+    if (_ASEGURANDO_LABORES_FIN) return;
+    if (!f || !Array.isArray(f.ingresos)) return;
+    _ASEGURANDO_LABORES_FIN = true;
+    try {
+        var tieneBoom = !!(APP_STATE && APP_STATE.subappBoom) ||
+            (APP_STATE && Array.isArray(APP_STATE.labores) && APP_STATE.labores.some(function(l) {
+                return l && (l.id === 'LAB-BOOM' || String(l.nombre || '').toLowerCase().indexOf('boom') !== -1);
+            })) ||
+            f.ingresos.some(function(ig) { return _clasificarCorteBoomIngreso(ig) !== null; });
+
+        if (!tieneBoom) return;
+
+        var cfg = (APP_STATE && APP_STATE.subappBoom && APP_STATE.subappBoom.config) || {};
+        var cortes = [
+            { tipoPago: 'bono3', dia: 3, canonicalId: 'ING-BOOM-FIJO-bono3', titulo: 'Bono Boom Solutions (Día 3)', monto: Number(cfg.bonoDia3) || 40 },
+            { tipoPago: 'quincena1', dia: 15, canonicalId: 'ING-BOOM-FIJO-quincena1', titulo: 'Sueldo Quincena 1 Boom Solutions (Día 15)', monto: Number(cfg.sueldoQuincena1) || 205 },
+            { tipoPago: 'quincena2', dia: 30, canonicalId: 'ING-BOOM-FIJO-quincena2', titulo: 'Sueldo Quincena 2 Boom Solutions (Día 30)', monto: Number(cfg.sueldoQuincena2) || 205 }
+        ];
+
+        var porCorte = { bono3: [], quincena1: [], quincena2: [] };
+        f.ingresos.forEach(function(ig) {
+            var c = _clasificarCorteBoomIngreso(ig);
+            if (c && porCorte[c]) porCorte[c].push(ig);
+        });
+
+        var hoyDt = new Date();
+        var mesHoy = hoyDt.getFullYear() + '-' + String(hoyDt.getMonth() + 1).padStart(2, '0');
+        var huboCambios = false;
+        var idsAEliminar = {};
+
+        cortes.forEach(function(corte) {
+            var lista = porCorte[corte.tipoPago] || [];
+            var keeper = null;
+
+            if (lista.length > 1) {
+                // Elegir el mejor registro único (preferir el cobrado este mes, luego el canónico, luego fija)
+                lista.sort(function(a, b) {
+                    var aCob = !!(a.cobrosPorMes && a.cobrosPorMes[mesHoy] && a.cobrosPorMes[mesHoy].cobrado) || !!a.cobrado;
+                    var bCob = !!(b.cobrosPorMes && b.cobrosPorMes[mesHoy] && b.cobrosPorMes[mesHoy].cobrado) || !!b.cobrado;
+                    if (aCob !== bCob) return aCob ? -1 : 1;
+                    var aCan = a.id === corte.canonicalId;
+                    var bCan = b.id === corte.canonicalId;
+                    if (aCan !== bCan) return aCan ? -1 : 1;
+                    var aFija = a.tipo === 'fija';
+                    var bFija = b.tipo === 'fija';
+                    if (aFija !== bFija) return aFija ? -1 : 1;
+                    return 0;
+                });
+                keeper = lista[0];
+                if (!keeper.cobrosPorMes || typeof keeper.cobrosPorMes !== 'object') keeper.cobrosPorMes = {};
+
+                for (var idx = 1; idx < lista.length; idx++) {
+                    var dup = lista[idx];
+                    if (dup && dup.cobrosPorMes && typeof dup.cobrosPorMes === 'object') {
+                        Object.keys(dup.cobrosPorMes).forEach(function(mk) {
+                            if (dup.cobrosPorMes[mk] && dup.cobrosPorMes[mk].cobrado && (!keeper.cobrosPorMes[mk] || !keeper.cobrosPorMes[mk].cobrado)) {
+                                keeper.cobrosPorMes[mk] = Object.assign({}, dup.cobrosPorMes[mk]);
+                            }
+                        });
+                    }
+                    if (dup && dup.id) {
+                        idsAEliminar[dup.id] = true;
+                        if (typeof registrarTombstone === 'function' && dup.id !== corte.canonicalId) {
+                            registrarTombstone('finanzas_ingresos', dup.id);
+                        }
+                    }
+                }
+                huboCambios = true;
+            } else if (lista.length === 1) {
+                keeper = lista[0];
+            } else if (corte.monto > 0) {
+                // Reconstruir automáticamente la entrada fija de Labor si fue eliminada o falta
+                keeper = {
+                    id: corte.canonicalId,
+                    fuente: corte.titulo,
+                    tipo: 'fija',
+                    categoria: 'Sueldos & Pagos Programados',
+                    monto: corte.monto,
+                    dia: corte.dia,
+                    cobrado: false,
+                    cobrosPorMes: {},
+                    origenLabor: 'LAB-BOOM',
+                    esLaborProtegida: true,
+                    corteBoom: corte.tipoPago
+                };
+                f.ingresos.push(keeper);
+                huboCambios = true;
+            }
+
+            if (keeper) {
+                if (keeper.tipo !== 'fija') { keeper.tipo = 'fija'; huboCambios = true; }
+                if (keeper.origenLabor !== 'LAB-BOOM') { keeper.origenLabor = 'LAB-BOOM'; huboCambios = true; }
+                if (keeper.esLaborProtegida !== true) { keeper.esLaborProtegida = true; huboCambios = true; }
+                if (keeper.corteBoom !== corte.tipoPago) { keeper.corteBoom = corte.tipoPago; huboCambios = true; }
+                if (Number(keeper.dia) !== corte.dia) { keeper.dia = corte.dia; huboCambios = true; }
+                if (keeper.fecha) { delete keeper.fecha; huboCambios = true; }
+                if (!(Number(keeper.monto) > 0) && corte.monto > 0) { keeper.monto = corte.monto; huboCambios = true; }
+                if (!keeper.cobrosPorMes || typeof keeper.cobrosPorMes !== 'object') { keeper.cobrosPorMes = {}; huboCambios = true; }
+                if (typeof _sincronizarEspejoEstadoHoyItemFinanzas === 'function') {
+                    _sincronizarEspejoEstadoHoyItemFinanzas(keeper, false);
+                }
+            }
+        });
+
+        var keysDel = Object.keys(idsAEliminar);
+        if (keysDel.length > 0) {
+            f.ingresos = f.ingresos.filter(function(ig) { return !ig || !idsAEliminar[ig.id]; });
+            huboCambios = true;
+        }
+
+        if (huboCambios && typeof MonarcaDB !== 'undefined' && typeof APP_STATE !== 'undefined' && APP_STATE) {
+            MonarcaDB.save(APP_STATE);
+        }
+    } finally {
+        _ASEGURANDO_LABORES_FIN = false;
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.esIngresoFijoDeLabor = esIngresoFijoDeLabor;
+    window.asegurarEntradasFijasLaboresEnFinanzas = asegurarEntradasFijasLaboresEnFinanzas;
+}
+
 function renderizarFinanzas(fin) {
     var f = fin || APP_STATE.finanzas || DEFAULT_STATE.finanzas;
 
     // Sanear categorías base (incl. Préstamos) y fechas residuales en fijos/programados
     sanearDatosFinanzasRecurrentesYCategorias(f);
+    // Proteger, restaurar y deduplicar entradas fijas vinculadas a Labores (ej. Boom Solutions)
+    asegurarEntradasFijasLaboresEnFinanzas(f);
 
     var fechaMes = obtenerFechaMesFinanzas();
     var anioActivo = fechaMes.getFullYear();
@@ -1207,11 +1375,14 @@ function renderizarFinanzas(fin) {
             ingresosPendientesVista += m;
         }
 
+        var esLaborProt = esIngresoFijoDeLabor(item);
         var badgeCobroHtml = estaCobrado
-            ? `<span class="badge-ingreso-cobrado" title="Cobro registrado">✅ EN CUENTA ($${montoRealCobrado.toFixed(2)})</span>
-               <button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI('${item.id}', '${mesClaveVista}')" title="Desmarcar dinero en cuenta">↩</button>`
+            ? (esLaborProt
+                ? `<span class="badge-ingreso-cobrado" title="Cobro definitivo confirmado en cuenta">✅ EN CUENTA ($${montoRealCobrado.toFixed(2)}) · 🔒</span>`
+                : `<span class="badge-ingreso-cobrado" title="Cobro registrado">✅ EN CUENTA ($${montoRealCobrado.toFixed(2)})</span>
+               <button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI('${item.id}', '${mesClaveVista}')" title="Desmarcar dinero en cuenta">↩</button>`)
             : `<span class="badge-ingreso-pendiente">⏳ Pendiente</span>
-               <button type="button" class="btn-cobrar-ingreso" onclick="cobrarIngresoUI('${item.id}', '${mesClaveVista}')" title="Sumar este dinero a mi cuenta real">💰 Sumar a Cuenta</button>`;
+               <button type="button" class="btn-cobrar-ingreso" onclick="cobrarIngresoUI('${item.id}', '${mesClaveVista}')" title="Confirmar y sumar este dinero a mi cuenta real">💰 Sumar a Cuenta</button>`;
 
         var infoOrigen = clasificarOrigenIngreso(item);
         item.tipo = infoOrigen.tipoDestino;
@@ -1239,7 +1410,9 @@ function renderizarFinanzas(fin) {
             ? `<button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza('ingreso', '${item.id}', '', '${retIng ? retIng.mesOrigenRegla : infoMesIng.mesOrigenRegla}', '${retIng ? retIng.fechaISO : fechaEffIng}', ${esRecIng ? 'true' : 'false'})" title="Reprogramar fecha">📅 Reprogramar</button>`
             : '';
         var btnEditIngHtml = `<button type="button" class="btn-edit-mov-fin" onclick="editarIngresoFinanzasUI('${item.id}')" title="Editar / asignar tarjetas">✏️</button>`;
-        var btnDelIngHtml = `<button type="button" class="btn-delete-row" title="Eliminar entrada" onclick="eliminarRegistroFinanzasUI('${item.id}', 'ingreso')">✕</button>`;
+        var btnDelIngHtml = esLaborProt
+            ? `<span style="font-size:10.5px; font-weight:700; color:#64748b; padding:4px 7px; border-radius:6px; background:rgba(100,116,139,0.12); border:1px solid rgba(100,116,139,0.22); white-space:nowrap;" title="Entrada fija vinculada a Labor (protegida, no eliminable)">🔒 Labor</span>`
+            : `<button type="button" class="btn-delete-row" title="Eliminar entrada" onclick="eliminarRegistroFinanzasUI('${item.id}', 'ingreso')">✕</button>`;
 
         var movKeyIng = 'ingreso:' + item.id;
         var statusCueIng = retIng
@@ -5064,6 +5237,17 @@ function ejecutarCobroIngresoReal() {
 
         if (typeof asegurarEstructuraBoom === 'function') asegurarEstructuraBoom();
         var mesKey = (typeof MES_BOOM_ACTUAL !== 'undefined' && MES_BOOM_ACTUAL) ? MES_BOOM_ACTUAL : mesClaveCobro;
+
+        if (APP_STATE.subappBoom && APP_STATE.subappBoom.planificaciones && APP_STATE.subappBoom.planificaciones[mesKey] && APP_STATE.subappBoom.planificaciones[mesKey].pagosCobrados && APP_STATE.subappBoom.planificaciones[mesKey].pagosCobrados[tipoPago]) {
+            alert("Este pago fijo de Boom Solutions ya fue confirmado y acreditado en tus cuentas.");
+            cerrarModalConfirmarCobro();
+            return;
+        }
+
+        if (!confirm("¿Estás seguro que este pago ya se encuentra en tus cuentas?\n\nAl confirmar, se sumará $" + montoVal.toFixed(2) + " a tu tarjeta seleccionada y quedará marcado como Cobrado de forma definitiva (no reversible).")) {
+            return;
+        }
+
         if (APP_STATE.subappBoom && APP_STATE.subappBoom.planificaciones) {
             var planMes = APP_STATE.subappBoom.planificaciones[mesKey];
             if (planMes) {
@@ -5096,69 +5280,66 @@ function ejecutarCobroIngresoReal() {
 
         if (!APP_STATE.finanzas) APP_STATE.finanzas = DEFAULT_STATE.finanzas;
         if (!Array.isArray(APP_STATE.finanzas.ingresos)) APP_STATE.finanzas.ingresos = [];
+        asegurarEntradasFijasLaboresEnFinanzas(APP_STATE.finanzas);
 
-        var existe = APP_STATE.finanzas.ingresos.find(function(x) { return x.id === idFinanza; });
-        var mesActualStr = mesKey;
-        var fechaCobro = mesActualStr + '-' + String(diaCobro).padStart(2, '0');
+        var existe = APP_STATE.finanzas.ingresos.find(function(x) {
+            return x && (x.id === idFinanza || _clasificarCorteBoomIngreso(x) === tipoPago);
+        });
         var targetBoomItem = existe;
 
         if (targetBoomItem) {
-            var esRecBoom = esItemRecurrenteMensualReal(targetBoomItem, false);
-            revertirTarjetasMovimientoFinanzas(targetBoomItem, true, esRecBoom ? mesKey : null);
+            revertirTarjetasMovimientoFinanzas(targetBoomItem, true, mesKey);
             targetBoomItem.tipo = 'fija';
             targetBoomItem.categoria = "Sueldos & Pagos Programados";
             targetBoomItem.fuente = concepto;
             targetBoomItem.monto = montoProy;
             targetBoomItem.dia = diaCobro;
+            targetBoomItem.origenLabor = "LAB-BOOM";
+            targetBoomItem.esLaborProtegida = true;
+            targetBoomItem.corteBoom = tipoPago;
+            delete targetBoomItem.fecha;
             targetBoomItem.tarjetasDistribucion = distCobro.slice();
 
-            if (esRecBoom) {
-                var regBoomMes = obtenerORegistrarCobroMesIngresoFinanzas(targetBoomItem, mesKey);
-                regBoomMes.cobrado = true;
-                regBoomMes.montoCobrado = montoVal;
-                regBoomMes.fechaCobro = new Date().toISOString();
-                regBoomMes.tarjetasDistribucion = distCobro.slice();
-                if (distCobro.length > 0 && montoVal > 0) {
-                    aplicarTarjetasMovimientoFinanzas(targetBoomItem, true, distCobro, concepto, mesKey);
-                } else {
-                    regBoomMes.tarjetaId = null;
-                    regBoomMes.tarjetasMovs = [];
-                }
-                _sincronizarEspejoEstadoHoyItemFinanzas(targetBoomItem, false);
+            var regBoomMes = obtenerORegistrarCobroMesIngresoFinanzas(targetBoomItem, mesKey);
+            regBoomMes.cobrado = true;
+            regBoomMes.montoCobrado = montoVal;
+            regBoomMes.fechaCobro = new Date().toISOString();
+            regBoomMes.tarjetasDistribucion = distCobro.slice();
+            if (distCobro.length > 0 && montoVal > 0) {
+                aplicarTarjetasMovimientoFinanzas(targetBoomItem, true, distCobro, concepto, mesKey);
             } else {
-                targetBoomItem.cobrado = true;
-                targetBoomItem.montoCobrado = montoVal;
-                targetBoomItem.fecha = fechaCobro;
-                targetBoomItem.fechaCobro = new Date().toISOString();
-                if (distCobro.length > 0 && montoVal > 0) {
-                    aplicarTarjetasMovimientoFinanzas(targetBoomItem, true, distCobro, concepto);
-                } else {
-                    delete targetBoomItem.tarjetaId;
-                    targetBoomItem.tarjetasMovs = [];
-                }
+                regBoomMes.tarjetaId = null;
+                regBoomMes.tarjetasMovs = [];
             }
+            _sincronizarEspejoEstadoHoyItemFinanzas(targetBoomItem, false);
         } else {
             targetBoomItem = {
-                id: idFinanza,
+                id: 'ING-BOOM-FIJO-' + tipoPago,
                 fuente: concepto,
                 tipo: 'fija',
                 categoria: "Sueldos & Pagos Programados",
                 monto: montoProy,
-                montoCobrado: montoVal,
                 dia: diaCobro,
-                fecha: fechaCobro,
-                cobrado: true,
+                cobrado: false,
+                cobrosPorMes: {},
                 origenLabor: "LAB-BOOM",
-                fechaCobro: new Date().toISOString()
+                esLaborProtegida: true,
+                corteBoom: tipoPago
             };
             APP_STATE.finanzas.ingresos.push(targetBoomItem);
             targetBoomItem.tarjetasDistribucion = distCobro.slice();
+            var regBoomNuevo = obtenerORegistrarCobroMesIngresoFinanzas(targetBoomItem, mesKey);
+            regBoomNuevo.cobrado = true;
+            regBoomNuevo.montoCobrado = montoVal;
+            regBoomNuevo.fechaCobro = new Date().toISOString();
+            regBoomNuevo.tarjetasDistribucion = distCobro.slice();
             if (distCobro.length > 0 && montoVal > 0) {
-                aplicarTarjetasMovimientoFinanzas(targetBoomItem, true, distCobro, concepto);
+                aplicarTarjetasMovimientoFinanzas(targetBoomItem, true, distCobro, concepto, mesKey);
             } else {
-                delete targetBoomItem.tarjetaId;
-                targetBoomItem.tarjetasMovs = [];
+                regBoomNuevo.tarjetaId = null;
+                regBoomNuevo.tarjetasMovs = [];
             }
+            _sincronizarEspejoEstadoHoyItemFinanzas(targetBoomItem, false);
         }
 
         MonarcaDB.save(APP_STATE);
@@ -5172,6 +5353,18 @@ function ejecutarCobroIngresoReal() {
     if (!APP_STATE.finanzas || !APP_STATE.finanzas.ingresos) return;
     var item = APP_STATE.finanzas.ingresos.find(function(x) { return x.id === id; });
     if (!item) return;
+
+    if (esIngresoFijoDeLabor(item)) {
+        var estYaCobradoLab = obtenerEstadoCobroIngresoEnMes(item, mesClaveCobro);
+        if (estYaCobradoLab && estYaCobradoLab.cobrado) {
+            alert("Este pago fijo de Labor ya fue confirmado y acreditado en tus cuentas.");
+            cerrarModalConfirmarCobro();
+            return;
+        }
+        if (!confirm("¿Estás seguro que este pago ya se encuentra en tus cuentas?\n\nAl confirmar, se sumará $" + montoVal.toFixed(2) + " a tu tarjeta seleccionada y quedará marcado como Cobrado de forma definitiva (no reversible).")) {
+            return;
+        }
+    }
 
     var esRecStd = esItemRecurrenteMensualReal(item, false);
     revertirTarjetasMovimientoFinanzas(item, true, esRecStd ? mesClaveCobro : null);
@@ -5233,6 +5426,8 @@ function ejecutarCobroIngresoReal() {
                 }
 
                 planMesSync.pagosCobrados[tipoPagoS] = true;
+                if (!planMesSync.cobrosConfirmados) planMesSync.cobrosConfirmados = {};
+                planMesSync.cobrosConfirmados[tipoPagoS] = Date.now();
                 planMesSync.montosRealesCobrados[tipoPagoS] = montoVal;
             }
         }
@@ -5258,6 +5453,17 @@ function ejecutarCobroIngresoReal() {
 }
 
 function deshacerCobroIngresoUI(id, mesClaveOpt) {
+    if (APP_STATE && APP_STATE.finanzas && Array.isArray(APP_STATE.finanzas.ingresos)) {
+        var itemChkRev = APP_STATE.finanzas.ingresos.find(function(x) { return x && x.id === id; });
+        if (itemChkRev && esIngresoFijoDeLabor(itemChkRev)) {
+            if (typeof mostrarNotificacion === 'function') {
+                mostrarNotificacion("🔒 Los cobros fijos de Labores confirmados no se pueden revertir para evitar descuadres.", "warning");
+            } else {
+                alert("🔒 Los cobros fijos de Labores confirmados no se pueden revertir.");
+            }
+            return;
+        }
+    }
     var mesClave = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt)) ? mesClaveOpt.slice(0, 7) : obtenerMesClaveVistaFinanzas();
     solicitarReversionCobro("¿Estás seguro de que deseas revertir este cobro y devolverlo a estado pendiente?", function() {
         if (!APP_STATE.finanzas || !APP_STATE.finanzas.ingresos) return;
@@ -6153,8 +6359,19 @@ if (typeof window !== 'undefined') {
 }
 
 function eliminarRegistroFinanzasUI(id, tipo) {
-    if (!confirm("¿Eliminar este registro financiero?")) return;
     if (!APP_STATE.finanzas) return;
+    if (tipo === 'ingreso' && Array.isArray(APP_STATE.finanzas.ingresos)) {
+        var ingProtChk = APP_STATE.finanzas.ingresos.find(function(x) { return x && x.id === id; });
+        if (ingProtChk && esIngresoFijoDeLabor(ingProtChk)) {
+            if (typeof mostrarNotificacion === 'function') {
+                mostrarNotificacion("🔒 Las entradas fijas vinculadas a Labores están protegidas y no se pueden eliminar.", "warning");
+            } else {
+                alert("🔒 Las entradas fijas vinculadas a Labores están protegidas y no se pueden eliminar.");
+            }
+            return;
+        }
+    }
+    if (!confirm("¿Eliminar este registro financiero?")) return;
 
     var coleccionTombstone = "finanzas_" + (tipo === 'ingreso' ? 'ingresos' : (tipo === 'gasto' ? 'gastos' : (tipo === 'deuda' ? 'deudas' : 'metas')));
     if (typeof registrarTombstone === 'function') {
@@ -7205,8 +7422,11 @@ function renderizarCalendarioFinanzas() {
                 var btnCobroWaCal = (!item.completado && ingOrig && typeof generarBotonCobroWhatsAppIngresoHTML === 'function')
                     ? generarBotonCobroWhatsAppIngresoHTML(ingOrig, item.fecha, null, hoyISO)
                     : '';
+                var esLaborProtCal = !!(ingOrig && esIngresoFijoDeLabor(ingOrig));
                 var estadoHtml = item.completado
-                    ? '<span class="badge-ingreso-cobrado">✅ Cobrado</span><button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI(\'' + item.id + '\')" title="Revertir cobro">↩</button>'
+                    ? (esLaborProtCal
+                        ? '<span class="badge-ingreso-cobrado" title="Cobro definitivo confirmado">✅ Cobrado · 🔒</span>'
+                        : '<span class="badge-ingreso-cobrado">✅ Cobrado</span><button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI(\'' + item.id + '\')" title="Revertir cobro">↩</button>')
                     : '<button type="button" class="btn-cobrar-ingreso" onclick="cobrarIngresoUI(\'' + item.id + '\')">💰 Cobrar</button>';
                 var notaRec = item.esRecurrente
                     ? (item.esExcepcion ? '📌 Reprogramado (habitual día ' + item.diaRegla + ')' : '🔄 Fijo mensual (día ' + item.diaRegla + ')')

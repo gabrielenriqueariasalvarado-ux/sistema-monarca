@@ -1,5 +1,5 @@
 {
-  "version": "11.87",
+  "version": "11.88",
   "fecha": "2026-12-15",
-  "resumen": "Fix Cobros Boom Solutions (Sin Auto-Cobro + Pregunta a Hora Configurada + Limpieza de Duplicados) (v11.87): corregido el arrastre de pagos cobrados de otros meses o cortes futuros (Día 15/30), añadida confirmación a una hora configurable (por defecto 17:00) preguntando si ya cobraste antes de sumarlo a tu tarjeta, y detector con botón de limpieza de duplicados de Boom en Finanzas."
+  "resumen": "Protección, Auto-Restauración y Cobro Definitivo de Entradas Fijas de Labores (v11.88): bloqueada la eliminación de entradas fijas vinculadas a Labores (Boom Solutions) en Finanzas, auto-restauración de cortes faltantes (Día 3/15/30) y deduplicación automática sin repetidos, confirmación explícita antes de acreditar a tarjeta ('¿Estás seguro que este pago ya se encuentra en tus cuentas?') y cobros definitivos no reversibles sincronizados entre Labores y Finanzas."
 }
