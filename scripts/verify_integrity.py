@@ -29,6 +29,8 @@ checks = [
     'id="vista-yo"',
     "cambiarVista('vista-curriculum')",
     'id="vista-curriculum"',
+    "cambiarVista('vista-planes')",
+    'id="vista-planes"',
     "btn-jarvis-voz-flotante",
     "btn-asistente-flotante"
 ]

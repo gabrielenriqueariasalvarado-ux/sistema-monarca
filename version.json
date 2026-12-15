@@ -1,5 +1,5 @@
 {
-  "version": "11.91",
+  "version": "11.92",
   "fecha": "2026-12-15",
-  "resumen": "Limpieza mensual automática (30 días) de solicitudes 'Listas' en Auto-PC y Emily (v11.91): purga automática cada 30 días de solicitudes completadas (estado 'done') en Emily (memoria, ideas, imágenes IndexedDB y Firestore) y en Auto-PC (config.json) para evitar acumulación histórica."
+  "resumen": "Nueva App 'Planes' en Desarrollo (v11.92): añadida la tarjeta 'Planes' con insignia 'EN DESARROLLO' en el menú principal y su vista base (vista-planes) conectada al enrutador."
 }

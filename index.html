@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.91">
+    <link rel="stylesheet" href="style.css?v=11.92">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.91</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.92</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.91</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.92</div>
                     </div>
                 </div>
             </div>
@@ -509,6 +509,23 @@
                 </div>
                 <div class="menu-card-footer">
                     <span class="menu-card-arrow" style="color: #38bdf8;">Abrir →</span>
+                </div>
+            </div>
+
+            <!-- 17. PLANES (EN DESARROLLO) -->
+            <div class="menu-card menu-card-yo" onclick="cambiarVista('vista-planes')">
+                <div class="menu-card-top">
+                    <div class="menu-icon" style="color: #fbbf24;">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
+                    </div>
+                    <span class="menu-badge yo-dev-badge">EN DESARROLLO</span>
+                </div>
+                <div>
+                    <h3>Planes</h3>
+                    <p>Hoja de Ruta · Proyectos, Metas y Estrategias</p>
+                </div>
+                <div class="menu-card-footer">
+                    <span class="menu-card-arrow" style="color: #fbbf24;">Ver estado →</span>
                 </div>
             </div>
         </div>
@@ -1086,7 +1103,7 @@
         </div>
     </div>
 
-    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v11.91) -->
+    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v11.92) -->
     <div id="vista-papeles" class="tab-content" style="padding-bottom: 100px;">
         <button type="button" class="btn-back-system" onclick="cambiarVista('vista-perfil')">
             <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
@@ -4736,7 +4753,7 @@
         </div>
     </div>
 
-    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v11.91) -->
+    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v11.92) -->
     <div id="vista-subapp-aleatorios" class="tab-content" style="padding-bottom: 100px;">
         <button class="btn-back-system" onclick="cambiarVista('vista-labores')">
             <span style="font-size: 16px;">◀</span> VOLVER A LABORES
@@ -5489,7 +5506,7 @@
         </div>
     </div>
 
-    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v11.91) -->
+    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v11.92) -->
     <div id="vista-curriculum" class="tab-content">
         <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
             <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
@@ -5527,6 +5544,48 @@
 
             <div class="yo-dev-footnote">
                 🚀 <strong>Estado actual:</strong> Apartado creado y conectado al menú de Sistema Monarca. Cuando quieras empezar, diseñamos juntos los campos, plantillas y exportación de tu Currículum.
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA 17: PLANES (EN DESARROLLO) -->
+    <div id="vista-planes" class="tab-content">
+        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
+            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
+        </button>
+
+        <div class="yo-dev-shell">
+            <section class="yo-dev-hero">
+                <div class="yo-dev-status-pill">
+                    <span class="yo-dev-dot" aria-hidden="true"></span>
+                    <span>En Desarrollo · Próxima App</span>
+                </div>
+                <h2 class="yo-dev-title">Planes</h2>
+                <p class="yo-dev-subtitle">
+                    Tu centro estratégico para estructurar planes personales, proyectos, metas por etapas y seguimiento claro de cada objetivo.
+                </p>
+            </section>
+
+            <div class="yo-roadmap-grid">
+                <article class="yo-roadmap-card">
+                    <div class="yo-roadmap-ico">🗺️</div>
+                    <h3>Estructura por Etapas</h3>
+                    <p>Divide cualquier plan en fases, hitos clave, prioridades y fechas objetivo fáciles de seguir.</p>
+                </article>
+                <article class="yo-roadmap-card">
+                    <div class="yo-roadmap-ico">🎯</div>
+                    <h3>Seguimiento & Avance</h3>
+                    <p>Visualiza el progreso real de cada plan, bloqueos pendientes y próximos pasos accionables.</p>
+                </article>
+                <article class="yo-roadmap-card">
+                    <div class="yo-roadmap-ico">⚡</div>
+                    <h3>Integración Monarca</h3>
+                    <p>Conexión futura con tus hábitos, calendario, finanzas e ideas para ejecutar cada plan sin fricción.</p>
+                </article>
+            </div>
+
+            <div class="yo-dev-footnote">
+                🛠️ <strong>Estado actual:</strong> App reservada en el menú de Sistema Monarca y lista para diseñar. Cuando quieras comenzar a construirla, definiremos aquí su estructura y funciones.
             </div>
         </div>
     </div>
@@ -7147,7 +7206,7 @@
                     </div>
                 </div>
 
-                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v11.91) -->
+                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v11.92) -->
                 <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 12px; margin-bottom: 14px;">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;">
                         <button type="button" id="btn-reg-modo-horario" class="btn-modalidad-pill active" onclick="cambiarModoHorarioRegistroJornada('horario')" style="padding: 7px 8px; font-size: 11.5px;">🕐 Por Horario (Break)</button>
@@ -9014,30 +9073,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.91"></script>
-    <script src="js/permisos.js?v=11.91"></script>
-    <script src="js/perfil.js?v=11.91"></script>
-    <script src="js/progresion.js?v=11.91"></script>
-    <script src="js/estado-personal.js?v=11.91"></script>
-    <script src="js/finanzas.js?v=11.91"></script>
-    <script src="js/ideas.js?v=11.91"></script>
-    <script src="js/mqtt-autopc.js?v=11.91"></script>
-    <script src="js/dinamicas.js?v=11.91"></script>
-    <script src="js/calendario.js?v=11.91"></script>
-    <script src="js/inventario.js?v=11.91"></script>
-    <script src="js/reproductor.js?v=11.91"></script>
-    <script src="js/ia-monarca-tools.js?v=11.91"></script>
-    <script src="js/ia.js?v=11.91"></script>
-    <script src="js/jarvis-voz.js?v=11.91"></script>
+    <script src="js/core.js?v=11.92"></script>
+    <script src="js/permisos.js?v=11.92"></script>
+    <script src="js/perfil.js?v=11.92"></script>
+    <script src="js/progresion.js?v=11.92"></script>
+    <script src="js/estado-personal.js?v=11.92"></script>
+    <script src="js/finanzas.js?v=11.92"></script>
+    <script src="js/ideas.js?v=11.92"></script>
+    <script src="js/mqtt-autopc.js?v=11.92"></script>
+    <script src="js/dinamicas.js?v=11.92"></script>
+    <script src="js/calendario.js?v=11.92"></script>
+    <script src="js/inventario.js?v=11.92"></script>
+    <script src="js/reproductor.js?v=11.92"></script>
+    <script src="js/ia-monarca-tools.js?v=11.92"></script>
+    <script src="js/ia.js?v=11.92"></script>
+    <script src="js/jarvis-voz.js?v=11.92"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.91"></script>
+    <script type="module" src="js/firebase-config.js?v=11.92"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.91')
+                navigator.serviceWorker.register('sw.js?v=11.92')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
