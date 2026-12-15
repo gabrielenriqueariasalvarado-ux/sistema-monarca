@@ -4270,7 +4270,95 @@ function obtenerEstadoTelemetryAutoPC() {
     return AUTOPC_TELEMETRIA_PC ? Object.assign({}, AUTOPC_TELEMETRIA_PC) : null;
 }
 
+var AUTOPC_RETENCION_LISTAS_MS = 30 * 24 * 60 * 60 * 1000; // 30 días (1 mes)
+var _AUTOPC_ULTIMA_PURGA_LISTAS_AT = 0;
+
+function _esSolicitudListaExpiradaAutoPC(tsMs, nowMs) {
+    var ts = Number(tsMs) || 0;
+    if (ts <= 0) return false;
+    var refNow = Number(nowMs) || Date.now();
+    return (refNow - ts) >= AUTOPC_RETENCION_LISTAS_MS;
+}
+
+function purgarSolicitudesListasAntiguasAutoPC(forzar) {
+    var now = Date.now();
+    if (!forzar && _AUTOPC_ULTIMA_PURGA_LISTAS_AT > 0 && (now - _AUTOPC_ULTIMA_PURGA_LISTAS_AT) < (30 * 60 * 1000)) {
+        return 0;
+    }
+    _AUTOPC_ULTIMA_PURGA_LISTAS_AT = now;
+
+    var idsExpirados = {};
+    var purgados = 0;
+
+    // 1. Revisar mapa de solicitudes Auto-PC (Firestore / MQTT)
+    if (typeof AUTOPC_SOLICITUDES_MAP === 'object' && AUTOPC_SOLICITUDES_MAP) {
+        Object.keys(AUTOPC_SOLICITUDES_MAP).forEach(function(idKey) {
+            var doc = AUTOPC_SOLICITUDES_MAP[idKey];
+            if (!doc || doc.status !== 'done') return;
+            var tsDoc = Number(doc.completedAt || doc.updatedAt || doc.createdAt) || 0;
+            if (_esSolicitudListaExpiradaAutoPC(tsDoc, now)) {
+                idsExpirados[String(idKey)] = true;
+                delete AUTOPC_SOLICITUDES_MAP[idKey];
+                purgados++;
+            }
+        });
+    }
+
+    // 2. Revisar ideas completadas de Emily vinculadas a Auto-PC
+    var cambioIdeas = false;
+    if (typeof APP_STATE !== 'undefined' && APP_STATE && Array.isArray(APP_STATE.ideas)) {
+        APP_STATE.ideas = APP_STATE.ideas.filter(function(idea) {
+            if (!idea) return false;
+            var sid = String(idea.id || '');
+            var esListaAutoPC = Boolean(
+                idea.hecha &&
+                esCategoriaEmily(idea.categoria) &&
+                (idea.autopcStatus === 'done' || idea.completadaPorAutoPC || idsExpirados[sid])
+            );
+            if (!esListaAutoPC) return true;
+            var tsIdea = Number(idea.fechaCompletado || idea.fechaActualizacion || idea.timestamp) || 0;
+            if (idsExpirados[sid] || _esSolicitudListaExpiradaAutoPC(tsIdea, now)) {
+                idsExpirados[sid] = true;
+                if (typeof registrarTombstone === 'function' && sid) {
+                    registrarTombstone('ideas', sid);
+                }
+                if (typeof eliminarImagenesDeIdea === 'function') {
+                    try { eliminarImagenesDeIdea(idea); } catch (igImg) {}
+                }
+                cambioIdeas = true;
+                purgados++;
+                return false;
+            }
+            return true;
+        });
+    }
+
+    if (cambioIdeas && typeof MonarcaDB !== 'undefined' && typeof APP_STATE !== 'undefined' && APP_STATE) {
+        MonarcaDB.save(APP_STATE);
+    }
+
+    // 3. Limpiar en segundo plano los docs expirados de Firestore (sin saturar cuota)
+    var listaIdsCloud = Object.keys(idsExpirados);
+    if (listaIdsCloud.length > 0 && window.MonarcaCloud && typeof window.MonarcaCloud.cancelarSolicitudAutoPC === 'function') {
+        var loteCloud = listaIdsCloud.slice(0, 20);
+        loteCloud.forEach(function(cid, idx) {
+            setTimeout(function() {
+                try {
+                    window.MonarcaCloud.cancelarSolicitudAutoPC(cid).catch(function() {});
+                } catch (igCloud) {}
+            }, idx * 120);
+        });
+    }
+
+    return purgados;
+}
+
+if (typeof window !== 'undefined') {
+    window.purgarSolicitudesListasAntiguasAutoPC = purgarSolicitudesListasAntiguasAutoPC;
+}
+
 function obtenerResumenMonitoreoAutoPC() {
+    purgarSolicitudesListasAntiguasAutoPC(false);
     var now = Date.now();
     var tel = AUTOPC_TELEMETRIA_PC || null;
     var porId = {};
@@ -4394,6 +4482,11 @@ function obtenerResumenMonitoreoAutoPC() {
         if (rB > 0 && rA <= 0) return 1;
         return (a.createdAt || 0) - (b.createdAt || 0);
     });
+    doneItems = doneItems.filter(function(it) {
+        if (!it) return false;
+        var tsRef = Number(it.updatedAt || it.createdAt) || 0;
+        return !_esSolicitudListaExpiradaAutoPC(tsRef, now);
+    });
     doneItems.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
 
     var heartbeatAt = (tel && Number(tel.heartbeatAt) > 0) ? Number(tel.heartbeatAt) : 0;
@@ -4459,7 +4552,12 @@ function obtenerResumenMonitoreoAutoPC() {
             }
         });
         runningItems = keptRunning;
-        doneItems.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+        doneItems = doneItems.filter(function(it) {
+        if (!it) return false;
+        var tsRef = Number(it.updatedAt || it.createdAt) || 0;
+        return !_esSolicitudListaExpiradaAutoPC(tsRef, now);
+    });
+    doneItems.sort(function(a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
     }
 
     var pcItemsById = (AUTOPC_MQTT_QUEUE_SNAPSHOT && AUTOPC_MQTT_QUEUE_SNAPSHOT.itemsById) || {};

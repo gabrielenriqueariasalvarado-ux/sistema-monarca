@@ -1,5 +1,5 @@
 {
-  "version": "11.90",
+  "version": "11.91",
   "fecha": "2026-12-15",
-  "resumen": "Botón 'Enviar a PC' Funcional + Orden Cronológico (Más Vieja → Más Nueva) (v11.90): el botón '📤 Enviar a PC' en Emily ahora encola y envía TODAS las solicitudes pendientes en orden estricto de la más vieja a la más nueva, entregando por MQTT en tiempo real (funciona en 4G/5G y Wi-Fi), puente LAN y Firestore Nube, sincronizando también el orden exacto en Auto-PC."
+  "resumen": "Limpieza mensual automática (30 días) de solicitudes 'Listas' en Auto-PC y Emily (v11.91): purga automática cada 30 días de solicitudes completadas (estado 'done') en Emily (memoria, ideas, imágenes IndexedDB y Firestore) y en Auto-PC (config.json) para evitar acumulación histórica."
 }
