@@ -999,6 +999,20 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
         (!esAuto && modoPcWire === 'assisted')
     );
 
+    var telPc = (resumenTel && resumenTel.telemetria) ? resumenTel.telemetria : {};
+    var alarmPcKnown = (typeof telPc.alarmEnabled === 'boolean');
+    var alarmLocalPref = (function() {
+        try {
+            var v = localStorage.getItem('monarca_autopc_alarm_mode');
+            if (v === 'off') return false;
+            if (v === 'on') return true;
+        } catch (e) {}
+        return true;
+    })();
+    var alarmActiva = alarmPcKnown ? telPc.alarmEnabled : alarmLocalPref;
+    var alarmSonando = Boolean(telPc.alarmRinging);
+    var alarmSyncTxt = alarmPcKnown ? ' · PC ✓' : '';
+
     return `
         <div class="perfil-autopc-mode-head">
             <div>
@@ -1031,7 +1045,73 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
                 <small>Permite Implementation Plan; Auto-PC se pausa realmente y te envía notificación urgente al teléfono esperando tu respuesta.</small>
             </button>
         </div>
+
+        <div class="perfil-autopc-mode-head" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.09);">
+            <div>
+                <h3 style="margin: 0; font-size: 14px; color: #f8fafc; font-weight: 800;">🔊 Alarma Sonora en Auto-PC</h3>
+                <p class="perfil-autopc-mode-sub">Cambia a Sin Alarma cuando programes a distancia para evitar que suene en la PC.</p>
+            </div>
+            <span class="perfil-autopc-mode-badge ${alarmActiva ? 'is-auto' : 'is-assisted'}">
+                ${alarmActiva ? '🔔 Modo Alarma' : '🔕 Sin Alarma'}${alarmSyncTxt}
+            </span>
+        </div>
+
+        ${alarmSonando ? `
+        <div style="margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 12px; font-weight: 800; color: #fde68a;">🔔 La alarma está sonando ahora en tu PC</span>
+            <button type="button" onclick="apagarAlarmaRemotaAutoPC()" style="padding: 6px 11px; border-radius: 8px; border: none; background: #d97706; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+                🔕 Apagar ahora
+            </button>
+        </div>` : ''}
+
+        <div class="perfil-autopc-mode-grid">
+            <button type="button"
+                class="perfil-autopc-mode-opt ${alarmActiva ? 'is-active is-auto' : ''}"
+                onclick="seleccionarModoAlarmaAutoPCPerfil(true)">
+                <div class="perfil-autopc-mode-opt-top">
+                    <span>🔔 Modo Alarma</span>
+                    ${alarmActiva ? '<span class="perfil-autopc-mode-check">ACTIVO</span>' : ''}
+                </div>
+                <small>Suena un aviso suave en tu PC cuando finaliza una solicitud hasta que vuelvas y la apagues.</small>
+            </button>
+
+            <button type="button"
+                class="perfil-autopc-mode-opt ${!alarmActiva ? 'is-active is-assisted' : ''}"
+                onclick="seleccionarModoAlarmaAutoPCPerfil(false)">
+                <div class="perfil-autopc-mode-opt-top">
+                    <span>🔕 Sin Alarma</span>
+                    ${!alarmActiva ? '<span class="perfil-autopc-mode-check">ACTIVO</span>' : ''}
+                </div>
+                <small>Silencio total en tu PC (y apaga cualquier alarma que esté sonando). Ideal para programar a distancia.</small>
+            </button>
+        </div>
     `;
+}
+
+function seleccionarModoAlarmaAutoPCPerfil(enabled) {
+    var val = !!enabled;
+    try {
+        localStorage.setItem('monarca_autopc_alarm_mode', val ? 'on' : 'off');
+    } catch (e) {}
+    if (window.MonarcaMqttAutoPC && typeof window.MonarcaMqttAutoPC.enviarComandoPC === 'function') {
+        window.MonarcaMqttAutoPC.enviarComandoPC('set_alarm_mode', { enabled: val });
+    }
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca(val ? 'Modo Alarma activado en Auto-PC' : 'Modo Sin Alarma activado en Auto-PC', val ? '🔔' : '🔕');
+    }
+    var modeCard = document.getElementById('autopc-modo-programacion-card') || document.getElementById('perfil-autopc-modo-card');
+    if (modeCard) {
+        modeCard.innerHTML = renderizarContenidoModoProgramacionAutoPCPerfil();
+    }
+}
+
+function apagarAlarmaRemotaAutoPC() {
+    if (window.MonarcaMqttAutoPC && typeof window.MonarcaMqttAutoPC.enviarComandoPC === 'function') {
+        window.MonarcaMqttAutoPC.enviarComandoPC('dismiss_alarm', {});
+    }
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('Señal enviada para apagar alarma en PC', '🔕');
+    }
 }
 
 function seleccionarModoProgramacionAutoPCPerfil(nuevoModo) {

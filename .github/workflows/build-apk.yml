@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v11.80)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v11.81)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.80
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v11.81
             Esta versión nativa incluye:
+            - 🔔 **Modo Alarma / Sin Alarma en Auto-PC y Emily (v11.81)**:
+              - Botón directo **`🔔 Alarma: ON` / `🔕 Sin Alarma`** en la barra principal de Auto-PC en tu computadora.
+              - Control remoto sincronizado vía MQTT en **Emily → Auto-PC** para alternar entre **Modo Alarma** y **Sin Alarma** desde el teléfono cuando programas a distancia (silenciando al instante cualquier alarma que esté sonando).
             - 🏋️ **Grupos Musculares Limpios en Ejercicios (v11.80)**:
               - Eliminadas las claves internas con guiones bajos (`Pectoral_Superior`, `Deltoides_Anterior`, `Triceps_Lateral`, `Espalda_Alta`) en las tarjetas de ejercicios de la rutina, detalle, editor y generador.
               - Ahora se muestran grupos musculares legibles y sin duplicados (`Pecho · Hombros`, `Hombros · Espalda`, `Hombros · Tríceps`, `Bíceps · Antebrazos`).
