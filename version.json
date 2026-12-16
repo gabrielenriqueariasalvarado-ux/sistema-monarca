@@ -1,5 +1,5 @@
 {
-  "version": "11.99",
+  "version": "12.00",
   "fecha": "2026-12-15",
-  "resumen": "Estandarización Móvil de Labores + Fix Sincronización Hub (v11.99): cuadrícula 2x2 en el Hub y las 5 sub-apps, botón compacto 'Cal →' en lugar de banners anchos, eliminados botones duplicados en Barbería/Trainer/Repostería, Hub en 1 columna sin badges genéricos, Vacaciones Boom compacto, Repostería en 2 pestañas (Planeación/Recetas y Stock), borrado oculto dentro de Editar en Trainer y Aleatorios, y corregida la sincronización del Hub para sumar el sueldo real cobrado de Boom ($153) y leer las sesiones/horas exactas de Personal Trainer y Barbería."
+  "resumen": "Rediseño Móvil y Limpieza Integral de Finanzas (v12.00): tira colapsable de Dinero Actual en Cuentas, cabecera compacta con Mes y Tasas, Resumen en cuadrícula 2x2 separado de Deuda Activa Global, gráfica 50/40/10 bajo demanda en móvil, Movimientos con switch Entradas | Salidas y botón unificado + Registrar, Calendario con puntos de color en móvil y Cal. Principal →, Deudas con borrado en menú ⋯, y Tarjetas colapsables de 1 columna sin KPIs duplicados ni X rojas expuestas."
 }

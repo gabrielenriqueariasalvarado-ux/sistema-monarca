@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.99">
+    <link rel="stylesheet" href="style.css?v=12.00">
 </head>
 <body>
 
@@ -206,7 +206,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.99</span>
+                    <span id="home-ver-local" class="home-metric-val">v12.00</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -252,7 +252,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.99</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v12.00</div>
                     </div>
                 </div>
             </div>
@@ -1038,7 +1038,7 @@
         </div>
     </div>
 
-    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v11.99) -->
+    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v12.00) -->
     <div id="vista-papeles" class="tab-content" style="padding-bottom: 100px;">
         <button type="button" class="btn-back-system" onclick="cambiarVista('vista-perfil')">
             <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
@@ -1720,30 +1720,35 @@
     </div>
 
     <!-- VISTA: FINANZAS (CONTROL FINANCIERO PERSONAL MONARCA v10.69) -->
-    <div id="vista-finanzas" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
+    <div id="vista-finanzas" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header" style="margin-bottom: 8px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <span aria-hidden="true">◀</span>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">💰 Finanzas</h2>
+            </div>
+        </div>
 
         <div class="card">
-            <!-- 1. CABECERA EJECUTIVA COMPACTA -->
-            <div class="finanzas-top-toolbar">
-                <h2 class="finanzas-toolbar-title">
-                    <span>💰</span> FINANZAS
-                </h2>
-                <div class="finanzas-toolbar-controls">
+            <!-- 1. BARRA SUPERIOR COMPACTA: MES + TASAS EN 2 PÍLDORAS -->
+            <div class="finanzas-top-toolbar" style="margin-bottom: 10px;">
+                <div class="finanzas-toolbar-controls" style="width: 100%; justify-content: space-between;">
                     <div class="finanzas-mes-pill">
                         <button type="button" class="btn-month-nav" onclick="cambiarMesFinanzas(-1)" aria-label="Mes anterior">◀</button>
                         <input type="text" id="finanzas-input-mes" class="finanzas-input-clean" value="Noviembre de 2026" readonly>
                         <button type="button" class="btn-month-nav" onclick="cambiarMesFinanzas(1)" aria-label="Mes siguiente">▶</button>
                     </div>
-                    <button type="button" id="btn-toggle-panel-tasas" class="finanzas-tasas-pill-btn" onclick="togglePanelTasasFinanzas()" title="Ver Tasas BCV, Euro, Paralelo y Conversor">
-                        <span id="tasas-mini-ticker">🏦 BCV: -- · ⚡ --</span>
-                        <span>▾</span>
-                    </button>
-                    <button type="button" id="btn-actualizar-tasas-bcv-mini" class="finanzas-tasas-sync-mini" onclick="actualizarTasasBCV(true)" title="Actualizar tasas del API">
-                        🔄
-                    </button>
+                    <div style="display: inline-flex; align-items: center; gap: 6px;">
+                        <button type="button" id="btn-toggle-panel-tasas" class="finanzas-tasas-pill-btn" onclick="togglePanelTasasFinanzas()" title="Ver Tasas BCV, Euro, Paralelo y Conversor">
+                            <span id="tasas-mini-ticker">🏦 BCV: -- · ⚡ --</span>
+                            <span>▾</span>
+                        </button>
+                        <button type="button" id="btn-actualizar-tasas-bcv-mini" class="finanzas-tasas-sync-mini" onclick="actualizarTasasBCV(true)" title="Actualizar tasas del API">
+                            🔄
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -1849,33 +1854,40 @@
                         </span>
                     </div>
 
-                    <div class="operatividad-metrics-grid" style="margin-bottom: 14px;">
+                    <div class="operatividad-metrics-grid fin-resumen-grid-2x2" style="margin-bottom: 10px;">
                         <div class="metric-card-ideas" style="border-top: 2px solid #10b981;">
                             <div class="metric-num" id="resumen-dinero-real" style="color: #10b981;">$0.00</div>
-                            <div class="metric-title">Cobrado en Período</div>
+                            <div class="metric-title">Cobrado</div>
                             <div style="font-size: 10px; color: #64748b; margin-top: 2px;" id="resumen-por-cobrar-txt">Pendiente: $0.00</div>
                             <button type="button" id="resumen-tarjetas-vinculadas-chip" class="fin-tarjetas-link-chip" style="display: none;" onclick="cambiarSeccionFinanzas('tarjetas')">💳 Tarjetas hoy: $0.00</button>
                         </div>
-                        <div class="metric-card-ideas" style="border-top: 2px solid #06b6d4;">
-                            <div class="metric-num" id="resumen-total-inversion" style="color: #06b6d4;">$0.00</div>
-                            <div class="metric-title">Meta 50% Inversión</div>
-                            <div style="font-size: 10px; color: #64748b; margin-top: 2px;" id="resumen-inversion-sub-txt">Solo cobros 15 y último</div>
-                        </div>
                         <div class="metric-card-ideas" style="border-top: 2px solid #f87171;">
                             <div class="metric-num" id="resumen-total-gastos" style="color: #f87171;">$0.00</div>
-                            <div class="metric-title">Gastos del Período</div>
+                            <div class="metric-title">Gastos</div>
                             <div style="font-size: 10px; color: #64748b; margin-top: 2px;" id="resumen-por-pagar-txt">Pagado: $0.00 · Por pagar: $0.00</div>
                         </div>
-                        <div class="metric-card-ideas" style="border-top: 2px solid #fbbf24;">
-                            <div class="metric-num" id="resumen-total-deudas" style="color: #fbbf24;">$0.00</div>
-                            <div class="metric-title">Deuda Activa Global</div>
-                            <div style="font-size: 10px; color: #64748b; margin-top: 2px;" id="resumen-deudas-sub-txt">Cuotas período: $0.00</div>
+                        <div class="metric-card-ideas" style="border-top: 2px solid #06b6d4;">
+                            <div class="metric-num" id="resumen-total-inversion" style="color: #06b6d4;">$0.00</div>
+                            <div class="metric-title">Meta 50%</div>
+                            <div style="font-size: 10px; color: #64748b; margin-top: 2px;" id="resumen-inversion-sub-txt">Solo cobros 15 y último</div>
                         </div>
                         <div class="metric-card-ideas" style="border-top: 2px solid #38bdf8;">
                             <div class="metric-num" id="resumen-flujo-neto" style="color: #38bdf8;">$0.00</div>
-                            <div class="metric-title">Balance Neto Período</div>
+                            <div class="metric-title">Balance Neto</div>
                         </div>
                     </div>
+
+                    <!-- TIRA SECUNDARIA SEPARADA: DEUDA ACTIVA GLOBAL (ABRE PLANIFICACIÓN → DEUDAS) -->
+                    <button type="button" class="fin-deuda-global-strip" onclick="cambiarSeccionFinanzas('planificacion'); if(typeof cambiarSubtabPlanificacionFinanzas==='function') cambiarSubtabPlanificacionFinanzas('deudas');" title="Ver y gestionar todas tus deudas activas">
+                        <span style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#fde68a;">
+                            <span>🛡️</span> Deuda Activa Global
+                        </span>
+                        <span style="display:inline-flex; align-items:center; gap:8px;">
+                            <span style="font-size:10.5px; color:#94a3b8;" id="resumen-deudas-sub-txt">Cuotas: $0.00</span>
+                            <strong id="resumen-total-deudas" style="font-size:14px; color:#fbbf24;">$0.00</strong>
+                            <span style="color:#64748b; font-size:15px;">›</span>
+                        </span>
+                    </button>
 
                     <div class="balance-breakdown-strip" id="balance-breakdown-strip">
                         <span id="breakdown-cobrado">Cobrado: <strong>$0.00</strong></span>
@@ -1916,11 +1928,12 @@
                     <div id="regla-sin-cobro-banner" class="regla-sin-cobro-banner" style="display: none;"></div>
 
                     <div class="finanzas-analytics-split">
-                        <div class="finanzas-analytics-chart-pane">
+                        <div class="finanzas-analytics-chart-pane" id="fin-analytics-chart-pane">
                             <div style="position: relative; height: 250px; width: 100%;">
                                 <canvas id="graficoFinanzas"></canvas>
                             </div>
                         </div>
+                        <button type="button" class="fin-mobile-chart-toggle" onclick="var p=document.getElementById('fin-analytics-chart-pane'); if(p){ p.classList.toggle('is-open-mobile'); this.textContent=p.classList.contains('is-open-mobile')?'📊 Ocultar gráfica':'📊 Ver gráfica 50/40/10'; }">📊 Ver gráfica 50/40/10</button>
 
                         <div class="finanzas-analytics-regla-pane">
                             <div class="regla-504010-grid">
@@ -1999,18 +2012,33 @@
                  SUBSECCIÓN B: MOVIMIENTOS DEL PERÍODO (INGRESOS & GASTOS)
                  ============================================================== -->
             <div id="vista-finanzas-movimientos" style="display: none;">
-                <div class="finanzas-movimientos-topbar">
-                    <div style="font-size: 12.5px; color: #94a3b8;">
-                        Mostrando movimientos de: <strong id="movimientos-periodo-label" style="color: #f8fafc;">Período Activo</strong>
+                <div class="finanzas-movimientos-topbar" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; margin-bottom: 10px;">
+                    <div style="font-size: 12px; color: #94a3b8; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        <strong id="movimientos-periodo-label" style="color: #f8fafc;">Período Activo</strong>
                     </div>
-                    <button type="button" class="btn-comparador-ahorro-header" onclick="abrirModalComparadorAhorro()" title="Gestionar cosas deseadas para comparar con tus gastos">
-                        <span>⚖️</span> Freno de Impulso · Comparador de Ahorro
+                    <div style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="btn-comparador-ahorro-header" style="padding: 6px 10px; font-size: 11.5px;" onclick="abrirModalComparadorAhorro()" title="Freno de Impulso · Comparador de Ahorro">
+                            <span>⚖️</span> Impulso
+                        </button>
+                        <button type="button" class="btn-system" style="margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 800;" onclick="abrirModalRegistrarMovimientoUnificado()">
+                            + Registrar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SWITCH MÓVIL ENTRADAS | SALIDAS -->
+                <div class="fin-mov-mobile-switch" role="tablist">
+                    <button type="button" id="btn-fin-mov-tab-entradas" class="fin-mov-switch-btn active" onclick="cambiarVistaMovimientosMovil('entradas')">
+                        💵 Entradas
+                    </button>
+                    <button type="button" id="btn-fin-mov-tab-salidas" class="fin-mov-switch-btn" onclick="cambiarVistaMovimientosMovil('salidas')">
+                        💳 Salidas
                     </button>
                 </div>
 
                 <div class="finanzas-movimientos-grid">
                     <!-- INGRESOS / ENTRADAS MENSUALES (NIVEL 1 DESPLEGABLE) -->
-                    <details class="fin-mov-section-details is-entradas" id="details-finanzas-entradas">
+                    <details class="fin-mov-section-details is-entradas is-mobile-active" id="details-finanzas-entradas" open>
                         <summary class="fin-mov-section-summary is-entradas">
                             <span class="fin-mov-section-sum-left">
                                 <span class="fin-mov-section-icon is-entradas" aria-hidden="true">💵</span>
@@ -2025,19 +2053,7 @@
                         </summary>
 
                         <div class="fin-mov-section-body">
-                            <div class="fin-mov-section-actions">
-                                <button type="button" class="btn-add-finanza" onclick="abrirModalIngreso('fija')" style="background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #34d399;">
-                                    <span>📅</span> + Fija
-                                </button>
-                                <button type="button" class="btn-add-finanza" onclick="abrirModalIngreso('aleatoria')" style="background: rgba(56, 189, 248, 0.15); border-color: #38bdf8; color: #38bdf8;">
-                                    <span>⚡</span> + Aleatoria
-                                </button>
-                                <button type="button" class="btn-add-finanza" onclick="abrirModalIngreso('almacen')" style="background: rgba(168, 85, 247, 0.15); border-color: #a855f7; color: #c084fc;">
-                                    <span>📦</span> + Almacén
-                                </button>
-                            </div>
-
-                            <div class="finanzas-tabs-nav">
+                            <div class="finanzas-tabs-nav fin-tabs-scroll-x">
                                 <button type="button" class="finanzas-tab-btn active" id="tab-ingresos-todos" onclick="cambiarTabIngresos('todos')">
                                     <span>📋</span> Todas (<span id="badge-count-ingresos-todos">0</span>)
                                 </button>
@@ -2103,22 +2119,7 @@
                         </summary>
 
                         <div class="fin-mov-section-body">
-                            <div class="fin-mov-section-actions">
-                                <button type="button" class="btn-add-finanza" onclick="abrirModalGasto('programado')" style="border-color: #f59e0b; color: #fbbf24; background: rgba(245, 158, 11, 0.15);">
-                                    <span>📅</span> + Programado
-                                </button>
-                                <button type="button" class="btn-add-finanza" onclick="abrirModalGasto('ocasional')" style="border-color: #ef4444; color: #f87171; background: rgba(239, 68, 68, 0.15);">
-                                    <span>⚡</span> + Ocasional
-                                </button>
-                                <button type="button" class="btn-add-finanza" onclick="abrirModalPrestamoGasto()" style="border-color: #38bdf8; color: #7dd3fc; background: rgba(56, 189, 248, 0.14);">
-                                    <span>🤝</span> + Préstamo
-                                </button>
-                                <button type="button" class="btn-add-finanza" onclick="abrirModalCategoriasGastos()" style="border-color: rgba(255, 255, 255, 0.2); color: #cbd5e1; background: #161c2d;">
-                                    <span>🏷️</span> Categorías
-                                </button>
-                            </div>
-
-                            <div class="finanzas-tabs-nav" style="margin-bottom: 12px;">
+                            <div class="finanzas-tabs-nav fin-tabs-scroll-x" style="margin-bottom: 12px;">
                                 <button type="button" class="finanzas-tab-btn active" id="tab-gastos-todos" onclick="cambiarFiltroGastosUI('todos')">
                                     <span>🏷️</span> Categorías
                                 </button>
@@ -2127,6 +2128,9 @@
                                 </button>
                                 <button type="button" class="finanzas-tab-btn" id="tab-gastos-ocasionales" onclick="cambiarFiltroGastosUI('ocasionales')">
                                     <span>⚡</span> Ocas. (<span id="badge-count-gastos-ocas">0</span>)
+                                </button>
+                                <button type="button" class="finanzas-tab-btn" onclick="abrirModalCategoriasGastos()" title="Gestionar categorías">
+                                    <span>⚙</span>
                                 </button>
                             </div>
 
@@ -2241,9 +2245,6 @@
                         </div>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" class="btn-add-finanza" onclick="togglePanelTasasFinanzas(true)" style="border-color: rgba(56,189,248,0.35); color: #bae6fd;">
-                            🏦 Ver Tasas
-                        </button>
                         <button type="button" class="btn-system btn-system-add" style="margin: 0; white-space: nowrap;" onclick="abrirModalTarjeta()">
                             + Nueva Tarjeta
                         </button>
@@ -4689,7 +4690,7 @@
         </div>
     </div>
 
-    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v11.99) -->
+    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v12.00) -->
     <div id="vista-subapp-aleatorios" class="tab-content" style="padding-bottom: 100px;">
         <button class="btn-back-system" onclick="cambiarVista('vista-labores')">
             <span style="font-size: 16px;">◀</span> VOLVER A LABORES
@@ -5442,7 +5443,7 @@
         </div>
     </div>
 
-    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v11.99) -->
+    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v12.00) -->
     <div id="vista-curriculum" class="tab-content">
         <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
             <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
@@ -7148,7 +7149,7 @@
                     </div>
                 </div>
 
-                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v11.99) -->
+                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v12.00) -->
                 <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 12px; margin-bottom: 14px;">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;">
                         <button type="button" id="btn-reg-modo-horario" class="btn-modalidad-pill active" onclick="cambiarModoHorarioRegistroJornada('horario')" style="padding: 7px 8px; font-size: 11.5px;">🕐 Por Horario (Break)</button>
@@ -9015,30 +9016,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.99"></script>
-    <script src="js/permisos.js?v=11.99"></script>
-    <script src="js/perfil.js?v=11.99"></script>
-    <script src="js/progresion.js?v=11.99"></script>
-    <script src="js/estado-personal.js?v=11.99"></script>
-    <script src="js/finanzas.js?v=11.99"></script>
-    <script src="js/ideas.js?v=11.99"></script>
-    <script src="js/mqtt-autopc.js?v=11.99"></script>
-    <script src="js/dinamicas.js?v=11.99"></script>
-    <script src="js/calendario.js?v=11.99"></script>
-    <script src="js/inventario.js?v=11.99"></script>
-    <script src="js/reproductor.js?v=11.99"></script>
-    <script src="js/ia-monarca-tools.js?v=11.99"></script>
-    <script src="js/ia.js?v=11.99"></script>
-    <script src="js/jarvis-voz.js?v=11.99"></script>
+    <script src="js/core.js?v=12.00"></script>
+    <script src="js/permisos.js?v=12.00"></script>
+    <script src="js/perfil.js?v=12.00"></script>
+    <script src="js/progresion.js?v=12.00"></script>
+    <script src="js/estado-personal.js?v=12.00"></script>
+    <script src="js/finanzas.js?v=12.00"></script>
+    <script src="js/ideas.js?v=12.00"></script>
+    <script src="js/mqtt-autopc.js?v=12.00"></script>
+    <script src="js/dinamicas.js?v=12.00"></script>
+    <script src="js/calendario.js?v=12.00"></script>
+    <script src="js/inventario.js?v=12.00"></script>
+    <script src="js/reproductor.js?v=12.00"></script>
+    <script src="js/ia-monarca-tools.js?v=12.00"></script>
+    <script src="js/ia.js?v=12.00"></script>
+    <script src="js/jarvis-voz.js?v=12.00"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.99"></script>
+    <script type="module" src="js/firebase-config.js?v=12.00"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.99')
+                navigator.serviceWorker.register('sw.js?v=12.00')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

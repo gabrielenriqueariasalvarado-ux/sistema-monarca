@@ -6157,7 +6157,12 @@ function renderizarDeudasYCronograma(f, vq, coincideFn) {
                         '</div>' +
                         '<div class="deuda-card-head-right">' +
                             '<span class="deuda-card-saldo-top ' + (estaPagada ? 'is-paid' : '') + '">' + (estaPagada ? '$0.00' : ('$' + rest.toFixed(2))) + '</span>' +
-                            '<button type="button" class="btn-delete-row" title="Eliminar deuda" aria-label="Eliminar deuda" onclick="eliminarRegistroFinanzasUI(\'' + item.id + '\', \'deuda\')">✕</button>' +
+                            '<details class="ep-row-menu">' +
+                                '<summary class="ep-row-menu-btn" title="Opciones de deuda">⋯</summary>' +
+                                '<div class="ep-row-menu-pop">' +
+                                    '<button type="button" class="ep-row-menu-item is-danger" onclick="eliminarRegistroFinanzasUI(\'' + item.id + '\', \'deuda\')">🗑️ Eliminar</button>' +
+                                '</div>' +
+                            '</details>' +
                         '</div>' +
                     '</div>' +
 
@@ -7315,9 +7320,9 @@ function renderizarCalendarioFinanzas() {
               '<span class="fin-cal-kpi-sub">Sin pagos este mes</span>' +
           '</div>';
 
-    var html = '<div class="fin-cal-unified-banner">' +
-        '<span>📅 Tus movimientos de Finanzas también aparecen sincronizados en tu <strong>Calendario Principal</strong>.</span>' +
-        '<button type="button" class="btn-sync-action btn-sync-light" style="font-size: 11.5px; padding: 6px 12px; flex-shrink: 0;" onclick="if(typeof irAFechaEnCalendario===\'function\') irAFechaEnCalendario(\'' + selISO + '\', \'mes\', \'finanzas\')">Abrir en Calendario Unificado →</button>' +
+    var html = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">' +
+        '<span style="font-size:12px; font-weight:800; color:#cbd5e1;">📅 ' + escaparHTML(nombreMesCap) + '</span>' +
+        '<button type="button" class="btn-sync-action btn-sync-light" style="font-size: 11px; padding: 5px 10px; flex-shrink: 0;" onclick="if(typeof irAFechaEnCalendario===\'function\') irAFechaEnCalendario(\'' + selISO + '\', \'mes\', \'finanzas\')">Cal. Principal →</button>' +
     '</div>' +
     '<div class="fin-cal-summary-grid">' +
         '<div class="fin-cal-kpi-card" style="border-top: 2px solid #34d399;">' +
@@ -7415,9 +7420,14 @@ function renderizarCalendarioFinanzas() {
             '</div>';
         }
 
+        var dotsMobileHtml = '';
+        if (filtrado.cobros.length > 0) dotsMobileHtml += '<span class="fin-cal-dot-m is-cobro"></span>';
+        if (filtrado.pagos.length > 0) dotsMobileHtml += '<span class="fin-cal-dot-m is-pago"></span>';
+
         html += '<button type="button" class="' + clases + '" onclick="seleccionarDiaCalFinanzas(\'' + fechaCell + '\')">' +
             '<div class="fin-cal-cell-top"><span class="fin-cal-day-num">' + d + '</span>' + estrella + '</div>' +
             '<div class="fin-cal-pills-wrap">' + pillsHtml + '</div>' +
+            (dotsMobileHtml ? '<div class="fin-cal-dots-mobile">' + dotsMobileHtml + '</div>' : '') +
         '</button>';
     }
 
@@ -9500,27 +9510,85 @@ function renderizarHeroDineroActualCuentas(cacheOpt) {
             </div>`;
     }
 
+    var bsCompacto = oculto ? 'Bs. ••••' : formatearTasaBsDisplay(res.totalBsBancos, 0);
+    var usdtCompacto = oculto ? '$••••' : (formatearUsdTarjeta(res.totalUsdtBinance) + ' USDT');
+    var lineaCompacta = 'Saldo real: <strong style="color:#34d399;">' + totalUsdTxt + '</strong>' +
+        (res.totalBsBancos > 0.005 ? (' · <span style="color:#7dd3fc;">' + bsCompacto + '</span>') : '') +
+        (res.totalUsdtBinance > 0.005 ? (' · <span style="color:#fbbf24;">' + usdtCompacto + '</span>') : '');
+
     cont.innerHTML = `
-        <div class="fin-saldo-eyebrow-row">
-            <span class="fin-saldo-eyebrow">🏦 DINERO ACTUAL EN CUENTAS</span>
-            <span class="fin-saldo-live-pill">● Saldo real hoy</span>
-        </div>
-        <div class="fin-saldo-hero-top">
-            <div class="fin-saldo-hero-left">
-                <div class="fin-saldo-amount-row">
-                    <span class="fin-saldo-amount-main" id="finanzas-saldo-actual-total-usd">${totalUsdTxt}</span>
-                    <span class="fin-saldo-amount-unit">USD total</span>
+        <details class="fin-saldo-collapsible">
+            <summary class="fin-saldo-compact-bar">
+                <div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1; overflow:hidden;">
+                    <span style="font-size:14px; flex-shrink:0;">💰</span>
+                    <span style="font-size:12.5px; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="finanzas-saldo-actual-total-usd">${lineaCompacta}</span>
                 </div>
-                <div class="fin-saldo-persist-note">Saldo fijo real · No cambia al cambiar de semana o mes</div>
+                <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+                    <button type="button" class="fin-saldo-eye-btn" style="width:26px; height:26px; font-size:12px;" onclick="event.preventDefault(); event.stopPropagation(); toggleOcultarSaldoCuentasFinanzas();" title="${eyeTitle}" aria-label="${eyeTitle}">${eyeIcon}</button>
+                    <span style="color:#94a3b8; font-size:12px;">▾</span>
+                </div>
+            </summary>
+            <div style="padding-top:10px; margin-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
+                ${subChips.length > 0 ? '<div class="fin-saldo-meta-row" style="margin-bottom:8px;">' + subChips.join('') + '</div>' : ''}
+                ${cuentasStripHtml}
             </div>
-            <div class="fin-saldo-hero-actions">
-                <button type="button" class="fin-saldo-eye-btn" onclick="toggleOcultarSaldoCuentasFinanzas()" title="${eyeTitle}" aria-label="${eyeTitle}">${eyeIcon}</button>
-                <button type="button" class="fin-saldo-manage-btn" onclick="cambiarSeccionFinanzas('tarjetas')">💳 Cuentas</button>
-            </div>
-        </div>
-        ${subChips.length > 0 ? '<div class="fin-saldo-meta-row">' + subChips.join('') + '</div>' : ''}
-        ${cuentasStripHtml}
+        </details>
     `;
+}
+
+function cambiarVistaMovimientosMovil(lado) {
+    var l = (lado === 'salidas') ? 'salidas' : 'entradas';
+    var detE = document.getElementById('details-finanzas-entradas');
+    var detS = document.getElementById('details-finanzas-salidas');
+    var bE = document.getElementById('btn-fin-mov-tab-entradas');
+    var bS = document.getElementById('btn-fin-mov-tab-salidas');
+    if (detE) {
+        detE.classList.toggle('is-mobile-active', l === 'entradas');
+        if (l === 'entradas') detE.open = true;
+    }
+    if (detS) {
+        detS.classList.toggle('is-mobile-active', l === 'salidas');
+        if (l === 'salidas') detS.open = true;
+    }
+    if (bE) bE.classList.toggle('active', l === 'entradas');
+    if (bS) bS.classList.toggle('active', l === 'salidas');
+}
+
+function abrirModalRegistrarMovimientoUnificado() {
+    var prev = document.getElementById('modal-finanzas-registrar-rapido');
+    if (prev) prev.remove();
+    var ov = document.createElement('div');
+    ov.id = 'modal-finanzas-registrar-rapido';
+    ov.className = 'modal-overlay';
+    ov.style.cssText = 'display:flex; z-index:100060;';
+    ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
+    ov.innerHTML = `
+        <div class="modal-system-window" style="max-width:400px; width:92%;">
+            <div class="modal-system-header">
+                <h2 style="margin:0; font-size:14px; font-weight:800; color:#f8fafc;">➕ REGISTRAR MOVIMIENTO</h2>
+                <button type="button" class="modal-close-btn" onclick="document.getElementById('modal-finanzas-registrar-rapido').remove()">&times;</button>
+            </div>
+            <div class="modal-system-body" style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+                <div style="font-size:11px; font-weight:800; color:#34d399; text-transform:uppercase;">💵 Entradas (Ingresos)</div>
+                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+                    <button type="button" class="btn-add-finanza" style="justify-content:center; border-color:#10b981; color:#34d399;" onclick="document.getElementById('modal-finanzas-registrar-rapido').remove(); abrirModalIngreso('fija');">📅 Fija</button>
+                    <button type="button" class="btn-add-finanza" style="justify-content:center; border-color:#38bdf8; color:#38bdf8;" onclick="document.getElementById('modal-finanzas-registrar-rapido').remove(); abrirModalIngreso('aleatoria');">⚡ Aleatoria</button>
+                    <button type="button" class="btn-add-finanza" style="justify-content:center; border-color:#a855f7; color:#c084fc;" onclick="document.getElementById('modal-finanzas-registrar-rapido').remove(); abrirModalIngreso('almacen');">📦 Almacén</button>
+                </div>
+                <div style="font-size:11px; font-weight:800; color:#f87171; text-transform:uppercase; margin-top:4px;">💳 Salidas (Gastos)</div>
+                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+                    <button type="button" class="btn-add-finanza" style="justify-content:center; border-color:#f59e0b; color:#fbbf24;" onclick="document.getElementById('modal-finanzas-registrar-rapido').remove(); abrirModalGasto('programado');">📅 Prog.</button>
+                    <button type="button" class="btn-add-finanza" style="justify-content:center; border-color:#ef4444; color:#f87171;" onclick="document.getElementById('modal-finanzas-registrar-rapido').remove(); abrirModalGasto('ocasional');">⚡ Ocasional</button>
+                    <button type="button" class="btn-add-finanza" style="justify-content:center; border-color:#38bdf8; color:#7dd3fc;" onclick="document.getElementById('modal-finanzas-registrar-rapido').remove(); abrirModalPrestamoGasto();">🤝 Préstamo</button>
+                </div>
+            </div>
+        </div>`;
+    document.body.appendChild(ov);
+}
+
+if (typeof window !== 'undefined') {
+    window.cambiarVistaMovimientosMovil = cambiarVistaMovimientosMovil;
+    window.abrirModalRegistrarMovimientoUnificado = abrirModalRegistrarMovimientoUnificado;
 }
 
 function actualizarResumenTarjetasUI() {
@@ -9607,29 +9675,15 @@ function renderizarTarjetasFinanzas() {
     var devalColor = res.totalDevalUsd < -0.01 ? '#f87171' : (res.totalDevalUsd > 0.01 ? '#38bdf8' : '#34d399');
     var devalTexto = (res.totalDevalUsd < 0 ? '-$' : (res.totalDevalUsd > 0 ? '+$' : '$')) + Math.abs(res.totalDevalUsd).toFixed(2);
 
+    var devalPillTop = Math.abs(res.totalDevalUsd) > 0.009
+        ? `<div style="margin:0 0 10px 0; padding:7px 11px; border-radius:9px; background:rgba(15,23,42,0.75); border:1px solid ${devalColor}44; font-size:11.5px; color:${devalColor}; font-weight:700; display:flex; justify-content:space-between; align-items:center;">
+            <span>📉 Devaluación Bs. (vs. tasa al ingresar)</span>
+            <strong>${devalTexto}</strong>
+           </div>`
+        : '';
+
     var kpiHtml = `
-        <div class="tarjetas-kpi-grid">
-            <div class="tarjeta-kpi-box" style="border-top: 2px solid #10b981;">
-                <div class="tarjeta-kpi-label">Total Hoy en $</div>
-                <div class="tarjeta-kpi-value" style="color: #34d399;">${formatearUsdTarjeta(res.totalUsdHoy)}</div>
-                <div class="tarjeta-kpi-sub">${res.cantidad} ${res.cantidad === 1 ? 'tarjeta activa' : 'tarjetas activas'}</div>
-            </div>
-            <div class="tarjeta-kpi-box" style="border-top: 2px solid #38bdf8;">
-                <div class="tarjeta-kpi-label">En Bolívares</div>
-                <div class="tarjeta-kpi-value" style="color: #7dd3fc;">${formatearTasaBsDisplay(res.totalBsBancos, 2)}</div>
-                <div class="tarjeta-kpi-sub">Provincial / Venezuela / Todoticket</div>
-            </div>
-            <div class="tarjeta-kpi-box" style="border-top: 2px solid #f59e0b;">
-                <div class="tarjeta-kpi-label">Binance USDT</div>
-                <div class="tarjeta-kpi-value" style="color: #fbbf24;">${formatearUsdTarjeta(res.totalUsdtBinance)}</div>
-                <div class="tarjeta-kpi-sub">Saldo protegido en $</div>
-            </div>
-            <div class="tarjeta-kpi-box" style="border-top: 2px solid ${devalColor};">
-                <div class="tarjeta-kpi-label">Devaluación Bs.</div>
-                <div class="tarjeta-kpi-value" style="color: ${devalColor};">${devalTexto}</div>
-                <div class="tarjeta-kpi-sub">Vs. tasa al ingresar</div>
-            </div>
-        </div>
+        ${devalPillTop}
         ${tarjetas.filter(function(x) { return x && !_esTarjetaCreditoKrece(x); }).length >= 2 ? `
         <div style="display:flex; justify-content:flex-end; margin: 0 0 12px 0;">
             <button type="button" class="btn-add-finanza" style="width:100%; justify-content:center; border-color:rgba(56,189,248,0.4); color:#7dd3fc; background:rgba(14,165,233,0.12);" onclick="abrirModalTransferenciaTarjetas()">
@@ -9809,44 +9863,48 @@ function renderizarTarjetasFinanzas() {
         }
 
         return `
-        <div class="tarjeta-banco-card" style="--banco-accent: ${info.accent};" data-tarjeta-id="${escaparHTML(t.id)}">
-            <div class="tarjeta-banco-top">
-                <div class="tarjeta-banco-ident">
-                    <div class="tarjeta-banco-badge">${info.siglas}</div>
-                    <div style="min-width: 0;">
-                        <h4 class="tarjeta-banco-nombre">${titulo}</h4>
-                        <div class="tarjeta-banco-sub">${escaparHTML(info.subtitulo)}</div>
+        <details class="tarjeta-banco-card tarjeta-collapsible-card" style="--banco-accent: ${info.accent};" data-tarjeta-id="${escaparHTML(t.id)}">
+            <summary class="tarjeta-collapsible-summary">
+                <div class="tarjeta-banco-top" style="margin-bottom: 0; width: 100%;">
+                    <div class="tarjeta-banco-ident">
+                        <div class="tarjeta-banco-badge">${info.siglas}</div>
+                        <div style="min-width: 0;">
+                            <h4 class="tarjeta-banco-nombre">${titulo}</h4>
+                            <div style="font-size: 14px; font-weight: 900; color: #f8fafc;">${saldoNativoTexto}</div>
+                            <div style="font-size: 11px; color: #94a3b8;">${equivPrincipalTexto}</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                        ${est.monedaBase === 'USD'
+                            ? `<button type="button" class="btn-tarjeta-datos-copy" style="background:rgba(245,158,11,0.16); color:#fbbf24; border-color:rgba(245,158,11,0.35);" onclick="event.preventDefault(); event.stopPropagation(); abrirModalTransferenciaTarjetas('', '${escaparHTML(t.id)}')">⚡</button>`
+                            : `<button type="button" class="btn-tarjeta-datos-copy" onclick="event.preventDefault(); event.stopPropagation(); abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ingreso')" title="Ingresar / Retirar">±</button>`}
+                        <button type="button" class="btn-tarjeta-datos-copy" onclick="event.preventDefault(); event.stopPropagation(); copiarDatosPagoTarjetaFinanzas('${escaparHTML(t.id)}')" title="Copiar datos">📋</button>
+                        <span style="color:#64748b; font-size:13px; padding-left:2px;">▾</span>
                     </div>
                 </div>
-                <div style="display: flex; gap: 5px; flex-shrink: 0;">
-                    <button type="button" class="rutina-icon-btn edit" title="Editar tarjeta y datos de pago" onclick="abrirModalTarjeta('${escaparHTML(t.id)}')">✎</button>
-                    <button type="button" class="rutina-icon-btn delete" title="Eliminar tarjeta" onclick="eliminarTarjetaFinanzas('${escaparHTML(t.id)}')">✕</button>
+            </summary>
+
+            <div class="tarjeta-collapsible-body" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08);">
+                ${devalPillHtml}
+                ${datosPagoHtml}
+
+                <div class="tarjeta-actions-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px;">
+                    ${est.monedaBase === 'USD'
+                        ? `<button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalTransferenciaTarjetas('', '${escaparHTML(t.id)}')">⚡ Recargar</button>`
+                        : `<button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ingreso')">+ Ingresar</button>`}
+                    <button type="button" class="btn-tarjeta-op retiro" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'retiro')">- Retirar</button>
+                    <button type="button" class="btn-tarjeta-op ajuste" style="color:#7dd3fc; border-color:rgba(56,189,248,0.3);" onclick="abrirModalTransferenciaTarjetas('${escaparHTML(t.id)}', '')">⇄ Pasar</button>
+                    <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ajuste')">✎ Ajustar</button>
+                </div>
+
+                ${histHtml}
+
+                <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
+                    <button type="button" class="btn-tarjeta-datos-copy" onclick="abrirModalTarjeta('${escaparHTML(t.id)}')">✎ Editar tarjeta</button>
+                    <button type="button" class="btn-tarjeta-datos-copy" style="color:#fca5a5; border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.1);" onclick="eliminarTarjetaFinanzas('${escaparHTML(t.id)}')">🗑️ Eliminar</button>
                 </div>
             </div>
-
-            <div class="tarjeta-saldos-box">
-                <div class="tarjeta-saldo-nativo-label">${est.monedaBase === 'USD' ? 'Saldo Disponible (USDT / $)' : 'Saldo Guardado en Banco (Bolívares)'}</div>
-                <div class="tarjeta-saldo-nativo">${saldoNativoTexto}</div>
-                <div class="tarjeta-equiv-row">
-                    <span class="tarjeta-equiv-principal">${equivPrincipalTexto}</span>
-                    <span class="tarjeta-tasa-aplicada">${escaparHTML(tasaTag)}</span>
-                </div>
-            </div>
-
-            ${devalPillHtml}
-            ${datosPagoHtml}
-
-            <div class="tarjeta-actions-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
-                ${est.monedaBase === 'USD'
-                    ? `<button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalTransferenciaTarjetas('', '${escaparHTML(t.id)}')" title="Recargar USDT desde una tarjeta en Bs.">⚡ Recargar</button>`
-                    : `<button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ingreso')">+ Ingresar</button>`}
-                <button type="button" class="btn-tarjeta-op retiro" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'retiro')">- Retirar</button>
-                <button type="button" class="btn-tarjeta-op ajuste" style="color:#7dd3fc; border-color:rgba(56,189,248,0.3);" onclick="abrirModalTransferenciaTarjetas('${escaparHTML(t.id)}', '')" title="Pasar dinero de esta tarjeta a otra">⇄ Pasar</button>
-                <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ajuste')">✎ Ajustar</button>
-            </div>
-
-            ${histHtml}
-        </div>`;
+        </details>`;
     }).join('');
 
     cont.innerHTML = kpiHtml + '<div class="tarjetas-cards-grid">' + cardsHtml + '</div>';

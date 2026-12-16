@@ -32898,3 +32898,151 @@ button.ia-tool-chip.is-clickable:hover {
         display: none !important;
     }
 }
+
+
+/* ==========================================================================
+   FINANZAS · REDISEÑO COMPACTO Y MÓVIL (v12.00)
+   ========================================================================== */
+.fin-saldo-collapsible {
+    width: 100%;
+}
+.fin-saldo-compact-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    list-style: none;
+    cursor: pointer;
+    padding: 2px 0;
+}
+.fin-saldo-compact-bar::-webkit-details-marker {
+    display: none;
+}
+
+.fin-resumen-grid-2x2 {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+}
+.fin-deuda-global-strip {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.fin-mobile-chart-toggle {
+    display: none;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(99, 102, 241, 0.14);
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    color: #c7d2fe;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-bottom: 10px;
+}
+
+.fin-mov-mobile-switch {
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 10px;
+}
+.fin-mov-switch-btn {
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.fin-mov-switch-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.4);
+    color: #f8fafc;
+}
+
+.fin-tabs-scroll-x {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    -webkit-overflow-scrolling: touch;
+}
+.fin-tabs-scroll-x > * {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+}
+
+.fin-cal-dots-mobile {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 4px;
+}
+.fin-cal-dot-m {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.fin-cal-dot-m.is-cobro {
+    background: #34d399;
+    box-shadow: 0 0 6px rgba(52, 211, 153, 0.7);
+}
+.fin-cal-dot-m.is-pago {
+    background: #f87171;
+    box-shadow: 0 0 6px rgba(248, 113, 113, 0.7);
+}
+
+.tarjeta-collapsible-summary {
+    list-style: none;
+    cursor: pointer;
+}
+.tarjeta-collapsible-summary::-webkit-details-marker {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .fin-resumen-grid-2x2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .fin-mobile-chart-toggle {
+        display: block;
+    }
+    #fin-analytics-chart-pane:not(.is-open-mobile) {
+        display: none !important;
+    }
+    .fin-mov-mobile-switch {
+        display: grid;
+    }
+    .finanzas-movimientos-grid .fin-mov-section-details:not(.is-mobile-active) {
+        display: none !important;
+    }
+    .fin-cal-pills-wrap {
+        display: none !important;
+    }
+    .fin-cal-dots-mobile {
+        display: flex !important;
+    }
+    .tarjetas-cards-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
