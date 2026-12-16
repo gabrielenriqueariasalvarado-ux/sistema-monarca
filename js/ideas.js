@@ -5935,22 +5935,26 @@ function cargarConocimientos(filtro) {
     if (filtro) FILTRO_AREA_CONOCIMIENTO = filtro;
     renderizarConocimientos(FILTRO_AREA_CONOCIMIENTO);
     actualizarBadgeVocabularioConocimiento();
-    cambiarTabConocimiento(TAB_CONOCIMIENTO_ACTIVO || 'tecnicas', true);
-    if (TAB_CONOCIMIENTO_ACTIVO === 'vocabulario') {
-        renderizarVocabularioSemanal();
-    }
+    var tabInicial = (TAB_CONOCIMIENTO_ACTIVO === 'vocabulario' || TAB_CONOCIMIENTO_ACTIVO === 'tecnicas') ? TAB_CONOCIMIENTO_ACTIVO : 'sesiones';
+    cambiarTabConocimiento(tabInicial, false);
 }
 
 function cambiarTabConocimiento(tab, omitirRender) {
-    var dest = (tab === 'vocabulario') ? 'vocabulario' : 'tecnicas';
+    var dest = (tab === 'vocabulario') ? 'vocabulario' : ((tab === 'tecnicas') ? 'tecnicas' : 'sesiones');
     TAB_CONOCIMIENTO_ACTIVO = dest;
     window.TAB_CONOCIMIENTO_ACTIVO = dest;
 
+    var btnSes = document.getElementById('tab-conocimiento-sesiones');
     var btnTec = document.getElementById('tab-conocimiento-tecnicas');
     var btnVoc = document.getElementById('tab-conocimiento-vocabulario');
+    var subSes = document.getElementById('subvista-conocimiento-sesiones');
     var subTec = document.getElementById('subvista-conocimiento-tecnicas');
     var subVoc = document.getElementById('subvista-conocimiento-vocabulario');
 
+    if (btnSes) {
+        btnSes.classList.toggle('active', dest === 'sesiones');
+        btnSes.setAttribute('aria-selected', dest === 'sesiones' ? 'true' : 'false');
+    }
     if (btnTec) {
         btnTec.classList.toggle('active', dest === 'tecnicas');
         btnTec.setAttribute('aria-selected', dest === 'tecnicas' ? 'true' : 'false');
@@ -5959,14 +5963,17 @@ function cambiarTabConocimiento(tab, omitirRender) {
         btnVoc.classList.toggle('active', dest === 'vocabulario');
         btnVoc.setAttribute('aria-selected', dest === 'vocabulario' ? 'true' : 'false');
     }
+    if (subSes) subSes.style.display = dest === 'sesiones' ? 'block' : 'none';
     if (subTec) subTec.style.display = dest === 'tecnicas' ? 'block' : 'none';
     if (subVoc) subVoc.style.display = dest === 'vocabulario' ? 'block' : 'none';
 
     if (!omitirRender) {
         if (dest === 'vocabulario') {
             renderizarVocabularioSemanal();
-        } else {
+        } else if (dest === 'tecnicas') {
             renderizarConocimientos(FILTRO_AREA_CONOCIMIENTO);
+        } else {
+            if (typeof renderizarPanelSesionesEstudio === 'function') renderizarPanelSesionesEstudio();
         }
     }
 }
@@ -5997,8 +6004,11 @@ function renderizarConocimientos(filtro) {
                 </div>
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <span class="item-badge-pill" style="font-size: 12.5px; font-weight: 800; background: rgba(255, 255, 255, 0.05); color: #f8fafc;">${repasadosEstaSemana} / ${totalConocimientos} Repasados</span>
+                    <button class="btn-system" style="margin:0; font-size:12px; padding:6px 11px;" onclick="iniciarRepasoActivoFlashcards()" title="Estudiar con tarjetas de memoria activa">
+                        🧠 Repaso Activo
+                    </button>
                     <button class="btn-sheet-action" onclick="reiniciarCicloSemanalConocimientos()" title="Reiniciar ciclo semanal para volver a estudiar">
-                        🔄 Nuevo Ciclo Semanal
+                        🔄 Nuevo Ciclo
                     </button>
                 </div>
             </div>
@@ -6041,21 +6051,26 @@ function renderizarConocimientos(filtro) {
         <div class="knowledge-card ${c.revisadoEstaSemana ? 'repasado' : ''}">
             <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
                 <div>
-                    <span class="knowledge-area-tag">${c.area || 'Conocimiento'}</span>
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                        <span class="knowledge-area-tag">${c.area || 'Conocimiento'}</span>
+                        ${c.skillNombre ? `<span class="est-rank-pill" style="font-size:10.5px;">⚡ ${c.skillNombre}</span>` : ''}
+                    </div>
                     <h4 class="knowledge-title">${c.titulo}</h4>
                 </div>
                 <div style="display: flex; align-items: center; gap: 4px;">
+                    <button onclick="abrirModalEditarConocimientoEstudio('${c.id}')" title="Editar apunte" style="background: none; border: none; color: #94a3b8; cursor: pointer; padding: 2px 6px; font-size: 13px;">✏️</button>
                     <button onclick="eliminarConocimiento('${c.id}')" title="Eliminar técnica" style="background: none; border: none; color: #94a3b8; cursor: pointer; padding: 2px 6px; font-size: 13px;" onmouseover="this.style.color='#f87171'" onmouseout="this.style.color='#94a3b8'">🗑️</button>
                 </div>
             </div>
 
             <div style="font-size: 11.5px; color: #94a3b8; margin-bottom: 10px;">
-                <strong>Origen:</strong> ${c.actividadOrigen || 'Actividad práctica'} · <span style="font-weight: 600; color: #cbd5e1;">${c.nivelDominio || 'En Práctica'}</span>
+                <strong>Origen:</strong> ${c.actividadOrigen || 'Actividad práctica'} · <span style="font-weight: 600; color: #cbd5e1;">${c.nivelDominio || 'En Práctica'}</span>${c.proximoRepasoISO ? ' · Próximo repaso: ' + c.proximoRepasoISO : ''}
             </div>
 
             <div class="knowledge-keypoints-box">
                 <div style="font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;">Puntos Clave & Técnica:</div>
                 <p style="margin: 0; font-size: 12.5px; color: #f8fafc; line-height: 1.45; white-space: pre-wrap;">${c.resumenPuntosClave}</p>
+                ${c.ejercicioPractico ? `<div class="est-ej-pill" style="margin-top:8px;">🎯 Ejercicio: ${c.ejercicioPractico}</div>` : ''}
             </div>
 
             <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); flex-wrap: wrap; gap: 8px;">
@@ -6083,6 +6098,7 @@ function abrirModalNuevoConocimiento() {
     if (inTit) inTit.value = '';
     if (inOrigen) inOrigen.value = '';
     if (inPuntos) inPuntos.value = '';
+    if (typeof poblarSelectSkillsConocimiento === 'function') poblarSelectSkillsConocimiento('');
 
     modal.style.display = 'flex';
 }

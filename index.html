@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.05">
+    <link rel="stylesheet" href="style.css?v=12.06">
 </head>
 <body>
 
@@ -4375,24 +4375,36 @@
         </div>
     </div>
 
-    <!-- VISTA: BASE DE CONOCIMIENTO & VOCABULARIO SEMANAL -->
-    <div id="vista-conocimiento" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
-
-        <!-- NAVEGACIÓN PRINCIPAL DE CONOCIMIENTO (2 APARTADOS LIMPIOS) -->
-        <div class="con-main-tabs" id="conocimiento-tabs-nav" role="tablist" aria-label="Secciones de Conocimiento">
-            <button type="button" class="con-main-tab-btn active" id="tab-conocimiento-tecnicas" role="tab" aria-selected="true" onclick="cambiarTabConocimiento('tecnicas')">
-                <span>📚</span> Técnicas &amp; Estudio
-            </button>
-            <button type="button" class="con-main-tab-btn" id="tab-conocimiento-vocabulario" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('vocabulario')">
-                <span>🗣️</span> Vocabulario Semanal <span id="badge-conocimiento-vocab-count" class="con-tab-badge" style="display: none;">0</span>
+    <!-- VISTA: CONOCIMIENTO, SESIONES DE ESTUDIO & VOCABULARIO (v12.06) -->
+    <div id="vista-conocimiento" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header" style="margin-bottom: 12px;">
+            <div class="ad-compact-left">
+                <button type="button" class="ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">◀</button>
+                <span class="ad-compact-title">📚 Conocimiento &amp; Estudio</span>
+            </div>
+            <button type="button" class="btn-system" onclick="abrirModalConocimientoParaSkill()" style="margin:0; font-size:12px; padding:7px 12px;">
+                + Apunte
             </button>
         </div>
 
-        <!-- SUBVISTA 1: TÉCNICAS Y ESTUDIO -->
-        <div id="subvista-conocimiento-tecnicas" class="card" style="margin-bottom: 20px;">
+        <!-- NAVEGACIÓN PRINCIPAL DE CONOCIMIENTO (3 APARTADOS) -->
+        <div class="con-main-tabs" id="conocimiento-tabs-nav" role="tablist" aria-label="Secciones de Conocimiento" style="grid-template-columns: repeat(3, 1fr);">
+            <button type="button" class="con-main-tab-btn active" id="tab-conocimiento-sesiones" role="tab" aria-selected="true" onclick="cambiarTabConocimiento('sesiones')">
+                <span>⏱️</span> Sesiones
+            </button>
+            <button type="button" class="con-main-tab-btn" id="tab-conocimiento-tecnicas" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('tecnicas')">
+                <span>📚</span> Apuntes
+            </button>
+            <button type="button" class="con-main-tab-btn" id="tab-conocimiento-vocabulario" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('vocabulario')">
+                <span>🗣️</span> Vocabulario <span id="badge-conocimiento-vocab-count" class="con-tab-badge" style="display: none;">0</span>
+            </button>
+        </div>
+
+        <!-- SUBVISTA 0: SESIONES DE ESTUDIO & PRÁCTICA CONECTADAS CON SKILLS -->
+        <div id="subvista-conocimiento-sesiones" style="margin-bottom: 20px;"></div>
+
+        <!-- SUBVISTA 1: TÉCNICAS Y APUNTES -->
+        <div id="subvista-conocimiento-tecnicas" class="card" style="display: none; margin-bottom: 20px;">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 12px;">
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <span style="font-size: 26px;">📚</span>
@@ -4411,7 +4423,8 @@
 
             <!-- TABS DE FILTRO POR ÁREA -->
             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 16px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 12px;">
-                <button class="btn-tab-con-area active" onclick="filtrarConocimientosPorArea('TODAS', this)">Todas las Áreas</button>
+                <button class="btn-tab-con-area active" onclick="filtrarConocimientosPorArea('TODAS', this)">Todas</button>
+                <button class="btn-tab-con-area" onclick="filtrarConocimientosPorArea('Música & Instrumentos', this)">🎸 Música &amp; Instrumentos</button>
                 <button class="btn-tab-con-area" onclick="filtrarConocimientosPorArea('Oficio & Barbería', this)">💈 Oficio &amp; Barbería</button>
                 <button class="btn-tab-con-area" onclick="filtrarConocimientosPorArea('Programación & Software', this)">💻 Programación &amp; Software</button>
                 <button class="btn-tab-con-area" onclick="filtrarConocimientosPorArea('Estrategia & Psicología', this)">♟️ Estrategia &amp; Psicología</button>
@@ -6636,23 +6649,33 @@
                 <button onclick="cerrarModalNuevoConocimiento()" class="modal-close-btn" title="Cerrar">&times;</button>
             </div>
 
-            <div style="padding: 20px;">
-                <p style="color: #6b7280; font-size: 12.5px; margin: 0 0 16px 0; line-height: 1.4;">
-                    Documenta aprendizajes prácticos o teóricos adquiridos en tus actividades diarias para repasarlos en la revisión semanal.
+            <div style="padding: 18px; max-height: 82vh; overflow-y: auto;">
+                <input type="hidden" id="input-con-edit-id" value="">
+                <p style="color: #94a3b8; font-size: 12px; margin: 0 0 12px 0; line-height: 1.4;">
+                    Guarda apuntes estructurados (Método Cornell + Repaso Activo) vinculados a tu Skill para practicarlos con flashcards y sesiones.
                 </p>
 
-                <div style="margin-bottom: 14px;">
-                    <label class="label-finanza" style="margin-bottom: 6px; display: block;">Título de la Técnica o Conocimiento:</label>
+                <div style="margin-bottom: 12px;">
+                    <label class="label-finanza" style="margin-bottom: 5px; display: block;">Título de la Técnica o Apunte:</label>
                     <input type="text" id="input-con-titulo" class="finanzas-input-clean"
-                        placeholder="Ej: Corte con tijera sobre peine, Optimización de Service Workers..."
+                        placeholder="Ej: Acordes círculo de Re Mayor en Cuatro, Ritmo de Vals..."
                         style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 10px 14px; width: 100%; box-sizing: border-box; font-size: 13.5px;">
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+                <div style="margin-bottom: 12px;">
+                    <label class="label-finanza" style="margin-bottom: 5px; display: block;">⚡ Vincular a Skill (para ver durante tus sesiones):</label>
+                    <select id="input-con-skill" class="finanzas-input-clean"
+                        style="background: #0b0e15; border: 1px solid rgba(56, 189, 248, 0.35); color: #f8fafc; border-radius: 10px; padding: 9px 12px; width: 100%; box-sizing: border-box; font-size: 13px;">
+                        <option value="">Sin vincular a Skill</option>
+                    </select>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
                     <div>
-                        <label class="label-finanza" style="margin-bottom: 6px; display: block;">Área de Conocimiento:</label>
+                        <label class="label-finanza" style="margin-bottom: 5px; display: block;">Área de Conocimiento:</label>
                         <select id="input-con-area" class="finanzas-input-clean"
-                            style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 10px 14px; width: 100%; box-sizing: border-box; font-size: 12.5px;">
+                            style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 9px 12px; width: 100%; box-sizing: border-box; font-size: 12.5px;">
+                            <option value="Música & Instrumentos">🎸 Música & Instrumentos</option>
                             <option value="Oficio & Barbería">💈 Oficio & Barbería</option>
                             <option value="Programación & Software">💻 Programación & Software</option>
                             <option value="Estrategia & Psicología">♟️ Estrategia & Psicología</option>
@@ -6661,9 +6684,9 @@
                         </select>
                     </div>
                     <div>
-                        <label class="label-finanza" style="margin-bottom: 6px; display: block;">Nivel de Dominio:</label>
+                        <label class="label-finanza" style="margin-bottom: 5px; display: block;">Nivel de Dominio:</label>
                         <select id="input-con-dominio" class="finanzas-input-clean"
-                            style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 10px 14px; width: 100%; box-sizing: border-box; font-size: 12.5px;">
+                            style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 9px 12px; width: 100%; box-sizing: border-box; font-size: 12.5px;">
                             <option value="En Práctica">🌱 En Práctica</option>
                             <option value="Intermedio">⚡ Intermedio</option>
                             <option value="Dominado">🏆 Dominado</option>
@@ -6671,26 +6694,40 @@
                     </div>
                 </div>
 
-                <div style="margin-bottom: 14px;">
-                    <label class="label-finanza" style="margin-bottom: 6px; display: block;">Actividad en la que se adquirió:</label>
-                    <input type="text" id="input-con-origen" class="finanzas-input-clean"
-                        placeholder="Ej: Práctica de corte clásico en barbería, Desarrollo del Sistema Monarca..."
-                        style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 10px 14px; width: 100%; box-sizing: border-box; font-size: 13px;">
+                <div style="margin-bottom: 12px;">
+                    <label class="label-finanza" style="margin-bottom: 5px; display: block;">🧠 Pregunta de Repaso Activo / Flashcard (Opcional):</label>
+                    <input type="text" id="input-con-pregunta" class="finanzas-input-clean"
+                        placeholder="Ej: ¿Qué dedos van en el acorde de La7 y cómo se hace el chasquido?"
+                        style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 9px 12px; width: 100%; box-sizing: border-box; font-size: 12.5px;">
                 </div>
 
-                <div style="margin-bottom: 18px;">
-                    <label class="label-finanza" style="margin-bottom: 6px; display: block;">Puntos Clave & Procedimiento:</label>
+                <div style="margin-bottom: 12px;">
+                    <label class="label-finanza" style="margin-bottom: 5px; display: block;">Puntos Clave & Procedimiento:</label>
                     <textarea id="input-con-puntos" class="finanzas-input-clean" rows="4"
-                        placeholder="Detalla la técnica, errores comunes a evitar y reglas clave para dominarla..."
+                        placeholder="Detalla acordes, rasgueos, pasos clave, errores a evitar..."
                         style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 10px 14px; width: 100%; box-sizing: border-box; font-size: 13px; resize: vertical;"></textarea>
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                    <label class="label-finanza" style="margin-bottom: 5px; display: block;">🎯 Ejercicio Práctico (Opcional):</label>
+                    <input type="text" id="input-con-ejercicio" class="finanzas-input-clean"
+                        placeholder="Ej: Repetir 5 min el cambio D → A7 → Bm a 70 BPM sin pausar"
+                        style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 9px 12px; width: 100%; box-sizing: border-box; font-size: 12.5px;">
+                </div>
+
+                <div style="margin-bottom: 14px;">
+                    <label class="label-finanza" style="margin-bottom: 5px; display: block;">Fuente / Origen (Opcional):</label>
+                    <input type="text" id="input-con-origen" class="finanzas-input-clean"
+                        placeholder="Ej: Video clase de Cuatro, Libro, Práctica diaria..."
+                        style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 9px 12px; width: 100%; box-sizing: border-box; font-size: 12.5px;">
                 </div>
 
                 <div style="display: flex; gap: 8px;">
                     <button class="btn-back-system" style="flex: 1; justify-content: center; margin-bottom: 0;" onclick="cerrarModalNuevoConocimiento()">
                         Cancelar
                     </button>
-                    <button class="btn-system" style="flex: 2; justify-content: center; margin-bottom: 0;" onclick="guardarNuevoConocimiento()">
-                        📚 Guardar Técnica (+25 EXP)
+                    <button class="btn-system" style="flex: 2; justify-content: center; margin-bottom: 0;" onclick="guardarConocimientoMejorado()">
+                        📚 Guardar Apunte (+25 EXP)
                     </button>
                 </div>
             </div>
@@ -9069,32 +9106,33 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.05"></script>
-    <script src="js/permisos.js?v=12.05"></script>
-    <script src="js/perfil.js?v=12.05"></script>
-    <script src="js/progresion.js?v=12.05"></script>
-    <script src="js/estado-personal.js?v=12.05"></script>
-    <script src="js/finanzas.js?v=12.05"></script>
-    <script src="js/ideas.js?v=12.05"></script>
-    <script src="js/mqtt-autopc.js?v=12.05"></script>
-    <script src="js/dinamicas.js?v=12.05"></script>
-    <script src="js/helados.js?v=12.05"></script>
-    <script src="js/calendario.js?v=12.05"></script>
-    <script src="js/inventario.js?v=12.05"></script>
-    <script src="js/reproductor.js?v=12.05"></script>
-    <script src="js/ia-monarca-tools.js?v=12.05"></script>
-    <script src="js/ia.js?v=12.05"></script>
-    <script src="js/planes.js?v=12.05"></script>
-    <script src="js/jarvis-voz.js?v=12.05"></script>
+    <script src="js/core.js?v=12.06"></script>
+    <script src="js/permisos.js?v=12.06"></script>
+    <script src="js/perfil.js?v=12.06"></script>
+    <script src="js/progresion.js?v=12.06"></script>
+    <script src="js/estado-personal.js?v=12.06"></script>
+    <script src="js/finanzas.js?v=12.06"></script>
+    <script src="js/ideas.js?v=12.06"></script>
+    <script src="js/estudio.js?v=12.06"></script>
+    <script src="js/mqtt-autopc.js?v=12.06"></script>
+    <script src="js/dinamicas.js?v=12.06"></script>
+    <script src="js/helados.js?v=12.06"></script>
+    <script src="js/calendario.js?v=12.06"></script>
+    <script src="js/inventario.js?v=12.06"></script>
+    <script src="js/reproductor.js?v=12.06"></script>
+    <script src="js/ia-monarca-tools.js?v=12.06"></script>
+    <script src="js/ia.js?v=12.06"></script>
+    <script src="js/planes.js?v=12.06"></script>
+    <script src="js/jarvis-voz.js?v=12.06"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.05"></script>
+    <script type="module" src="js/firebase-config.js?v=12.06"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.05')
+                navigator.serviceWorker.register('sw.js?v=12.06')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

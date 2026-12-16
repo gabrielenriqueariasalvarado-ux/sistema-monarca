@@ -934,6 +934,14 @@ function fusionarEstadosInteligente(local, remoto) {
             tombstones.planesBorradores || []
         );
     }
+    // 6.9 SESIONES DE ESTUDIO (v12.06)
+    if (Array.isArray(local.sesionesEstudio) || Array.isArray(remoto.sesionesEstudio)) {
+        fusion.sesionesEstudio = fusionarColeccionPorId(
+            local.sesionesEstudio || [],
+            remoto.sesionesEstudio || [],
+            []
+        ).slice(0, 60);
+    }
     if (local.iaConfig || remoto.iaConfig) {
         var iaCfgL = (local.iaConfig && typeof local.iaConfig === 'object') ? local.iaConfig : {};
         var iaCfgR = (remoto.iaConfig && typeof remoto.iaConfig === 'object') ? remoto.iaConfig : {};

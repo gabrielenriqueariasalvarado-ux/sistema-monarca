@@ -1,5 +1,5 @@
 {
-  "version": "12.05",
+  "version": "12.06",
   "fecha": "2026-12-16",
-  "resumen": "Sub-App Labores: Helados con Recetas por Litro, Stock de Materiales, Lista de Compras y Producción a Almacén (v12.05): renombrado a 'Helados', recetas estandarizadas por 1 Litro (vasitos, conos, paletas, tetas, tarrinas) vinculadas al stock de materiales, calculadora de qué falta comprar por litros y producción de lotes que descuenta insumos automáticamente y genera los helados listos para vender en Almacén."
+  "resumen": "Centro de Estudio, Sesiones conectadas con Skills y Repaso Activo (v12.06): nueva pestaña Sesiones en Conocimiento con cronómetro (Práctica Libre, Pomodoro 25m, Bloque 45m), objetivo y bitácora que suma tiempo y EXP directo a tus Skills (ej: Cuatro), apuntes editables con Método Cornell + Pregunta Flashcard + Ejercicio Práctico, área Música & Instrumentos, Repaso Activo (1d/4d/14d) y acceso rápido '📚 Estudio' desde cada Skill."
 }

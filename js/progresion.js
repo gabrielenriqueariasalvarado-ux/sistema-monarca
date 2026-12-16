@@ -1267,9 +1267,12 @@ function renderizarHabilidades(skills) {
                     </button>
                 </div>
 
-                <div class="skill-focus-launch-row">
-                    <button type="button" onclick="iniciarEnfoqueSkill('${safeId}')" class="${btnFocusClass}">
+                <div class="skill-focus-launch-row" style="display:flex; gap:6px; align-items:center;">
+                    <button type="button" onclick="iniciarEnfoqueSkill('${safeId}')" class="${btnFocusClass}" style="flex:1;">
                         ${btnFocusHtml}
+                    </button>
+                    <button type="button" onclick="if(typeof abrirEstudioDesdeSkill==='function') abrirEstudioDesdeSkill('${safeId}')" title="Abrir sesiones y apuntes de esta Skill" style="border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; padding:9px 11px; border-radius:10px; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap;">
+                        📚 Estudio
                     </button>
                 </div>
 
