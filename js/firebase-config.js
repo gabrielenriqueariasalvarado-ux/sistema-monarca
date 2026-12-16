@@ -609,7 +609,7 @@ function fusionarEstadosInteligente(local, remoto) {
         'productos', 'categorias', 'ventas', 'questsDiarios', 'misiones', 'habilidades',
         'ideas', 'notificacionesAutoPC', 'agendaPersonas', 'gruposPersonas', 'ejercicios', 'rutinas', 'historialDuracionesRutinas', 'ejerciciosMentales',
         'ejerciciosCerebrales', 'conocimientos', 'vocabulario', 'registrosLabores', 'calendario', 'cronogramaSemanal',
-        'reproductorPlaylists', 'iaConversaciones', 'planes',
+        'reproductorPlaylists', 'iaConversaciones', 'planes', 'planesBorradores',
         'finanzas_ingresos', 'finanzas_gastos', 'finanzas_categoriasGastos', 'finanzas_deudas', 'finanzas_metas', 'finanzas_comparacionesAhorro', 'finanzas_tarjetas', 'finanzas_planificacionCompras',
         'subappBarberia_cortes', 'subappBarberia_clientes', 'subappBarberia_tiposCorte',
         'subappTrainer_alumnos', 'subappTrainer_sesiones', 'subappTrainer_enfoques', 'subappTrainer_sesionesActivas',
@@ -904,12 +904,19 @@ function fusionarEstadosInteligente(local, remoto) {
             tombstones.iaConversaciones || []
         );
     }
-    // 6.8 PLANES ESTRATÉGICOS & DIAGRAMAS DE FLUJO (v12.02)
+    // 6.8 PLANES ESTRATÉGICOS & BORRADORES (v12.04)
     if (Array.isArray(local.planes) || Array.isArray(remoto.planes)) {
         fusion.planes = fusionarColeccionPorId(
             local.planes || [],
             remoto.planes || [],
             tombstones.planes || []
+        );
+    }
+    if (Array.isArray(local.planesBorradores) || Array.isArray(remoto.planesBorradores)) {
+        fusion.planesBorradores = fusionarColeccionPorId(
+            local.planesBorradores || [],
+            remoto.planesBorradores || [],
+            tombstones.planesBorradores || []
         );
     }
     if (local.iaConfig || remoto.iaConfig) {

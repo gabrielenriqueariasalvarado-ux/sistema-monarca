@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.03">
+    <link rel="stylesheet" href="style.css?v=12.04">
 </head>
 <body>
 
@@ -5433,10 +5433,10 @@
         </div>
     </div>
 
-    <!-- VISTA 17: PLANES ESTRATÉGICOS & DIAGRAMAS DE FLUJO CON IA (v12.02) -->
+    <!-- VISTA 17: PLANES ESTRATÉGICOS · HUB, BORRADORES Y ARQUITECTO IA (v12.04) -->
     <div id="vista-planes" class="tab-content pl-view-root">
         <div class="ad-compact-header pl-top-bar">
-            <div class="ad-compact-left">
+            <div id="pl-topbar-left" class="ad-compact-left">
                 <button type="button" class="ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">◀</button>
                 <span class="ad-compact-title">🗺️ Planes</span>
             </div>
@@ -5446,10 +5446,7 @@
             </div>
         </div>
 
-        <!-- Selector horizontal de planes guardados -->
-        <div id="planes-selector-strip" class="pl-selector-strip"></div>
-
-        <!-- Contenido del plan activo (Hero + Diagrama de Flujo / Día a Día) -->
+        <!-- Contenido dinámico: Hub por subcategorías / Borradores o Detalle de Plan -->
         <div id="planes-main-content" class="pl-main-wrap"></div>
 
         <!-- Backdrop para Drawers -->
@@ -5497,29 +5494,48 @@
                     <button type="button" class="pl-btn-primary-sm" onclick="abrirModalConfigIA()">Configurar</button>
                 </div>
 
-                <!-- Fechas del plan -->
-                <div class="pl-ai-dates-row">
+                <!-- Metadatos del borrador: Título, Categoría y Fechas -->
+                <div class="pl-ai-meta-grid">
+                    <div>
+                        <label for="pl-ai-borrador-titulo">Nombre del plan (opcional)</label>
+                        <input type="text" id="pl-ai-borrador-titulo" placeholder="Ej: Tienda de Helados, Canal YouTube..." oninput="sincronizarBorradorActualEnEstado()" />
+                    </div>
+                    <div>
+                        <label for="pl-ai-categoria">Categoría</label>
+                        <select id="pl-ai-categoria" onchange="sincronizarBorradorActualEnEstado()">
+                            <option value="contenido">🎬 Contenido & Redes</option>
+                            <option value="negocios">📈 Negocios & Ingresos</option>
+                            <option value="proyectos">💻 Proyectos & Apps</option>
+                            <option value="finanzas">💰 Finanzas & Metas</option>
+                            <option value="personal">🧠 Desarrollo Personal</option>
+                            <option value="general">🗺️ General</option>
+                        </select>
+                    </div>
                     <div>
                         <label for="pl-ai-fecha-inicio">Fecha de inicio</label>
-                        <input type="date" id="pl-ai-fecha-inicio" />
+                        <input type="date" id="pl-ai-fecha-inicio" onchange="sincronizarBorradorActualEnEstado()" />
                     </div>
                     <div>
                         <label for="pl-ai-fecha-fin">Fecha límite / fin</label>
-                        <input type="date" id="pl-ai-fecha-fin" />
+                        <input type="date" id="pl-ai-fecha-fin" onchange="sincronizarBorradorActualEnEstado()" />
                     </div>
                 </div>
+
+                <!-- Panel de Puntos Clave Recolectados -->
+                <div id="pl-ai-puntos-wrap" class="pl-puntos-wrap"></div>
 
                 <!-- Chat con la IA -->
                 <div id="pl-ai-chat-body" class="pl-ai-chat-body"></div>
 
                 <!-- Barra de entrada -->
                 <div class="pl-ai-composer">
-                    <textarea id="pl-ai-input" rows="2" placeholder="Cuéntame tu meta, detalles, recursos o responde las preguntas de la IA..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeIAPlanes(); }"></textarea>
+                    <textarea id="pl-ai-input" rows="2" placeholder="Cuéntame tu meta, recursos, tiempo diario o responde las preguntas de la IA..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeIAPlanes(); }"></textarea>
                     <div class="pl-ai-composer-actions">
                         <span id="pl-ai-status" class="pl-ai-status"></span>
-                        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
-                            <button type="button" id="pl-ai-btn-send" class="pl-btn-ghost-sm" onclick="enviarMensajeIAPlanes()">💬 Charlar / Afinar</button>
-                            <button type="button" id="pl-ai-btn-generate" class="pl-btn-ai" onclick="generarPlanConIA()">⚡ Generar Diagrama del Plan</button>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                            <button type="button" id="pl-ai-btn-save-draft-exit" class="pl-btn-amber" onclick="guardarBorradorYSalir()" title="Guardar en Borradores para continuar luego">📝 Borrador</button>
+                            <button type="button" id="pl-ai-btn-send" class="pl-btn-ghost-sm" onclick="enviarMensajeIAPlanes()">💬 Afinar</button>
+                            <button type="button" id="pl-ai-btn-generate" class="pl-btn-ai" onclick="generarPlanConIA()">⚡ Generar Plan</button>
                         </div>
                     </div>
                 </div>
@@ -9070,31 +9086,31 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.03"></script>
-    <script src="js/permisos.js?v=12.03"></script>
-    <script src="js/perfil.js?v=12.03"></script>
-    <script src="js/progresion.js?v=12.03"></script>
-    <script src="js/estado-personal.js?v=12.03"></script>
-    <script src="js/finanzas.js?v=12.03"></script>
-    <script src="js/ideas.js?v=12.03"></script>
-    <script src="js/mqtt-autopc.js?v=12.03"></script>
-    <script src="js/dinamicas.js?v=12.03"></script>
-    <script src="js/calendario.js?v=12.03"></script>
-    <script src="js/inventario.js?v=12.03"></script>
-    <script src="js/reproductor.js?v=12.03"></script>
-    <script src="js/ia-monarca-tools.js?v=12.03"></script>
-    <script src="js/ia.js?v=12.03"></script>
-    <script src="js/planes.js?v=12.03"></script>
-    <script src="js/jarvis-voz.js?v=12.03"></script>
+    <script src="js/core.js?v=12.04"></script>
+    <script src="js/permisos.js?v=12.04"></script>
+    <script src="js/perfil.js?v=12.04"></script>
+    <script src="js/progresion.js?v=12.04"></script>
+    <script src="js/estado-personal.js?v=12.04"></script>
+    <script src="js/finanzas.js?v=12.04"></script>
+    <script src="js/ideas.js?v=12.04"></script>
+    <script src="js/mqtt-autopc.js?v=12.04"></script>
+    <script src="js/dinamicas.js?v=12.04"></script>
+    <script src="js/calendario.js?v=12.04"></script>
+    <script src="js/inventario.js?v=12.04"></script>
+    <script src="js/reproductor.js?v=12.04"></script>
+    <script src="js/ia-monarca-tools.js?v=12.04"></script>
+    <script src="js/ia.js?v=12.04"></script>
+    <script src="js/planes.js?v=12.04"></script>
+    <script src="js/jarvis-voz.js?v=12.04"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.03"></script>
+    <script type="module" src="js/firebase-config.js?v=12.04"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.03')
+                navigator.serviceWorker.register('sw.js?v=12.04')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
