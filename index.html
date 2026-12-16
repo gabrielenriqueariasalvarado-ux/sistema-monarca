@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.04">
+    <link rel="stylesheet" href="style.css?v=12.05">
 </head>
 <body>
 
@@ -4654,38 +4654,21 @@
         </div>
     </div>
 
-    <!-- VISTA: SUB-APP REPOSTERÍA (EN PLANEACIÓN · CONECTADO CON ALMACÉN) -->
-    <div id="vista-subapp-reposteria" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-labores')">
-            <span style="font-size: 16px;">◀</span> VOLVER A LABORES
-        </button>
+    <!-- VISTA: SUB-APP HELADOS (RECETAS POR LITRO, MATERIALES Y ALMACÉN) -->
+    <div id="vista-subapp-reposteria" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header" style="margin-bottom: 12px;">
+            <div class="ad-compact-left">
+                <button type="button" class="ad-compact-back" onclick="cambiarVista('vista-labores')" aria-label="Volver a Labores">◀</button>
+                <span class="ad-compact-title">🍨 Helados</span>
+            </div>
+            <button type="button" class="btn-system" onclick="abrirAlmacenReposteriaDesdeLabor()" style="margin:0; font-size: 12px; font-weight: 700; background: rgba(236, 72, 153, 0.16); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.35); padding: 7px 12px; border-radius: 9px; cursor: pointer;">
+                📦 Ver Almacén
+            </button>
+        </div>
 
         <div class="card" style="margin-bottom: 20px; border-top: 3px solid #ec4899;">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 14px;">
-                <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 220px;">
-                    <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(236, 72, 153, 0.14); border: 1px solid rgba(244, 114, 182, 0.35); display: flex; align-items: center; justify-content: center; font-size: 26px; flex-shrink: 0;">
-                        🍨
-                    </div>
-                    <div style="min-width: 0;">
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <h2 style="margin: 0; font-size: 20px; font-weight: 800; color: #f8fafc; letter-spacing: -0.25px;">Repostería</h2>
-                            <span class="subapp-badge" style="color: #f472b6; border-color: rgba(244, 114, 182, 0.45); background: rgba(236, 72, 153, 0.14);">EN PLANEACIÓN · ALMACÉN</span>
-                        </div>
-                        <span style="font-size: 12px; color: #94a3b8; display: block; margin-top: 2px;">Helados, postres, ideas y stock conectado directamente con Almacén</span>
-                    </div>
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button type="button" class="btn-system" onclick="abrirAlmacenReposteriaDesdeLabor()" style="font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.05); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.32); padding: 8px 14px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                        <span>📦</span> Abrir en Almacén
-                    </button>
-                    <button type="button" class="btn-system" onclick="abrirNuevoProductoReposteriaDesdeLabor()" style="font-size: 12px; font-weight: 800; background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: #ffffff; border: none; padding: 8px 16px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                        <span>🍨</span> + Agregar al Almacén
-                    </button>
-                </div>
-            </div>
-
             <div id="subapp-reposteria-content">
-                <!-- Se inyecta dinámicamente con estado en planeación, enlace vivo con Almacén y tablero de ideas -->
+                <!-- Se inyecta dinámicamente desde js/helados.js -->
             </div>
         </div>
     </div>
@@ -4950,7 +4933,7 @@
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button type="button" class="btn-system" onclick="cambiarVista('vista-subapp-reposteria')" style="background: rgba(255, 255, 255, 0.06); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.32); padding: 7px 12px; font-size: 12px; font-weight: 700; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                            <span>💼</span> Labores › Repostería →
+                            <span>💼</span> Labores › Helados →
                         </button>
                     </div>
                 </div>
@@ -5729,7 +5712,7 @@
                             <option value="LAB-BOOM">🚀 Boom Solutions</option>
                             <option value="LAB-BARBER">💈 Barbería</option>
                             <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
-                            <option value="LAB-REPOSTERIA">🍨 Repostería</option>
+                            <option value="LAB-REPOSTERIA">🍨 Helados</option>
                             <option value="LAB-ALEATORIOS">⚡ Trabajos Aleatorios</option>
                         </select>
                     </div>
@@ -5851,7 +5834,7 @@
                                 <option value="LAB-BOOM">🚀 Boom Solutions</option>
                                 <option value="LAB-BARBER">💈 Barbería</option>
                                 <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
-                            <option value="LAB-REPOSTERIA">🍨 Repostería</option>
+                            <option value="LAB-REPOSTERIA">🍨 Helados</option>
                             <option value="LAB-ALEATORIOS">⚡ Trabajos Aleatorios</option>
                             </select>
                         </div>
@@ -6060,7 +6043,7 @@
                                 <option value="LAB-BOOM">🚀 Boom Solutions</option>
                                 <option value="LAB-BARBER">💈 Barbería</option>
                                 <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
-                            <option value="LAB-REPOSTERIA">🍨 Repostería</option>
+                            <option value="LAB-REPOSTERIA">🍨 Helados</option>
                             <option value="LAB-ALEATORIOS">⚡ Trabajos Aleatorios</option>
                             </select>
                         </div>
@@ -9086,31 +9069,32 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.04"></script>
-    <script src="js/permisos.js?v=12.04"></script>
-    <script src="js/perfil.js?v=12.04"></script>
-    <script src="js/progresion.js?v=12.04"></script>
-    <script src="js/estado-personal.js?v=12.04"></script>
-    <script src="js/finanzas.js?v=12.04"></script>
-    <script src="js/ideas.js?v=12.04"></script>
-    <script src="js/mqtt-autopc.js?v=12.04"></script>
-    <script src="js/dinamicas.js?v=12.04"></script>
-    <script src="js/calendario.js?v=12.04"></script>
-    <script src="js/inventario.js?v=12.04"></script>
-    <script src="js/reproductor.js?v=12.04"></script>
-    <script src="js/ia-monarca-tools.js?v=12.04"></script>
-    <script src="js/ia.js?v=12.04"></script>
-    <script src="js/planes.js?v=12.04"></script>
-    <script src="js/jarvis-voz.js?v=12.04"></script>
+    <script src="js/core.js?v=12.05"></script>
+    <script src="js/permisos.js?v=12.05"></script>
+    <script src="js/perfil.js?v=12.05"></script>
+    <script src="js/progresion.js?v=12.05"></script>
+    <script src="js/estado-personal.js?v=12.05"></script>
+    <script src="js/finanzas.js?v=12.05"></script>
+    <script src="js/ideas.js?v=12.05"></script>
+    <script src="js/mqtt-autopc.js?v=12.05"></script>
+    <script src="js/dinamicas.js?v=12.05"></script>
+    <script src="js/helados.js?v=12.05"></script>
+    <script src="js/calendario.js?v=12.05"></script>
+    <script src="js/inventario.js?v=12.05"></script>
+    <script src="js/reproductor.js?v=12.05"></script>
+    <script src="js/ia-monarca-tools.js?v=12.05"></script>
+    <script src="js/ia.js?v=12.05"></script>
+    <script src="js/planes.js?v=12.05"></script>
+    <script src="js/jarvis-voz.js?v=12.05"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.04"></script>
+    <script type="module" src="js/firebase-config.js?v=12.05"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.04')
+                navigator.serviceWorker.register('sw.js?v=12.05')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

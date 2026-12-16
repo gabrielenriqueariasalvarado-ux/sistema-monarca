@@ -1,5 +1,5 @@
 {
-  "version": "12.04",
+  "version": "12.05",
   "fecha": "2026-12-16",
-  "resumen": "Planes v2 · Hub por Subcategorías, Borradores con Puntos Clave y Generador IA Robusto (v12.04): pantalla principal en Hub con subcategorías temáticas (Contenido, Negocios, Proyectos, Finanzas, Personal, General) para entrar a cada plan, pestaña de Borradores con autoguardado y recolección automática de puntos clave durante la charla con la IA, y motor de generación JSON reparable con ajuste exacto de días."
+  "resumen": "Sub-App Labores: Helados con Recetas por Litro, Stock de Materiales, Lista de Compras y Producción a Almacén (v12.05): renombrado a 'Helados', recetas estandarizadas por 1 Litro (vasitos, conos, paletas, tetas, tarrinas) vinculadas al stock de materiales, calculadora de qué falta comprar por litros y producción de lotes que descuenta insumos automáticamente y genera los helados listos para vender en Almacén."
 }

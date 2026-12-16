@@ -613,7 +613,7 @@ function fusionarEstadosInteligente(local, remoto) {
         'finanzas_ingresos', 'finanzas_gastos', 'finanzas_categoriasGastos', 'finanzas_deudas', 'finanzas_metas', 'finanzas_comparacionesAhorro', 'finanzas_tarjetas', 'finanzas_planificacionCompras',
         'subappBarberia_cortes', 'subappBarberia_clientes', 'subappBarberia_tiposCorte',
         'subappTrainer_alumnos', 'subappTrainer_sesiones', 'subappTrainer_enfoques', 'subappTrainer_sesionesActivas',
-        'subappReposteria_ideas',
+        'subappReposteria_ideas', 'subappReposteria_materiales', 'subappReposteria_recetas',
         'sueno_registros', 'relacionesIntimas'
     ];
     var allKeys = Array.from(new Set(baseKeys.concat(Object.keys(elL), Object.keys(elR))));
@@ -851,6 +851,21 @@ function fusionarEstadosInteligente(local, remoto) {
             repR.ideas || [],
             tombstones.subappReposteria_ideas || []
         );
+        fusion.subappReposteria.materiales = fusionarColeccionPorId(
+            repL.materiales || [],
+            repR.materiales || [],
+            tombstones.subappReposteria_materiales || []
+        );
+        fusion.subappReposteria.recetas = fusionarColeccionPorId(
+            repL.recetas || [],
+            repR.recetas || [],
+            tombstones.subappReposteria_recetas || []
+        );
+        fusion.subappReposteria.producciones = fusionarColeccionPorId(
+            repL.producciones || [],
+            repR.producciones || [],
+            []
+        ).slice(0, 40);
     }
 
     // 6.6 LISTAS DE REPRODUCCIÓN DE MÚSICA (SUPERVIVENCIA EN REINSTALACIÓN)

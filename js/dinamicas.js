@@ -36,9 +36,9 @@ const LABORES_OFICIALES = [
     },
     {
         id: "LAB-REPOSTERIA",
-        nombre: "Repostería",
+        nombre: "Helados",
         icono: "🍨",
-        descripcion: "Helados artesanales, postres y preparación de recetas conectado con el apartado Repostería de Almacén.",
+        descripcion: "Recetas de helados por litro, stock de materiales, lista de compras y generación automática en Almacén.",
         color: "#ec4899",
         tagline: "En Planeación · Almacén"
     },
@@ -366,10 +366,13 @@ function renderizarLabores() {
                 var repSnap = (typeof obtenerSnapshotAlmacenReposteria === 'function')
                     ? obtenerSnapshotAlmacenReposteria()
                     : { totalProductos: 0, totalStock: 0 };
-                var ideasRep = (APP_STATE.subappReposteria && Array.isArray(APP_STATE.subappReposteria.ideas))
-                    ? APP_STATE.subappReposteria.ideas.length
+                var recHel = (APP_STATE.subappReposteria && Array.isArray(APP_STATE.subappReposteria.recetas))
+                    ? APP_STATE.subappReposteria.recetas.length
                     : 0;
-                statPillTxt = `Planeación · ${repSnap.totalProductos} stock${ideasRep > 0 ? ' · ' + ideasRep + ' notas' : ''}`;
+                var matHel = (APP_STATE.subappReposteria && Array.isArray(APP_STATE.subappReposteria.materiales))
+                    ? APP_STATE.subappReposteria.materiales.length
+                    : 0;
+                statPillTxt = `${recHel} rec · ${repSnap.totalStock} uds${matHel > 0 ? ' · ' + matHel + ' ins.' : ''}`;
             } else if (lab.id === 'LAB-ALEATORIOS') {
                 var listaAleat = (APP_STATE.trabajosAleatorios && Array.isArray(APP_STATE.trabajosAleatorios))
                     ? APP_STATE.trabajosAleatorios
