@@ -1286,6 +1286,8 @@ function renderizarFinanzas(fin) {
     asegurarEntradasFijasLaboresEnFinanzas(f);
     // Inicializar tarjeta Krece y sus créditos actuales (una sola vez, respetando eliminaciones)
     if (typeof asegurarTarjetaKreceInicial === 'function') asegurarTarjetaKreceInicial(f);
+    // Inicializar tarjeta Binance Virtual (una sola vez, respetando eliminaciones)
+    if (typeof asegurarTarjetaBinanceVirtualInicial === 'function') asegurarTarjetaBinanceVirtualInicial(f);
 
     var fechaMes = obtenerFechaMesFinanzas();
     var anioActivo = fechaMes.getFullYear();
@@ -9184,6 +9186,47 @@ function asegurarTarjetaKreceInicial(f) {
     }
 }
 
+function asegurarTarjetaBinanceVirtualInicial(f) {
+    if (!f) return;
+    if (f._binanceVirtualInicializada) return;
+    if (!Array.isArray(f.tarjetas)) f.tarjetas = [];
+
+    var elimTrj = (APP_STATE && APP_STATE._eliminados && Array.isArray(APP_STATE._eliminados.finanzas_tarjetas))
+        ? APP_STATE._eliminados.finanzas_tarjetas
+        : [];
+    if (elimTrj.indexOf('TRJ-BINANCE-VIRTUAL') !== -1) {
+        f._binanceVirtualInicializada = true;
+        return;
+    }
+
+    var yaTieneBinance = f.tarjetas.some(function(t) {
+        return t && String(t.banco || '').toLowerCase() === 'binance';
+    });
+    if (!yaTieneBinance) {
+        var now = Date.now();
+        f.tarjetas.push({
+            id: 'TRJ-BINANCE-VIRTUAL',
+            banco: 'binance',
+            alias: 'Tarjeta Virtual',
+            monedaBase: 'USD',
+            tasaTipo: 'paralelo',
+            saldoBs: 0,
+            saldoUsd: 0,
+            usdReferenciaBase: 0,
+            tasaRegistroInicial: 0,
+            datosPago: { bancoPago: 'Binance Virtual Mastercard' },
+            fechaCreacion: now,
+            fechaActualizacion: now,
+            historial: []
+        });
+    }
+
+    f._binanceVirtualInicializada = true;
+    if (typeof MonarcaDB !== 'undefined' && typeof APP_STATE !== 'undefined' && APP_STATE) {
+        MonarcaDB.save(APP_STATE);
+    }
+}
+
 function asegurarArrayTarjetasFinanzas() {
     if (!APP_STATE.finanzas) {
         APP_STATE.finanzas = JSON.parse(JSON.stringify(DEFAULT_STATE.finanzas));
@@ -9586,7 +9629,13 @@ function renderizarTarjetasFinanzas() {
                 <div class="tarjeta-kpi-value" style="color: ${devalColor};">${devalTexto}</div>
                 <div class="tarjeta-kpi-sub">Vs. tasa al ingresar</div>
             </div>
-        </div>`;
+        </div>
+        ${tarjetas.filter(function(x) { return x && !_esTarjetaCreditoKrece(x); }).length >= 2 ? `
+        <div style="display:flex; justify-content:flex-end; margin: 0 0 12px 0;">
+            <button type="button" class="btn-add-finanza" style="width:100%; justify-content:center; border-color:rgba(56,189,248,0.4); color:#7dd3fc; background:rgba(14,165,233,0.12);" onclick="abrirModalTransferenciaTarjetas()">
+                ⇄ Pasar / Transferir dinero entre tarjetas (incl. Recargar Binance)
+            </button>
+        </div>` : ''}`;
 
     if (tarjetas.length === 0) {
         cont.innerHTML = kpiHtml + `
@@ -9787,10 +9836,13 @@ function renderizarTarjetasFinanzas() {
             ${devalPillHtml}
             ${datosPagoHtml}
 
-            <div class="tarjeta-actions-grid">
-                <button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ingreso')">+ Ingresar</button>
+            <div class="tarjeta-actions-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+                ${est.monedaBase === 'USD'
+                    ? `<button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalTransferenciaTarjetas('', '${escaparHTML(t.id)}')" title="Recargar USDT desde una tarjeta en Bs.">⚡ Recargar</button>`
+                    : `<button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ingreso')">+ Ingresar</button>`}
                 <button type="button" class="btn-tarjeta-op retiro" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'retiro')">- Retirar</button>
-                <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ajuste')">⇄ Ajustar</button>
+                <button type="button" class="btn-tarjeta-op ajuste" style="color:#7dd3fc; border-color:rgba(56,189,248,0.3);" onclick="abrirModalTransferenciaTarjetas('${escaparHTML(t.id)}', '')" title="Pasar dinero de esta tarjeta a otra">⇄ Pasar</button>
+                <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ajuste')">✎ Ajustar</button>
             </div>
 
             ${histHtml}
@@ -10372,6 +10424,313 @@ if (typeof window !== 'undefined') {
     window.calcularEstadoKreceTarjeta = calcularEstadoKreceTarjeta;
     window.abrirModalOperacionKrece = abrirModalOperacionKrece;
     window.confirmarOperacionKrece = confirmarOperacionKrece;
+    window.abrirModalTransferenciaTarjetas = abrirModalTransferenciaTarjetas;
+    window.confirmarTransferenciaTarjetas = confirmarTransferenciaTarjetas;
+}
+
+function abrirModalTransferenciaTarjetas(origenIdOpt, destinoIdOpt) {
+    var tarjetas = asegurarArrayTarjetasFinanzas().filter(function(t) { return t && !_esTarjetaCreditoKrece(t); });
+    if (tarjetas.length < 2) {
+        alert('Necesitas al menos 2 tarjetas o cuentas registradas para transferir entre ellas.');
+        return;
+    }
+
+    var prev = document.getElementById('modal-transferencia-tarjetas');
+    if (prev) prev.remove();
+
+    var cache = leerCacheTasasBCV();
+    var tasaBcv = Number(obtenerTasaParaTarjeta('bcv', cache).valor) || 0;
+    var tasaPar = Number(obtenerTasaParaTarjeta('paralelo', cache).valor) || tasaBcv;
+
+    var defaultOrig = origenIdOpt || '';
+    var defaultDest = destinoIdOpt || '';
+    if (!defaultOrig) {
+        var firstBs = tarjetas.find(function(t) { return t.id !== defaultDest && obtenerInfoBancoTarjeta(t.banco).monedaBase === 'VES'; });
+        defaultOrig = (firstBs ? firstBs.id : tarjetas.find(function(t) { return t.id !== defaultDest; }).id);
+    }
+    if (!defaultDest || defaultDest === defaultOrig) {
+        var otro = tarjetas.find(function(t) { return t.id !== defaultOrig; });
+        defaultDest = otro ? otro.id : '';
+    }
+
+    function opcionesHtml(selId) {
+        return tarjetas.map(function(t) {
+            var est = calcularEstadoTarjetaEnVivo(t, cache);
+            var salTxt = est.monedaBase === 'USD'
+                ? (formatearUsdTarjeta(est.saldoUsd) + ' USDT')
+                : (formatearTasaBsDisplay(est.saldoBs, 2) + ' ≈ ' + formatearUsdTarjeta(est.valorActualUsd));
+            return '<option value="' + escaparHTML(t.id) + '"' + (t.id === selId ? ' selected' : '') + '>' + escaparHTML(construirTituloTarjeta(t)) + ' (' + salTxt + ')</option>';
+        }).join('');
+    }
+
+    var overlay = document.createElement('div');
+    overlay.id = 'modal-transferencia-tarjetas';
+    overlay.className = 'modal-overlay';
+    overlay.style.cssText = 'display:flex; z-index:100065;';
+    overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+    overlay.innerHTML = `
+        <div class="modal-system-window" style="max-width:460px; width:94%;">
+            <div class="modal-system-header">
+                <h2 style="margin:0; font-size:14px; font-weight:800; color:#7dd3fc;">⇄ TRANSFERIR ENTRE TARJETAS</h2>
+                <button type="button" class="modal-close-btn" onclick="document.getElementById('modal-transferencia-tarjetas').remove()">&times;</button>
+            </div>
+            <div class="modal-system-body" style="padding:16px 18px;">
+                <div class="modal-form-group">
+                    <label for="trf-trj-origen">Desde (Tarjeta que descuenta):</label>
+                    <select id="trf-trj-origen" class="ideas-select" style="width:100%; background:#0f172a; color:#f8fafc;" onchange="window._actualizarPreviewTransferenciaTarjetas('select')">
+                        ${opcionesHtml(defaultOrig)}
+                    </select>
+                </div>
+                <div class="modal-form-group">
+                    <label for="trf-trj-destino">Hacia (Tarjeta que recibe):</label>
+                    <select id="trf-trj-destino" class="ideas-select" style="width:100%; background:#0f172a; color:#f8fafc;" onchange="window._actualizarPreviewTransferenciaTarjetas('select')">
+                        ${opcionesHtml(defaultDest)}
+                    </select>
+                </div>
+
+                <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px;">
+                    <div class="modal-form-group">
+                        <label id="trf-lbl-monto" for="trf-trj-monto">Monto que sale:</label>
+                        <input type="number" id="trf-trj-monto" class="modal-input" min="0.01" step="0.01" placeholder="Ej: 5000" oninput="window._actualizarPreviewTransferenciaTarjetas('monto')">
+                    </div>
+                    <div class="modal-form-group">
+                        <label for="trf-trj-moneda">Unidad:</label>
+                        <select id="trf-trj-moneda" class="ideas-select" style="width:100%; background:#0f172a; color:#f8fafc;" onchange="window._actualizarPreviewTransferenciaTarjetas('moneda')">
+                            <option value="VES">Bs.</option>
+                            <option value="USD">$ BCV</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="trf-bloque-cambio" style="display:none; padding:10px 12px; border-radius:10px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); margin-bottom:10px;">
+                    <div style="font-size:11.5px; font-weight:800; color:#fbbf24; margin-bottom:8px;">⚡ Conversión Bs. ↔ USDT (Binance)</div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                        <div class="modal-form-group" style="margin-bottom:0;">
+                            <label for="trf-trj-tasa-usdt" style="font-size:11px;">Tasa USDT / P2P (Bs./$):</label>
+                            <input type="number" id="trf-trj-tasa-usdt" class="modal-input" min="1" step="0.01" value="${tasaPar > 0 ? tasaPar.toFixed(2) : ''}" oninput="window._actualizarPreviewTransferenciaTarjetas('tasa')">
+                        </div>
+                        <div class="modal-form-group" style="margin-bottom:0;">
+                            <label for="trf-trj-usdt-recibe" style="font-size:11px;">USDT que quedan:</label>
+                            <input type="number" id="trf-trj-usdt-recibe" class="modal-input" min="0.01" step="0.01" placeholder="0.00" oninput="window._actualizarPreviewTransferenciaTarjetas('usdt')">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="trf-trj-preview" style="padding:10px 12px; border-radius:10px; background:rgba(15,23,42,0.82); border:1px solid rgba(56,189,248,0.25); font-size:12px; color:#cbd5e1; line-height:1.45; margin-bottom:10px;">
+                    Ingresa el monto para ver el cálculo exacto.
+                </div>
+
+                <div class="modal-form-group" style="margin-bottom:0;">
+                    <label for="trf-trj-nota">Nota (Opcional):</label>
+                    <input type="text" id="trf-trj-nota" class="modal-input" placeholder="Ej: Recarga Binance Virtual / Paso a Provincial">
+                </div>
+
+                <div style="display:flex; gap:8px; margin-top:14px;">
+                    <button type="button" class="btn-system" style="flex:1; justify-content:center; margin:0;" onclick="confirmarTransferenciaTarjetas()">✅ Transferir Ahora</button>
+                    <button type="button" class="btn-back-system" style="margin:0;" onclick="document.getElementById('modal-transferencia-tarjetas').remove()">Cancelar</button>
+                </div>
+            </div>
+        </div>`;
+    document.body.appendChild(overlay);
+    window._actualizarPreviewTransferenciaTarjetas('select');
+}
+
+window._actualizarPreviewTransferenciaTarjetas = function(fuente) {
+    var selO = document.getElementById('trf-trj-origen');
+    var selD = document.getElementById('trf-trj-destino');
+    var inM = document.getElementById('trf-trj-monto');
+    var selU = document.getElementById('trf-trj-moneda');
+    var blkC = document.getElementById('trf-bloque-cambio');
+    var inTasa = document.getElementById('trf-trj-tasa-usdt');
+    var inUsdt = document.getElementById('trf-trj-usdt-recibe');
+    var prev = document.getElementById('trf-trj-preview');
+    var lblM = document.getElementById('trf-lbl-monto');
+    if (!selO || !selD || !inM || !prev) return;
+
+    var tarjetas = asegurarArrayTarjetasFinanzas();
+    var orig = tarjetas.find(function(t) { return t && t.id === selO.value; });
+    var dest = tarjetas.find(function(t) { return t && t.id === selD.value; });
+    if (!orig || !dest) return;
+
+    if (orig.id === dest.id) {
+        prev.innerHTML = '<span style="color:#fca5a5;">⚠️ Selecciona dos tarjetas diferentes.</span>';
+        return;
+    }
+
+    var monO = obtenerInfoBancoTarjeta(orig.banco).monedaBase;
+    var monD = obtenerInfoBancoTarjeta(dest.banco).monedaBase;
+    var cache = leerCacheTasasBCV();
+    var tasaBcv = Number(obtenerTasaParaTarjeta('bcv', cache).valor) || 0;
+    var tasaPar = Number(obtenerTasaParaTarjeta('paralelo', cache).valor) || tasaBcv;
+
+    if (fuente === 'select' && selU) {
+        selU.value = (monO === 'USD') ? 'USD' : 'VES';
+        if (inTasa && !(parseFloat(inTasa.value) > 0) && tasaPar > 0) {
+            inTasa.value = tasaPar.toFixed(2);
+        }
+    }
+    if (lblM) {
+        lblM.textContent = (monO === 'USD') ? 'Monto que sale (USDT):' : 'Monto que sale de ' + construirTituloTarjeta(orig) + ':';
+    }
+
+    var esConversion = (monO !== monD);
+    if (blkC) blkC.style.display = esConversion ? 'block' : 'none';
+
+    var montoRaw = Math.max(0, parseFloat(inM.value) || 0);
+    var unit = selU ? selU.value : monO;
+    var tasaUsdt = Math.max(0, parseFloat(inTasa ? inTasa.value : '0') || tasaPar || tasaBcv);
+
+    if (monO === 'VES' && monD === 'VES') {
+        var bsTrf = (unit === 'USD' && tasaBcv > 0) ? Math.round(montoRaw * tasaBcv * 100) / 100 : Math.round(montoRaw * 100) / 100;
+        var usdBcvEq = tasaBcv > 0 ? Math.round((bsTrf / tasaBcv) * 100) / 100 : 0;
+        prev.innerHTML =
+            '📤 Sale de <strong>' + escaparHTML(construirTituloTarjeta(orig)) + '</strong>: <strong style="color:#f87171;">-' + formatearTasaBsDisplay(bsTrf, 2) + '</strong>' + (usdBcvEq > 0 ? ' (≈ ' + formatearUsdTarjeta(usdBcvEq) + ' BCV)' : '') + '<br>' +
+            '📥 Entra a <strong>' + escaparHTML(construirTituloTarjeta(dest)) + '</strong>: <strong style="color:#34d399;">+' + formatearTasaBsDisplay(bsTrf, 2) + '</strong>';
+        return;
+    }
+
+    if (monO === 'VES' && monD === 'USD') {
+        var bsSale = (unit === 'USD' && tasaBcv > 0) ? Math.round(montoRaw * tasaBcv * 100) / 100 : Math.round(montoRaw * 100) / 100;
+        var usdEnBcv = tasaBcv > 0 ? Math.round((bsSale / tasaBcv) * 100) / 100 : 0;
+        var usdtQuedan = 0;
+        if (fuente === 'usdt' && inUsdt) {
+            usdtQuedan = Math.max(0, parseFloat(inUsdt.value) || 0);
+            if (usdtQuedan > 0 && bsSale > 0 && inTasa) {
+                tasaUsdt = Math.round((bsSale / usdtQuedan) * 100) / 100;
+                inTasa.value = tasaUsdt.toFixed(2);
+            }
+        } else {
+            usdtQuedan = (tasaUsdt > 0 && bsSale > 0) ? Math.round((bsSale / tasaUsdt) * 100) / 100 : 0;
+            if (inUsdt) inUsdt.value = usdtQuedan > 0 ? usdtQuedan.toFixed(2) : '';
+        }
+        var difCambio = (usdEnBcv > 0 && usdtQuedan > 0) ? Math.round((usdtQuedan - usdEnBcv) * 100) / 100 : 0;
+        var difTxt = difCambio !== 0
+            ? '<br>📊 Brecha cambiaria (BCV vs USDT): <strong style="color:' + (difCambio < 0 ? '#fbbf24' : '#34d399') + ';">' + (difCambio < 0 ? '-$' : '+$') + Math.abs(difCambio).toFixed(2) + '</strong>'
+            : '';
+        prev.innerHTML =
+            '📤 Se descuenta de <strong>' + escaparHTML(construirTituloTarjeta(orig)) + '</strong>: <strong style="color:#f87171;">-' + formatearTasaBsDisplay(bsSale, 2) + '</strong> (<strong style="color:#7dd3fc;">' + formatearUsdTarjeta(usdEnBcv) + ' a BCV</strong>)<br>' +
+            '⚡ Queda en <strong>' + escaparHTML(construirTituloTarjeta(dest)) + '</strong>: <strong style="color:#fbbf24;">+' + formatearUsdTarjeta(usdtQuedan) + ' USDT</strong>' +
+            difTxt;
+        return;
+    }
+
+    if (monO === 'USD' && monD === 'VES') {
+        var usdtSale = Math.round(montoRaw * 100) / 100;
+        var bsEntra = (tasaUsdt > 0) ? Math.round(usdtSale * tasaUsdt * 100) / 100 : 0;
+        var eqBcvD = tasaBcv > 0 ? Math.round((bsEntra / tasaBcv) * 100) / 100 : 0;
+        if (inUsdt && fuente !== 'usdt') inUsdt.value = usdtSale > 0 ? usdtSale.toFixed(2) : '';
+        prev.innerHTML =
+            '📤 Sale de <strong>' + escaparHTML(construirTituloTarjeta(orig)) + '</strong>: <strong style="color:#f87171;">-' + formatearUsdTarjeta(usdtSale) + ' USDT</strong><br>' +
+            '📥 Entra a <strong>' + escaparHTML(construirTituloTarjeta(dest)) + '</strong>: <strong style="color:#34d399;">+' + formatearTasaBsDisplay(bsEntra, 2) + '</strong> (≈ ' + formatearUsdTarjeta(eqBcvD) + ' BCV)';
+        return;
+    }
+
+    // USD -> USD
+    var uTrf = Math.round(montoRaw * 100) / 100;
+    prev.innerHTML =
+        '📤 Sale de <strong>' + escaparHTML(construirTituloTarjeta(orig)) + '</strong>: <strong style="color:#f87171;">-' + formatearUsdTarjeta(uTrf) + ' USDT</strong><br>' +
+        '📥 Entra a <strong>' + escaparHTML(construirTituloTarjeta(dest)) + '</strong>: <strong style="color:#34d399;">+' + formatearUsdTarjeta(uTrf) + ' USDT</strong>';
+};
+
+function confirmarTransferenciaTarjetas() {
+    var selO = document.getElementById('trf-trj-origen');
+    var selD = document.getElementById('trf-trj-destino');
+    var inM = document.getElementById('trf-trj-monto');
+    var selU = document.getElementById('trf-trj-moneda');
+    var inTasa = document.getElementById('trf-trj-tasa-usdt');
+    var inUsdt = document.getElementById('trf-trj-usdt-recibe');
+    var inNota = document.getElementById('trf-trj-nota');
+    var modal = document.getElementById('modal-transferencia-tarjetas');
+    if (!selO || !selD || !inM) return;
+
+    var tarjetas = asegurarArrayTarjetasFinanzas();
+    var orig = tarjetas.find(function(t) { return t && t.id === selO.value; });
+    var dest = tarjetas.find(function(t) { return t && t.id === selD.value; });
+    if (!orig || !dest || orig.id === dest.id) {
+        alert('Selecciona dos tarjetas diferentes.');
+        return;
+    }
+
+    var montoRaw = Math.max(0, parseFloat(inM.value) || 0);
+    if (montoRaw <= 0) {
+        alert('Ingresa un monto válido mayor a 0.');
+        return;
+    }
+
+    var monO = obtenerInfoBancoTarjeta(orig.banco).monedaBase;
+    var monD = obtenerInfoBancoTarjeta(dest.banco).monedaBase;
+    var unit = selU ? selU.value : monO;
+    var cache = leerCacheTasasBCV();
+    var tasaBcv = Number(obtenerTasaParaTarjeta('bcv', cache).valor) || 0;
+    var tasaPar = Number(obtenerTasaParaTarjeta('paralelo', cache).valor) || tasaBcv;
+    var tasaUsdt = Math.max(0, parseFloat(inTasa ? inTasa.value : '0') || tasaPar || tasaBcv);
+    var notaBase = inNota && inNota.value.trim() ? inNota.value.trim() : '';
+    var now = Date.now();
+    var isoNow = new Date().toISOString();
+
+    if (!Array.isArray(orig.historial)) orig.historial = [];
+    if (!Array.isArray(dest.historial)) dest.historial = [];
+
+    if (monO === 'VES' && monD === 'VES') {
+        var bsTrf = (unit === 'USD' && tasaBcv > 0) ? Math.round(montoRaw * tasaBcv * 100) / 100 : Math.round(montoRaw * 100) / 100;
+        var usdEq = tasaBcv > 0 ? Math.round((bsTrf / tasaBcv) * 100) / 100 : 0;
+        orig.saldoBs = Math.max(0, Math.round(((Number(orig.saldoBs) || 0) - bsTrf) * 100) / 100);
+        orig.usdReferenciaBase = tasaBcv > 0 ? Math.round((orig.saldoBs / tasaBcv) * 100) / 100 : Math.max(0, (Number(orig.usdReferenciaBase) || 0) - usdEq);
+        dest.saldoBs = Math.round(((Number(dest.saldoBs) || 0) + bsTrf) * 100) / 100;
+        dest.usdReferenciaBase = Math.round(((Number(dest.usdReferenciaBase) || 0) + usdEq) * 100) / 100;
+
+        orig.historial.unshift({ id: 'TRF-O-' + now, tipo: 'retiro', montoBs: bsTrf, montoUsd: usdEq, tasaUsada: tasaBcv, nota: notaBase || ('Paso a ' + construirTituloTarjeta(dest)), fecha: isoNow });
+        dest.historial.unshift({ id: 'TRF-D-' + now, tipo: 'ingreso', montoBs: bsTrf, montoUsd: usdEq, tasaUsada: tasaBcv, nota: notaBase || ('Recibido de ' + construirTituloTarjeta(orig)), fecha: isoNow });
+    } else if (monO === 'VES' && monD === 'USD') {
+        var bsSale = (unit === 'USD' && tasaBcv > 0) ? Math.round(montoRaw * tasaBcv * 100) / 100 : Math.round(montoRaw * 100) / 100;
+        var usdBcv = tasaBcv > 0 ? Math.round((bsSale / tasaBcv) * 100) / 100 : 0;
+        var usdtIn = Math.max(0, parseFloat(inUsdt ? inUsdt.value : '0') || (tasaUsdt > 0 ? Math.round((bsSale / tasaUsdt) * 100) / 100 : 0));
+        if (usdtIn <= 0) {
+            alert('Indica la tasa USDT o el monto en USDT que recibes en Binance.');
+            return;
+        }
+        orig.saldoBs = Math.max(0, Math.round(((Number(orig.saldoBs) || 0) - bsSale) * 100) / 100);
+        orig.usdReferenciaBase = tasaBcv > 0 ? Math.round((orig.saldoBs / tasaBcv) * 100) / 100 : Math.max(0, (Number(orig.usdReferenciaBase) || 0) - usdBcv);
+        dest.saldoUsd = Math.round(((Number(dest.saldoUsd) || 0) + usdtIn) * 100) / 100;
+        dest.usdReferenciaBase = dest.saldoUsd;
+
+        var descO = notaBase || ('Recarga ' + construirTituloTarjeta(dest) + ' (+' + formatearUsdTarjeta(usdtIn) + ' USDT · BCV ' + formatearUsdTarjeta(usdBcv) + ')');
+        var descD = notaBase || ('Recarga desde ' + construirTituloTarjeta(orig) + ' (-' + formatearTasaBsDisplay(bsSale, 2) + ' / ' + formatearUsdTarjeta(usdBcv) + ' BCV)');
+        orig.historial.unshift({ id: 'TRF-O-' + now, tipo: 'retiro', montoBs: bsSale, montoUsd: usdBcv, tasaUsada: tasaBcv, nota: descO, fecha: isoNow });
+        dest.historial.unshift({ id: 'TRF-D-' + now, tipo: 'ingreso', montoBs: bsSale, montoUsd: usdtIn, tasaUsada: tasaUsdt, nota: descD, fecha: isoNow });
+    } else if (monO === 'USD' && monD === 'VES') {
+        var usdtOut = Math.round(montoRaw * 100) / 100;
+        var bsIn = tasaUsdt > 0 ? Math.round(usdtOut * tasaUsdt * 100) / 100 : 0;
+        if (bsIn <= 0) {
+            alert('Indica una tasa de conversión válida.');
+            return;
+        }
+        var usdBcvIn = tasaBcv > 0 ? Math.round((bsIn / tasaBcv) * 100) / 100 : usdtOut;
+        orig.saldoUsd = Math.max(0, Math.round(((Number(orig.saldoUsd) || 0) - usdtOut) * 100) / 100);
+        orig.usdReferenciaBase = orig.saldoUsd;
+        dest.saldoBs = Math.round(((Number(dest.saldoBs) || 0) + bsIn) * 100) / 100;
+        dest.usdReferenciaBase = Math.round(((Number(dest.usdReferenciaBase) || 0) + usdBcvIn) * 100) / 100;
+
+        orig.historial.unshift({ id: 'TRF-O-' + now, tipo: 'retiro', montoBs: bsIn, montoUsd: usdtOut, tasaUsada: tasaUsdt, nota: notaBase || ('Paso a ' + construirTituloTarjeta(dest)), fecha: isoNow });
+        dest.historial.unshift({ id: 'TRF-D-' + now, tipo: 'ingreso', montoBs: bsIn, montoUsd: usdBcvIn, tasaUsada: tasaUsdt, nota: notaBase || ('Desde ' + construirTituloTarjeta(orig) + ' (-' + formatearUsdTarjeta(usdtOut) + ' USDT)'), fecha: isoNow });
+    } else {
+        var uVal = Math.round(montoRaw * 100) / 100;
+        orig.saldoUsd = Math.max(0, Math.round(((Number(orig.saldoUsd) || 0) - uVal) * 100) / 100);
+        orig.usdReferenciaBase = orig.saldoUsd;
+        dest.saldoUsd = Math.round(((Number(dest.saldoUsd) || 0) + uVal) * 100) / 100;
+        dest.usdReferenciaBase = dest.saldoUsd;
+        orig.historial.unshift({ id: 'TRF-O-' + now, tipo: 'retiro', montoBs: 0, montoUsd: uVal, tasaUsada: 0, nota: notaBase || ('Paso a ' + construirTituloTarjeta(dest)), fecha: isoNow });
+        dest.historial.unshift({ id: 'TRF-D-' + now, tipo: 'ingreso', montoBs: 0, montoUsd: uVal, tasaUsada: 0, nota: notaBase || ('Desde ' + construirTituloTarjeta(orig)), fecha: isoNow });
+    }
+
+    orig.fechaActualizacion = now;
+    dest.fechaActualizacion = now;
+    MonarcaDB.save(APP_STATE);
+    if (modal) modal.remove();
+    renderizarFinanzas(APP_STATE.finanzas);
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('Transferencia realizada de ' + construirTituloTarjeta(orig) + ' a ' + construirTituloTarjeta(dest), '⇄');
+    }
 }
 
 function abrirModalMovimientoTarjeta(id, modo) {

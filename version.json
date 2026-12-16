@@ -1,5 +1,5 @@
 {
-  "version": "11.95",
+  "version": "11.96",
   "fecha": "2026-12-15",
-  "resumen": "Tarjeta y Línea de Crédito Krece Integrada con Deudas (v11.95): añadida la cuenta/tarjeta Krece (límite $60, usado $60, disponible $0, estado Bloqueada y tus 5 préstamos activos: $11 y $11 vencidos + $17, $6 y $22 próximos), retiros a tus cuentas con comisión y plazo que crean deudas automáticamente, y restablecimiento automático de tu línea disponible Krece a medida que pagas cada cuota."
+  "resumen": "Tarjeta Binance Virtual + Transferencias entre Tarjetas con Conversión Bs./BCV ↔ USDT (v11.96): añadida la tarjeta Binance Virtual, nuevo modal de transferencias entre tarjetas (ej. Todoticket → Provincial o Provincial → Binance Virtual) que descuenta los Bs. exactos de la tarjeta origen, muestra cuánto se fue a BCV y cuánto queda en USDT en Binance."
 }
