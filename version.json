@@ -1,5 +1,5 @@
 {
-  "version": "11.93",
+  "version": "11.94",
   "fecha": "2026-12-15",
-  "resumen": "Posponer Bloque Horario Finalizado +30m / +1h / +2h (v11.93): añadidas opciones rápidas de posposición de 30 minutos, 1 hora y 2 horas en el modal de cierre de bloque horario del Calendario."
+  "resumen": "Fix Quincena 2 (Día 30) Boom Solutions marcada erróneamente como cobrada (v11.94): reseteo automático a Pendiente de cualquier corte futuro (ej. Día 30 cuando hoy es Día 15) que provenga de migraciones antiguas sin confirmación explícita (`confirmadoEnCuenta`), y corrección de montos planificados ($0.00 → $40 / $205 / $205) en las tarjetas de Boom Solutions."
 }

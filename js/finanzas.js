@@ -1158,6 +1158,7 @@ function asegurarEntradasFijasLaboresEnFinanzas(f) {
 
         var hoyDt = new Date();
         var mesHoy = hoyDt.getFullYear() + '-' + String(hoyDt.getMonth() + 1).padStart(2, '0');
+        var hoyDiaNum = hoyDt.getDate();
         var huboCambios = false;
         var idsAEliminar = {};
 
@@ -1229,6 +1230,28 @@ function asegurarEntradasFijasLaboresEnFinanzas(f) {
                 if (keeper.fecha) { delete keeper.fecha; huboCambios = true; }
                 if (!(Number(keeper.monto) > 0) && corte.monto > 0) { keeper.monto = corte.monto; huboCambios = true; }
                 if (!keeper.cobrosPorMes || typeof keeper.cobrosPorMes !== 'object') { keeper.cobrosPorMes = {}; huboCambios = true; }
+
+                // Nunca mantener como "cobrado" un corte cuya fecha aún no ha llegado (ej. Día 30 cuando hoy es Día 15)
+                // si no tiene confirmación explícita reciente (`confirmadoEnCuenta === true`)
+                Object.keys(keeper.cobrosPorMes).forEach(function(mk) {
+                    var regMk = keeper.cobrosPorMes[mk];
+                    if (!regMk || !regMk.cobrado) return;
+                    var esCorteFuturoMk = (mk > mesHoy) || (mk === mesHoy && hoyDiaNum < corte.dia);
+                    if (esCorteFuturoMk && regMk.confirmadoEnCuenta !== true) {
+                        regMk.cobrado = false;
+                        regMk.montoCobrado = null;
+                        regMk.fechaCobro = '';
+                        regMk.tarjetasMovs = [];
+                        huboCambios = true;
+                        if (APP_STATE && APP_STATE.subappBoom && APP_STATE.subappBoom.planificaciones && APP_STATE.subappBoom.planificaciones[mk]) {
+                            var pm = APP_STATE.subappBoom.planificaciones[mk];
+                            if (pm.pagosCobrados) pm.pagosCobrados[corte.tipoPago] = false;
+                            if (pm.montosRealesCobrados) delete pm.montosRealesCobrados[corte.tipoPago];
+                            if (pm.cobrosConfirmados) delete pm.cobrosConfirmados[corte.tipoPago];
+                        }
+                    }
+                });
+
                 if (typeof _sincronizarEspejoEstadoHoyItemFinanzas === 'function') {
                     _sincronizarEspejoEstadoHoyItemFinanzas(keeper, false);
                 }
@@ -5331,6 +5354,8 @@ function ejecutarCobroIngresoReal() {
 
             var regBoomMes = obtenerORegistrarCobroMesIngresoFinanzas(targetBoomItem, mesKey);
             regBoomMes.cobrado = true;
+            regBoomMes.confirmadoEnCuenta = true;
+            regBoomMes.confirmadoAt = Date.now();
             regBoomMes.montoCobrado = montoVal;
             regBoomMes.fechaCobro = new Date().toISOString();
             regBoomMes.tarjetasDistribucion = distCobro.slice();
@@ -5359,6 +5384,8 @@ function ejecutarCobroIngresoReal() {
             targetBoomItem.tarjetasDistribucion = distCobro.slice();
             var regBoomNuevo = obtenerORegistrarCobroMesIngresoFinanzas(targetBoomItem, mesKey);
             regBoomNuevo.cobrado = true;
+            regBoomNuevo.confirmadoEnCuenta = true;
+            regBoomNuevo.confirmadoAt = Date.now();
             regBoomNuevo.montoCobrado = montoVal;
             regBoomNuevo.fechaCobro = new Date().toISOString();
             regBoomNuevo.tarjetasDistribucion = distCobro.slice();
@@ -5404,6 +5431,8 @@ function ejecutarCobroIngresoReal() {
     if (esRecStd) {
         var regStd = obtenerORegistrarCobroMesIngresoFinanzas(item, mesClaveCobro);
         regStd.cobrado = true;
+        regStd.confirmadoEnCuenta = true;
+        regStd.confirmadoAt = Date.now();
         regStd.montoCobrado = montoVal;
         regStd.fechaCobro = new Date().toISOString();
         regStd.tarjetasDistribucion = distCobro.slice();

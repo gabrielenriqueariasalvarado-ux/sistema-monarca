@@ -1002,11 +1002,19 @@ function sincronizarBoomConFinanzas() {
 
         // Para ingresos recurrentes fijos, exigir confirmación explícita en MES_BOOM_ACTUAL (nunca arrastrar cobrado de otro mes)
         var esRecBoomSync = (typeof esItemRecurrenteMensualReal === 'function') ? esItemRecurrenteMensualReal(ig, false) : (ig.tipo === 'fija');
+        var hoyDtChk = new Date();
+        var hoyMesChk = hoyDtChk.getFullYear() + '-' + String(hoyDtChk.getMonth() + 1).padStart(2, '0');
+        var hoyDiaChk = hoyDtChk.getDate();
+        var diaCorteItem = tipoPago === 'bono3' ? 3 : (tipoPago === 'quincena1' ? 15 : 30);
+        var esFuturoItem = (MES_BOOM_ACTUAL > hoyMesChk) || (MES_BOOM_ACTUAL === hoyMesChk && hoyDiaChk < diaCorteItem);
         var cobradoRealEsteMes = false;
         if (esRecBoomSync) {
-            cobradoRealEsteMes = !!(ig.cobrosPorMes && ig.cobrosPorMes[MES_BOOM_ACTUAL] && ig.cobrosPorMes[MES_BOOM_ACTUAL].cobrado);
+            var regMesB = (ig.cobrosPorMes && ig.cobrosPorMes[MES_BOOM_ACTUAL]) ? ig.cobrosPorMes[MES_BOOM_ACTUAL] : null;
+            if (regMesB && regMesB.cobrado) {
+                cobradoRealEsteMes = esFuturoItem ? (regMesB.confirmadoEnCuenta === true) : true;
+            }
         } else {
-            cobradoRealEsteMes = !!estCobB.cobrado;
+            cobradoRealEsteMes = esFuturoItem ? Boolean(estCobB.cobrado && ig.confirmadoEnCuenta === true) : !!estCobB.cobrado;
         }
 
         if (cobradoRealEsteMes) {
@@ -1251,9 +1259,9 @@ function renderizarSubAppBoom() {
         }
     }
 
-    var sueldoQ1 = Number(config.sueldoQuincena1) || 0;
-    var sueldoQ2 = Number(config.sueldoQuincena2) || 0;
-    var bono3 = Number(config.bonoDia3) || 0;
+    var sueldoQ1 = Number(config.sueldoQuincena1) > 0 ? Number(config.sueldoQuincena1) : 205;
+    var sueldoQ2 = Number(config.sueldoQuincena2) > 0 ? Number(config.sueldoQuincena2) : 205;
+    var bono3 = Number(config.bonoDia3) > 0 ? Number(config.bonoDia3) : 40;
     var totalRecaudadoMes = sueldoQ1 + sueldoQ2 + bono3;
 
     var cobradoQ1 = !!(planMes.pagosCobrados && planMes.pagosCobrados.quincena1);
