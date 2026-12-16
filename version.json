@@ -1,5 +1,5 @@
 {
-  "version": "12.01",
-  "fecha": "2026-12-15",
-  "resumen": "Rediseño Móvil de Almacén & Ventas + Fix Cobrado Real vs Por Cobrar (v12.01): renombrado en menú a 'Almacén & Ventas', 4 KPIs en cuadrícula 2x2 separando Vendido ($54) de Cobrado Real ($26) y Por Cobrar ($28), Proyección de Cobros movida dentro de Vendidos colapsada por defecto con fechas pasadas marcadas como Vencidas, botón único contextual + Agregar, filtros de Stock compactados en botón ⚙ Filtros (y ocultos en stock 0), cuotas reorganizadas en 2 filas en móvil y acciones destructivas (Revertir Venta / Eliminar Categoría) dentro de menú ⋮."
+  "version": "12.02",
+  "fecha": "2026-12-16",
+  "resumen": "App Planes Estratégicos & Diagramas de Flujo con IA (v12.02): nuevo módulo interactivo con diagrama de flujo animado por fases, vista Día a Día con filtros, drawers laterales de acciones/días/consejos/reglas de oro, plan de YouTube 50 Días precargado, sincronización en la nube Firebase, recalculador automático de fechas y Arquitecto IA integrado (Gemini) que te entrevista para no olvidar detalles y genera/ajusta planes completos."
 }

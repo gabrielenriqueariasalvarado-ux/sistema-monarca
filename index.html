@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.01">
+    <link rel="stylesheet" href="style.css?v=12.02">
 </head>
 <body>
 
@@ -531,20 +531,20 @@
                 </div>
             </div>
 
-            <!-- 17. PLANES (EN DESARROLLO) -->
-            <div class="menu-card menu-card-yo" onclick="cambiarVista('vista-planes')">
+            <!-- 17. PLANES ESTRATÉGICOS -->
+            <div class="menu-card" onclick="cambiarVista('vista-planes')">
                 <div class="menu-card-top">
-                    <div class="menu-icon" style="color: #fbbf24;">
+                    <div class="menu-icon" style="color: #38bdf8;">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
                     </div>
-                    <span class="menu-badge yo-dev-badge">EN DESARROLLO</span>
+                    <span class="menu-badge" style="background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.3);">FLUJO IA</span>
                 </div>
                 <div>
                     <h3>Planes</h3>
-                    <p>Hoja de Ruta · Proyectos, Metas y Estrategias</p>
+                    <p>Diagramas de Flujo · Fases, Días & Asistente IA</p>
                 </div>
                 <div class="menu-card-footer">
-                    <span class="menu-card-arrow" style="color: #fbbf24;">Ver estado →</span>
+                    <span class="menu-card-arrow" style="color: #38bdf8;">Abrir →</span>
                 </div>
             </div>
         </div>
@@ -5433,44 +5433,150 @@
         </div>
     </div>
 
-    <!-- VISTA 17: PLANES (EN DESARROLLO) -->
-    <div id="vista-planes" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
-
-        <div class="yo-dev-shell">
-            <section class="yo-dev-hero">
-                <div class="yo-dev-status-pill">
-                    <span class="yo-dev-dot" aria-hidden="true"></span>
-                    <span>En Desarrollo · Próxima App</span>
-                </div>
-                <h2 class="yo-dev-title">Planes</h2>
-                <p class="yo-dev-subtitle">
-                    Tu centro estratégico para estructurar planes personales, proyectos, metas por etapas y seguimiento claro de cada objetivo.
-                </p>
-            </section>
-
-            <div class="yo-roadmap-grid">
-                <article class="yo-roadmap-card">
-                    <div class="yo-roadmap-ico">🗺️</div>
-                    <h3>Estructura por Etapas</h3>
-                    <p>Divide cualquier plan en fases, hitos clave, prioridades y fechas objetivo fáciles de seguir.</p>
-                </article>
-                <article class="yo-roadmap-card">
-                    <div class="yo-roadmap-ico">🎯</div>
-                    <h3>Seguimiento & Avance</h3>
-                    <p>Visualiza el progreso real de cada plan, bloqueos pendientes y próximos pasos accionables.</p>
-                </article>
-                <article class="yo-roadmap-card">
-                    <div class="yo-roadmap-ico">⚡</div>
-                    <h3>Integración Monarca</h3>
-                    <p>Conexión futura con tus hábitos, calendario, finanzas e ideas para ejecutar cada plan sin fricción.</p>
-                </article>
+    <!-- VISTA 17: PLANES ESTRATÉGICOS & DIAGRAMAS DE FLUJO CON IA (v12.02) -->
+    <div id="vista-planes" class="tab-content pl-view-root">
+        <div class="ad-compact-header pl-top-bar">
+            <div class="ad-compact-left">
+                <button type="button" class="ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">◀</button>
+                <span class="ad-compact-title">🗺️ Planes</span>
             </div>
+            <div class="pl-top-actions">
+                <button type="button" class="pl-btn-ai" onclick="abrirAsistenteIAPlanes('create')">✦ Nuevo con IA</button>
+                <button type="button" class="pl-btn-ghost-sm" onclick="abrirModalPlanManual()" title="Crear plan manual">+ Manual</button>
+            </div>
+        </div>
 
-            <div class="yo-dev-footnote">
-                🛠️ <strong>Estado actual:</strong> App reservada en el menú de Sistema Monarca y lista para diseñar. Cuando quieras comenzar a construirla, definiremos aquí su estructura y funciones.
+        <!-- Selector horizontal de planes guardados -->
+        <div id="planes-selector-strip" class="pl-selector-strip"></div>
+
+        <!-- Contenido del plan activo (Hero + Diagrama de Flujo / Día a Día) -->
+        <div id="planes-main-content" class="pl-main-wrap"></div>
+
+        <!-- Backdrop para Drawers -->
+        <div id="pl-drawer-backdrop" class="pl-drawer-backdrop" onclick="cerrarDrawersPlanes()"></div>
+
+        <!-- Drawer Lateral: Detalle de Fase -->
+        <aside id="pl-phase-drawer" class="pl-drawer" aria-hidden="true">
+            <div class="pl-drawer-head">
+                <div id="pl-drawer-header" style="flex:1; min-width:0;"></div>
+                <button type="button" class="pl-drawer-close" onclick="cerrarDrawersPlanes()" aria-label="Cerrar panel">&times;</button>
+            </div>
+            <div id="pl-drawer-body" class="pl-drawer-body"></div>
+            <div class="pl-drawer-foot">
+                <button type="button" id="pl-btn-prev-phase" class="pl-btn-ghost-sm">← Fase anterior</button>
+                <button type="button" id="pl-btn-next-phase" class="pl-btn-primary-sm">Fase siguiente →</button>
+            </div>
+        </aside>
+
+        <!-- Drawer Lateral: Reglas de Oro -->
+        <aside id="pl-rules-drawer" class="pl-drawer" aria-hidden="true">
+            <div class="pl-drawer-head">
+                <div style="flex:1; min-width:0;">
+                    <span class="pl-phase-tag is-amber" style="margin-bottom:6px; display:inline-block;">Guía Transversal</span>
+                    <h2 id="pl-rules-drawer-title" class="pl-drawer-title">Reglas de Oro</h2>
+                </div>
+                <button type="button" class="pl-drawer-close" onclick="cerrarDrawersPlanes()" aria-label="Cerrar reglas">&times;</button>
+            </div>
+            <div id="pl-rules-drawer-body" class="pl-drawer-body"></div>
+        </aside>
+
+        <!-- Modal: Asistente IA de Planes -->
+        <div id="modal-ia-planes" class="modal-overlay" style="display: none;" onclick="if(event.target === this) cerrarAsistenteIAPlanes()">
+            <div class="modal-system-window pl-ai-modal-win">
+                <div class="modal-system-header">
+                    <div style="min-width:0;">
+                        <div id="pl-ai-modal-title" style="font-weight:800; font-size:14px; color:#7dd3fc;">✦ Arquitecto de Planes IA</div>
+                        <div id="pl-ai-modal-sub" style="font-size:11.5px; color:#94a3b8; margin-top:2px;">Diseña tu plan paso a paso con fechas exactas.</div>
+                    </div>
+                    <button type="button" class="modal-close-btn" onclick="cerrarAsistenteIAPlanes()">&times;</button>
+                </div>
+
+                <!-- Alerta si falta API Key -->
+                <div id="pl-ai-key-alert" class="pl-ai-key-alert" style="display: none;">
+                    <span>🔑 Configura tu llave gratuita de Gemini para usar el Arquitecto IA.</span>
+                    <button type="button" class="pl-btn-primary-sm" onclick="abrirModalConfigIA()">Configurar</button>
+                </div>
+
+                <!-- Fechas del plan -->
+                <div class="pl-ai-dates-row">
+                    <div>
+                        <label for="pl-ai-fecha-inicio">Fecha de inicio</label>
+                        <input type="date" id="pl-ai-fecha-inicio" />
+                    </div>
+                    <div>
+                        <label for="pl-ai-fecha-fin">Fecha límite / fin</label>
+                        <input type="date" id="pl-ai-fecha-fin" />
+                    </div>
+                </div>
+
+                <!-- Chat con la IA -->
+                <div id="pl-ai-chat-body" class="pl-ai-chat-body"></div>
+
+                <!-- Barra de entrada -->
+                <div class="pl-ai-composer">
+                    <textarea id="pl-ai-input" rows="2" placeholder="Cuéntame tu meta, detalles, recursos o responde las preguntas de la IA..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeIAPlanes(); }"></textarea>
+                    <div class="pl-ai-composer-actions">
+                        <span id="pl-ai-status" class="pl-ai-status"></span>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                            <button type="button" id="pl-ai-btn-send" class="pl-btn-ghost-sm" onclick="enviarMensajeIAPlanes()">💬 Charlar / Afinar</button>
+                            <button type="button" id="pl-ai-btn-generate" class="pl-btn-ai" onclick="generarPlanConIA()">⚡ Generar Diagrama del Plan</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: Editar / Crear Fase Manual -->
+        <div id="modal-editar-fase-plan" class="modal-overlay" style="display: none;" onclick="if(event.target === this) cerrarModalEditarFasePlan()">
+            <div class="modal-system-window" style="max-width:540px; width:94%; max-height:90vh; display:flex; flex-direction:column;">
+                <div class="modal-system-header">
+                    <span id="pl-edit-fase-modal-title" style="font-weight:800; font-size:13.5px;">Editar Fase</span>
+                    <button type="button" class="modal-close-btn" onclick="cerrarModalEditarFasePlan()">&times;</button>
+                </div>
+                <div class="modal-body-scroll" style="padding:16px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:10px;">
+                    <input type="hidden" id="pl-edit-fase-id" />
+                    <div class="modal-form-group" style="margin:0;">
+                        <label>Título de la fase:</label>
+                        <input type="text" id="pl-edit-fase-titulo" class="modal-input" placeholder="Ej: Setup Técnico" />
+                    </div>
+                    <div class="modal-form-group" style="margin:0;">
+                        <label>Resumen corto:</label>
+                        <input type="text" id="pl-edit-fase-resumen" class="modal-input" placeholder="Descripción breve de la fase..." />
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 140px; gap:8px;">
+                        <div class="modal-form-group" style="margin:0;">
+                            <label>🎯 Objetivo medible:</label>
+                            <input type="text" id="pl-edit-fase-meta" class="modal-input" placeholder="Entregable concreto..." />
+                        </div>
+                        <div class="modal-form-group" style="margin:0;">
+                            <label>Color:</label>
+                            <select id="pl-edit-fase-accent" class="modal-input">
+                                <option value="blue">Azul</option>
+                                <option value="amber">Ámbar</option>
+                                <option value="emerald">Esmeralda</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-form-group" style="margin:0;">
+                        <label>✅ Acciones clave (1 por línea):</label>
+                        <textarea id="pl-edit-fase-acciones" class="modal-input" rows="3" placeholder="Acción 1&#10;Acción 2"></textarea>
+                    </div>
+                    <div class="modal-form-group" style="margin:0;">
+                        <label>📅 Tareas día por día (1 día por línea · fechas se recalculan solas):</label>
+                        <textarea id="pl-edit-fase-dias" class="modal-input" rows="4" placeholder="Tarea día 1&#10;Tarea día 2"></textarea>
+                    </div>
+                    <div class="modal-form-group" style="margin:0;">
+                        <label>💡 Consejo técnico:</label>
+                        <textarea id="pl-edit-fase-tip" class="modal-input" rows="2" placeholder="Recomendación práctica..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-system-footer" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <button type="button" id="pl-btn-eliminar-fase" class="pl-btn-danger-sm" onclick="eliminarFaseEditadaPlan()">🗑️ Eliminar fase</button>
+                    <div style="display:flex; gap:8px; margin-left:auto;">
+                        <button type="button" class="pl-btn-ghost-sm" onclick="cerrarModalEditarFasePlan()">Cancelar</button>
+                        <button type="button" class="pl-btn-primary-sm" onclick="guardarFaseEditadaPlan()">Guardar Fase</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -8964,30 +9070,31 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.01"></script>
-    <script src="js/permisos.js?v=12.01"></script>
-    <script src="js/perfil.js?v=12.01"></script>
-    <script src="js/progresion.js?v=12.01"></script>
-    <script src="js/estado-personal.js?v=12.01"></script>
-    <script src="js/finanzas.js?v=12.01"></script>
-    <script src="js/ideas.js?v=12.01"></script>
-    <script src="js/mqtt-autopc.js?v=12.01"></script>
-    <script src="js/dinamicas.js?v=12.01"></script>
-    <script src="js/calendario.js?v=12.01"></script>
-    <script src="js/inventario.js?v=12.01"></script>
-    <script src="js/reproductor.js?v=12.01"></script>
-    <script src="js/ia-monarca-tools.js?v=12.01"></script>
-    <script src="js/ia.js?v=12.01"></script>
-    <script src="js/jarvis-voz.js?v=12.01"></script>
+    <script src="js/core.js?v=12.02"></script>
+    <script src="js/permisos.js?v=12.02"></script>
+    <script src="js/perfil.js?v=12.02"></script>
+    <script src="js/progresion.js?v=12.02"></script>
+    <script src="js/estado-personal.js?v=12.02"></script>
+    <script src="js/finanzas.js?v=12.02"></script>
+    <script src="js/ideas.js?v=12.02"></script>
+    <script src="js/mqtt-autopc.js?v=12.02"></script>
+    <script src="js/dinamicas.js?v=12.02"></script>
+    <script src="js/calendario.js?v=12.02"></script>
+    <script src="js/inventario.js?v=12.02"></script>
+    <script src="js/reproductor.js?v=12.02"></script>
+    <script src="js/ia-monarca-tools.js?v=12.02"></script>
+    <script src="js/ia.js?v=12.02"></script>
+    <script src="js/planes.js?v=12.02"></script>
+    <script src="js/jarvis-voz.js?v=12.02"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.01"></script>
+    <script type="module" src="js/firebase-config.js?v=12.02"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.01')
+                navigator.serviceWorker.register('sw.js?v=12.02')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
