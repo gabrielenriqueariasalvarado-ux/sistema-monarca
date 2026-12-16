@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.06">
+    <link rel="stylesheet" href="style.css?v=12.07">
 </head>
 <body>
 
@@ -3392,6 +3392,13 @@
                         <button type="button" class="plan-filtro-pill" style="flex: 1; text-align: center;" onclick="autocompletarMontoAbonoPlan(0.5)">50%</button>
                         <button type="button" class="plan-filtro-pill active" style="flex: 1.4; text-align: center;" onclick="autocompletarMontoAbonoPlan(1)">100% Restante</button>
                     </div>
+                    <label id="wrap-modal-plan-abono-monto-real" style="display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.32); cursor: pointer;">
+                        <input type="checkbox" id="modal-plan-abono-monto-real" onchange="alCambiarInputAbonoPlanificacion()" style="margin-top: 2px; width: 16px; height: 16px; accent-color: #10b981; cursor: pointer; flex-shrink: 0;">
+                        <span style="font-size: 11.5px; color: #d1fae5; line-height: 1.35;">
+                            <strong style="color: #6ee7b7;">Monto real final (marcar como pagado)</strong><br>
+                            <span style="color: #94a3b8;">Úsalo si el costo real fue distinto al estimado (ej. 4.700 Bs. en vez de $6.50): ajusta el total real y cierra el pago.</span>
+                        </span>
+                    </label>
                 </div>
 
                 <div class="modal-form-group">
@@ -9106,33 +9113,33 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.06"></script>
-    <script src="js/permisos.js?v=12.06"></script>
-    <script src="js/perfil.js?v=12.06"></script>
-    <script src="js/progresion.js?v=12.06"></script>
-    <script src="js/estado-personal.js?v=12.06"></script>
-    <script src="js/finanzas.js?v=12.06"></script>
-    <script src="js/ideas.js?v=12.06"></script>
-    <script src="js/estudio.js?v=12.06"></script>
-    <script src="js/mqtt-autopc.js?v=12.06"></script>
-    <script src="js/dinamicas.js?v=12.06"></script>
-    <script src="js/helados.js?v=12.06"></script>
-    <script src="js/calendario.js?v=12.06"></script>
-    <script src="js/inventario.js?v=12.06"></script>
-    <script src="js/reproductor.js?v=12.06"></script>
-    <script src="js/ia-monarca-tools.js?v=12.06"></script>
-    <script src="js/ia.js?v=12.06"></script>
-    <script src="js/planes.js?v=12.06"></script>
-    <script src="js/jarvis-voz.js?v=12.06"></script>
+    <script src="js/core.js?v=12.07"></script>
+    <script src="js/permisos.js?v=12.07"></script>
+    <script src="js/perfil.js?v=12.07"></script>
+    <script src="js/progresion.js?v=12.07"></script>
+    <script src="js/estado-personal.js?v=12.07"></script>
+    <script src="js/finanzas.js?v=12.07"></script>
+    <script src="js/ideas.js?v=12.07"></script>
+    <script src="js/estudio.js?v=12.07"></script>
+    <script src="js/mqtt-autopc.js?v=12.07"></script>
+    <script src="js/dinamicas.js?v=12.07"></script>
+    <script src="js/helados.js?v=12.07"></script>
+    <script src="js/calendario.js?v=12.07"></script>
+    <script src="js/inventario.js?v=12.07"></script>
+    <script src="js/reproductor.js?v=12.07"></script>
+    <script src="js/ia-monarca-tools.js?v=12.07"></script>
+    <script src="js/ia.js?v=12.07"></script>
+    <script src="js/planes.js?v=12.07"></script>
+    <script src="js/jarvis-voz.js?v=12.07"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.06"></script>
+    <script type="module" src="js/firebase-config.js?v=12.07"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.06')
+                navigator.serviceWorker.register('sw.js?v=12.07')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

@@ -11107,10 +11107,10 @@ function asegurarArrayComprasPlanificacion() {
 
 function normalizarAbonosGasto(g, mesClaveOpt) {
     if (!g) return { total: 0, abonado: 0, restante: 0 };
-    var total = Math.max(0, Number(g.monto) || 0);
     var esRec = esItemRecurrenteMensualReal(g, true);
     var mesClave = (mesClaveOpt && /^\d{4}-\d{2}/.test(mesClaveOpt)) ? mesClaveOpt.slice(0, 7) : obtenerMesClaveVistaFinanzas();
     var target = esRec ? obtenerORegistrarPagoMesGastoFinanzas(g, mesClave) : g;
+    var total = (esRec && Number(target.montoReal) > 0) ? Number(target.montoReal) : Math.max(0, Number(g.monto) || 0);
     if (!Array.isArray(target.abonos)) target.abonos = [];
 
     if (target.abonos.length > 0) {
@@ -12282,6 +12282,12 @@ function abrirModalAbonoPlanificacion(tipo, id, modo, opts) {
         inMonto.value = Number(montoSug).toFixed(2);
     }
 
+    var wrapReal = document.getElementById('wrap-modal-plan-abono-monto-real');
+    var chkReal = document.getElementById('modal-plan-abono-monto-real');
+    var soportaMontoReal = (tipo === 'gasto' || tipo === 'compra');
+    if (wrapReal) wrapReal.style.display = soportaMontoReal ? 'flex' : 'none';
+    if (chkReal) chkReal.checked = Boolean(soportaMontoReal && modo === 'completo');
+
     var tarjetas = asegurarArrayTarjetasFinanzas();
     if (selTarj) {
         var linkedGastoTarj = (tipo === 'gasto' && (APP_STATE.finanzas.gastos || []).find(function(g) { return g.id === id; }));
@@ -12352,13 +12358,17 @@ function alCambiarInputAbonoPlanificacion() {
     var inMonto = document.getElementById('modal-plan-abono-monto');
     var selMon = document.getElementById('modal-plan-abono-moneda');
     var selTarj = document.getElementById('modal-plan-abono-tarjeta');
+    var chkReal = document.getElementById('modal-plan-abono-monto-real');
+    var btnConf = document.getElementById('btn-confirmar-plan-abono');
 
-    var item = buscarItemPlanificacionPorClave(inTipo ? inTipo.value : '', inId ? inId.value : '');
+    var tipo = inTipo ? inTipo.value : '';
+    var item = buscarItemPlanificacionPorClave(tipo, inId ? inId.value : '');
     if (!item) return;
 
     var montoIn = Math.max(0, parseFloat(inMonto ? inMonto.value : '0') || 0);
     var mon = selMon ? selMon.value : 'USD';
     var trjId = selTarj ? selTarj.value : '';
+    var esMontoRealFinal = Boolean(chkReal && chkReal.checked && (tipo === 'gasto' || tipo === 'compra'));
     var tasaInfo = obtenerTasaReferenciaAbonoPlan(trjId);
 
     var usdEq = (mon === 'VES' && tasaInfo.valor > 0) ? (montoIn / tasaInfo.valor) : montoIn;
@@ -12369,11 +12379,20 @@ function alCambiarInputAbonoPlanificacion() {
         return;
     }
 
-    var usdAplicado = Math.min(item.restanteUsd, usdEq);
-    var nuevoRest = Math.max(0, Math.round((item.restanteUsd - usdAplicado) * 100) / 100);
+    var usdAplicado = esMontoRealFinal ? usdEq : Math.min(item.restanteUsd, usdEq);
+    var nuevoTotalReal = Math.round((item.abonadoUsd + usdAplicado) * 100) / 100;
+    var nuevoRest = esMontoRealFinal ? 0 : Math.max(0, Math.round((item.restanteUsd - usdAplicado) * 100) / 100);
     var msgTasa = tasaInfo.valor > 0
-        ? (' (' + formatearTasaBsDisplay(usdAplicado * tasaInfo.valor, 2) + ' a ' + escaparHTML(tasaInfo.label) + ' ' + Number(tasaInfo.valor).toFixed(2) + ')')
+        ? (' (' + formatearTasaBsDisplay(mon === 'VES' ? montoIn : (usdAplicado * tasaInfo.valor), 2) + ' a ' + escaparHTML(tasaInfo.label) + ' ' + Number(tasaInfo.valor).toFixed(2) + ')')
         : '';
+
+    if (btnConf && usdAplicado > 0) {
+        if (esMontoRealFinal) {
+            btnConf.textContent = (tipo === 'compra' ? '✓ Comprar Real ($' : '✓ Pagar Real ($') + usdAplicado.toFixed(2) + ')';
+        } else {
+            btnConf.textContent = '✓ Abonar y Descontar ($' + usdAplicado.toFixed(2) + ')';
+        }
+    }
 
     var tarjetasDisp = asegurarArrayTarjetasFinanzas();
     var trjMsg = '';
@@ -12389,7 +12408,7 @@ function alCambiarInputAbonoPlanificacion() {
                 var avisoU = usdAplicado > est.saldoUsd + 0.01 ? (' · <span style="color:#fbbf24;">⚠️ Saldo actual: $' + est.saldoUsd.toFixed(2) + '</span>') : (' · Quedará <strong style="color:#e2e8f0;">$' + quedaU.toFixed(2) + ' USDT</strong>');
                 trjMsg = '<br>Saldrán <strong style="color:#f87171;">-$' + usdAplicado.toFixed(2) + ' USDT</strong> de ' + nomTrj + avisoU;
             } else {
-                var bsSale = (mon === 'VES' && usdEq <= item.restanteUsd + 0.005) ? Math.round(montoIn * 100) / 100 : Math.round((usdAplicado * est.tasaActual) * 100) / 100;
+                var bsSale = (mon === 'VES' && (esMontoRealFinal || usdEq <= item.restanteUsd + 0.005)) ? Math.round(montoIn * 100) / 100 : Math.round((usdAplicado * est.tasaActual) * 100) / 100;
                 var quedaB = Math.max(0, Math.round((est.saldoBs - bsSale) * 100) / 100);
                 var avisoB = bsSale > est.saldoBs + 0.01 ? (' · <span style="color:#fbbf24;">⚠️ Saldo actual: ' + formatearTasaBsDisplay(est.saldoBs, 2) + '</span>') : (' · Quedará <strong style="color:#e2e8f0;">' + formatearTasaBsDisplay(quedaB, 2) + '</strong>');
                 trjMsg = '<br>Saldrán <strong style="color:#f87171;">-' + formatearTasaBsDisplay(bsSale, 2) + '</strong> de ' + nomTrj + avisoB;
@@ -12399,8 +12418,16 @@ function alCambiarInputAbonoPlanificacion() {
         trjMsg = '<br><span style="color:#fbbf24; font-weight:700;">⚠️ Elige arriba de qué tarjeta/cuenta se descuenta el dinero (o Efectivo).</span>';
     }
 
-    prev.innerHTML = 'Abono: <strong style="color:#34d399;">$' + usdAplicado.toFixed(2) + '</strong>' + msgTasa +
-        ' · Quedará pendiente: <strong>$' + nuevoRest.toFixed(2) + '</strong>' + trjMsg;
+    if (esMontoRealFinal) {
+        var diffTxt = Math.abs(nuevoTotalReal - item.totalUsd) > 0.009
+            ? (' · Ajusta estimado $' + item.totalUsd.toFixed(2) + ' → <strong>$' + nuevoTotalReal.toFixed(2) + '</strong>')
+            : '';
+        prev.innerHTML = 'Pago real final: <strong style="color:#34d399;">$' + usdAplicado.toFixed(2) + '</strong>' + msgTasa +
+            diffTxt + ' · <strong style="color:#6ee7b7;">Quedará PAGADO ✓</strong>' + trjMsg;
+    } else {
+        prev.innerHTML = 'Abono: <strong style="color:#34d399;">$' + usdAplicado.toFixed(2) + '</strong>' + msgTasa +
+            ' · Quedará pendiente: <strong>$' + nuevoRest.toFixed(2) + '</strong>' + trjMsg;
+    }
 }
 
 function confirmarAbonoPlanificacion() {
@@ -12440,8 +12467,12 @@ function confirmarAbonoPlanificacion() {
         return;
     }
 
+    var chkReal = document.getElementById('modal-plan-abono-monto-real');
+    var esMontoRealFinal = Boolean(chkReal && chkReal.checked && (tipo === 'gasto' || tipo === 'compra'));
+
     var usdEq = (mon === 'VES') ? (montoIn / tasaInfo.valor) : montoIn;
-    var usdAplicado = Math.min(item.restanteUsd, Math.round(usdEq * 100) / 100);
+    var usdEqRed = Math.round(usdEq * 100) / 100;
+    var usdAplicado = esMontoRealFinal ? usdEqRed : Math.min(item.restanteUsd, usdEqRed);
     if (usdAplicado <= 0) {
         alert('Este ítem ya está cubierto en su totalidad.');
         return;
@@ -12454,10 +12485,10 @@ function confirmarAbonoPlanificacion() {
     var trjObj = realTrjId ? tarjetasDisp.find(function(x) { return x.id === realTrjId; }) : null;
     if (realTrjId && typeof aplicarMovimientoEnTarjeta === 'function') {
         var estTrj = trjObj ? calcularEstadoTarjetaEnVivo(trjObj) : null;
-        var usarVesDirecto = (mon === 'VES' && estTrj && estTrj.monedaBase === 'VES' && usdEq <= item.restanteUsd + 0.005);
+        var usarVesDirecto = (mon === 'VES' && estTrj && estTrj.monedaBase === 'VES' && (esMontoRealFinal || usdEq <= item.restanteUsd + 0.005));
         var valMov = usarVesDirecto ? Math.round(montoIn * 100) / 100 : usdAplicado;
         var monMov = usarVesDirecto ? 'VES' : 'USD';
-        var prefNota = tipo === 'compra' ? 'Compra: ' : (tipo === 'deuda' ? 'Pago deuda: ' : 'Abono: ');
+        var prefNota = tipo === 'compra' ? 'Compra: ' : (tipo === 'deuda' ? 'Pago deuda: ' : (esMontoRealFinal ? 'Pago real: ' : 'Abono: '));
         movCard = aplicarMovimientoEnTarjeta(realTrjId, 'retiro', valMov, monMov, prefNota + item.titulo, abonoId);
         if (!movCard) {
             alert('No se pudo descontar de la tarjeta seleccionada (verifica la tasa de cambio o el saldo).');
@@ -12479,7 +12510,7 @@ function confirmarAbonoPlanificacion() {
         tarjetaId: realTrjId || null,
         deltaNativo: movCard ? movCard.deltaNativo : 0,
         deltaUsdRef: movCard ? movCard.deltaUsdRef : 0,
-        nota: nota || (usdAplicado >= item.restanteUsd - 0.009 ? (tipo === 'compra' ? 'Compra realizada' : 'Pago total') : 'Abono parcial'),
+        nota: nota || (esMontoRealFinal ? 'Pago real final' : (usdAplicado >= item.restanteUsd - 0.009 ? (tipo === 'compra' ? 'Compra realizada' : 'Pago total') : 'Abono parcial')),
         fecha: new Date().toISOString()
     };
 
@@ -12492,6 +12523,14 @@ function confirmarAbonoPlanificacion() {
         var targetAbG = esRecAbG ? obtenerORegistrarPagoMesGastoFinanzas(g, mesPlanAb) : g;
         if (!Array.isArray(targetAbG.abonos)) targetAbG.abonos = [];
         targetAbG.abonos.push(abonoObj);
+        if (esMontoRealFinal) {
+            var totalRealG = Math.round((item.abonadoUsd + usdAplicado) * 100) / 100;
+            if (esRecAbG) {
+                targetAbG.montoReal = totalRealG;
+            } else {
+                g.monto = totalRealG;
+            }
+        }
         normalizarAbonosGasto(g, mesPlanAb);
         g.fechaActualizacion = now;
     } else if (tipo === 'deuda') {
@@ -12506,6 +12545,9 @@ function confirmarAbonoPlanificacion() {
         if (!c) return;
         if (!Array.isArray(c.abonos)) c.abonos = [];
         c.abonos.push(abonoObj);
+        if (esMontoRealFinal) {
+            c.monto = Math.round((item.abonadoUsd + usdAplicado) * 100) / 100;
+        }
         normalizarCompraPlanificada(c);
         c.fechaActualizacion = now;
     }
@@ -12554,7 +12596,9 @@ function revertirAbonoPlanificacion(tipo, id, abonoId) {
     var filtrado = arr.filter(function(x) { return x.id !== abonoId; });
     if (tipo === 'gasto') {
         if (esItemRecurrenteMensualReal(obj, true)) {
-            obtenerORegistrarPagoMesGastoFinanzas(obj, mesPlanRev).abonos = filtrado;
+            var regRev = obtenerORegistrarPagoMesGastoFinanzas(obj, mesPlanRev);
+            regRev.abonos = filtrado;
+            if (filtrado.length === 0) delete regRev.montoReal;
         } else {
             obj.abonos = filtrado;
         }

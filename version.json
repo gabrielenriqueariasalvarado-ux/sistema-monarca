@@ -1,5 +1,5 @@
 {
-  "version": "12.06",
+  "version": "12.07",
   "fecha": "2026-12-16",
-  "resumen": "Centro de Estudio, Sesiones conectadas con Skills y Repaso Activo (v12.06): nueva pestaña Sesiones en Conocimiento con cronómetro (Práctica Libre, Pomodoro 25m, Bloque 45m), objetivo y bitácora que suma tiempo y EXP directo a tus Skills (ej: Cuatro), apuntes editables con Método Cornell + Pregunta Flashcard + Ejercicio Práctico, área Música & Instrumentos, Repaso Activo (1d/4d/14d) y acceso rápido '📚 Estudio' desde cada Skill."
+  "resumen": "Pago con Monto Real Final en Finanzas / Planificación (v12.07): nueva opción 'Monto real final (marcar como pagado)' en el modal de pago de gastos programados y compras planificadas; permite ingresar el monto real pagado en Bs. o USD (menor o mayor al estimado), calcula su equivalente en $, descuenta el monto exacto de la tarjeta seleccionada y marca el pago como 100% hecho sin dejar saldo pendiente."
 }
