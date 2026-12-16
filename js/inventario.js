@@ -182,14 +182,37 @@ function actualizarMetricasKpisInventario() {
     });
 
     var unidadesVendidas = 0;
-    var totalIngresos = 0;
+    var totalVendido = 0;
+    var totalCobradoReal = 0;
+    var totalPorCobrarReal = 0;
+    var cuotasPendientesReal = 0;
 
     ventas.forEach(function(v) {
         var cant = Number(v.cantidad) || 0;
         var tot = Number(v.totalVenta) || (cant * (Number(v.precioUnitario) || 0));
         unidadesVendidas += cant;
-        totalIngresos += tot;
+        totalVendido += tot;
+
+        if (v.modalidad === 'credito' && Array.isArray(v.cuotas) && v.cuotas.length > 0) {
+            v.cuotas.forEach(function(c) {
+                var mc = Number(c.monto) || 0;
+                if (c.cobrado) {
+                    totalCobradoReal += mc;
+                } else {
+                    totalPorCobrarReal += mc;
+                    cuotasPendientesReal++;
+                }
+            });
+        } else {
+            totalCobradoReal += tot;
+        }
     });
+
+    // Ocultar barra de filtros de Stock cuando hay 0 productos en inventario
+    var cardFiltrosStock = document.getElementById('inv-stock-filtros-card');
+    if (cardFiltrosStock) {
+        cardFiltrosStock.style.display = (totalProductos > 0) ? 'block' : 'none';
+    }
 
     // Actualizar badges numéricos en cabecera de pestañas
     var bProds = document.getElementById('badge-count-productos');
@@ -201,18 +224,24 @@ function actualizarMetricasKpisInventario() {
     if (bCats) bCats.textContent = cats.length;
     if (bVends) bVends.textContent = ventas.length;
 
-    // Actualizar tarjetas de KPI
+    // Actualizar tarjetas de KPI 2x2 (separando Total Vendido, Cobrado Real y Por Cobrar)
     var elTotalProd = document.getElementById('inv-kpi-total-productos');
     var elTotalStock = document.getElementById('inv-kpi-total-stock');
     var elValorStock = document.getElementById('inv-kpi-valor-stock');
     var elUnidsVend = document.getElementById('inv-kpi-unidades-vendidas');
+    var elTotalVend = document.getElementById('inv-kpi-total-vendido');
     var elTotalIng = document.getElementById('inv-kpi-total-ingresos');
+    var elPorCobCard = document.getElementById('inv-kpi-por-cobrar-card');
+    var elPorCobSub = document.getElementById('inv-kpi-por-cobrar-sub');
 
     if (elTotalProd) elTotalProd.textContent = totalProductos;
     if (elTotalStock) elTotalStock.textContent = totalStock + " unids";
     if (elValorStock) elValorStock.textContent = "$" + valorStock.toFixed(2);
     if (elUnidsVend) elUnidsVend.textContent = unidadesVendidas + " unids";
-    if (elTotalIng) elTotalIng.textContent = "$" + totalIngresos.toFixed(2);
+    if (elTotalVend) elTotalVend.textContent = "Vendido: $" + totalVendido.toFixed(2);
+    if (elTotalIng) elTotalIng.textContent = "$" + totalCobradoReal.toFixed(2);
+    if (elPorCobCard) elPorCobCard.textContent = "$" + totalPorCobrarReal.toFixed(2);
+    if (elPorCobSub) elPorCobSub.textContent = cuotasPendientesReal + (cuotasPendientesReal === 1 ? " cuota pend." : " cuotas pend.");
 
     // KPIs exclusivos de panel Repostería
     var elRepProd = document.getElementById('inv-rep-kpi-productos');
@@ -296,45 +325,22 @@ function renderizarProductosInventario(listaManual, opts) {
         }
         if (esPanelRep) {
             cont.innerHTML = `
-            <div class="card" style="text-align: center; padding: 38px 20px; border-radius: 16px; border: 1.5px dashed rgba(244, 114, 182, 0.35); background: #121725;">
-                <div style="font-size: 42px; margin-bottom: 10px;">🍨</div>
-                <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #f8fafc;">Tu apartado de Repostería está listo</h3>
-                <p style="margin: 6px auto 18px auto; max-width: 470px; font-size: 13px; color: #94a3b8; line-height: 1.45;">
-                    Guarda aquí helados, postres, sabores, envases o insumos (ej: CMC, leche condensada). Todo se reflejará automáticamente en <strong>Labores › Repostería</strong>.
+            <div class="card" style="text-align: center; padding: 32px 18px; border-radius: 16px; border: 1.5px dashed rgba(244, 114, 182, 0.35); background: #121725;">
+                <div style="font-size: 38px; margin-bottom: 8px;">🍨</div>
+                <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc;">Tu apartado de Repostería está listo</h3>
+                <p style="margin: 6px auto 0 auto; max-width: 440px; font-size: 12.5px; color: #94a3b8; line-height: 1.45;">
+                    Guarda helados, postres, envases o insumos con el botón <strong>+ Agregar</strong> arriba. Todo se sincroniza con <strong>Labores › Repostería</strong>.
                 </p>
-                <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-                    <button class="btn-system" onclick="abrirModalNuevaCategoria(null, 'reposteria')" style="background: #0f131d; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); padding: 9px 16px; font-size: 13px; font-weight: 700; border-radius: 10px;">
-                        🏷️ + Crear Categoría Repostería
-                    </button>
-                    <button class="btn-system" onclick="abrirModalNuevoProducto(null, 'catalogo', 'reposteria')" style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: #ffffff; border: none; padding: 9px 18px; font-size: 13px; font-weight: 800; border-radius: 10px;">
-                        🍨 + Agregar Helado / Cosa
-                    </button>
-                </div>
             </div>`;
             return;
         }
-        var tieneCategorias = APP_STATE.inventario.categorias.length > 0;
         cont.innerHTML = `
-        <div class="card" style="text-align: center; padding: 40px 20px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,0.16); background: #121725;">
-            <div style="font-size: 42px; margin-bottom: 12px;">📦</div>
-            <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #f8fafc;">No tienes artículos en inventario</h3>
-            <p style="margin: 6px auto 18px auto; max-width: 460px; font-size: 13px; color: #94a3b8; line-height: 1.45;">
-                ${tieneCategorias 
-                    ? 'Agrega mercancía de tu catálogo o publica cosas personales en Venta Única (ej: una tarjeta de vídeo, laptop o celular) sin crear categorías fijas.' 
-                    : 'Puedes crear categorías de tienda para tu catálogo o agregar directamente un artículo personal en Venta Única.'}
+        <div class="card" style="text-align: center; padding: 34px 18px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,0.16); background: #121725;">
+            <div style="font-size: 38px; margin-bottom: 8px;">📦</div>
+            <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc;">No tienes artículos en inventario</h3>
+            <p style="margin: 6px auto 0 auto; max-width: 440px; font-size: 12.5px; color: #94a3b8; line-height: 1.45;">
+                Usa el botón <strong>+ Agregar</strong> arriba para registrar un producto de catálogo o publicar una <strong>Venta Única</strong>.
             </p>
-            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-                ${!tieneCategorias ? `
-                <button class="btn-system" onclick="abrirModalNuevaCategoria()" style="background: #121725; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.14); padding: 9px 16px; font-size: 13px; font-weight: 700; border-radius: 10px;">
-                    🏷️ Crear Categoría
-                </button>` : ''}
-                <button class="btn-system" onclick="abrirModalNuevoProducto(null, 'venta_unica')" style="background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); padding: 9px 18px; font-size: 13px; font-weight: 700; border-radius: 10px;">
-                    ✨ + Venta Única
-                </button>
-                <button class="btn-system" onclick="abrirModalNuevoProducto(null, 'catalogo')" style="background: #111827; color: #ffffff; border: 1px solid rgba(255,255,255,0.18); padding: 9px 18px; font-size: 13px; font-weight: 700; border-radius: 10px;">
-                    ➕ + Nuevo Producto
-                </button>
-            </div>
         </div>`;
         return;
     }
@@ -1372,15 +1378,12 @@ function renderizarCategoriasInventario() {
 
     if (!cats || cats.length === 0) {
         cont.innerHTML = `
-        <div class="card" style="text-align: center; padding: 40px 20px; border-radius: 16px; border: 1.5px dashed #d1d5db; background: #121725;">
-            <div style="font-size: 42px; margin-bottom: 12px;">🏷️</div>
-            <h3 style="margin: 0; font-size: 17px; font-weight: 800; color: #f8fafc;">No tienes categorías creadas</h3>
-            <p style="margin: 6px auto 18px auto; max-width: 440px; font-size: 13px; color: #6b7280; line-height: 1.45;">
-                Crea categorías para organizar tu catálogo (ej: "Franelas", "Shorts" en General o "Helados", "Postres" en Repostería).
+        <div class="card" style="text-align: center; padding: 34px 18px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,0.16); background: #121725;">
+            <div style="font-size: 38px; margin-bottom: 8px;">🏷️</div>
+            <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc;">No tienes categorías creadas</h3>
+            <p style="margin: 6px auto 0 auto; max-width: 440px; font-size: 12.5px; color: #94a3b8; line-height: 1.45;">
+                Usa el botón <strong>+ Agregar</strong> arriba para crear tu primera categoría (ej: Franelas, Helados, Insumos).
             </p>
-            <button class="btn-system" onclick="abrirModalNuevaCategoria()" style="background: #111827; color: #ffffff; border: 1px solid #111827; padding: 9px 18px; font-size: 13px; font-weight: 700; border-radius: 10px;">
-                🏷️ + Crear Primera Categoría
-            </button>
         </div>`;
         return;
     }
@@ -1407,14 +1410,13 @@ function renderizarCategoriasInventario() {
                     </div>
                 </div>
             </div>
-            <div style="display: flex; gap: 6px; flex-shrink: 0;">
-                <button type="button" onclick="abrirModalNuevaCategoria('${cat.id}')" style="border: 1px solid rgba(255, 255, 255, 0.08); background: #121725; color: #cbd5e1; padding: 6px 10px; font-size: 11.5px; font-weight: 700; border-radius: 7px; cursor: pointer;" title="Editar categoría">
-                    ✏️
-                </button>
-                <button type="button" onclick="eliminarCategoriaInventario('${cat.id}')" style="border: 1px solid rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.1); color: #f87171; padding: 6px 10px; font-size: 11.5px; font-weight: 700; border-radius: 7px; cursor: pointer;" title="Eliminar categoría">
-                    🗑️
-                </button>
-            </div>
+            <details class="ep-row-menu">
+                <summary class="ep-row-menu-btn" title="Opciones">⋮</summary>
+                <div class="ep-row-menu-pop">
+                    <button type="button" class="ep-row-menu-item" onclick="abrirModalNuevaCategoria('${cat.id}')">✏️ Editar</button>
+                    <button type="button" class="ep-row-menu-item is-danger" onclick="eliminarCategoriaInventario('${cat.id}')">🗑️ Eliminar</button>
+                </div>
+            </details>
         </div>`;
     });
 
@@ -2265,27 +2267,36 @@ function _construirHtmlTarjetaVentaInv(venta) {
             </div>
             <div style="display: flex; flex-direction: column; gap: 6px;">`;
 
+        var hoyIsoInv = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
         cuotas.forEach(function(cq) {
             var yaCobrada = !!cq.cobrado;
+            var esVencidaCuota = (!yaCobrada && cq.fecha && /^\d{4}-\d{2}-\d{2}$/.test(String(cq.fecha)) && String(cq.fecha) < hoyIsoInv);
             var mMonto = (Number(cq.monto) || 0).toFixed(2);
             var labelParteVendidos = (cuotas.length === 1) ? 'Parte Única' : `Parte ${cq.numero}`;
             var badgeTarjetaCuota = (yaCobrada && cq.tarjetaTitulo)
                 ? `<span style="font-size: 10px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.28); padding: 2px 6px; border-radius: 5px;">💳 ${escaparHTMLInv(cq.tarjetaTitulo)}</span>`
                 : '';
+            var badgeEstadoCuota = yaCobrada
+                ? `<span style="font-size: 10.5px; font-weight: 800; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 7px; border-radius: 5px;">✅ Cobrada</span>`
+                : (esVencidaCuota
+                    ? `<span style="font-size: 10.5px; font-weight: 800; color: #fca5a5; background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.4); padding: 2px 7px; border-radius: 5px;">🚨 Vencida</span>`
+                    : `<span style="font-size: 10.5px; font-weight: 700; color: #fbbf24; background: rgba(245, 158, 11, 0.12); padding: 2px 7px; border-radius: 5px;">⏳ Pendiente</span>`);
+
             htmlCuotasBloque += `
-            <div class="cuota-card-vendidos ${yaCobrada ? 'cobrada' : 'pendiente'}">
-                <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
-                    <span style="font-size: 12px; font-weight: 800; color: #f8fafc;">${labelParteVendidos}: $${mMonto}</span>
-                    <span style="font-size: 10.5px; color: #94a3b8;">📅 ${escaparHTMLInv(cq.fecha)}</span>
-                    ${badgeTarjetaCuota}
+            <div class="cuota-card-vendidos ${yaCobrada ? 'cobrada' : 'pendiente'}" style="flex-direction: column; align-items: stretch; gap: 7px; ${esVencidaCuota ? 'border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.06);' : ''}">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
+                        <span style="font-size: 12px; font-weight: 800; color: #f8fafc;">${labelParteVendidos}: $${mMonto}</span>
+                        <span style="font-size: 10.5px; color: ${esVencidaCuota ? '#fca5a5' : '#94a3b8'}; font-weight: ${esVencidaCuota ? '700' : '500'};">📅 ${escaparHTMLInv(cq.fecha)}</span>
+                        ${badgeTarjetaCuota}
+                    </div>
+                    ${badgeEstadoCuota}
                 </div>
-                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 6px;">
                     ${yaCobrada
-                        ? `<span style="font-size: 10.5px; font-weight: 800; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 7px; border-radius: 5px;">✅ Cobrada</span>
-                           <button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroCuotaVentaUI('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Desmarcar cobro de esta cuota">↩</button>`
-                        : `<span style="font-size: 10.5px; font-weight: 700; color: #fbbf24; background: rgba(245, 158, 11, 0.12); padding: 2px 7px; border-radius: 5px;">⏳ Pendiente</span>
-                           <button type="button" class="btn-cobro-wa-fin is-compact" onclick="abrirCobroWhatsAppDesdeCuotaInventario('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Enviar cobro amable y datos de tarjeta por WhatsApp">💬 WA</button>
-                           <button type="button" class="btn-cobrar-ingreso" onclick="cobrarCuotaVentaUI('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Cobrar cuota (elige a qué tarjeta se añade)">💰 Cobrar</button>`
+                        ? `<button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" style="margin-left:auto;" onclick="deshacerCobroCuotaVentaUI('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Desmarcar cobro de esta cuota">↩ Deshacer</button>`
+                        : `<button type="button" class="btn-cobro-wa-fin is-compact" style="flex:1; justify-content:center;" onclick="abrirCobroWhatsAppDesdeCuotaInventario('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Enviar cobro por WhatsApp">💬 WA</button>
+                           <button type="button" class="btn-cobrar-ingreso" style="flex:1.4; justify-content:center;" onclick="cobrarCuotaVentaUI('${escaparHTMLInv(venta.id)}', '${escaparHTMLInv(cq.id)}')" title="Cobrar cuota (elige a qué tarjeta se añade)">💰 Cobrar</button>`
                     }
                 </div>
             </div>`;
@@ -2329,27 +2340,26 @@ function _construirHtmlTarjetaVentaInv(venta) {
                 </div>
             </div>
 
-            <div style="text-align: right; flex-shrink: 0;">
-                <div style="font-size: 19px; font-weight: 900; color: ${ev.estaCobrada ? '#34d399' : '#fbbf24'}; font-variant-numeric: tabular-nums;">
-                    $${total.toFixed(2)}
+            <div style="display: flex; align-items: flex-start; gap: 6px; flex-shrink: 0;">
+                <div style="text-align: right;">
+                    <div style="font-size: 19px; font-weight: 900; color: ${ev.estaCobrada ? '#34d399' : '#fbbf24'}; font-variant-numeric: tabular-nums;">
+                        $${total.toFixed(2)}
+                    </div>
+                    <div style="font-size: 10.5px; font-weight: 800; color: ${ev.estaCobrada ? '#6ee7b7' : '#fde68a'};">
+                        ${ev.estaCobrada ? '✅ Cobrado' : ('⏳ Falta $' + ev.pendiente.toFixed(2))}
+                    </div>
                 </div>
-                <div style="font-size: 10.5px; font-weight: 800; color: ${ev.estaCobrada ? '#6ee7b7' : '#fde68a'};">
-                    ${ev.estaCobrada ? '✅ Cobrado' : ('⏳ Falta $' + ev.pendiente.toFixed(2))}
-                </div>
+                <details class="ep-row-menu">
+                    <summary class="ep-row-menu-btn" title="Opciones de venta">⋮</summary>
+                    <div class="ep-row-menu-pop">
+                        <button type="button" class="ep-row-menu-item is-danger" onclick="anularVentaInventario('${escaparHTMLInv(venta.id)}')">↩ Revertir (+${cant} stock)</button>
+                    </div>
+                </details>
             </div>
         </div>
 
         ${obsHtml}
         ${htmlCuotasBloque}
-
-        <div style="display: flex; justify-content: flex-end; margin-top: 2px;">
-            <button type="button"
-                    onclick="anularVentaInventario('${escaparHTMLInv(venta.id)}')"
-                    style="border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255,255,255,0.03); color: #94a3b8; padding: 4px 9px; font-size: 10.5px; font-weight: 700; border-radius: 7px; cursor: pointer;"
-                    title="Anular venta y reincorporar las unidades al stock">
-                ↩ Revertir Venta (+${cant} stock)
-            </button>
-        </div>
     </div>`;
 }
 
@@ -2820,6 +2830,12 @@ function actualizarGraficaCobrosCreditoInventario() {
     var elBadgePico = document.getElementById('badge-pico-reinversion');
 
     if (elTotal) elTotal.innerText = '$' + totalPendiente.toFixed(2);
+    var elSumPill = document.getElementById('inv-proyeccion-summary-pill');
+    if (elSumPill) {
+        var hoyIsoPr = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
+        var vencidasPr = Object.keys(cuotasPorFecha).filter(function(fk) { return /^\d{4}-\d{2}-\d{2}$/.test(fk) && fk < hoyIsoPr; }).length;
+        elSumPill.innerHTML = 'Por cobrar: $' + totalPendiente.toFixed(2) + ' · ' + cuotasPendientesCount + (cuotasPendientesCount === 1 ? ' cuota' : ' cuotas') + (vencidasPr > 0 ? ' · <span style="color:#f87171;">Vencidas</span>' : '') + ' ▾';
+    }
     if (elCount) elCount.innerText = cuotasPendientesCount + ' ' + (cuotasPendientesCount === 1 ? 'cuota' : 'cuotas');
 
     var fechasOrdenadas = Object.keys(cuotasPorFecha).sort(function(a, b) {
@@ -2996,3 +3012,44 @@ if (typeof window !== 'undefined') {
     window.ajustarStockRapido = ajustarStockRapido;
 }
 
+
+
+// ==========================================================================
+// BOTÓN CONTEXTUAL "+ AGREGAR" DE ALMACÉN & VENTAS (v12.01)
+// ==========================================================================
+function abrirAccionAgregarInventarioContextual() {
+    var tab = (typeof TAB_INVENTARIO_ACTIVA !== 'undefined' && TAB_INVENTARIO_ACTIVA) ? TAB_INVENTARIO_ACTIVA : 'productos';
+    if (tab === 'categorias') {
+        abrirModalNuevaCategoria();
+        return;
+    }
+    var prev = document.getElementById('modal-inv-agregar-contextual');
+    if (prev) prev.remove();
+    var esRep = (tab === 'reposteria');
+    var ov = document.createElement('div');
+    ov.id = 'modal-inv-agregar-contextual';
+    ov.className = 'modal-overlay';
+    ov.style.cssText = 'display:flex; z-index:100060;';
+    ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
+    ov.innerHTML = `
+        <div class="modal-system-window" style="max-width:360px; width:92%;">
+            <div class="modal-system-header">
+                <h2 style="margin:0; font-size:14px; font-weight:800; color:#f8fafc;">➕ AGREGAR EN ${esRep ? 'REPOSTERÍA' : 'ALMACÉN'}</h2>
+                <button type="button" class="modal-close-btn" onclick="document.getElementById('modal-inv-agregar-contextual').remove()">&times;</button>
+            </div>
+            <div class="modal-system-body" style="padding:14px 16px; display:flex; flex-direction:column; gap:8px;">
+                ${esRep ? `
+                    <button type="button" class="btn-system" style="margin:0; justify-content:center; background:linear-gradient(135deg,#ec4899,#db2777); border:none;" onclick="document.getElementById('modal-inv-agregar-contextual').remove(); abrirModalNuevoProducto(null, 'catalogo', 'reposteria');">🍨 + Producto de Repostería</button>
+                    <button type="button" class="btn-back-system" style="margin:0; justify-content:center;" onclick="document.getElementById('modal-inv-agregar-contextual').remove(); abrirModalNuevaCategoria(null, 'reposteria');">🏷️ + Categoría de Repostería</button>
+                ` : `
+                    <button type="button" class="btn-system" style="margin:0; justify-content:center;" onclick="document.getElementById('modal-inv-agregar-contextual').remove(); abrirModalNuevoProducto(null, 'catalogo');">📦 + Nuevo Producto (Catálogo)</button>
+                    <button type="button" class="btn-back-system" style="margin:0; justify-content:center; color:#7dd3fc; border-color:rgba(56,189,248,0.35);" onclick="document.getElementById('modal-inv-agregar-contextual').remove(); abrirModalNuevoProducto(null, 'venta_unica');">✨ + Venta Única Personal</button>
+                    <button type="button" class="btn-back-system" style="margin:0; justify-content:center;" onclick="document.getElementById('modal-inv-agregar-contextual').remove(); abrirModalNuevaCategoria();">🏷️ + Nueva Categoría</button>
+                `}
+            </div>
+        </div>`;
+    document.body.appendChild(ov);
+}
+if (typeof window !== 'undefined') {
+    window.abrirAccionAgregarInventarioContextual = abrirAccionAgregarInventarioContextual;
+}

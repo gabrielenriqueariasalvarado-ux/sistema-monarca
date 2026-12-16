@@ -1,5 +1,5 @@
 {
-  "version": "12.00",
+  "version": "12.01",
   "fecha": "2026-12-15",
-  "resumen": "Rediseño Móvil y Limpieza Integral de Finanzas (v12.00): tira colapsable de Dinero Actual en Cuentas, cabecera compacta con Mes y Tasas, Resumen en cuadrícula 2x2 separado de Deuda Activa Global, gráfica 50/40/10 bajo demanda en móvil, Movimientos con switch Entradas | Salidas y botón unificado + Registrar, Calendario con puntos de color en móvil y Cal. Principal →, Deudas con borrado en menú ⋯, y Tarjetas colapsables de 1 columna sin KPIs duplicados ni X rojas expuestas."
+  "resumen": "Rediseño Móvil de Almacén & Ventas + Fix Cobrado Real vs Por Cobrar (v12.01): renombrado en menú a 'Almacén & Ventas', 4 KPIs en cuadrícula 2x2 separando Vendido ($54) de Cobrado Real ($26) y Por Cobrar ($28), Proyección de Cobros movida dentro de Vendidos colapsada por defecto con fechas pasadas marcadas como Vencidas, botón único contextual + Agregar, filtros de Stock compactados en botón ⚙ Filtros (y ocultos en stock 0), cuotas reorganizadas en 2 filas en móvil y acciones destructivas (Revertir Venta / Eliminar Categoría) dentro de menú ⋮."
 }

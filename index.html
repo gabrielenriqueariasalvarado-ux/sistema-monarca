@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.00">
+    <link rel="stylesheet" href="style.css?v=12.01">
 </head>
 <body>
 
@@ -206,7 +206,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v12.00</span>
+                    <span id="home-ver-local" class="home-metric-val">v12.01</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -252,7 +252,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v12.00</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v12.01</div>
                     </div>
                 </div>
             </div>
@@ -446,17 +446,17 @@
                 </div>
             </div>
 
-            <!-- 12. INVENTARIO -->
+            <!-- 12. ALMACÉN & VENTAS -->
             <div class="menu-card" onclick="cambiarVista('vista-inventario')">
                 <div class="menu-card-top">
                     <div class="menu-icon">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
                     </div>
-                    <span class="menu-badge">VAULT</span>
+                    <span class="menu-badge">ALMACÉN</span>
                 </div>
                 <div>
-                    <h3>Inventario</h3>
-                    <p>Loot, Ítems & Recompensas</p>
+                    <h3>Almacén &amp; Ventas</h3>
+                    <p>Almacén, Stock &amp; Ventas</p>
                 </div>
                 <div class="menu-card-footer">
                     <span class="menu-card-arrow">Acceder →</span>
@@ -1038,7 +1038,7 @@
         </div>
     </div>
 
-    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v12.00) -->
+    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v12.01) -->
     <div id="vista-papeles" class="tab-content" style="padding-bottom: 100px;">
         <button type="button" class="btn-back-system" onclick="cambiarVista('vista-perfil')">
             <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
@@ -4690,7 +4690,7 @@
         </div>
     </div>
 
-    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v12.00) -->
+    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v12.01) -->
     <div id="vista-subapp-aleatorios" class="tab-content" style="padding-bottom: 100px;">
         <button class="btn-back-system" onclick="cambiarVista('vista-labores')">
             <span style="font-size: 16px;">◀</span> VOLVER A LABORES
@@ -4833,103 +4833,43 @@
     </div>
 
     <!-- VISTA: INVENTARIO (CONTROL DE PRODUCTOS, CATEGORÍAS & VENTAS) -->
-    <div id="vista-inventario" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
-
-        <!-- CABECERA DEL MÓDULO -->
-        <div class="card" style="margin-bottom: 18px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 44px; height: 44px; border-radius: 12px; background: #111827; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;">
-                        📦
-                    </div>
-                    <div>
-                        <h2 style="margin: 0; font-size: 20px; font-weight: 800; color: #f8fafc; letter-spacing: -0.3px;">
-                            INVENTARIO & VENTAS
-                        </h2>
-                        <p style="margin: 3px 0 0 0; font-size: 12.5px; color: #6b7280;">
-                            Control de catálogo, artículos en venta única, stock y ventas con observaciones.
-                        </p>
-                    </div>
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button class="btn-system" onclick="abrirModalNuevaCategoria()" style="background: #0f131d; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.1); padding: 8px 14px; font-size: 12.5px; font-weight: 700; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px;">
-                        <span>🏷️</span> + Nueva Categoría
-                    </button>
-                    <button class="btn-system" onclick="abrirModalNuevoProducto(null, 'venta_unica')" style="background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); padding: 8px 14px; font-size: 12.5px; font-weight: 700; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px;">
-                        <span>✨</span> + Venta Única
-                    </button>
-                    <button class="btn-system" onclick="abrirModalNuevoProducto(null, 'catalogo')" style="background: #111827; color: #ffffff; border: 1px solid #111827; padding: 8px 16px; font-size: 12.5px; font-weight: 700; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px;">
-                        <span>➕</span> + Nuevo Producto
-                    </button>
-                </div>
+    <div id="vista-inventario" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header" style="margin-bottom: 10px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <span aria-hidden="true">◀</span>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">📦 Almacén &amp; Ventas</h2>
             </div>
-
-            <!-- TARJETAS DE MÉTRICAS GENERALES (KPIS) -->
-            <div class="inventario-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 18px;">
-                <div class="inventario-kpi-card" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px 14px;">
-                    <span style="font-size: 11px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Productos Únicos</span>
-                    <div id="inv-kpi-total-productos" style="font-size: 22px; font-weight: 800; color: #f8fafc; margin-top: 2px;">0</div>
-                </div>
-                <div class="inventario-kpi-card" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px 14px;">
-                    <span style="font-size: 11px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Unidades en Stock</span>
-                    <div id="inv-kpi-total-stock" style="font-size: 22px; font-weight: 800; color: #f8fafc; margin-top: 2px;">0</div>
-                </div>
-                <div class="inventario-kpi-card" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px 14px;">
-                    <span style="font-size: 11px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Valor del Stock</span>
-                    <div id="inv-kpi-valor-stock" style="font-size: 22px; font-weight: 800; color: #f8fafc; margin-top: 2px;">$0.00</div>
-                </div>
-                <div class="inventario-kpi-card" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px 14px;">
-                    <span style="font-size: 11px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Unidades Vendidas</span>
-                    <div id="inv-kpi-unidades-vendidas" style="font-size: 22px; font-weight: 800; color: #f8fafc; margin-top: 2px;">0</div>
-                </div>
-                <div class="inventario-kpi-card" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px 14px;">
-                    <span style="font-size: 11px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">Total Recaudado</span>
-                    <div id="inv-kpi-total-ingresos" style="font-size: 22px; font-weight: 800; color: #f8fafc; margin-top: 2px;">$0.00</div>
-                </div>
-            </div>
+            <button type="button" class="btn-system" onclick="abrirAccionAgregarInventarioContextual()" style="margin: 0; padding: 7px 13px; font-size: 12px; font-weight: 800; border-radius: 9px; flex-shrink: 0;">
+                + Agregar
+            </button>
         </div>
 
-        <!-- PROYECCIÓN DE COBROS A CRÉDITO Y REINVERSIÓN (v10.29) -->
-        <div id="panel-kpi-cobros-credito" class="card" style="margin-top: -6px; margin-bottom: 20px; padding: 16px 18px; border: 1px solid rgba(56, 189, 248, 0.25); background: linear-gradient(145deg, #0b1120 0%, #0d1527 100%); border-radius: 16px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                <div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <span style="font-size: 16px;">📈</span>
-                        <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: #f8fafc; letter-spacing: 0.3px;">PROYECCIÓN DE COBROS A CRÉDITO</h4>
-                        <span id="badge-pico-reinversion" style="font-size: 11px; font-weight: 700; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 8px; border-radius: 6px;">Cargando...</span>
-                    </div>
-                    <p style="margin: 4px 0 0 0; font-size: 11.5px; color: #94a3b8;">Volumen de clientes y dinero por cobrar por día para planificar tu reinversión de capital.</p>
-                </div>
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <button id="btn-toggle-grafico-cobros" class="btn-system" onclick="toggleGraficaCobrosCredito()" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); padding: 5px 12px; font-size: 11.5px; font-weight: 700; border-radius: 7px; cursor: pointer;">
-                        ▲ Ocultar
-                    </button>
-                </div>
+        <!-- 4 KPIs SIMÉTRICOS EN CUADRÍCULA 2x2 (SEPARANDO COBRADO REAL VS POR COBRAR) -->
+        <div class="inventario-kpi-grid lab-kpi-grid-2x2" style="gap: 8px; margin-bottom: 14px;">
+            <div class="inventario-kpi-card" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); border-top: 2px solid #38bdf8; border-radius: 12px; padding: 11px 12px;">
+                <span style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase;">Stock</span>
+                <div id="inv-kpi-total-stock" style="font-size: 17px; font-weight: 800; color: #f8fafc; margin-top: 2px;">0 unids</div>
+                <div id="inv-kpi-valor-stock" style="font-size: 11px; color: #7dd3fc; font-weight: 700;">$0.00</div>
             </div>
-
-            <!-- Mini métricas de crédito -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 12px;">
-                <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 10px 12px;">
-                    <span style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Por Cobrar Total</span>
-                    <div id="inv-kpi-total-credito-pendiente" style="font-size: 17px; font-weight: 800; color: #38bdf8; margin-top: 2px;">$0.00</div>
-                </div>
-                <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 10px 12px;">
-                    <span style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Cuotas Pendientes</span>
-                    <div id="inv-kpi-cuotas-pendientes-count" style="font-size: 17px; font-weight: 800; color: #f8fafc; margin-top: 2px;">0 cuotas</div>
-                </div>
-                <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 10px; padding: 10px 12px;">
-                    <span style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase;">Mayor Cobro en 1 Día</span>
-                    <div id="inv-kpi-mayor-monto-dia" style="font-size: 17px; font-weight: 800; color: #10b981; margin-top: 2px;">$0.00</div>
-                </div>
+            <div class="inventario-kpi-card" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); border-top: 2px solid #a855f7; border-radius: 12px; padding: 11px 12px;">
+                <span style="font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase;">Vendidos</span>
+                <div id="inv-kpi-unidades-vendidas" style="font-size: 17px; font-weight: 800; color: #f8fafc; margin-top: 2px;">0 unids</div>
+                <div id="inv-kpi-total-vendido" style="font-size: 11px; color: #c084fc; font-weight: 700;">Vendido: $0.00</div>
             </div>
-
-            <!-- Canvas de la gráfica -->
-            <div id="contenedor-canvas-cobros-credito" style="margin-top: 14px; height: 180px; position: relative;">
-                <canvas id="graficoCobrosCredito"></canvas>
+            <div class="inventario-kpi-card" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); border-top: 2px solid #10b981; border-radius: 12px; padding: 11px 12px;">
+                <span style="font-size: 10px; font-weight: 800; color: #34d399; text-transform: uppercase;">Cobrado Real</span>
+                <div id="inv-kpi-total-ingresos" style="font-size: 18px; font-weight: 900; color: #34d399; margin-top: 2px;">$0.00</div>
+                <div style="font-size: 10.5px; color: #64748b;">En mano / cuenta</div>
             </div>
+            <div class="inventario-kpi-card" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); border-top: 2px solid #f59e0b; border-radius: 12px; padding: 11px 12px;">
+                <span style="font-size: 10px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">Por Cobrar</span>
+                <div id="inv-kpi-por-cobrar-card" style="font-size: 18px; font-weight: 900; color: #fbbf24; margin-top: 2px;">$0.00</div>
+                <div id="inv-kpi-por-cobrar-sub" style="font-size: 10.5px; color: #94a3b8;">0 cuotas pend.</div>
+            </div>
+            <span id="inv-kpi-total-productos" style="display:none;">0</span>
         </div>
 
         <!-- SELECTOR DE PESTAÑAS (PRODUCTOS EN STOCK, REPOSTERÍA, CATEGORÍAS, VENDIDOS) -->
@@ -4962,31 +4902,32 @@
 
         <!-- PANEL 1: PRODUCTOS EN STOCK -->
         <div id="panel-inv-productos" class="panel-inv-tab">
-            <div class="card" style="margin-bottom: 16px; padding: 14px 18px;">
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
-                    <div style="flex: 1; min-width: 220px;">
-                        <input type="text" id="inv-filtro-busqueda" class="finanzas-input-clean" placeholder="🔍 Buscar producto, detalle o estado..." oninput="filtrarProductosInventario()" style="width: 100%; box-sizing: border-box; padding: 9px 14px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
-                    </div>
-                    <div class="inv-filtros-selects" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                        <select id="inv-filtro-apartado" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: auto; max-width: 100%; padding: 9px 12px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
-                            <option value="todos">🏬 Todo el Almacén</option>
-                            <option value="general">🛍️ General / Tienda</option>
-                            <option value="reposteria">🍨 Repostería & Helados</option>
-                        </select>
-                        <select id="inv-filtro-tipo" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: auto; max-width: 100%; padding: 9px 12px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
-                            <option value="todos">📦 Todo tipo</option>
-                            <option value="catalogo">🛍️ Catálogo</option>
-                            <option value="venta_unica">✨ Ventas Únicas</option>
-                        </select>
-                        <select id="inv-filtro-categoria" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: auto; max-width: 100%; padding: 9px 12px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
-                            <option value="todas">🏷️ Todas las categorías</option>
-                        </select>
-                        <select id="inv-filtro-stock" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: auto; max-width: 100%; padding: 9px 12px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
-                            <option value="todos">📦 Todo el stock</option>
-                            <option value="disponible">● Disponibles (>0)</option>
-                            <option value="agotado">✅ Agotados / Vendidos (0)</option>
-                        </select>
-                    </div>
+            <div id="inv-stock-filtros-card" class="card" style="margin-bottom: 12px; padding: 10px 12px;">
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="text" id="inv-filtro-busqueda" class="finanzas-input-clean" placeholder="🔍 Buscar producto..." oninput="filtrarProductosInventario()" style="flex: 1; min-width: 0; box-sizing: border-box; padding: 8px 12px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
+                    <button type="button" class="btn-sync-action btn-sync-light" style="padding: 8px 11px; font-size: 12px; white-space: nowrap; flex-shrink: 0;" onclick="var f=document.getElementById('inv-filtros-selects-drawer'); if(f) f.style.display=(f.style.display==='none'?'grid':'none');">
+                        ⚙ Filtros
+                    </button>
+                </div>
+                <div id="inv-filtros-selects-drawer" class="inv-filtros-selects" style="display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 8px;">
+                    <select id="inv-filtro-apartado" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: 100%; padding: 8px 10px; font-size: 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
+                        <option value="todos">🏬 Todo el Almacén</option>
+                        <option value="general">🛍️ General / Tienda</option>
+                        <option value="reposteria">🍨 Repostería</option>
+                    </select>
+                    <select id="inv-filtro-tipo" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: 100%; padding: 8px 10px; font-size: 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
+                        <option value="todos">📦 Todo tipo</option>
+                        <option value="catalogo">🛍️ Catálogo</option>
+                        <option value="venta_unica">✨ Ventas Únicas</option>
+                    </select>
+                    <select id="inv-filtro-categoria" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: 100%; padding: 8px 10px; font-size: 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
+                        <option value="todas">🏷️ Todas las categorías</option>
+                    </select>
+                    <select id="inv-filtro-stock" class="finanzas-input-clean" onchange="filtrarProductosInventario()" style="width: 100%; padding: 8px 10px; font-size: 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
+                        <option value="todos">📦 Todo el stock</option>
+                        <option value="disponible">● Disponibles (&gt;0)</option>
+                        <option value="agotado">✅ Agotados (0)</option>
+                    </select>
                 </div>
             </div>
 
@@ -5008,14 +4949,8 @@
                         </p>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" class="btn-system" onclick="cambiarVista('vista-subapp-reposteria')" style="background: rgba(255, 255, 255, 0.06); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.32); padding: 8px 13px; font-size: 12px; font-weight: 700; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                            <span>💼</span> Ir a Labores › Repostería
-                        </button>
-                        <button type="button" class="btn-system" onclick="abrirModalNuevaCategoria(null, 'reposteria')" style="background: #0f131d; color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.12); padding: 8px 13px; font-size: 12px; font-weight: 700; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                            <span>🏷️</span> + Cat. Repostería
-                        </button>
-                        <button type="button" class="btn-system" onclick="abrirModalNuevoProducto(null, 'catalogo', 'reposteria')" style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); color: #ffffff; border: none; padding: 8px 15px; font-size: 12.5px; font-weight: 800; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
-                            <span>🍨</span> + Agregar Helado / Cosa
+                        <button type="button" class="btn-system" onclick="cambiarVista('vista-subapp-reposteria')" style="background: rgba(255, 255, 255, 0.06); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.32); padding: 7px 12px; font-size: 12px; font-weight: 700; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+                            <span>💼</span> Labores › Repostería →
                         </button>
                     </div>
                 </div>
@@ -5053,30 +4988,43 @@
 
         <!-- PANEL 2: CATEGORÍAS -->
         <div id="panel-inv-categorias" class="panel-inv-tab" style="display: none;">
-            <div class="card" style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                <div>
-                    <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc;">Gestor de Categorías</h3>
-                    <p style="margin: 2px 0 0 0; font-size: 12px; color: #6b7280;">Crea líneas de productos (ej: Franela, Helados, Postres, Insumos) para clasificar tu catálogo.</p>
-                </div>
-                <button class="btn-system" onclick="abrirModalNuevaCategoria()" style="background: #111827; color: #ffffff; border: 1px solid #111827; padding: 8px 14px; font-size: 12.5px; font-weight: 700; border-radius: 9px;">
-                    <span>🏷️</span> + Crear Categoría
-                </button>
-            </div>
             <div id="contenedor-categorias-inventario"></div>
         </div>
 
-        <!-- PANEL 3: VENDIDOS (HISTORIAL DE VENTAS) -->
+        <!-- PANEL 3: VENDIDOS (HISTORIAL DE VENTAS + PROYECCIÓN COLAPSABLE) -->
         <div id="panel-inv-vendidos" class="panel-inv-tab" style="display: none;">
-            <div class="card" style="margin-bottom: 16px; padding: 14px 18px;">
-                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
-                    <div>
-                        <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc;">Historial de Ventas Realizadas</h3>
-                        <p style="margin: 2px 0 0 0; font-size: 12px; color: #6b7280;">Registro cronológico de productos vendidos con sus respectivas observaciones.</p>
+            <!-- PROYECCIÓN DE COBROS A CRÉDITO COLAPSADA POR DEFECTO DENTRO DE VENDIDOS -->
+            <details id="panel-kpi-cobros-credito" class="ep-history-details" style="margin-bottom: 12px; border-color: rgba(56, 189, 248, 0.3); background: linear-gradient(145deg, #0b1120 0%, #0d1527 100%);">
+                <summary class="ep-history-summary">
+                    <span>📈 Proyección de Cobros</span>
+                    <span id="inv-proyeccion-summary-pill" style="font-size: 11.5px; color: #38bdf8; font-weight: 800;">Por cobrar: $0.00 · 0 cuotas ▾</span>
+                </summary>
+                <div style="margin-top: 12px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+                        <span id="badge-pico-reinversion" style="font-size: 11px; font-weight: 700; background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.4); padding: 3px 8px; border-radius: 6px;">Cargando...</span>
                     </div>
-                    <div style="min-width: 200px;">
-                        <input type="text" id="inv-filtro-busqueda-ventas" class="finanzas-input-clean" placeholder="🔍 Buscar en ventas u observaciones..." oninput="filtrarVentasInventario()" style="width: 100%; box-sizing: border-box; padding: 9px 14px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
+                    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px;">
+                        <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 9px; padding: 8px;">
+                            <span style="font-size: 9.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">Por Cobrar</span>
+                            <div id="inv-kpi-total-credito-pendiente" style="font-size: 15px; font-weight: 800; color: #38bdf8;">$0.00</div>
+                        </div>
+                        <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 9px; padding: 8px;">
+                            <span style="font-size: 9.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">Cuotas</span>
+                            <div id="inv-kpi-cuotas-pendientes-count" style="font-size: 15px; font-weight: 800; color: #f8fafc;">0</div>
+                        </div>
+                        <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 9px; padding: 8px;">
+                            <span style="font-size: 9.5px; font-weight: 700; color: #64748b; text-transform: uppercase;">Mayor Día</span>
+                            <div id="inv-kpi-mayor-monto-dia" style="font-size: 15px; font-weight: 800; color: #10b981;">$0.00</div>
+                        </div>
+                    </div>
+                    <div id="contenedor-canvas-cobros-credito" style="height: 170px; position: relative;">
+                        <canvas id="graficoCobrosCredito"></canvas>
                     </div>
                 </div>
+            </details>
+
+            <div style="margin-bottom: 12px;">
+                <input type="text" id="inv-filtro-busqueda-ventas" class="finanzas-input-clean" placeholder="🔍 Buscar en ventas u observaciones..." oninput="filtrarVentasInventario()" style="width: 100%; box-sizing: border-box; padding: 9px 14px; font-size: 13px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); background: #0f131d;">
             </div>
             <div id="contenedor-ventas-inventario"></div>
         </div>
@@ -5443,7 +5391,7 @@
         </div>
     </div>
 
-    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v12.00) -->
+    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v12.01) -->
     <div id="vista-curriculum" class="tab-content">
         <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
             <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
@@ -7149,7 +7097,7 @@
                     </div>
                 </div>
 
-                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v12.00) -->
+                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v12.01) -->
                 <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 12px; margin-bottom: 14px;">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;">
                         <button type="button" id="btn-reg-modo-horario" class="btn-modalidad-pill active" onclick="cambiarModoHorarioRegistroJornada('horario')" style="padding: 7px 8px; font-size: 11.5px;">🕐 Por Horario (Break)</button>
@@ -9016,30 +8964,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.00"></script>
-    <script src="js/permisos.js?v=12.00"></script>
-    <script src="js/perfil.js?v=12.00"></script>
-    <script src="js/progresion.js?v=12.00"></script>
-    <script src="js/estado-personal.js?v=12.00"></script>
-    <script src="js/finanzas.js?v=12.00"></script>
-    <script src="js/ideas.js?v=12.00"></script>
-    <script src="js/mqtt-autopc.js?v=12.00"></script>
-    <script src="js/dinamicas.js?v=12.00"></script>
-    <script src="js/calendario.js?v=12.00"></script>
-    <script src="js/inventario.js?v=12.00"></script>
-    <script src="js/reproductor.js?v=12.00"></script>
-    <script src="js/ia-monarca-tools.js?v=12.00"></script>
-    <script src="js/ia.js?v=12.00"></script>
-    <script src="js/jarvis-voz.js?v=12.00"></script>
+    <script src="js/core.js?v=12.01"></script>
+    <script src="js/permisos.js?v=12.01"></script>
+    <script src="js/perfil.js?v=12.01"></script>
+    <script src="js/progresion.js?v=12.01"></script>
+    <script src="js/estado-personal.js?v=12.01"></script>
+    <script src="js/finanzas.js?v=12.01"></script>
+    <script src="js/ideas.js?v=12.01"></script>
+    <script src="js/mqtt-autopc.js?v=12.01"></script>
+    <script src="js/dinamicas.js?v=12.01"></script>
+    <script src="js/calendario.js?v=12.01"></script>
+    <script src="js/inventario.js?v=12.01"></script>
+    <script src="js/reproductor.js?v=12.01"></script>
+    <script src="js/ia-monarca-tools.js?v=12.01"></script>
+    <script src="js/ia.js?v=12.01"></script>
+    <script src="js/jarvis-voz.js?v=12.01"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.00"></script>
+    <script type="module" src="js/firebase-config.js?v=12.01"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.00')
+                navigator.serviceWorker.register('sw.js?v=12.01')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
