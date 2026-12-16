@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.96">
+    <link rel="stylesheet" href="style.css?v=11.97">
 </head>
 <body>
 
@@ -187,7 +187,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.96</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.97</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +233,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.96</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.97</div>
                     </div>
                 </div>
             </div>
@@ -755,326 +755,239 @@
     </div>
 
     <!-- VISTA PRINCIPAL DE ESTADO PERSONAL (MONITOREO MILIMÉTRICO 100% PASIVO) -->
-    <div id="vista-estado-personal" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
-        
-        <div class="card" style="text-align: center; margin-bottom: 16px;">
-            <h2 id="titulo-estado-personal-header" style="margin: 0; letter-spacing: -0.2px;">Estado Personal · Diagnóstico del Avatar</h2>
-            <p id="subtitulo-estado-personal-header" style="color: #6b7280; font-size: 13px; margin: 5px 0 0 0;">Monitoreo analítico milimétrico: balance en tiempo real entre el desgaste físico y la carga mental.</p>
+    <div id="vista-estado-personal" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header" style="margin-bottom: 10px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <span aria-hidden="true">◀</span>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 id="titulo-estado-personal-header" class="ad-compact-title">Estado Personal</h2>
+            </div>
         </div>
 
-        <!-- BARRA MAESTRA DE LOS 3 APARTADOS DE ESTADO PERSONAL -->
-        <div class="ep-master-tabs-bar">
+        <!-- BARRA MAESTRA DE LOS 4 APARTADOS EN 1 FILA -->
+        <div class="ep-master-tabs-bar ep-master-tabs-4">
             <button type="button" class="ep-master-tab active" id="tab-ep-btn-desgaste" onclick="cambiarSeccionEstadoPersonal('desgaste')">
                 <span class="ep-tab-ico">⚡</span>
-                <span class="ep-tab-long">Desgaste &amp; Telemetría</span>
                 <span class="ep-tab-short">Desgaste</span>
             </button>
             <button type="button" class="ep-master-tab" id="tab-ep-btn-nutricion" onclick="cambiarSeccionEstadoPersonal('nutricion')">
                 <span class="ep-tab-ico">🥗</span>
-                <span class="ep-tab-long">Agua &amp; Alimentación</span>
                 <span class="ep-tab-short">Nutrición</span>
             </button>
             <button type="button" class="ep-master-tab" id="tab-ep-btn-descanso" onclick="cambiarSeccionEstadoPersonal('descanso')">
                 <span class="ep-tab-ico">🌙</span>
-                <span class="ep-tab-long">Descanso &amp; Sueño</span>
-                <span class="ep-tab-short">Descanso</span>
+                <span class="ep-tab-short">Sueño</span>
+            </button>
+            <button type="button" class="ep-master-tab" id="tab-ep-btn-vitalidad" onclick="cambiarSeccionEstadoPersonal('vitalidad')">
+                <span class="ep-tab-ico">❤️</span>
+                <span class="ep-tab-short">Vitalidad</span>
             </button>
         </div>
 
-        <!-- GRÁFICO GENERAL DINÁMICO DEL AVATAR (COMPARTIDO Y CONECTADO A LOS 3 APARTADOS) -->
-        <div id="hud-avatar-overview" style="margin-bottom: 22px;">
-            <!-- Inyectado dinámicamente con la silueta frontal del avatar, indicador de llenado vertical y panel lateral inteligente -->
+        <!-- TIRA COMPACTA DE DESGASTE + SILUETA (SOLO EN DESGASTE) -->
+        <div id="hud-avatar-overview" style="margin-bottom: 14px;">
+            <!-- Inyectado dinámicamente -->
         </div>
 
-        <!-- 1. APARTADO: DESGASTE FÍSICO & TELEMETRÍA (EXISTENTE) -->
+        <!-- 1. APARTADO: DESGASTE FÍSICO & TELEMETRÍA -->
         <div id="seccion-ep-desgaste" class="ep-seccion-panel active">
-        <!-- BARRA DE PESTAÑAS DE TELEMETRÍA EJECUTIVA -->
-        <div class="telemetry-tabs-bar">
-            <button type="button" class="btn-telemetry-tab active" id="tab-btn-telemetria-graficas" onclick="cambiarTabTelemetriaEstadoPersonal('graficas')">
-                <span class="ep-tab-ico">📊</span>
-                <span class="ep-tab-long">Gráficas de Telemetría (Biometría)</span>
-                <span class="ep-tab-short">Gráficas</span>
-            </button>
-            <button type="button" class="btn-telemetry-tab" id="tab-btn-telemetria-cuerpo" onclick="cambiarTabTelemetriaEstadoPersonal('cuerpo')">
-                <span class="ep-tab-ico">🦾</span>
-                <span class="ep-tab-long">Detalle Cuerpo</span>
-                <span class="ep-tab-short">Cuerpo</span>
-            </button>
-            <button type="button" class="btn-telemetry-tab" id="tab-btn-telemetria-mente" onclick="cambiarTabTelemetriaEstadoPersonal('mente')">
-                <span class="ep-tab-ico">🧠</span>
-                <span class="ep-tab-long">Detalle Mente</span>
-                <span class="ep-tab-short">Mente</span>
-            </button>
-        </div>
+            <!-- SELECTOR ÚNICO DE RADAR: CUERPO | MENTE -->
+            <div class="ep-radar-switch-bar">
+                <button type="button" class="ep-radar-switch-btn active" id="btn-ep-radar-cuerpo" onclick="cambiarRadarEstadoPersonal('cuerpo')">
+                    🦾 Cuerpo
+                </button>
+                <button type="button" class="ep-radar-switch-btn" id="btn-ep-radar-mente" onclick="cambiarRadarEstadoPersonal('mente')">
+                    🧠 Mente
+                </button>
+            </div>
 
-        <!-- 1. VISTA TAB: DASHBOARD DE GRÁFICAS DE TELEMETRÍA (RADAR DUAL) -->
-        <div id="vista-telemetria-tab-graficas" class="telemetry-tab-panel active" style="margin-bottom: 24px;">
-            <div class="telemetry-charts-grid">
+            <!-- RADAR ÚNICO GRANDE Y LIMPIO -->
+            <div id="vista-telemetria-tab-graficas" class="telemetry-tab-panel active" style="margin-bottom: 16px;">
                 <!-- GRÁFICA RADAR: CUERPO -->
-                <div class="telemetry-chart-box">
+                <div id="ep-radar-box-cuerpo" class="telemetry-chart-box">
                     <div class="telemetry-chart-header">
                         <div class="telemetry-chart-title-wrap">
                             <div class="telemetry-chart-icon-box" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #10b981;">🦾</div>
                             <div class="telemetry-chart-title-text">
                                 <h3>Biometría Muscular · Cuerpo</h3>
-                                <p>Balance de desgaste y carga por zonas corporales</p>
+                                <p>Balance de desgaste por zonas corporales</p>
                             </div>
                         </div>
                         <div id="badge-radar-cuerpo" class="telemetry-chart-pill" style="border-color: rgba(16, 185, 129, 0.3); color: #10b981; background: rgba(16, 185, 129, 0.12);">0% Promedio</div>
                     </div>
-                    <div class="telemetry-chart-canvas-wrap">
+                    <div class="telemetry-chart-canvas-wrap ep-radar-single-wrap">
                         <canvas id="chart-radar-cuerpo"></canvas>
                     </div>
-                    <div class="telemetry-chart-footer" id="resumen-ejes-cuerpo">
-                        <!-- Chips interactivos de zonas corporales -->
-                    </div>
+                    <div class="telemetry-chart-footer" id="resumen-ejes-cuerpo" style="display:none;"></div>
+                    <details class="ep-history-details" style="margin-top: 10px;">
+                        <summary class="ep-history-summary">
+                            <span>📋 Detalle por músculo</span>
+                            <span id="badge-resumen-cuerpo"></span>
+                        </summary>
+                        <div id="contenedor-desglose-cuerpo" style="margin-top: 10px;"></div>
+                    </details>
                 </div>
 
                 <!-- GRÁFICA RADAR: MENTE -->
-                <div class="telemetry-chart-box">
+                <div id="ep-radar-box-mente" class="telemetry-chart-box" style="display: none;">
                     <div class="telemetry-chart-header">
                         <div class="telemetry-chart-title-wrap">
                             <div class="telemetry-chart-icon-box" style="background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.3); color: #38bdf8;">🧠</div>
                             <div class="telemetry-chart-title-text">
                                 <h3>Telemetría Neural · Mente</h3>
-                                <p>Carga cognitiva y fatiga del sistema nervioso central</p>
+                                <p>Carga cognitiva y fatiga neural</p>
                             </div>
                         </div>
                         <div id="badge-radar-mente" class="telemetry-chart-pill" style="border-color: rgba(56, 189, 248, 0.3); color: #38bdf8; background: rgba(56, 189, 248, 0.12);">0% Promedio</div>
                     </div>
-                    <div class="telemetry-chart-canvas-wrap">
+                    <div class="telemetry-chart-canvas-wrap ep-radar-single-wrap">
                         <canvas id="chart-radar-mente"></canvas>
                     </div>
-                    <div class="telemetry-chart-footer" id="resumen-ejes-mente">
-                        <!-- Chips interactivos de facultades cognitivas -->
-                    </div>
+                    <div class="telemetry-chart-footer" id="resumen-ejes-mente" style="display:none;"></div>
+                    <details class="ep-history-details" style="margin-top: 10px;">
+                        <summary class="ep-history-summary">
+                            <span>📋 Detalle por facultad cognitiva</span>
+                            <span id="badge-resumen-mente"></span>
+                        </summary>
+                        <div id="contenedor-desglose-mente" style="margin-top: 10px;"></div>
+                    </details>
                 </div>
             </div>
-        </div>
-
-        <!-- 2. VISTA TAB: DETALLE LINEAL COMPACTO - CUERPO -->
-        <div id="vista-telemetria-tab-cuerpo" class="telemetry-tab-panel" style="display: none; margin-bottom: 24px;">
-            <div class="card area-master-card" style="margin-bottom: 22px;">
-                <div class="area-master-header">
-                    <div>
-                        <h2 class="area-master-title">
-                            <span style="font-size: 20px;">🟢</span> 1. CUERPO · TELEMETRÍA MUSCULAR
-                        </h2>
-                        <span style="font-size: 12.5px; color: #94a3b8;">Nivel de desgaste, fatiga muscular acumulada y salud postural.</span>
-                    </div>
-                    <div id="badge-resumen-cuerpo"></div>
-                </div>
-                <div id="contenedor-desglose-cuerpo">
-                    <!-- Filas compactas inyectadas -->
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. VISTA TAB: DETALLE LINEAL COMPACTO - MENTE -->
-        <div id="vista-telemetria-tab-mente" class="telemetry-tab-panel" style="display: none; margin-bottom: 24px;">
-            <div class="card area-master-card" style="margin-bottom: 22px;">
-                <div class="area-master-header">
-                    <div>
-                        <h2 class="area-master-title">
-                            <span style="font-size: 20px;">🔵</span> 2. MENTE · TELEMETRÍA COGNITIVA
-                        </h2>
-                        <span style="font-size: 12.5px; color: #94a3b8;">Carga cognitiva, esfuerzo neural, disciplina y psicología estratégica.</span>
-                    </div>
-                    <div id="badge-resumen-mente"></div>
-                </div>
-                <div id="contenedor-desglose-mente">
-                    <!-- Filas compactas inyectadas -->
-                </div>
-            </div>
-        </div>
         </div> <!-- FIN: seccion-ep-desgaste -->
 
         <!-- ==========================================================================
-             2. APARTADO: NUTRICIÓN & HIDRATACIÓN (AGUA Y ALIMENTACIÓN)
+             2. APARTADO: NUTRICIÓN & HIDRATACIÓN (COMPACTO Y SIN SILUETA)
              ========================================================================== -->
-        <div id="seccion-ep-nutricion" class="ep-seccion-panel" style="display: none; margin-bottom: 24px;">
-            <!-- SUB-TARJETA: HIDRATACIÓN (AGUA) -->
-            <div class="card ep-card-panel" style="margin-bottom: 18px; border-left: 4px solid #06b6d4;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div style="width: 38px; height: 38px; border-radius: 12px; background: rgba(6, 182, 212, 0.15); border: 1px solid rgba(6, 182, 212, 0.3); display: flex; align-items: center; justify-content: center; font-size: 19px; color: #22d3ee;">
-                            💧
-                        </div>
+        <div id="seccion-ep-nutricion" class="ep-seccion-panel" style="display: none; margin-bottom: 20px;">
+            <!-- TARJETA SUPERIOR DELGADA: HIDRATACIÓN -->
+            <div class="card ep-card-panel" style="margin-bottom: 14px; padding: 14px 16px; border-left: 4px solid #06b6d4;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+                    <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                        <span style="font-size: 18px;">💧</span>
                         <div>
-                            <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc;">Hidratación Diaria</h3>
-                            <p style="margin: 0; font-size: 11px; color: #94a3b8;">Control de ingesta de agua para rendimiento biológico</p>
+                            <span id="txt-consumo-agua-hoy" style="font-size: 20px; font-weight: 800; color: #22d3ee;">0</span>
+                            <span style="font-size: 12.5px; color: #94a3b8; font-weight: 600;">/ <span id="txt-meta-agua-display">2500</span> ml</span>
                         </div>
+                        <span id="badge-porcentaje-agua" style="font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(6, 182, 212, 0.15); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.3);">0%</span>
                     </div>
-                    <button class="btn-system" onclick="editarMetaAgua()" style="font-size: 11px; padding: 5px 12px; background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; cursor: pointer;">
-                        ⚙️ Meta: <span id="txt-meta-agua">2,500</span> ml
+                    <button type="button" class="btn-system" onclick="editarMetaAgua()" style="font-size: 11px; padding: 4px 9px; margin: 0; background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; cursor: pointer;">
+                        ⚙ <span id="txt-meta-agua">2,500</span> ml
                     </button>
                 </div>
 
-                <!-- Visor de progreso de agua -->
-                <div style="background: rgba(0,0,0,0.35); border-radius: 16px; padding: 16px; border: 1px solid rgba(6, 182, 212, 0.2); margin-bottom: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px;">
-                        <div>
-                            <span id="txt-consumo-agua-hoy" style="font-size: 28px; font-weight: 800; color: #22d3ee; letter-spacing: -0.5px;">0</span>
-                            <span style="font-size: 14px; color: #94a3b8; font-weight: 600;">/ <span id="txt-meta-agua-display">2500</span> ml</span>
-                        </div>
-                        <div id="badge-porcentaje-agua" style="font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 20px; background: rgba(6, 182, 212, 0.15); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.3);">
-                            0%
-                        </div>
-                    </div>
-                    <!-- Barra de progreso -->
-                    <div style="width: 100%; height: 12px; background: rgba(255,255,255,0.06); border-radius: 9999px; overflow: hidden; position: relative;">
-                        <div id="barra-progreso-agua" style="width: 0%; height: 100%; background: linear-gradient(90deg, #0284c7 0%, #06b6d4 50%, #38bdf8 100%); border-radius: 9999px; transition: width 0.4s ease; box-shadow: 0 0 12px rgba(6, 182, 212, 0.5);"></div>
-                    </div>
+                <!-- Barra delgada de hidratación -->
+                <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.07); border-radius: 9999px; overflow: hidden; margin-bottom: 10px;">
+                    <div id="barra-progreso-agua" style="width: 0%; height: 100%; background: linear-gradient(90deg, #0284c7 0%, #06b6d4 50%, #38bdf8 100%); border-radius: 9999px; transition: width 0.35s ease;"></div>
                 </div>
 
-                <!-- Botones de adición rápida de agua -->
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
-                    <button type="button" onclick="agregarAgua(250)" class="btn-agua-quick" style="flex: 1 1 82px; min-width: 0; padding: 9px 6px; border-radius: 10px; background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.25); color: #e0f2fe; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                        🥛 +250 ml
-                    </button>
-                    <button type="button" onclick="agregarAgua(500)" class="btn-agua-quick" style="flex: 1 1 82px; min-width: 0; padding: 9px 6px; border-radius: 10px; background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.25); color: #e0f2fe; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                        🍶 +500 ml
-                    </button>
-                    <button type="button" onclick="agregarAgua(750)" class="btn-agua-quick" style="flex: 1 1 82px; min-width: 0; padding: 9px 6px; border-radius: 10px; background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.25); color: #e0f2fe; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                        💧 +750 ml
-                    </button>
-                    <button type="button" onclick="agregarAgua(1000)" class="btn-agua-quick" style="flex: 1 1 92px; min-width: 0; padding: 9px 6px; border-radius: 10px; background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.25); color: #e0f2fe; font-size: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                        🚰 +1,000 ml
-                    </button>
-                    <button type="button" onclick="agregarAgua(-250)" class="btn-agua-quick" title="Corregir o restar 250ml" style="flex: 0 1 auto; padding: 9px 12px; border-radius: 10px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #fca5a5; font-size: 12px; font-weight: 700; cursor: pointer;">
-                        -250 ml
-                    </button>
+                <!-- Botones compactos de agua (+250 / +500 / +1000 / -250) -->
+                <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;">
+                    <button type="button" onclick="agregarAgua(250)" class="btn-agua-quick" style="padding: 8px 4px; border-radius: 9px; background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(6, 182, 212, 0.28); color: #e0f2fe; font-size: 11.5px; font-weight: 700; cursor: pointer;">+250 ml</button>
+                    <button type="button" onclick="agregarAgua(500)" class="btn-agua-quick" style="padding: 8px 4px; border-radius: 9px; background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(6, 182, 212, 0.28); color: #e0f2fe; font-size: 11.5px; font-weight: 700; cursor: pointer;">+500 ml</button>
+                    <button type="button" onclick="agregarAgua(1000)" class="btn-agua-quick" style="padding: 8px 4px; border-radius: 9px; background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(6, 182, 212, 0.28); color: #e0f2fe; font-size: 11.5px; font-weight: 700; cursor: pointer;">+1000 ml</button>
+                    <button type="button" onclick="agregarAgua(-250)" class="btn-agua-quick" title="Restar 250ml" style="padding: 8px 4px; border-radius: 9px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #fca5a5; font-size: 11.5px; font-weight: 700; cursor: pointer;">-250 ml</button>
                 </div>
             </div>
 
-            <!-- SUB-TARJETA: ALIMENTACIÓN DIARIA -->
+            <!-- TARJETA PROTAGONISTA: ALIMENTACIÓN DEL DÍA -->
             <div class="card ep-card-panel" style="border-left: 4px solid #10b981;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px;">
                     <div style="display: flex; align-items: center; gap: 10px;">
-                        <div style="width: 38px; height: 38px; border-radius: 12px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); display: flex; align-items: center; justify-content: center; font-size: 19px; color: #34d399;">
-                            🥗
-                        </div>
+                        <div style="width: 34px; height: 34px; border-radius: 10px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); display: flex; align-items: center; justify-content: center; font-size: 17px;">🥗</div>
                         <div>
-                            <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc;">Alimentación del Día</h3>
-                            <p style="margin: 0; font-size: 11px; color: #94a3b8;">Registro de comidas, nutrición y combustible para el avatar</p>
+                            <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc;">Alimentación del Día</h3>
+                            <p style="margin: 0; font-size: 11px; color: #94a3b8;">Registro y resumen de tus comidas</p>
                         </div>
                     </div>
-                    <button class="btn-system" onclick="abrirModalNuevaComida()" style="font-size: 12px; padding: 7px 14px; background: #10b981; color: #042f1d; font-weight: 700; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                        <span>+</span> Registrar Comida
+                    <button type="button" class="btn-system" onclick="abrirModalNuevaComida()" style="font-size: 12px; padding: 7px 12px; margin: 0; background: #10b981; color: #042f1d; font-weight: 800; border-radius: 9px; border: none; cursor: pointer;">
+                        + Comida
                     </button>
                 </div>
 
                 <!-- Resumen de Comidas de Hoy -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); gap: 8px; margin-bottom: 14px;">
-                    <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px; text-align: center;">
-                        <div id="txt-total-comidas-hoy" style="font-size: 18px; font-weight: 800; color: #f8fafc;">0</div>
-                        <div style="font-size: 11px; color: #94a3b8;">Comidas Hoy</div>
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px;">
+                    <div style="background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 9px 6px; text-align: center;">
+                        <div id="txt-total-comidas-hoy" style="font-size: 17px; font-weight: 800; color: #f8fafc;">0</div>
+                        <div style="font-size: 10.5px; color: #94a3b8;">Comidas</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px; text-align: center;">
-                        <div id="txt-calidad-nutricion-hoy" style="font-size: 18px; font-weight: 800; color: #10b981;">100%</div>
-                        <div style="font-size: 11px; color: #94a3b8;">Balance Saludable</div>
+                    <div style="background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 9px 6px; text-align: center;">
+                        <div id="txt-calidad-nutricion-hoy" style="font-size: 17px; font-weight: 800; color: #10b981;">100%</div>
+                        <div style="font-size: 10.5px; color: #94a3b8;">Balance</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 10px; text-align: center;">
-                        <div id="txt-calorias-aprox-hoy" style="font-size: 18px; font-weight: 800; color: #f59e0b;">0 kcal</div>
-                        <div style="font-size: 11px; color: #94a3b8;">Calorías Estimadas</div>
+                    <div style="background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 9px 6px; text-align: center;">
+                        <div id="txt-calorias-aprox-hoy" style="font-size: 17px; font-weight: 800; color: #f59e0b;">0 kcal</div>
+                        <div style="font-size: 10.5px; color: #94a3b8;">Calorías</div>
                     </div>
                 </div>
 
                 <!-- Lista de Comidas Registradas -->
-                <div id="contenedor-lista-comidas-hoy" style="display: flex; flex-direction: column; gap: 8px;">
-                    <!-- Renderizado dinámico -->
-                </div>
+                <div id="contenedor-lista-comidas-hoy" style="display: flex; flex-direction: column; gap: 8px;"></div>
             </div>
         </div>
 
         <!-- ==========================================================================
-             3. APARTADO: DESCANSO & SUEÑO (HORAS DE SUEÑO & RECUPERACIÓN)
+             3. APARTADO: SUEÑO (TARJETA UNIFICADA + HISTORIAL COLAPSABLE)
              ========================================================================== -->
-        <div id="seccion-ep-descanso" class="ep-seccion-panel" style="display: none; margin-bottom: 24px;">
-            <!-- SUB-TARJETA: SUEÑO NOCTURNO Y RECUPERACIÓN -->
-            <div class="card ep-card-panel" style="margin-bottom: 18px; border-left: 4px solid #818cf8;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div style="width: 38px; height: 38px; border-radius: 12px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); display: flex; align-items: center; justify-content: center; font-size: 19px; color: #818cf8;">
-                            🌙
-                        </div>
-                        <div>
-                            <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc;">Sueño & Recuperación Biológica</h3>
-                            <p style="margin: 0; font-size: 11px; color: #94a3b8;">Monitoreo de horas dormidas y regeneración del sistema nervioso</p>
-                        </div>
+        <div id="seccion-ep-descanso" class="ep-seccion-panel" style="display: none; margin-bottom: 20px;">
+            <div class="card ep-card-panel" style="border-left: 4px solid #818cf8;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 19px;">🌙</span>
+                        <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc;">Descanso &amp; Sueño</h3>
                     </div>
-                    <button class="btn-system" onclick="abrirModalRegistroSueno()" style="font-size: 12px; padding: 7px 14px; background: #6366f1; color: #ffffff; font-weight: 700; border-radius: 8px; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                        <span>+</span> Registrar Sueño
+                    <button type="button" class="btn-system" onclick="abrirModalRegistroSueno()" style="font-size: 11.5px; padding: 6px 11px; margin: 0; background: rgba(99,102,241,0.18); color: #c7d2fe; border: 1px solid rgba(129,140,248,0.35); font-weight: 700; border-radius: 8px; cursor: pointer;">
+                        + Manual
                     </button>
                 </div>
 
-                <!-- PANEL EN VIVO: HORA IDEAL DE DORMIR (-8H) Y CRONÓMETRO NOCTURNO -->
-                <div id="panel-sueno-ciclo-inteligente" class="sueno-ciclo-panel" style="margin-bottom: 14px;"></div>
+                <!-- PANEL UNIFICADO EN VIVO (HORA OBJETIVO + BOTÓN ÚNICO + AJUSTE EN ⚙) -->
+                <div id="panel-sueno-ciclo-inteligente" class="sueno-ciclo-panel" style="margin-bottom: 12px;"></div>
 
-                <!-- Tarjeta de estado de sueño de hoy -->
-                <div style="background: rgba(0,0,0,0.35); border-radius: 16px; padding: 16px; border: 1px solid rgba(99, 102, 241, 0.2); margin-bottom: 14px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <!-- Resumen compacto de última noche + Bono + Power Nap -->
+                <div style="background: rgba(0,0,0,0.28); border-radius: 12px; padding: 12px 14px; border: 1px solid rgba(99, 102, 241, 0.18); margin-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <div>
-                            <div style="font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Descanso Última Noche</div>
-                            <div style="display: flex; align-items: baseline; gap: 6px; margin-top: 2px;">
-                                <span id="txt-horas-sueno-hoy" style="font-size: 32px; font-weight: 800; color: #a5b4fc; letter-spacing: -0.5px;">0.0</span>
-                                <span style="font-size: 14px; color: #94a3b8; font-weight: 600;">horas (Meta: <span id="txt-meta-sueno-horas">8.0</span>h)</span>
+                            <div style="font-size: 10.5px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Última Noche</div>
+                            <div style="display: flex; align-items: baseline; gap: 5px;">
+                                <span id="txt-horas-sueno-hoy" style="font-size: 24px; font-weight: 800; color: #a5b4fc;">0.0</span>
+                                <span style="font-size: 12.5px; color: #94a3b8; font-weight: 600;">/ <span id="txt-meta-sueno-horas">8.0</span>h</span>
                             </div>
-                            <div id="txt-horario-sueno-hoy" style="font-size: 11.5px; color: #64748b; margin-top: 3px;">No hay registro para la noche anterior</div>
+                            <div id="txt-horario-sueno-hoy" style="font-size: 11px; color: #64748b;">Sin registro anoche</div>
                         </div>
-                        <div id="badge-calidad-sueno-hoy" style="font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 20px; background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3);">
-                            Pendiente
+                        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
+                            <div id="badge-calidad-sueno-hoy" style="font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3);">Pendiente</div>
+                            <div id="badge-bono-aplicado-sueno" style="font-size: 10.5px; font-weight: 700; color: #34d399; background: rgba(16,185,129,0.1); padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(16,185,129,0.28);">+0% Recup.</div>
+                        </div>
+                    </div>
+                    <div id="txt-efecto-recuperacion-sueno" style="display: none;"></div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06);">
+                        <span style="font-size: 11.5px; font-weight: 700; color: #cbd5e1;">💤 Power Nap</span>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" onclick="agregarSiestaHoy(20)" style="background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(99, 102, 241, 0.32); color: #c7d2fe; padding: 5px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">+20 min</button>
+                            <button type="button" onclick="agregarSiestaHoy(30)" style="background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(99, 102, 241, 0.32); color: #c7d2fe; padding: 5px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">+30 min</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Impacto en la Recuperación del Avatar -->
-                <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 20px;">⚡</span>
-                        <div>
-                            <div style="font-size: 12.5px; font-weight: 700; color: #f8fafc;">Bono de Recuperación del Avatar</div>
-                            <div id="txt-efecto-recuperacion-sueno" style="font-size: 11px; color: #94a3b8;">Dormir 7.5h o más reduce un 15% de fatiga acumulada en cuerpo y mente.</div>
-                        </div>
-                    </div>
-                    <div id="badge-bono-aplicado-sueno" style="font-size: 11px; font-weight: 700; color: #34d399; background: rgba(16,185,129,0.1); padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.3);">
-                        +0% Recuperación
-                    </div>
-                </div>
-
-                <!-- Siestas Diurnas (Power Naps) -->
-                <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
-                    <div>
-                        <div style="font-size: 13px; font-weight: 700; color: #f8fafc;">Siestas Diurnas (Power Nap)</div>
-                        <div style="font-size: 11px; color: #94a3b8;">Descansos de 20-30 min para descompresión neural</div>
-                    </div>
-                    <div style="display: flex; gap: 8px;">
-                        <button type="button" onclick="agregarSiestaHoy(20)" style="background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.3); color: #c7d2fe; padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;">
-                            💤 +20 min
-                        </button>
-                        <button type="button" onclick="agregarSiestaHoy(30)" style="background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.3); color: #c7d2fe; padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;">
-                            💤 +30 min
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Historial Reciente de Sueño -->
-                <div>
-                    <h4 style="margin: 0 0 10px 0; font-size: 13px; font-weight: 700; color: #f8fafc;">Historial de las Últimas 7 Noches</h4>
-                    <div id="contenedor-historial-sueno-semanal" style="display: flex; flex-direction: column; gap: 8px;">
-                        <!-- Renderizado dinámico -->
-                    </div>
-                </div>
+                <!-- Historial Colapsable de las Últimas 7 Noches -->
+                <details class="ep-history-details">
+                    <summary class="ep-history-summary">
+                        <span>📅 Historial de las Últimas 7 Noches</span>
+                        <span id="badge-count-historial-sueno" style="font-size: 11px; color: #94a3b8;">Ver ▾</span>
+                    </summary>
+                    <div id="contenedor-historial-sueno-semanal" style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;"></div>
+                </details>
             </div>
+        </div>
 
-            <!-- SUB-TARJETA: SALUD ÍNTIMA, DESGASTE & RECUPERACIÓN -->
+        <!-- ==========================================================================
+             4. APARTADO: VITALIDAD (RELACIONES, DESGASTE & RECUPERACIÓN)
+             ========================================================================== -->
+        <div id="seccion-ep-vitalidad" class="ep-seccion-panel" style="display: none; margin-bottom: 20px;">
             <div class="card ep-card-panel rel-panel-card" style="border-left: 4px solid #f43f5e;">
-                <div id="panel-relaciones-estado-personal">
-                    <!-- Renderizado dinámico por renderizarPanelRelaciones() -->
-                </div>
+                <div id="panel-relaciones-estado-personal"></div>
             </div>
         </div>
     </div> <!-- FIN: vista-estado-personal -->
@@ -1103,7 +1016,7 @@
         </div>
     </div>
 
-    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v11.96) -->
+    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v11.97) -->
     <div id="vista-papeles" class="tab-content" style="padding-bottom: 100px;">
         <button type="button" class="btn-back-system" onclick="cambiarVista('vista-perfil')">
             <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
@@ -4754,7 +4667,7 @@
         </div>
     </div>
 
-    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v11.96) -->
+    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v11.97) -->
     <div id="vista-subapp-aleatorios" class="tab-content" style="padding-bottom: 100px;">
         <button class="btn-back-system" onclick="cambiarVista('vista-labores')">
             <span style="font-size: 16px;">◀</span> VOLVER A LABORES
@@ -5507,7 +5420,7 @@
         </div>
     </div>
 
-    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v11.96) -->
+    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v11.97) -->
     <div id="vista-curriculum" class="tab-content">
         <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
             <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
@@ -7213,7 +7126,7 @@
                     </div>
                 </div>
 
-                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v11.96) -->
+                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v11.97) -->
                 <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 12px; margin-bottom: 14px;">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;">
                         <button type="button" id="btn-reg-modo-horario" class="btn-modalidad-pill active" onclick="cambiarModoHorarioRegistroJornada('horario')" style="padding: 7px 8px; font-size: 11.5px;">🕐 Por Horario (Break)</button>
@@ -9080,30 +8993,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.96"></script>
-    <script src="js/permisos.js?v=11.96"></script>
-    <script src="js/perfil.js?v=11.96"></script>
-    <script src="js/progresion.js?v=11.96"></script>
-    <script src="js/estado-personal.js?v=11.96"></script>
-    <script src="js/finanzas.js?v=11.96"></script>
-    <script src="js/ideas.js?v=11.96"></script>
-    <script src="js/mqtt-autopc.js?v=11.96"></script>
-    <script src="js/dinamicas.js?v=11.96"></script>
-    <script src="js/calendario.js?v=11.96"></script>
-    <script src="js/inventario.js?v=11.96"></script>
-    <script src="js/reproductor.js?v=11.96"></script>
-    <script src="js/ia-monarca-tools.js?v=11.96"></script>
-    <script src="js/ia.js?v=11.96"></script>
-    <script src="js/jarvis-voz.js?v=11.96"></script>
+    <script src="js/core.js?v=11.97"></script>
+    <script src="js/permisos.js?v=11.97"></script>
+    <script src="js/perfil.js?v=11.97"></script>
+    <script src="js/progresion.js?v=11.97"></script>
+    <script src="js/estado-personal.js?v=11.97"></script>
+    <script src="js/finanzas.js?v=11.97"></script>
+    <script src="js/ideas.js?v=11.97"></script>
+    <script src="js/mqtt-autopc.js?v=11.97"></script>
+    <script src="js/dinamicas.js?v=11.97"></script>
+    <script src="js/calendario.js?v=11.97"></script>
+    <script src="js/inventario.js?v=11.97"></script>
+    <script src="js/reproductor.js?v=11.97"></script>
+    <script src="js/ia-monarca-tools.js?v=11.97"></script>
+    <script src="js/ia.js?v=11.97"></script>
+    <script src="js/jarvis-voz.js?v=11.97"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.96"></script>
+    <script type="module" src="js/firebase-config.js?v=11.97"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.96')
+                navigator.serviceWorker.register('sw.js?v=11.97')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

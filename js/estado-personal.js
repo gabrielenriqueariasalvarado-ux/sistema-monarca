@@ -869,56 +869,41 @@ function renderizarGraficoGeneralAvatar() {
         : ('0 hoy · ' + relSt.recuperacionPct + '% rec.');
 
     var html = `
-    <!-- 1. BARRA DE DESGASTE GENERAL DIARIO DEL AVATAR -->
-    <div class="avatar-metrics-bar" style="margin-bottom: 16px; border-radius: 16px; background: #121725; border: 1px solid rgba(255, 255, 255, 0.09); box-shadow: 0 1px 4px rgba(0,0,0,0.03);">
-        <div class="general-wear-metric">
-            <div class="general-wear-circle" id="circle-general-wear" style="border: 3px solid #6366f1; color: #f8fafc; background: #0b0e15; box-shadow: 0 0 16px rgba(99, 102, 241, 0.3);">
-                ${metricas.general}%
-            </div>
-            <div class="general-wear-meta">
-                <h4 style="margin: 0; font-size: 14px; font-weight: 800; color: #f8fafc;">Desgaste General Diario del Avatar</h4>
-                <p style="margin: 2px 0 0 0; font-size: 12px; color: #94a3b8;">Diagnóstico biológico unificado: fatiga física, combustible e índice neural.</p>
-                <div style="font-size: 11px; font-weight: 700; color: #94a3b8; margin-top: 3px;">
-                    📅 ${hoyFechaStr} · <span style="color: #10b981; font-weight: 800;">● Sincronizado en tiempo real</span>
-                </div>
-            </div>
-        </div>
-        <div class="general-breakdown-chips">
-            <div class="breakdown-chip" style="background: #0b0e15; border: 1px solid rgba(16, 185, 129, 0.3); color: #f8fafc;">
-                <span style="color: #10b981;">🦾 Cuerpo:</span> <strong style="color: #10b981;">${metricas.cuerpo}%</strong> <span class="ep-breakdown-sub" style="font-size: 10.5px; color: #94a3b8;"><span class="ep-chip-sep">· </span>${estadoCuerpo.label}</span>
-            </div>
-            <div class="breakdown-chip" style="background: #0b0e15; border: 1px solid rgba(56, 189, 248, 0.3); color: #f8fafc;">
-                <span style="color: #38bdf8;">🧠 Mente:</span> <strong style="color: #38bdf8;">${metricas.mente}%</strong> <span class="ep-breakdown-sub" style="font-size: 10.5px; color: #94a3b8;"><span class="ep-chip-sep">· </span>${estadoMente.label}</span>
-            </div>
-            <button type="button" id="btn-ep-relaciones-quick" class="breakdown-chip ep-rel-chip-btn" onclick="abrirModalRegistroRelaciones()" title="Registrar relación íntima, eyaculaciones y ver desgaste o recuperación">
-                <span style="color: #fb7185;">❤️ Relaciones:</span> <strong style="color: ${relSt.color};">${relResumenChipTxt}</strong>
-            </button>
-        </div>
+    <!-- 1. TIRA COMPACTA DE DESGASTE GENERAL DIARIO DEL AVATAR -->
+    <div class="ep-wear-strip">
+        <span class="ep-wear-strip-item" title="Desgaste General Diario">
+            <span>⚡</span><strong id="circle-general-wear" style="color:#a5b4fc;">${metricas.general}%</strong>
+        </span>
+        <span class="ep-wear-sep">·</span>
+        <span class="ep-wear-strip-item" title="Cuerpo: ${estadoCuerpo.label}">
+            <span>💪</span><strong style="color:#10b981;">${metricas.cuerpo}%</strong>
+        </span>
+        <span class="ep-wear-sep">·</span>
+        <span class="ep-wear-strip-item" title="Mente: ${estadoMente.label}">
+            <span>🧠</span><strong style="color:#38bdf8;">${metricas.mente}%</strong>
+        </span>
+        <span class="ep-wear-sep">·</span>
+        <button type="button" id="btn-ep-relaciones-quick" class="ep-wear-strip-btn" onclick="cambiarSeccionEstadoPersonal('vitalidad')" title="Ir a Vitalidad y Relaciones (${relResumenChipTxt})">
+            <span>❤️</span><strong style="color:${relSt.color};">${relSt.recuperacionPct}%</strong>
+        </button>
     </div>
 
     <!-- ==========================================================================
-         VISTA A: SILUETA DUAL COMPLETA PARA DESGASTE (ANTERIOR FRENTE & POSTERIOR ESPALDA)
+         VISTA A: SILUETA PARA DESGASTE (CON SWITCH FRENTE / ESPALDA EN MÓVIL)
          ========================================================================== -->
-    <div id="avatar-vista-desgaste" class="card heatmap-dashboard-card" style="margin-bottom: 22px;">
-        <div class="heatmap-header-row" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
-            <div style="flex: 1 1 200px; min-width: 0;">
-                <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #f8fafc;">📊 Carga &amp; Fatiga Física Diaria</h3>
-                <p style="margin: 3px 0 0 0; font-size: 12px; color: #94a3b8;">Esquema frontal y dorsal por grupos musculares; toca cualquier zona para ver su detalle.</p>
+    <div id="avatar-vista-desgaste" class="card heatmap-dashboard-card" style="margin-bottom: 14px;">
+        <div class="heatmap-header-row" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+            <div style="min-width: 0;">
+                <h3 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">📊 Mapa Muscular</h3>
             </div>
-            <div class="heatmap-stat-cards" style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <div class="heatmap-stat-box">
-                    <div style="font-size: 10px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">CARGA DE HOY</div>
-                    <div style="font-size: 18px; font-weight: 800; color: #f8fafc; margin-top: 2px;">${metricas.cuerpo}%</div>
-                </div>
-                <div class="heatmap-stat-box">
-                    <div style="font-size: 10px; font-weight: 800; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px;">ÚLTIMO CIERRE</div>
-                    <div style="font-size: 13px; font-weight: 700; color: #cbd5e1; margin-top: 2px;">${(APP_STATE.desgasteDiario && APP_STATE.desgasteDiario.ultimoCierre) ? APP_STATE.desgasteDiario.ultimoCierre : 'Registro activo'}</div>
-                </div>
+            <div class="ep-side-switch" role="group" aria-label="Lado del cuerpo">
+                <button type="button" class="ep-side-switch-btn active" id="btn-ep-lado-frente" onclick="epCambiarLadoSilueta('frente')">Frente</button>
+                <button type="button" class="ep-side-switch-btn" id="btn-ep-lado-espalda" onclick="epCambiarLadoSilueta('espalda')">Espalda</button>
             </div>
         </div>
 
         <div class="heatmap-layout heatmap-layout--dual">
-            <!-- COLUMNA 1: SILUETA ANATÓMICA DUAL (FRENTE Y ESPALDA) -->
+            <!-- COLUMNA 1: SILUETA ANATÓMICA -->
             <div class="body-diagram-box">
                 <div class="body-dual-labels">
                     <span class="body-side-pill"><span class="ep-side-full">ANTERIOR · FRENTE</span><span class="ep-side-compact">FRENTE</span></span>
@@ -926,7 +911,7 @@ function renderizarGraficoGeneralAvatar() {
                 </div>
 
                 <div class="body-diagram-svg-container">
-                    <svg viewBox="52 10 336 306" class="body-silhouette-svg" aria-label="Silueta anatómica frontal y dorsal">
+                    <svg id="svg-silueta-desgaste-ep" viewBox="52 10 336 306" class="body-silhouette-svg" aria-label="Silueta anatómica frontal y dorsal">
                         <defs>
                             <filter id="hud-glow-dual" x="-20%" y="-20%" width="140%" height="140%">
                                 <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#111827" flood-opacity="0.35"/>
@@ -1208,16 +1193,55 @@ function renderizarGraficoGeneralAvatar() {
 // CONTROL DE VISTAS Y LLENADO DINÁMICO POR APARTADO (v10.43)
 // ==========================================================================
 
+function epCambiarLadoSilueta(lado) {
+    window._EP_LADO_SILUETA = (lado === 'espalda') ? 'espalda' : 'frente';
+    var svg = document.getElementById('svg-silueta-desgaste-ep');
+    var btnF = document.getElementById('btn-ep-lado-frente');
+    var btnE = document.getElementById('btn-ep-lado-espalda');
+    if (btnF) btnF.classList.toggle('active', window._EP_LADO_SILUETA === 'frente');
+    if (btnE) btnE.classList.toggle('active', window._EP_LADO_SILUETA === 'espalda');
+    if (svg) {
+        var esMovil = (typeof window !== 'undefined' && window.innerWidth <= 768);
+        if (esMovil) {
+            svg.setAttribute('viewBox', window._EP_LADO_SILUETA === 'espalda' ? '222 10 166 306' : '52 10 166 306');
+        } else {
+            svg.setAttribute('viewBox', '52 10 336 306');
+        }
+    }
+}
+
+function cambiarRadarEstadoPersonal(modo) {
+    var m = (modo === 'mente') ? 'mente' : 'cuerpo';
+    window._EP_RADAR_ACTIVO = m;
+    var boxC = document.getElementById('ep-radar-box-cuerpo');
+    var boxM = document.getElementById('ep-radar-box-mente');
+    var btnC = document.getElementById('btn-ep-radar-cuerpo');
+    var btnM = document.getElementById('btn-ep-radar-mente');
+    if (boxC) boxC.style.display = (m === 'cuerpo') ? 'block' : 'none';
+    if (boxM) boxM.style.display = (m === 'mente') ? 'block' : 'none';
+    if (btnC) btnC.classList.toggle('active', m === 'cuerpo');
+    if (btnM) btnM.classList.toggle('active', m === 'mente');
+    if (typeof actualizarGraficosRadarEstadoPersonal === 'function') {
+        actualizarGraficosRadarEstadoPersonal();
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.epCambiarLadoSilueta = epCambiarLadoSilueta;
+    window.cambiarRadarEstadoPersonal = cambiarRadarEstadoPersonal;
+}
+
 function actualizarLlenadoSiluetaAvatar(seccion) {
     seccion = seccion || window.SECCION_EP_ACTIVA || 'desgaste';
 
     var vistaDesgaste = document.getElementById('avatar-vista-desgaste');
     var vistaFluid = document.getElementById('avatar-vista-fluid');
 
-    // MODO 1: EN DESGASTE -> SILUETA DUAL COMPLETA (FRENTE Y ESPALDA)
+    // MODO 1: EN DESGASTE -> SILUETA ANATÓMICA (SINGLE EN MÓVIL CON SWITCH FRENTE/ESPALDA)
     if (seccion === 'desgaste') {
         if (vistaDesgaste) vistaDesgaste.style.display = 'block';
         if (vistaFluid) vistaFluid.style.display = 'none';
+        epCambiarLadoSilueta(window._EP_LADO_SILUETA || 'frente');
 
         // Actualizar el inspector muscular de desgaste
         if (typeof actualizarHudMusculo === 'function') {
@@ -1226,9 +1250,10 @@ function actualizarLlenadoSiluetaAvatar(seccion) {
         return;
     }
 
-    // MODO 2: EN NUTRICIÓN O DESCANSO -> SILUETA FRONTAL BIO-TANQUE CON LLENADO VERTICAL
+    // EN NUTRICIÓN, SUEÑO Y VITALIDAD -> OCULTAR SILUETAS REDUNDANTES
     if (vistaDesgaste) vistaDesgaste.style.display = 'none';
-    if (vistaFluid) vistaFluid.style.display = 'block';
+    if (vistaFluid) vistaFluid.style.display = 'none';
+    return;
 
     var pct = 0;
     var gradienteId = 'grad-avatar-agua';
@@ -14008,27 +14033,26 @@ function cambiarSeccionEstadoPersonal(seccion) {
         panelActivo.classList.add('active');
     }
 
-    // Actualizar encabezado
+    // Actualizar encabezado compacto
     var tit = document.getElementById('titulo-estado-personal-header');
-    var sub = document.getElementById('subtitulo-estado-personal-header');
 
     if (window.SECCION_EP_ACTIVA === 'desgaste') {
-        if (tit) tit.textContent = "Estado Personal · Diagnóstico del Avatar";
-        if (sub) sub.textContent = "Monitoreo analítico milimétrico: balance en tiempo real entre el desgaste físico y la carga mental.";
-        actualizarGraficosRadarEstadoPersonal();
+        if (tit) tit.textContent = "Estado Personal";
+        cambiarRadarEstadoPersonal(window._EP_RADAR_ACTIVO || 'cuerpo');
         if (typeof requestAnimationFrame === 'function') {
             requestAnimationFrame(function() {
                 actualizarGraficosRadarEstadoPersonal();
             });
         }
     } else if (window.SECCION_EP_ACTIVA === 'nutricion') {
-        if (tit) tit.textContent = "Nutrición & Hidratación · Combustible Biológico";
-        if (sub) sub.textContent = "Control diario de ingesta de agua, registro de comidas y balance nutricional para el avatar.";
+        if (tit) tit.textContent = "Nutrición";
         renderizarModuloNutricion();
     } else if (window.SECCION_EP_ACTIVA === 'descanso') {
-        if (tit) tit.textContent = "Descanso & Sueño · Regeneración Neural";
-        if (sub) sub.textContent = "Monitoreo de horas de sueño, siestas diurnas y bono de recuperación del avatar.";
+        if (tit) tit.textContent = "Sueño";
         renderizarModuloDescanso();
+    } else if (window.SECCION_EP_ACTIVA === 'vitalidad') {
+        if (tit) tit.textContent = "Vitalidad";
+        if (typeof renderizarPanelRelaciones === 'function') renderizarPanelRelaciones();
     }
 
     // Animar inmediatamente el llenado vertical de pies a cabeza en el maniquí
@@ -14364,25 +14388,32 @@ function renderizarModuloDescanso() {
         }
     }
 
-    // Historial semanal de sueño (últimos 7 registros)
+    // Historial semanal de sueño (últimos 7 registros, con borrar oculto en menú ⋯)
     var contHistorial = document.getElementById('contenedor-historial-sueno-semanal');
+    var badgeCountS = document.getElementById('badge-count-historial-sueno');
     if (contHistorial) {
         var ultimos = (sueno.registros || []).slice(0, 7);
+        if (badgeCountS) badgeCountS.textContent = ultimos.length + (ultimos.length === 1 ? ' noche ▾' : ' noches ▾');
         if (ultimos.length === 0) {
-            contHistorial.innerHTML = '<div style="text-align: center; padding: 18px; color: #64748b; font-size: 12px; background: rgba(255,255,255,0.02); border-radius: 10px;">Aún no tienes noches registradas en el historial.</div>';
+            contHistorial.innerHTML = '<div style="text-align: center; padding: 14px; color: #64748b; font-size: 12px; background: rgba(255,255,255,0.02); border-radius: 10px;">Aún no tienes noches registradas en el historial.</div>';
         } else {
             var hHtml = '';
             ultimos.forEach(function(r) {
                 var calText = r.calidad === 'reparador' ? '🌟 Reparador' : (r.calidad === 'bueno' ? '😊 Bueno' : (r.calidad === 'regular' ? '😐 Regular' : '😫 Insuficiente'));
                 hHtml += '<div class="sueno-item-row">' +
-                    '<div style="display: flex; align-items: center; gap: 10px;">' +
-                        '<span style="font-size: 16px;">🌙</span>' +
-                        '<div>' +
-                            '<div style="font-size: 12.5px; font-weight: 700; color: #f8fafc;">' + r.fecha + ' · <span style="color: #a5b4fc;">' + Number(r.horasDormidas).toFixed(1) + ' horas</span></div>' +
+                    '<div style="display: flex; align-items: center; gap: 10px; min-width: 0;">' +
+                        '<span style="font-size: 15px;">🌙</span>' +
+                        '<div style="min-width: 0;">' +
+                            '<div style="font-size: 12.5px; font-weight: 700; color: #f8fafc;">' + r.fecha + ' · <span style="color: #a5b4fc;">' + Number(r.horasDormidas).toFixed(1) + ' h</span></div>' +
                             '<div style="font-size: 11px; color: #94a3b8;">' + (r.horaDormir || '--:--') + ' a ' + (r.horaDespertar || '--:--') + ' · ' + calText + '</div>' +
                         '</div>' +
                     '</div>' +
-                    '<button type="button" onclick="eliminarRegistroSueno(\'' + r.id + '\')" title="Eliminar registro" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: #fca5a5; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px;">✕</button>' +
+                    '<details class="ep-row-menu">' +
+                        '<summary class="ep-row-menu-btn" title="Opciones">⋯</summary>' +
+                        '<div class="ep-row-menu-pop">' +
+                            '<button type="button" class="ep-row-menu-item is-danger" onclick="eliminarRegistroSueno(\'' + r.id + '\')">🗑️ Eliminar</button>' +
+                        '</div>' +
+                    '</details>' +
                 '</div>';
             });
             contHistorial.innerHTML = hHtml;
@@ -14903,23 +14934,26 @@ function renderizarPanelCicloSueno(ahoraMsOpt) {
         cuerpoHtml =
             '<div class="sueno-ciclo-head">' +
                 '<span class="sueno-ciclo-badge">' + badgeTxt + '</span>' +
-                '<span style="font-size:11.5px;color:#94a3b8;font-weight:600;">Meta: ' + st.metaHoras + 'h antes</span>' +
+                '<div style="display:flex; align-items:center; gap:6px;">' +
+                    '<span style="font-size:11px;color:#94a3b8;font-weight:600;">Meta ' + st.metaHoras + 'h → ' + horaDorm12 + '</span>' +
+                    '<button type="button" class="ep-gear-btn" onclick="var p=document.getElementById(\'sueno-ajuste-rapido-drawer\'); if(p) p.style.display=(p.style.display===\'none\'?\'flex\':\'none\');" title="Ajuste rápido de meta y despertar">⚙</button>' +
+                '</div>' +
             '</div>' +
             '<div class="sueno-ciclo-meta-grid">' +
                 '<div class="sueno-ciclo-stat">' +
-                    '<div class="sueno-ciclo-stat-lbl">1ª NOTIFICACIÓN / QUEST MAÑANA</div>' +
+                    '<div class="sueno-ciclo-stat-lbl">DESPERTAR</div>' +
                     '<div class="sueno-ciclo-stat-val">' + horaDesp12 + '</div>' +
                     '<div class="sueno-ciclo-stat-sub">' + labelOrigen + '</div>' +
                 '</div>' +
                 '<div class="sueno-ciclo-stat">' +
-                    '<div class="sueno-ciclo-stat-lbl">HORA IDEAL DE ACOSTARSE (-' + st.metaHoras + 'H)</div>' +
+                    '<div class="sueno-ciclo-stat-lbl">HORA IDEAL (-' + st.metaHoras + 'H)</div>' +
                     '<div class="sueno-ciclo-stat-val" style="color:' + (st.fase === 'hora_de_dormir' ? '#fde68a' : '#a5b4fc') + ';">' + horaDorm12 + '</div>' +
                     '<div class="sueno-ciclo-stat-sub">' + subBedtime + '</div>' +
                 '</div>' +
             '</div>' +
             btnAccion +
-            '<div class="sueno-config-row">' +
-                '<span>Ajuste rápido:</span>' +
+            '<div id="sueno-ajuste-rapido-drawer" class="sueno-config-row" style="display:none; margin-top:8px;">' +
+                '<span>Ajuste:</span>' +
                 '<div class="sueno-config-controls">' +
                     '<select class="sueno-mini-select" onchange="cambiarMetaHorasSuenoUI(this.value)" title="Meta de horas de sueño">' +
                         [6, 6.5, 7, 7.5, 8, 8.5, 9].map(function(hOpt) {
@@ -15904,10 +15938,13 @@ function renderizarPanelRelaciones() {
                         '<div style="font-size:11px; color:#94a3b8;">' + intLbl + (r.hora ? (' · ' + _escaparHtmlRel(r.hora)) : '') + ' · Desgaste ' + des + '% · Recup. ' + recP + '%' + (r.notas ? (' · "' + _escaparHtmlRel(r.notas) + '"') : '') + '</div>' +
                     '</div>' +
                 '</div>' +
-                '<div style="display:flex; gap:6px; flex-shrink:0;">' +
-                    '<button type="button" onclick="abrirModalRegistroRelaciones(\'' + _escaparHtmlRel(r.fecha) + '\')" title="Editar día" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.3); color:#7dd3fc; width:26px; height:26px; border-radius:6px; cursor:pointer; font-size:11px;">✏️</button>' +
-                    '<button type="button" onclick="eliminarRegistroRelacion(\'' + _escaparHtmlRel(r.id) + '\')" title="Eliminar" style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.25); color:#fca5a5; width:26px; height:26px; border-radius:6px; cursor:pointer; font-size:11px;">✕</button>' +
-                '</div>' +
+                '<details class="ep-row-menu">' +
+                    '<summary class="ep-row-menu-btn" title="Opciones">⋯</summary>' +
+                    '<div class="ep-row-menu-pop">' +
+                        '<button type="button" class="ep-row-menu-item" onclick="abrirModalRegistroRelaciones(\'' + _escaparHtmlRel(r.fecha) + '\')">✏️ Editar</button>' +
+                        '<button type="button" class="ep-row-menu-item is-danger" onclick="eliminarRegistroRelacion(\'' + _escaparHtmlRel(r.id) + '\')">🗑️ Eliminar</button>' +
+                    '</div>' +
+                '</details>' +
             '</div>';
         }).join('');
     }
@@ -15953,10 +15990,13 @@ function renderizarPanelRelaciones() {
             '<div style="font-size:11.5px; color:#cbd5e1; line-height:1.4;">' + _escaparHtmlRel(st.detalleEstado) + '</div>' +
         '</div>' +
 
-        '<div style="margin-top:12px;">' +
-            '<h4 style="margin:0 0 8px 0; font-size:12.5px; font-weight:700; color:#f8fafc;">Historial Íntimo Reciente</h4>' +
-            '<div style="display:flex; flex-direction:column; gap:7px;">' + histHtml + '</div>' +
-        '</div>';
+        '<details class="ep-history-details" style="margin-top:12px;">' +
+            '<summary class="ep-history-summary">' +
+                '<span>📅 Historial Íntimo Reciente</span>' +
+                '<span style="font-size:11px; color:#94a3b8;">' + ultimos.length + (ultimos.length === 1 ? ' registro ▾' : ' registros ▾') + '</span>' +
+            '</summary>' +
+            '<div style="display:flex; flex-direction:column; gap:7px; margin-top:10px;">' + histHtml + '</div>' +
+        '</details>';
 }
 
 // Exportar funciones a window

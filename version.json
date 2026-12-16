@@ -1,5 +1,5 @@
 {
-  "version": "11.96",
+  "version": "11.97",
   "fecha": "2026-12-15",
-  "resumen": "Tarjeta Binance Virtual + Transferencias entre Tarjetas con Conversión Bs./BCV ↔ USDT (v11.96): añadida la tarjeta Binance Virtual, nuevo modal de transferencias entre tarjetas (ej. Todoticket → Provincial o Provincial → Binance Virtual) que descuenta los Bs. exactos de la tarjeta origen, muestra cuánto se fue a BCV y cuánto queda en USDT en Binance."
+  "resumen": "Rediseño Móvil y Ordenamiento de Estado Personal (v11.97): cabecera compacta sin banner gigante, 4 pestañas en 1 fila (Desgaste, Nutrición, Sueño, Vitalidad), tira horizontal de desgaste (⚡/💪/🧠/❤️), silueta única con switch Frente/Espalda y chips en scroll horizontal en móvil, radar único con selector Cuerpo | Mente y detalle colapsable, Nutrición sin silueta con tarjeta superior de agua y espacio real para comidas, Sueño unificado con ajuste rápido en ⚙, Relaciones en pestaña propia con métricas 2x2 e historiales colapsables con borrado oculto en menú ⋯."
 }

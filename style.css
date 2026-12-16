@@ -32443,3 +32443,241 @@ button.ia-tool-chip.is-clickable:hover {
         height: 32px;
     }
 }
+
+
+/* ==========================================================================
+   ESTADO PERSONAL · REDISEÑO COMPACTO & MÓVIL (v11.97)
+   ========================================================================== */
+.ep-master-tabs-4 {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin-bottom: 10px !important;
+}
+.ep-master-tabs-4 .ep-master-tab {
+    padding: 8px 4px !important;
+    font-size: 12px !important;
+    gap: 4px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+.ep-master-tabs-4 .ep-tab-short {
+    display: inline !important;
+}
+
+.ep-wear-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #121725;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 12px;
+    font-size: 12.5px;
+}
+.ep-wear-strip-item,
+.ep-wear-strip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #e2e8f0;
+    font-weight: 700;
+}
+.ep-wear-strip-btn {
+    background: none;
+    border: none;
+    padding: 2px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+}
+.ep-wear-strip-btn:hover {
+    background: rgba(244, 63, 94, 0.14);
+}
+.ep-wear-sep {
+    color: #475569;
+    font-weight: 800;
+}
+
+/* Switch Frente / Espalda en silueta móvil */
+.ep-side-switch {
+    display: none;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+}
+.ep-side-switch-btn {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+.ep-side-switch-btn.active {
+    background: rgba(56, 189, 248, 0.2);
+    color: #7dd3fc;
+}
+
+/* Selector único Cuerpo | Mente para radar grande */
+.ep-radar-switch-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 12px;
+}
+.ep-radar-switch-btn {
+    padding: 9px 10px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.ep-radar-switch-btn.active {
+    background: rgba(99, 102, 241, 0.2);
+    border-color: rgba(129, 140, 248, 0.4);
+    color: #f8fafc;
+}
+.ep-radar-single-wrap {
+    max-width: 420px;
+    margin: 0 auto;
+    min-height: 270px;
+}
+
+/* Historiales colapsables y menú ⋯ sin X rojas expuestas */
+.ep-history-details {
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.02);
+}
+.ep-history-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #e2e8f0;
+}
+.ep-history-summary::-webkit-details-marker {
+    display: none;
+}
+
+.ep-row-menu {
+    position: relative;
+    flex-shrink: 0;
+}
+.ep-row-menu-btn {
+    list-style: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 800;
+    user-select: none;
+}
+.ep-row-menu-btn::-webkit-details-marker {
+    display: none;
+}
+.ep-row-menu-pop {
+    position: absolute;
+    right: 0;
+    top: 32px;
+    z-index: 40;
+    min-width: 124px;
+    background: #0f172a;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 10px;
+    padding: 4px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.ep-row-menu-item {
+    background: transparent;
+    border: none;
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    padding: 7px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+.ep-row-menu-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+.ep-row-menu-item.is-danger {
+    color: #fca5a5;
+}
+.ep-gear-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #cbd5e1;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 768px) {
+    .ep-side-switch {
+        display: inline-flex;
+    }
+    .body-dual-labels {
+        display: none !important;
+    }
+    .body-silhouette-svg {
+        max-width: 230px !important;
+        margin: 0 auto !important;
+        display: block !important;
+    }
+    .hud-quick-chips-grid {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        gap: 6px !important;
+        padding-bottom: 6px !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    .hud-quick-chips-grid > * {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+    }
+    .rel-kpis-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+}
