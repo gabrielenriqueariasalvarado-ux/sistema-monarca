@@ -61,10 +61,10 @@ function abrirPanelAutoPC() {
 }
 
 function volverDesdeAutoPC() {
-    if (typeof cambiarVista === 'function') {
-        cambiarVista('vista-perfil');
-    } else if (typeof retrocederNavegacionMonarca === 'function') {
+    if (typeof retrocederNavegacionMonarca === 'function') {
         retrocederNavegacionMonarca();
+    } else if (typeof cambiarVista === 'function') {
+        cambiarVista('vista-home');
     }
 }
 
@@ -134,9 +134,7 @@ function renderizarTarjetaResumenAutoPCEnPerfil() {
             <span class="autopc-mini-kpi is-running">⚙️ <strong>${running}</strong> En curso</span>
             <span class="autopc-mini-kpi is-done">✅ <strong>${done}</strong> Listas</span>
         </div>
-        <button type="button" class="btn-perfil-autopc-open" onclick="abrirPanelAutoPC()">
-            Abrir panel ›
-        </button>
+        <span class="perfil-row-chevron" aria-hidden="true">›</span>
     </div>`;
 }
 
@@ -878,14 +876,32 @@ function renderizarContenidoMonitorAutoPCPerfil() {
 }
 
 function actualizarTarjetaMonitorAutoPCPerfil() {
-    var summaryCard = document.getElementById('perfil-autopc-summary-card');
-    if (summaryCard) {
-        var nextSummaryHtml = renderizarTarjetaResumenAutoPCEnPerfil();
-        if (nextSummaryHtml !== summaryCard._lastMonitorHtml) {
-            summaryCard._lastMonitorHtml = nextSummaryHtml;
-            summaryCard.innerHTML = nextSummaryHtml;
+    var resumenTop = _obtenerResumenAutoPCSeguro();
+    var topPill = document.getElementById('top-autopc-live-pill');
+    var topPillTxt = document.getElementById('top-autopc-pill-txt');
+    if (topPill) {
+        var activoTop = Boolean(
+            (resumenTop.heartbeatAgeMs !== null && resumenTop.heartbeatAgeMs !== undefined && resumenTop.heartbeatAgeMs <= 210000) ||
+            (resumenTop.cola && (Number(resumenTop.cola.running) > 0 || Number(resumenTop.cola.pending) > 0))
+        );
+        topPill.style.display = activoTop ? 'inline-flex' : 'none';
+        if (activoTop && topPillTxt) {
+            var runN = Number(resumenTop.cola && resumenTop.cola.running) || 0;
+            var penN = Number(resumenTop.cola && resumenTop.cola.pending) || 0;
+            topPillTxt.textContent = runN > 0 ? ('PC · ' + runN + ' activa') : (penN > 0 ? ('PC · ' + penN + ' cola') : 'PC vivo');
         }
     }
+
+    ['perfil-autopc-summary-card', 'home-autopc-summary-card'].forEach(function(cid) {
+        var summaryCard = document.getElementById(cid);
+        if (summaryCard) {
+            var nextSummaryHtml = renderizarTarjetaResumenAutoPCEnPerfil();
+            if (nextSummaryHtml !== summaryCard._lastMonitorHtml) {
+                summaryCard._lastMonitorHtml = nextSummaryHtml;
+                summaryCard.innerHTML = nextSummaryHtml;
+            }
+        }
+    });
 
     var card = document.getElementById('autopc-live-monitor-card') || document.getElementById('perfil-autopc-monitor-card');
     if (!card) return;
@@ -1143,136 +1159,220 @@ function cargarVistaAutoPC() {
     renderizarVistaAutoPC();
 }
 
+var PERFIL_TAB_ACTIVA = 'jugador';
+var PERFIL_SYNC_METODO_ACTIVO = '';
+
+function cambiarTabPerfil(tab) {
+    PERFIL_TAB_ACTIVA = (tab === 'sistema') ? 'sistema' : 'jugador';
+    var pJug = document.getElementById('perfil-tab-panel-jugador');
+    var pSis = document.getElementById('perfil-tab-panel-sistema');
+    var bJug = document.getElementById('btn-perfil-tab-jugador');
+    var bSis = document.getElementById('btn-perfil-tab-sistema');
+    if (pJug) pJug.style.display = (PERFIL_TAB_ACTIVA === 'jugador') ? 'block' : 'none';
+    if (pSis) pSis.style.display = (PERFIL_TAB_ACTIVA === 'sistema') ? 'block' : 'none';
+    if (bJug) bJug.classList.toggle('active', PERFIL_TAB_ACTIVA === 'jugador');
+    if (bSis) bSis.classList.toggle('active', PERFIL_TAB_ACTIVA === 'sistema');
+}
+
+function abrirAjustesSistemaPerfil() {
+    PERFIL_TAB_ACTIVA = 'sistema';
+    if (typeof cambiarVista === 'function') {
+        cambiarVista('vista-perfil');
+    } else {
+        renderizarPerfil(APP_STATE.perfil);
+    }
+    cambiarTabPerfil('sistema');
+}
+
+function seleccionarMetodoRespaldoPerfil(metodo) {
+    PERFIL_SYNC_METODO_ACTIVO = (PERFIL_SYNC_METODO_ACTIVO === metodo) ? '' : metodo;
+    var box = document.getElementById('perfil-sync-metodo-detalle');
+    ['codigo', 'compartir', 'json'].forEach(function(m) {
+        var b = document.getElementById('btn-sync-quick-' + m);
+        if (b) b.classList.toggle('active', PERFIL_SYNC_METODO_ACTIVO === m);
+    });
+    if (!box) return;
+    if (!PERFIL_SYNC_METODO_ACTIVO) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+    }
+    box.style.display = 'block';
+    if (PERFIL_SYNC_METODO_ACTIVO === 'codigo') {
+        box.innerHTML = `
+            <p class="sync-method-desc" style="margin:0 0 10px 0;">Copia una clave con todos tus datos en 1 clic para enviártela por WhatsApp o notas y pegarla en otro dispositivo.</p>
+            <div class="sync-method-actions">
+                <button type="button" class="btn-sync-action btn-sync-dark" onclick="copiarCodigoSincronizacion()">📋 Copiar Código</button>
+                <button type="button" class="btn-sync-action btn-sync-light" onclick="abrirModalSincronizarCodigo()">📥 Pegar y Sincronizar</button>
+            </div>`;
+    } else if (PERFIL_SYNC_METODO_ACTIVO === 'compartir') {
+        box.innerHTML = `
+            <p class="sync-method-desc" style="margin:0 0 10px 0;">Abre la hoja nativa de compartir para mandar tu respaldo directo a WhatsApp, Telegram o Google Drive.</p>
+            <div class="sync-method-actions">
+                <button type="button" class="btn-sync-action btn-sync-light" onclick="MonarcaDB.shareBackup()">📤 Compartir Respaldo</button>
+            </div>`;
+    } else if (PERFIL_SYNC_METODO_ACTIVO === 'json') {
+        box.innerHTML = `
+            <p class="sync-method-desc" style="margin:0 0 10px 0;">Descarga una copia completa en archivo .JSON o importa una copia guardada previamente.</p>
+            <div class="sync-method-actions">
+                <button type="button" class="btn-sync-action btn-sync-light" onclick="MonarcaDB.exportBackup()">💾 Descargar JSON</button>
+                <label class="btn-sync-action btn-sync-light" style="cursor: pointer; margin-bottom: 0;">
+                    📂 Cargar Archivo
+                    <input type="file" accept=".json" style="display: none;" onchange="if(this.files[0]) MonarcaDB.importBackup(this.files[0])">
+                </label>
+            </div>`;
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.cambiarTabPerfil = cambiarTabPerfil;
+    window.abrirAjustesSistemaPerfil = abrirAjustesSistemaPerfil;
+    window.seleccionarMetodoRespaldoPerfil = seleccionarMetodoRespaldoPerfil;
+}
+
 function renderizarPerfil(perfil) {
     var p = perfil || APP_STATE.perfil || { str: 10, int: 10, vit: 10, mp: 100 };
     var j = APP_STATE.jugador || { titulo: "Gabriel Arias", nivel: 1, exp: 0, expMax: 100 };
+    var nivelVal = Number(j.nivel) || 1;
+    var expVal = Number(j.exp) || 0;
+    var expMaxVal = Math.max(100, Number(j.expMax) || (nivelVal * 100));
+    var expPct = Math.min(100, Math.max(0, Math.round((expVal / expMaxVal) * 100)));
+    var strVal = Number(p.str) || 10;
+    var intVal = Number(p.int) || 10;
+    var vitVal = Number(p.vit) || 10;
+    var mpVal = Number(p.mp) || 100;
+    var tabAct = PERFIL_TAB_ACTIVA === 'sistema' ? 'sistema' : 'jugador';
 
     var html = `
-    <!-- 1. ATRIBUTOS DEL JUGADOR -->
-    <div class="perfil-stats-card">
-        <div class="perfil-stats-header">
-            <h3 style="margin: 0; font-size: 15px; color: #f8fafc; font-weight: 800;">⚔️ Atributos Principales</h3>
-            <span class="perfil-level-pill">Nivel ${j.nivel || 1}</span>
-        </div>
-        <table class="table-finanzas perfil-stats-table" style="margin-bottom: 0;">
-            <tbody>
-                <tr><td><strong>Fuerza (STR)</strong></td><td class="perfil-stat-num">${p.str || 10}</td></tr>
-                <tr><td><strong>Inteligencia (INT)</strong></td><td class="perfil-stat-num">${p.int || 10}</td></tr>
-                <tr><td><strong>Vitalidad (VIT)</strong></td><td class="perfil-stat-num">${p.vit || 10}</td></tr>
-                <tr><td><strong>Maná / Energía (MP)</strong></td><td class="perfil-stat-num is-mp">${p.mp || 100}</td></tr>
-            </tbody>
-        </table>
-    </div>
-
-    <!-- 2. TARJETA COMPACTA DE ACCESO AL PANEL DEDICADO AUTO-PC -->
-    <div id="perfil-autopc-summary-card" class="perfil-autopc-summary-card" onclick="if(!event.target.closest('button')) abrirPanelAutoPC();">
-        ${renderizarTarjetaResumenAutoPCEnPerfil()}
-    </div>
-
-    <!-- 2A. PAPELES Y DOCUMENTOS (CADUCIDADES Y RECORDATORIOS) -->
-    ${renderizarTarjetaResumenPapelesEnPerfil()}
-
-    <!-- 2B. PERMISOS DEL DISPOSITIVO -->
-    <div id="perfil-permisos-card" class="perfil-permisos-card">
-        <div class="perfil-permisos-left">
-            <div class="perfil-permisos-icon">🔐</div>
-            <div style="min-width: 0; flex: 1;">
-                <div class="perfil-permisos-title-row">
-                    <h3 class="perfil-permisos-title">Permisos del Dispositivo</h3>
-                    <span id="perfil-permisos-badge" class="perfil-permisos-badge is-pending">Verificando...</span>
-                </div>
-                <p id="perfil-permisos-desc" class="perfil-permisos-desc">
-                    Notificaciones, música, cámara, ubicación y almacenamiento disponibles aquí.
-                </p>
-            </div>
-        </div>
-        <button type="button" class="btn-perfil-permisos-open" onclick="if(typeof abrirModalPermisosSistema==='function') abrirModalPermisosSistema(false);">
-            Administrar ›
+    <!-- PESTAÑAS CLARAS: JUGADOR | SISTEMA -->
+    <div class="perfil-tabs-bar">
+        <button type="button" id="btn-perfil-tab-jugador" class="perfil-tab-btn ${tabAct === 'jugador' ? 'active' : ''}" onclick="cambiarTabPerfil('jugador')">
+            👤 Jugador
+        </button>
+        <button type="button" id="btn-perfil-tab-sistema" class="perfil-tab-btn ${tabAct === 'sistema' ? 'active' : ''}" onclick="cambiarTabPerfil('sistema')">
+            ⚙ Sistema
         </button>
     </div>
-    
-    <!-- 3. CENTRO DE SINCRONIZACIÓN MULTI-DISPOSITIVO -->
-    <div class="sync-hub-card">
-        <div class="sync-hub-header">
-            <div>
-                <span class="sync-badge-pill">MULTI-DISPOSITIVO</span>
-                <h3 class="sync-hub-title">🔄 Sincronización (Laptop ↔ Teléfono)</h3>
-                <p class="sync-hub-subtitle">
-                    Pasa tus datos de un dispositivo a otro al instante usando el método que te resulte más cómodo.
-                </p>
+
+    <!-- ================= PESTAÑA 1: JUGADOR ================= -->
+    <div id="perfil-tab-panel-jugador" style="display: ${tabAct === 'jugador' ? 'block' : 'none'};">
+        <!-- FICHA DE IDENTIDAD (RANGO Y BARRA DE EXP) -->
+        <div class="perfil-identity-card">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <div class="perfil-identity-avatar">✦</div>
+                    <div style="min-width:0;">
+                        <div style="font-size:16px; font-weight:800; color:#f8fafc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtmlPerfil(j.titulo || 'Gabriel Arias')}</div>
+                        <div style="font-size:11.5px; color:#94a3b8; font-weight:600;">Rango Monarca · Nivel ${nivelVal}</div>
+                    </div>
+                </div>
+                <span class="perfil-level-pill">Nv. ${nivelVal}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; margin-bottom:5px; font-weight:700;">
+                <span>Experiencia (EXP)</span>
+                <span style="color:#a5b4fc;">${expVal} / ${expMaxVal} EXP (${expPct}%)</span>
+            </div>
+            <div style="width:100%; height:8px; background:rgba(255,255,255,0.07); border-radius:999px; overflow:hidden;">
+                <div style="width:${expPct}%; height:100%; background:linear-gradient(90deg,#6366f1,#38bdf8); border-radius:999px; transition:width 0.35s ease;"></div>
             </div>
         </div>
 
-        <div class="sync-grid-methods">
-            <!-- MÉTODO 1: COPIAR Y PEGAR CÓDIGO (EL MÁS RÁPIDO PARA WHATSAPP) -->
-            <div class="sync-method-card sync-method-highlight">
-                <div class="sync-method-icon">📋</div>
-                <div class="sync-method-body">
-                    <div class="sync-method-title-row">
-                        <h4 class="sync-method-title">Sincronización Rápida por Código</h4>
-                        <span class="sync-tag-recommended">Recomendado</span>
-                    </div>
-                    <p class="sync-method-desc">
-                        Copia una clave con todos tus datos en 1 clic para enviártela a tu propio chat de WhatsApp o notas y pegarla en tu teléfono.
-                    </p>
-                    <div class="sync-method-actions">
-                        <button type="button" class="btn-sync-action btn-sync-dark" onclick="copiarCodigoSincronizacion()">
-                            📋 Copiar Código
-                        </button>
-                        <button type="button" class="btn-sync-action btn-sync-light" onclick="abrirModalSincronizarCodigo()">
-                            📥 Pegar y Sincronizar
-                        </button>
-                    </div>
-                </div>
+        <!-- ATRIBUTOS PRINCIPALES EN CUADRÍCULA 2x2 -->
+        <div class="perfil-stats-card" style="margin-bottom: 14px;">
+            <div class="perfil-stats-header" style="margin-bottom: 10px;">
+                <h3 style="margin: 0; font-size: 14px; color: #f8fafc; font-weight: 800;">⚔️ Atributos Principales</h3>
             </div>
-
-            <!-- MÉTODO 2: COMPARTIR DIRECTO (WEB SHARE API) -->
-            <div class="sync-method-card">
-                <div class="sync-method-icon">📤</div>
-                <div class="sync-method-body">
-                    <h4 class="sync-method-title">Compartir Directo (WhatsApp / Drive)</h4>
-                    <p class="sync-method-desc">
-                        Abre la hoja nativa de compartir de tu teléfono o laptop para mandar el respaldo directamente a WhatsApp, Telegram o Google Drive.
-                    </p>
-                    <div class="sync-method-actions">
-                        <button type="button" class="btn-sync-action btn-sync-light" onclick="MonarcaDB.shareBackup()">
-                            📤 Compartir Respaldo
-                        </button>
+            <div class="perfil-stats-grid-2x2">
+                <div class="perfil-stat-tile" style="--stat-accent:#f43f5e;">
+                    <div class="perfil-stat-tile-top">
+                        <span class="perfil-stat-tag">STR · Fuerza</span>
+                        <strong class="perfil-stat-val">${strVal}</strong>
                     </div>
+                    <div class="perfil-stat-bar"><div style="width:${Math.min(100, strVal)}%;"></div></div>
+                    <div class="perfil-stat-origin">💪 Entrenamiento</div>
                 </div>
-            </div>
-
-            <!-- MÉTODO 3: ARCHIVO JSON TRADICIONAL -->
-            <div class="sync-method-card">
-                <div class="sync-method-icon">💾</div>
-                <div class="sync-method-body">
-                    <h4 class="sync-method-title">Archivo de Respaldo (.JSON)</h4>
-                    <p class="sync-method-desc">
-                        Descarga una copia completa en tu equipo o carga un archivo JSON que hayas transferido previamente.
-                    </p>
-                    <div class="sync-method-actions">
-                        <button type="button" class="btn-sync-action btn-sync-light" onclick="MonarcaDB.exportBackup()">
-                            💾 Descargar JSON
-                        </button>
-                        <label class="btn-sync-action btn-sync-light" style="cursor: pointer; margin-bottom: 0;">
-                            📂 Cargar Archivo
-                            <input type="file" accept=".json" style="display: none;" onchange="if(this.files[0]) MonarcaDB.importBackup(this.files[0])">
-                        </label>
+                <div class="perfil-stat-tile" style="--stat-accent:#38bdf8;">
+                    <div class="perfil-stat-tile-top">
+                        <span class="perfil-stat-tag">INT · Mente</span>
+                        <strong class="perfil-stat-val">${intVal}</strong>
                     </div>
+                    <div class="perfil-stat-bar"><div style="width:${Math.min(100, intVal)}%;"></div></div>
+                    <div class="perfil-stat-origin">🧠 Skills &amp; Estudio</div>
+                </div>
+                <div class="perfil-stat-tile" style="--stat-accent:#10b981;">
+                    <div class="perfil-stat-tile-top">
+                        <span class="perfil-stat-tag">VIT · Vitalidad</span>
+                        <strong class="perfil-stat-val">${vitVal}</strong>
+                    </div>
+                    <div class="perfil-stat-bar"><div style="width:${Math.min(100, vitVal)}%;"></div></div>
+                    <div class="perfil-stat-origin">🌙 Sueño &amp; Salud</div>
+                </div>
+                <div class="perfil-stat-tile" style="--stat-accent:#a855f7;">
+                    <div class="perfil-stat-tile-top">
+                        <span class="perfil-stat-tag">MP · Energía</span>
+                        <strong class="perfil-stat-val">${mpVal}</strong>
+                    </div>
+                    <div class="perfil-stat-bar"><div style="width:${Math.min(100, Math.round(mpVal / 3))}%;"></div></div>
+                    <div class="perfil-stat-origin">⚡ Disciplina &amp; Quests</div>
                 </div>
             </div>
         </div>
 
-        <!-- ZONA DE RESTABLECIMIENTO -->
-        <div class="sync-danger-zone">
-            <div style="min-width: 0; flex: 1;">
-                <strong class="sync-danger-title">Limpieza y Restablecimiento de Fábrica</strong>
-                <span class="sync-danger-sub">Elimina todos los datos de prueba y deja la app 100% limpia para que agregues tus propias cosas.</span>
+        <!-- PAPELES Y DOCUMENTOS (TARJETA COMPLETA TOCABLE CON CHEVRON ›) -->
+        ${renderizarTarjetaResumenPapelesEnPerfil()}
+    </div>
+
+    <!-- ================= PESTAÑA 2: SISTEMA ================= -->
+    <div id="perfil-tab-panel-sistema" style="display: ${tabAct === 'sistema' ? 'block' : 'none'};">
+        <!-- PERMISOS DEL DISPOSITIVO (TARJETA COMPLETA TOCABLE CON CHEVRON ›) -->
+        <div id="perfil-permisos-card" class="perfil-permisos-card perfil-tappable-card" style="cursor: pointer; margin-bottom: 12px;" onclick="if(typeof abrirModalPermisosSistema==='function') abrirModalPermisosSistema(false);">
+            <div class="perfil-permisos-left">
+                <div class="perfil-permisos-icon">🔐</div>
+                <div style="min-width: 0; flex: 1;">
+                    <div class="perfil-permisos-title-row">
+                        <h3 class="perfil-permisos-title">Permisos del Dispositivo</h3>
+                        <span id="perfil-permisos-badge" class="perfil-permisos-badge is-pending">Verificando...</span>
+                    </div>
+                    <p id="perfil-permisos-desc" class="perfil-permisos-desc">
+                        Notificaciones, música, cámara, ubicación y almacenamiento.
+                    </p>
+                </div>
             </div>
-            <button type="button" class="btn-sync-danger" onclick="MonarcaDB.resetDefault()">
-                🗑️ Restablecer de Fábrica
-            </button>
+            <span class="perfil-row-chevron" aria-hidden="true">›</span>
         </div>
+
+        <!-- RESPALDO MANUAL COLAPSADO POR DEFECTO -->
+        <details class="ep-history-details" style="margin-bottom: 12px;">
+            <summary class="ep-history-summary">
+                <span>🔄 Respaldo manual (Laptop ↔ Teléfono)</span>
+                <span style="font-size: 11px; color: #94a3b8;">Opciones ▾</span>
+            </summary>
+            <div style="margin-top: 10px;">
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px;">
+                    <button type="button" id="btn-sync-quick-codigo" class="perfil-sync-quick-btn" onclick="seleccionarMetodoRespaldoPerfil('codigo')">📋 Código</button>
+                    <button type="button" id="btn-sync-quick-compartir" class="perfil-sync-quick-btn" onclick="seleccionarMetodoRespaldoPerfil('compartir')">📤 Compartir</button>
+                    <button type="button" id="btn-sync-quick-json" class="perfil-sync-quick-btn" onclick="seleccionarMetodoRespaldoPerfil('json')">💾 JSON</button>
+                </div>
+                <div id="perfil-sync-metodo-detalle" style="display: none; padding: 10px 12px; border-radius: 10px; background: rgba(15,23,42,0.75); border: 1px solid rgba(148,163,184,0.2);"></div>
+            </div>
+        </details>
+
+        <!-- ZONA DE PELIGRO COLAPSADA PARA EVITAR TOQUES ACCIDENTALES -->
+        <details class="ep-history-details" style="border-color: rgba(239, 68, 68, 0.28); background: rgba(239, 68, 68, 0.04);">
+            <summary class="ep-history-summary" style="color: #fca5a5;">
+                <span>⚠️ Zona de peligro</span>
+                <span style="font-size: 11px; color: #f87171;">Desplegar ▾</span>
+            </summary>
+            <div class="sync-danger-zone" style="margin-top: 10px; padding: 10px 0 0 0; border-top: 1px solid rgba(239,68,68,0.18);">
+                <div style="min-width: 0; flex: 1;">
+                    <strong class="sync-danger-title">Restablecer de Fábrica</strong>
+                    <span class="sync-danger-sub">Elimina todos los datos locales y deja la app limpia desde cero.</span>
+                </div>
+                <button type="button" class="btn-sync-danger" onclick="MonarcaDB.resetDefault()">
+                    🗑️ Restablecer
+                </button>
+            </div>
+        </details>
     </div>`;
 
     var cont = document.getElementById('contenedor-perfil');
@@ -1436,9 +1536,7 @@ function renderizarTarjetaResumenPapelesEnPerfil() {
                 <p class="perfil-permisos-desc">${_escHtmlPapel(descTxt)}</p>
             </div>
         </div>
-        <button type="button" class="btn-perfil-permisos-open" onclick="abrirVistaPapeles()">
-            Abrir ›
-        </button>
+        <span class="perfil-row-chevron" aria-hidden="true">›</span>
     </div>`;
 }
 

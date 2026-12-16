@@ -32681,3 +32681,171 @@ button.ia-tool-chip.is-clickable:hover {
         gap: 8px !important;
     }
 }
+
+
+/* ==========================================================================
+   PERFIL · SEPARACIÓN JUGADOR / SISTEMA & TOP BAR ACCESOS (v11.98)
+   ========================================================================== */
+.top-settings-gear-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #cbd5e1;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.top-settings-gear-btn:hover {
+    background: rgba(99, 102, 241, 0.22);
+    color: #ffffff;
+}
+.top-autopc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #6ee7b7;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.top-autopc-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+}
+
+.perfil-tabs-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 14px;
+}
+.perfil-tab-btn {
+    padding: 9px 10px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.perfil-tab-btn.active {
+    background: rgba(99, 102, 241, 0.22);
+    border-color: rgba(129, 140, 248, 0.45);
+    color: #f8fafc;
+}
+
+.perfil-identity-card {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(15, 23, 42, 0.92));
+    border: 1px solid rgba(129, 140, 248, 0.28);
+    margin-bottom: 14px;
+}
+.perfil-identity-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(99, 102, 241, 0.2);
+    border: 1px solid rgba(129, 140, 248, 0.45);
+    color: #a5b4fc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.perfil-stats-grid-2x2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.perfil-stat-tile {
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(11, 14, 21, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 2px solid var(--stat-accent, #6366f1);
+}
+.perfil-stat-tile-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.perfil-stat-tag {
+    font-size: 11px;
+    font-weight: 800;
+    color: #cbd5e1;
+}
+.perfil-stat-val {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--stat-accent, #f8fafc);
+}
+.perfil-stat-bar {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+.perfil-stat-bar > div {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--stat-accent, #6366f1);
+}
+.perfil-stat-origin {
+    font-size: 10.5px;
+    color: #94a3b8;
+    font-weight: 600;
+}
+
+.perfil-row-chevron {
+    font-size: 22px;
+    font-weight: 700;
+    color: #64748b;
+    padding-left: 6px;
+    flex-shrink: 0;
+    line-height: 1;
+}
+.perfil-tappable-card:active {
+    transform: scale(0.99);
+}
+
+.perfil-sync-quick-btn {
+    padding: 9px 6px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.perfil-sync-quick-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+}

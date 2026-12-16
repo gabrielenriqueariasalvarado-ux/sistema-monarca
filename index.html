@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=11.97">
+    <link rel="stylesheet" href="style.css?v=11.98">
 </head>
 <body>
 
@@ -42,11 +42,16 @@
             </div>
         </div>
         <div class="monarca-top-meta">
+            <button type="button" id="top-autopc-live-pill" class="top-autopc-pill" style="display: none;" onclick="if(typeof abrirPanelAutoPC==='function') abrirPanelAutoPC();" title="Monitor en vivo de Auto-PC · Antigravity">
+                <span class="top-autopc-dot"></span>
+                <span id="top-autopc-pill-txt">Auto-PC</span>
+            </button>
             <div id="cloud-sync-badge" class="cloud-sync-badge status-syncing" onclick="window.MonarcaCloud && window.MonarcaCloud.forzarSincronizacion()" title="Sincronización con Firebase Firestore. Clic para forzar sincronización.">
                 <span class="cloud-sync-dot"></span>
                 <span class="cloud-sync-text">Conectando nube...</span>
             </div>
-            <div class="user-pill-badge">
+            <button type="button" id="btn-top-ajustes-sistema" class="top-settings-gear-btn" onclick="if(typeof abrirAjustesSistemaPerfil==='function') abrirAjustesSistemaPerfil(); else cambiarVista('vista-perfil');" title="Ajustes del Sistema (Permisos y Respaldos)" aria-label="Ajustes del Sistema">⚙</button>
+            <div class="user-pill-badge" onclick="cambiarVista('vista-perfil')" style="cursor: pointer;" title="Ver Perfil del Jugador">
                 <span class="user-pill-dot"></span>
                 Gabriel Arias
             </div>
@@ -92,6 +97,20 @@
                     <span>Ver Apps</span>
                     <span>→</span>
                 </button>
+            </div>
+        </div>
+
+        <!-- ACCESO OPERATIVO RÁPIDO A AUTO-PC · ANTIGRAVITY -->
+        <div id="home-autopc-summary-card" class="perfil-autopc-summary-card perfil-tappable-card" style="margin-top: 12px; cursor: pointer;" onclick="if(typeof abrirPanelAutoPC==='function') abrirPanelAutoPC();">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <span class="perfil-autopc-dot nivel-idle"></span>
+                    <div style="min-width:0;">
+                        <div style="font-size:13.5px; font-weight:800; color:#f8fafc;">🤖 Auto-PC · Antigravity</div>
+                        <div style="font-size:11.5px; color:#94a3b8;">Monitor operativo de cola y latido en vivo</div>
+                    </div>
+                </div>
+                <span class="perfil-row-chevron">›</span>
             </div>
         </div>
 
@@ -187,7 +206,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v11.97</span>
+                    <span id="home-ver-local" class="home-metric-val">v11.98</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -233,7 +252,7 @@
                     </div>
                     <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 6px 14px; text-align: center;">
                         <div style="font-size: 9.5px; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.06em;">SISTEMA</div>
-                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.97</div>
+                        <div id="menu-app-version" style="font-size: 12.5px; color: #f8fafc; font-weight: 700;">v11.98</div>
                     </div>
                 </div>
             </div>
@@ -993,14 +1012,17 @@
     </div> <!-- FIN: vista-estado-personal -->
 
     <!-- VISTA: PERFIL -->
-    <div id="vista-perfil" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
-        <div class="card">
-            <h2>Estadísticas del Jugador</h2>
-            <div id="contenedor-perfil">Cargando perfil...</div>
+    <div id="vista-perfil" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header" style="margin-bottom: 10px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <span aria-hidden="true">◀</span>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">Perfil</h2>
+            </div>
         </div>
+        <div id="contenedor-perfil">Cargando perfil...</div>
     </div>
 
     <!-- VISTA: PANEL DEDICADO AUTO-PC · COLA, TELEMETRÍA & ANTIGRAVITY -->
@@ -1016,7 +1038,7 @@
         </div>
     </div>
 
-    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v11.97) -->
+    <!-- VISTA: PAPELES Y DOCUMENTOS PERSONALES CON ALERTAS DE CADUCIDAD (v11.98) -->
     <div id="vista-papeles" class="tab-content" style="padding-bottom: 100px;">
         <button type="button" class="btn-back-system" onclick="cambiarVista('vista-perfil')">
             <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
@@ -4667,7 +4689,7 @@
         </div>
     </div>
 
-    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v11.97) -->
+    <!-- VISTA: SUB-APP TRABAJOS ALEATORIOS / EVENTUALES (v11.98) -->
     <div id="vista-subapp-aleatorios" class="tab-content" style="padding-bottom: 100px;">
         <button class="btn-back-system" onclick="cambiarVista('vista-labores')">
             <span style="font-size: 16px;">◀</span> VOLVER A LABORES
@@ -5420,7 +5442,7 @@
         </div>
     </div>
 
-    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v11.97) -->
+    <!-- VISTA 16: CURRÍCULUM (NUEVA APP v11.98) -->
     <div id="vista-curriculum" class="tab-content">
         <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
             <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
@@ -7126,7 +7148,7 @@
                     </div>
                 </div>
 
-                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v11.97) -->
+                <!-- SELECTOR DE MODO DE JORNADA: HORARIO (ENTRADA -> BREAK -> SALIDA) VS HORAS MANUALES (v11.98) -->
                 <div style="background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 12px; margin-bottom: 14px;">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;">
                         <button type="button" id="btn-reg-modo-horario" class="btn-modalidad-pill active" onclick="cambiarModoHorarioRegistroJornada('horario')" style="padding: 7px 8px; font-size: 11.5px;">🕐 Por Horario (Break)</button>
@@ -8993,30 +9015,30 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=11.97"></script>
-    <script src="js/permisos.js?v=11.97"></script>
-    <script src="js/perfil.js?v=11.97"></script>
-    <script src="js/progresion.js?v=11.97"></script>
-    <script src="js/estado-personal.js?v=11.97"></script>
-    <script src="js/finanzas.js?v=11.97"></script>
-    <script src="js/ideas.js?v=11.97"></script>
-    <script src="js/mqtt-autopc.js?v=11.97"></script>
-    <script src="js/dinamicas.js?v=11.97"></script>
-    <script src="js/calendario.js?v=11.97"></script>
-    <script src="js/inventario.js?v=11.97"></script>
-    <script src="js/reproductor.js?v=11.97"></script>
-    <script src="js/ia-monarca-tools.js?v=11.97"></script>
-    <script src="js/ia.js?v=11.97"></script>
-    <script src="js/jarvis-voz.js?v=11.97"></script>
+    <script src="js/core.js?v=11.98"></script>
+    <script src="js/permisos.js?v=11.98"></script>
+    <script src="js/perfil.js?v=11.98"></script>
+    <script src="js/progresion.js?v=11.98"></script>
+    <script src="js/estado-personal.js?v=11.98"></script>
+    <script src="js/finanzas.js?v=11.98"></script>
+    <script src="js/ideas.js?v=11.98"></script>
+    <script src="js/mqtt-autopc.js?v=11.98"></script>
+    <script src="js/dinamicas.js?v=11.98"></script>
+    <script src="js/calendario.js?v=11.98"></script>
+    <script src="js/inventario.js?v=11.98"></script>
+    <script src="js/reproductor.js?v=11.98"></script>
+    <script src="js/ia-monarca-tools.js?v=11.98"></script>
+    <script src="js/ia.js?v=11.98"></script>
+    <script src="js/jarvis-voz.js?v=11.98"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=11.97"></script>
+    <script type="module" src="js/firebase-config.js?v=11.98"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=11.97')
+                navigator.serviceWorker.register('sw.js?v=11.98')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

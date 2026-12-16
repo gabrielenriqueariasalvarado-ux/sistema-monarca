@@ -1,5 +1,5 @@
 {
-  "version": "11.97",
+  "version": "11.98",
   "fecha": "2026-12-15",
-  "resumen": "Rediseño Móvil y Ordenamiento de Estado Personal (v11.97): cabecera compacta sin banner gigante, 4 pestañas en 1 fila (Desgaste, Nutrición, Sueño, Vitalidad), tira horizontal de desgaste (⚡/💪/🧠/❤️), silueta única con switch Frente/Espalda y chips en scroll horizontal en móvil, radar único con selector Cuerpo | Mente y detalle colapsable, Nutrición sin silueta con tarjeta superior de agua y espacio real para comidas, Sueño unificado con ajuste rápido en ⚙, Relaciones en pestaña propia con métricas 2x2 e historiales colapsables con borrado oculto en menú ⋯."
+  "resumen": "Rediseño de Perfil (Capas Jugador / Sistema) + Auto-PC Operativo en Home y Barra Superior (v11.98): separado Perfil en pestañas Jugador (Ficha de identidad con EXP, Atributos 2x2 con color y origen, Papeles & Documentos tocable) y Sistema (accesible también desde ⚙ en la barra superior, Permisos tocable, Respaldo manual colapsado en Código/Compartir/JSON y Zona de peligro colapsada), y movido Auto-PC · Antigravity fuera de Perfil hacia Home y pill en vivo en la barra superior."
 }
