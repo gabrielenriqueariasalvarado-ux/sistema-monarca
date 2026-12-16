@@ -10461,7 +10461,7 @@ function confirmarOperacionKrece(tarjetaId, modoOp) {
         var selDest = document.getElementById('krece-op-destino');
         var destId = selDest ? selDest.value : '';
         if (destId && typeof aplicarMovimientoEnTarjeta === 'function') {
-            aplicarMovimientoEnTarjeta(destId, true, cap, 'Retiro Krece (' + String(titulo).trim() + ')');
+            aplicarMovimientoEnTarjeta(destId, 'ingreso', cap, 'USD', 'Retiro Krece (' + String(titulo).trim() + ')', 'DEU-KRECE-' + now);
         }
     }
 
@@ -10886,7 +10886,62 @@ function aplicarMovimientoEnTarjeta(tarjetaId, modo, montoInput, monedaInput, no
     var movBs = 0;
     var movUsd = 0;
 
-    if (est.monedaBase === 'USD') {
+    // Tarjeta de crédito Krece: al usar/debitar dinero se descuenta de la línea disponible
+    // creando automáticamente el crédito activo con plazo de 15 días para pagarlo.
+    if (typeof _esTarjetaCreditoKrece === 'function' && _esTarjetaCreditoKrece(t)) {
+        movUsd = (moneda === 'VES' && tasaVal > 0) ? (monto / tasaVal) : monto;
+        movUsd = Math.round(movUsd * 100) / 100;
+        movBs = tasaVal > 0 ? Math.round((movUsd * tasaVal) * 100) / 100 : 0;
+
+        if (modo === 'retiro' && movUsd > 0) {
+            if (!APP_STATE.finanzas) APP_STATE.finanzas = {};
+            if (!Array.isArray(APP_STATE.finanzas.deudas)) APP_STATE.finanzas.deudas = [];
+
+            var dtVenc15 = new Date(now + 15 * 86400000);
+            var fechaVenc15Iso = dtVenc15.getFullYear() + '-' +
+                String(dtVenc15.getMonth() + 1).padStart(2, '0') + '-' +
+                String(dtVenc15.getDate()).padStart(2, '0');
+
+            var conceptoLimpio = String(nota || 'Uso de línea Krece').replace(/^Gasto:\s*/i, '').trim() || 'Uso de línea Krece';
+            var deudaKreceId = 'DEU-KRECE-USO-' + now + '-' + Math.floor(Math.random() * 1000);
+
+            APP_STATE.finanzas.deudas.push({
+                id: deudaKreceId,
+                refMovimientoId: refId || null,
+                nombre: 'Krece · ' + conceptoLimpio,
+                montoTotal: movUsd,
+                montoRestante: movUsd,
+                cuotasTotal: 1,
+                cuotasPagadas: 0,
+                montoCuota: movUsd,
+                frecuencia: 'quincenal',
+                aMiRitmo: false,
+                fechaPrimeraCuota: fechaVenc15Iso,
+                pagada: false,
+                origenKrece: true,
+                tarjetaCreditoId: t.id,
+                capitalKrece: movUsd,
+                comisionKrece: 0,
+                cuotas: [{
+                    num: 1,
+                    monto: movUsd,
+                    fecha: fechaVenc15Iso,
+                    pagada: false,
+                    montoAbonado: 0,
+                    fechaPago: null
+                }],
+                abonosLibres: [],
+                fechaCreacion: now,
+                fechaActualizacion: now
+            });
+
+            deltaNativo = movUsd;
+            deltaUsdRef = movUsd;
+        } else {
+            deltaNativo = movUsd;
+            deltaUsdRef = movUsd;
+        }
+    } else if (est.monedaBase === 'USD') {
         movUsd = (moneda === 'VES' && tasaVal > 0) ? (monto / tasaVal) : monto;
         movUsd = Math.round(movUsd * 100) / 100;
         movBs = tasaVal > 0 ? Math.round((movUsd * tasaVal) * 100) / 100 : 0;
@@ -10962,7 +11017,19 @@ function revertirMovimientoEnTarjeta(tarjetaId, fueIngreso, deltaNativo, deltaUs
     var dNat = Number(deltaNativo) || 0;
     var dRef = Number(deltaUsdRef) || 0;
 
-    if (info.monedaBase === 'USD') {
+    if (typeof _esTarjetaCreditoKrece === 'function' && _esTarjetaCreditoKrece(t)) {
+        if (!fueIngreso && refMovimientoId && APP_STATE && APP_STATE.finanzas && Array.isArray(APP_STATE.finanzas.deudas)) {
+            var deudasEliminar = APP_STATE.finanzas.deudas.filter(function(d) {
+                return d && d.origenKrece === true && d.refMovimientoId === refMovimientoId && !d.pagada;
+            });
+            deudasEliminar.forEach(function(d) {
+                if (typeof registrarEliminado === 'function') registrarEliminado('finanzas_deudas', d.id);
+            });
+            APP_STATE.finanzas.deudas = APP_STATE.finanzas.deudas.filter(function(d) {
+                return !(d && d.origenKrece === true && d.refMovimientoId === refMovimientoId && !d.pagada);
+            });
+        }
+    } else if (info.monedaBase === 'USD') {
         var curU = Number(t.saldoUsd) || 0;
         t.saldoUsd = Math.max(0, Math.round((fueIngreso ? (curU - dNat) : (curU + dNat)) * 100) / 100);
         t.usdReferenciaBase = t.saldoUsd;

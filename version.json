@@ -1,5 +1,5 @@
 {
-  "version": "12.02",
+  "version": "12.03",
   "fecha": "2026-12-16",
-  "resumen": "App Planes Estratégicos & Diagramas de Flujo con IA (v12.02): nuevo módulo interactivo con diagrama de flujo animado por fases, vista Día a Día con filtros, drawers laterales de acciones/días/consejos/reglas de oro, plan de YouTube 50 Días precargado, sincronización en la nube Firebase, recalculador automático de fechas y Arquitecto IA integrado (Gemini) que te entrevista para no olvidar detalles y genera/ajusta planes completos."
+  "resumen": "Fix Krece al usar/debitar saldo (v12.03): al registrar un gasto o retiro con la tarjeta Krece (desde Captura Rápida o Finanzas), ahora descuenta automáticamente de la Línea Disponible de Krece creando el crédito activo con plazo exacto de 15 días para pagarlo (y si se elimina/revierte el gasto, libera el cupo). También corregido el abono a tarjeta destino en Retiro Krece."
 }
