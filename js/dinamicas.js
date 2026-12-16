@@ -210,6 +210,69 @@ function cargarLabores() {
     renderizarLabores();
 }
 
+function _obtenerMetricasSubAppMesLabores(labId, mesClave, registrosMes) {
+    var regsLab = (registrosMes || []).filter(function(r) { return r && r.laborId === labId; });
+
+    if (labId === 'LAB-BOOM') {
+        if (typeof asegurarEstructuraBoom === 'function') asegurarEstructuraBoom();
+        var plan = (APP_STATE.subappBoom && APP_STATE.subappBoom.planificaciones && APP_STATE.subappBoom.planificaciones[mesClave]) || null;
+        var cfg = (APP_STATE.subappBoom && APP_STATE.subappBoom.config) || {};
+        var hBoom = 0;
+        var diasBoom = 0;
+        if (plan && plan.dias) {
+            Object.keys(plan.dias).forEach(function(fk) {
+                var infoD = plan.dias[fk];
+                if (infoD && infoD.cumplido) {
+                    diasBoom++;
+                    hBoom += (Number(infoD.horas) || 8);
+                }
+            });
+        }
+        var dBoom = 0;
+        if (plan && plan.pagosCobrados) {
+            var mr = plan.montosRealesCobrados || {};
+            if (plan.pagosCobrados.bono3) dBoom += (mr.bono3 !== undefined ? Number(mr.bono3) : (Number(cfg.bonoDia3) || 40));
+            if (plan.pagosCobrados.quincena1) dBoom += (mr.quincena1 !== undefined ? Number(mr.quincena1) : (Number(cfg.sueldoQuincena1) || 205));
+            if (plan.pagosCobrados.quincena2) dBoom += (mr.quincena2 !== undefined ? Number(mr.quincena2) : (Number(cfg.sueldoQuincena2) || 205));
+        }
+        return { horas: hBoom, dinero: dBoom, sesiones: diasBoom };
+    }
+
+    if (labId === 'LAB-TRAINER') {
+        var sesionesT = (APP_STATE.subappTrainer && Array.isArray(APP_STATE.subappTrainer.sesiones))
+            ? APP_STATE.subappTrainer.sesiones.filter(function(s) { return s && normalizarMesRegistroLabor(s.fecha) === mesClave; })
+            : [];
+        var minT = 0;
+        var dinT = 0;
+        sesionesT.forEach(function(s) {
+            minT += (Number(s.duracionMin) || 0);
+            dinT += (Number(s.cobro) || 0);
+        });
+        return { horas: Math.round((minT / 60) * 10) / 10, dinero: dinT, sesiones: sesionesT.length };
+    }
+
+    if (labId === 'LAB-BARBERIA') {
+        var cortesB = (APP_STATE.subappBarberia && Array.isArray(APP_STATE.subappBarberia.cortes))
+            ? APP_STATE.subappBarberia.cortes.filter(function(c) { return c && normalizarMesRegistroLabor(c.fecha) === mesClave; })
+            : [];
+        var minB = 0;
+        var dinB = 0;
+        cortesB.forEach(function(c) {
+            minB += (Number(c.duracionMin) || 0);
+            dinB += (Number(c.precio) || Number(c.cobro) || 0);
+        });
+        return { horas: Math.round((minB / 60) * 10) / 10, dinero: dinB, sesiones: cortesB.length };
+    }
+
+    var hGen = 0;
+    var dGen = 0;
+    regsLab.forEach(function(r) {
+        hGen += (Number(r.horas) || 0);
+        dGen += (Number(r.honorarios) || 0);
+    });
+    return { horas: hGen, dinero: dGen, sesiones: regsLab.length };
+}
+
 function renderizarLabores() {
     asegurarEstructuraLabores();
 
@@ -222,20 +285,25 @@ function renderizarLabores() {
         return normalizarMesRegistroLabor(r.fecha) === MES_LABORES_ACTUAL;
     });
 
+    // Leer totales reales y unificados directamente desde cada sub-app (Boom sueldo cobrado, Trainer sesiones reales, Barbería cortes reales, etc.)
+    var metricasPorLabor = {};
     var totalHorasMes = 0;
     var totalDineroMes = 0;
-    registrosMes.forEach(function(r) {
-        totalHorasMes += (Number(r.horas) || 0);
-        totalDineroMes += (Number(r.honorarios) || 0);
+    var totalSesionesMes = 0;
+    LABORES_OFICIALES.forEach(function(lab) {
+        var m = _obtenerMetricasSubAppMesLabores(lab.id, MES_LABORES_ACTUAL, registrosMes);
+        metricasPorLabor[lab.id] = m;
+        totalHorasMes += m.horas;
+        totalDineroMes += m.dinero;
+        totalSesionesMes += m.sesiones;
     });
-    var totalSesionesMes = registrosMes.length;
     var promedioJornadaMes = totalSesionesMes > 0 ? (totalHorasMes / totalSesionesMes) : 0;
 
     if (badgeHist) {
-        badgeHist.textContent = String(totalSesionesMes);
+        badgeHist.textContent = String(registrosMes.length);
     }
 
-    // 1. Selector de Mes y Tarjetas 2x2 de Métricas Mensuales
+    // 1. Selector de Mes + botón compacto Cal → + Cuadrícula 2x2 de Métricas Mensuales
     if (contEstadisticas) {
         contEstadisticas.innerHTML = `
         <div class="labores-month-bar">
@@ -244,12 +312,12 @@ function renderizarLabores() {
                 <span>📅 ${formatearNombreMesLabor(MES_LABORES_ACTUAL)}</span>
                 <button type="button" class="btn-mes-nav" onclick="cambiarMesLabores(1)" title="Mes Siguiente">▶</button>
             </div>
-            <button type="button" class="btn-sync-action btn-sync-light" style="font-size: 11.5px; padding: 6px 12px;" onclick="if(typeof irAFechaEnCalendario==='function') irAFechaEnCalendario(MES_LABORES_ACTUAL + '-01', 'mes', 'labores')">
-                📅 Agenda en Calendario →
+            <button type="button" class="btn-sync-action btn-sync-light" style="font-size: 11px; padding: 6px 10px; white-space: nowrap;" onclick="if(typeof irAFechaEnCalendario==='function') irAFechaEnCalendario(MES_LABORES_ACTUAL + '-01', 'mes', 'labores')">
+                📅 Cal (${totalSesionesMes}) →
             </button>
         </div>
 
-        <div class="labores-metrics-grid">
+        <div class="labores-metrics-grid lab-kpi-grid-2x2">
             <div class="labores-kpi-card">
                 <div class="labores-kpi-top">
                     <span class="labores-kpi-label" style="color: #818cf8;">Horas Mes</span>
@@ -284,19 +352,15 @@ function renderizarLabores() {
         </div>`;
     }
 
-    // 2. Renderizar las Sub-Apps de Labores Oficiales con resumen del mes
+    // 2. Renderizar las 5 Sub-Apps como filas limpias (sin badges genéricos)
     if (contCategorias) {
-        var htmlCat = '<div class="labores-subapps-grid">';
+        var htmlCat = '<div class="labores-subapps-grid lab-hub-1col-mobile">';
 
         LABORES_OFICIALES.forEach(function(lab) {
-            var regsLabMes = registrosMes.filter(function(r) { return r.laborId === lab.id; });
-            var hLab = 0;
-            var dLab = 0;
-            regsLabMes.forEach(function(r) {
-                hLab += (Number(r.horas) || 0);
-                dLab += (Number(r.honorarios) || 0);
-            });
-            var sesionesLab = regsLabMes.length;
+            var mLab = metricasPorLabor[lab.id] || { horas: 0, dinero: 0, sesiones: 0 };
+            var hLab = mLab.horas;
+            var dLab = mLab.dinero;
+            var sesionesLab = mLab.sesiones;
             var statPillTxt = `${hLab.toFixed(1)}h · ${sesionesLab} ses${dLab > 0 ? ' · $' + dLab.toFixed(0) : ''}`;
             if (lab.id === 'LAB-REPOSTERIA') {
                 var repSnap = (typeof obtenerSnapshotAlmacenReposteria === 'function')
@@ -305,39 +369,28 @@ function renderizarLabores() {
                 var ideasRep = (APP_STATE.subappReposteria && Array.isArray(APP_STATE.subappReposteria.ideas))
                     ? APP_STATE.subappReposteria.ideas.length
                     : 0;
-                if (sesionesLab === 0 && hLab === 0) {
-                    statPillTxt = `⏳ Planeación · ${repSnap.totalProductos} en Almacén${ideasRep > 0 ? ' · ' + ideasRep + ' ideas' : ''}`;
-                } else {
-                    statPillTxt += ` · ${repSnap.totalProductos} alm.`;
-                }
+                statPillTxt = `Planeación · ${repSnap.totalProductos} stock${ideasRep > 0 ? ' · ' + ideasRep + ' notas' : ''}`;
             } else if (lab.id === 'LAB-ALEATORIOS') {
                 var listaAleat = (APP_STATE.trabajosAleatorios && Array.isArray(APP_STATE.trabajosAleatorios))
                     ? APP_STATE.trabajosAleatorios
                     : [];
                 var activosAleat = listaAleat.filter(function(t) { return t && !t.completado; }).length;
-                if (sesionesLab === 0 && hLab === 0) {
-                    statPillTxt = activosAleat > 0
-                        ? `⚡ ${activosAleat} ${activosAleat === 1 ? 'activo' : 'activos'}`
-                        : `⚡ Sin trabajos activos`;
-                } else if (activosAleat > 0) {
-                    statPillTxt += ` · ${activosAleat} act.`;
-                }
+                statPillTxt = activosAleat > 0
+                    ? `${activosAleat} ${activosAleat === 1 ? 'activo' : 'activos'}${dLab > 0 ? ' · $' + dLab.toFixed(0) : ''}`
+                    : (dLab > 0 ? `$${dLab.toFixed(0)} cobrado` : 'Sin activos');
             }
 
             htmlCat += `
-            <div class="subapp-labor-card-clean" onclick="abrirSubAppLabor('${lab.id}')" style="border-top: 3px solid ${lab.color}; cursor: pointer;">
-                <div class="labores-subapp-row">
-                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;">
+            <div class="subapp-labor-card-clean" onclick="abrirSubAppLabor('${lab.id}')" style="border-left: 3px solid ${lab.color}; cursor: pointer; padding: 12px 14px;">
+                <div class="labores-subapp-row" style="align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1;">
                         <div class="labores-subapp-icon">${lab.icono}</div>
-                        <div style="min-width: 0;">
-                            <strong style="font-size: 15px; color: #f8fafc; display: block; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${lab.nombre}</strong>
-                            <div class="labores-subapp-meta">
-                                <span class="subapp-badge" style="color: ${lab.color}; border-color: ${lab.color}44;">${lab.tagline || 'Sub-App'}</span>
-                                <span class="labores-subapp-stat-pill">${statPillTxt}</span>
-                            </div>
-                        </div>
+                        <strong style="font-size: 14.5px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${lab.nombre}</strong>
                     </div>
-                    <span style="font-size: 17px; color: #64748b; flex-shrink: 0;" class="subapp-arrow">➔</span>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                        <span class="labores-subapp-stat-pill" style="font-size: 11.5px;">${statPillTxt}</span>
+                        <span style="font-size: 18px; color: #64748b;" class="subapp-arrow">›</span>
+                    </div>
                 </div>
             </div>`;
         });
@@ -351,13 +404,9 @@ function renderizarLabores() {
     if (contDesglose) {
         var htmlDes = '';
         LABORES_OFICIALES.forEach(function(lab) {
-            var regsLab = registrosMes.filter(function(r) { return r.laborId === lab.id; });
-            var hL = 0;
-            var dL = 0;
-            regsLab.forEach(function(r) {
-                hL += (Number(r.horas) || 0);
-                dL += (Number(r.honorarios) || 0);
-            });
+            var mL = metricasPorLabor[lab.id] || { horas: 0, dinero: 0 };
+            var hL = mL.horas;
+            var dL = mL.dinero;
             var pct = totalHorasMes > 0 ? Math.round((hL / totalHorasMes) * 100) : 0;
             htmlDes += `
             <div class="labores-breakdown-chip" style="border-left: 3px solid ${lab.color};">
@@ -1281,60 +1330,61 @@ function renderizarSubAppBoom() {
     var vacHasta = String(config.vacacionesHasta || '').replace(/[^0-9-]/g, '');
     var avisosSil = !!config.avisosBoomSilenciados;
 
+    var hoyBoomDtTop = new Date();
+    var hoyBoomStrTop = hoyBoomDtTop.getFullYear() + '-' + String(hoyBoomDtTop.getMonth() + 1).padStart(2, '0') + '-' + String(hoyBoomDtTop.getDate()).padStart(2, '0');
+    var infoHoyBoomTop = (hoyBoomStrTop.slice(0, 7) === MES_BOOM_ACTUAL && planMes.dias) ? planMes.dias[hoyBoomStrTop] : null;
+    var puedeMarcarHoyBoomTop = !!(infoHoyBoomTop && infoHoyBoomTop.tipo !== 'domingo_libre' && infoHoyBoomTop.tipo !== 'sabado_libre');
+    var vacHastaShort = vacHasta && vacHasta.length === 10 ? (vacHasta.slice(8, 10) + '/' + vacHasta.slice(5, 7)) : '';
+
     var html = `
-    <!-- BARRA SELECTORA DE MES & ALERTA SÁBADOS -->
-    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+    <!-- BARRA SELECTORA DE MES + BOTÓN COMPACTO CAL → -->
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
         <div class="mes-selector-pill">
             <button type="button" class="btn-mes-nav" onclick="cambiarMesBoom(-1)" title="Mes Anterior">◀</button>
             <span>📅 ${formatearNombreMesLabor(MES_BOOM_ACTUAL)}</span>
             <button type="button" class="btn-mes-nav" onclick="cambiarMesBoom(1)" title="Mes Siguiente">▶</button>
         </div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-            <div class="boom-sabados-pill ${sabadosOk ? 'ok' : 'alerta'}">
-                <span>${sabadosOk ? '✅' : '⚠️'}</span>
-                <span>Sábados Libres: <strong>${totalSabadosLibres} / 2</strong></span>
-            </div>
-            ${!sabadosOk ? `<span style="font-size: 11px; color: #fbbf24; font-weight: 700;">(Debes definir exactamente 2 sábados libres)</span>` : ''}
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            ${puedeMarcarHoyBoomTop ? `<button type="button" class="btn-system" onclick="toggleCumplidoDiaBoom('${hoyBoomStrTop}')" style="margin:0; padding:6px 10px; font-size:11px; background:${infoHoyBoomTop.cumplido ? 'rgba(16,185,129,0.18)' : 'rgba(99,102,241,0.22)'}; color:${infoHoyBoomTop.cumplido ? '#34d399' : '#e0e7ff'}; border:1px solid ${infoHoyBoomTop.cumplido ? 'rgba(16,185,129,0.4)' : 'rgba(129,140,248,0.4)'};">${infoHoyBoomTop.cumplido ? '✓ Hoy 8h' : '+ Hoy 8h'}</button>` : ''}
+            <button type="button" class="btn-sync-action btn-sync-light" style="font-size: 11px; padding: 6px 10px; white-space: nowrap;" onclick="if(typeof irAFechaEnCalendario==='function') irAFechaEnCalendario('${MES_BOOM_ACTUAL}-01', 'mes', 'labores')">
+                📅 Cal (${totalDiasCumplidos}/${totalDiasLaborales}) →
+            </button>
         </div>
     </div>
 
-    <!-- PANEL DE VACACIONES Y CONTROL DE AVISOS / VOZ -->
-    <div class="cal-vacation-panel ${vacActivas ? 'is-active' : ''}">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-            <div style="min-width: 200px; flex: 1;">
-                <div style="font-size: 13.5px; font-weight: 800; color: ${vacActivas ? '#fde68a' : '#f8fafc'}; display: flex; align-items: center; gap: 7px;">
-                    <span>🏖️ Modo Vacaciones &amp; Control de Avisos Boom</span>
-                    ${vacActivas ? '<span style="font-size:10px; padding:2px 8px; border-radius:999px; background:rgba(245,158,11,0.28); color:#fef3c7;">ACTIVO</span>' : ''}
-                </div>
-                <div style="font-size: 11.5px; color: #94a3b8; margin-top: 2px;">
-                    ${vacActivas
-                        ? ('Turnos 08:00–16:30, avisos previos y voz automática de Boom están deshabilitados' + (vacHasta ? (' hasta el ' + vacHasta) : ' hasta que los reactives') + '.')
-                        : 'Actívalo cuando salgas de vacaciones para pausar tus turnos, choques en calendario y avisos de voz.'}
-                </div>
+    <!-- TIRA COMPACTA DE VACACIONES & AVISOS (EXPANDIBLE AL TOCAR EDITAR) -->
+    <div class="cal-vacation-panel ${vacActivas ? 'is-active' : ''}" style="padding: 9px 12px; margin-bottom: 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <div style="font-size: 12px; font-weight: 700; color: ${vacActivas ? '#fde68a' : '#cbd5e1'}; min-width: 0; flex: 1;">
+                ${vacActivas
+                    ? ('🏖️ Vacaciones' + (vacHastaShort ? (' hasta ' + vacHastaShort) : ' activas') + (avisosSil ? ' · Avisos silenciados' : ''))
+                    : '🏖️ Modo Vacaciones'}
             </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                ${!vacActivas ? `<input id="boom-vacaciones-switch" type="checkbox" switch onchange="if(typeof toggleVacacionesBoomCalendario==='function') toggleVacacionesBoomCalendario(this.checked, { hasta: (document.getElementById('boom-vacaciones-hasta')||{}).value || '' })">` : ''}
+                <button type="button" class="cal-mini-link-btn" style="padding: 4px 9px; font-size: 11px;" onclick="var d=document.getElementById('boom-vac-editor-drawer'); if(d) d.style.display=(d.style.display==='none'?'flex':'none');">Editar</button>
+            </div>
+        </div>
+        <div id="boom-vac-editor-drawer" style="display: none; flex-direction: column; gap: 8px; padding-top: 8px; margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);">
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <label class="cal-vacation-switch-row" for="boom-vacaciones-switch">
-                    <input id="boom-vacaciones-switch" type="checkbox" switch ${vacActivas ? 'checked' : ''} onchange="if(typeof toggleVacacionesBoomCalendario==='function') toggleVacacionesBoomCalendario(this.checked, { hasta: (document.getElementById('boom-vacaciones-hasta')||{}).value || '' })">
-                    <span>🏖️ Estoy de vacaciones</span>
-                </label>
+                ${vacActivas ? `<label class="cal-vacation-switch-row" for="boom-vacaciones-switch"><input id="boom-vacaciones-switch" type="checkbox" switch checked onchange="if(typeof toggleVacacionesBoomCalendario==='function') toggleVacacionesBoomCalendario(this.checked, { hasta: (document.getElementById('boom-vacaciones-hasta')||{}).value || '' })"><span>🏖️ Vacaciones</span></label>` : ''}
                 <label class="cal-vacation-switch-row" for="boom-silenciar-avisos-switch">
                     <input id="boom-silenciar-avisos-switch" type="checkbox" switch ${avisosSil ? 'checked' : ''} onchange="if(typeof toggleVacacionesBoomCalendario==='function') toggleVacacionesBoomCalendario(this.checked, { soloAvisos: true })">
-                    <span>🔇 Silenciar avisos/voz</span>
+                    <span>🔇 Silenciar avisos</span>
                 </label>
             </div>
-        </div>
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.08);">
-            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                <label for="boom-vacaciones-hasta" style="font-size: 11.5px; font-weight: 700; color: #cbd5e1;">Hasta (opcional):</label>
-                <input id="boom-vacaciones-hasta" type="date" value="${vacHasta}" style="background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; border-radius: 8px; padding: 5px 8px; font-size: 12px;" onchange="if(typeof toggleVacacionesBoomCalendario==='function'){ var chk=document.getElementById('boom-vacaciones-switch'); toggleVacacionesBoomCalendario(chk ? chk.checked : true, { hasta: this.value }); }">
-                ${vacHasta ? '<button type="button" class="cal-mini-link-btn" onclick="if(typeof toggleVacacionesBoomCalendario===\'function\'){ var chk=document.getElementById(\'boom-vacaciones-switch\'); toggleVacacionesBoomCalendario(chk ? chk.checked : false, { hasta: \'\' }); }">✕ Sin fecha límite</button>' : ''}
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <label for="boom-vacaciones-hasta" style="font-size: 11px; color: #cbd5e1;">Hasta:</label>
+                    <input id="boom-vacaciones-hasta" type="date" value="${vacHasta}" style="background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.16); color: #f8fafc; border-radius: 7px; padding: 4px 7px; font-size: 11.5px;" onchange="if(typeof toggleVacacionesBoomCalendario==='function'){ var chk=document.getElementById('boom-vacaciones-switch'); toggleVacacionesBoomCalendario(chk ? chk.checked : true, { hasta: this.value }); }">
+                </div>
+                <button type="button" class="cal-mini-link-btn" style="background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.4); color: #fca5a5;" onclick="if(typeof detenerVozYAlertasCalendario==='function') detenerVozYAlertasCalendario(true)">⏹️ Detener voz</button>
             </div>
-            <button type="button" class="cal-mini-link-btn" style="background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.4); color: #fca5a5;" onclick="if(typeof detenerVozYAlertasCalendario==='function') detenerVozYAlertasCalendario(true)">⏹️ Detener audio/voz ahora</button>
         </div>
     </div>
 
-    <!-- TARJETAS KPIS DE LA SUB-APP BOOM -->
-    <div class="operatividad-metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px;">
+    <!-- TARJETAS KPIS 2x2 DE LA SUB-APP BOOM -->
+    <div class="operatividad-metrics-grid lab-kpi-grid-2x2" style="gap: 10px; margin-bottom: 16px;">
         <div class="metric-card-ideas" style="background: #121725; border: 1px solid rgba(255, 255, 255, 0.08); padding: 14px 16px; border-radius: 12px;">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
                 <span style="font-size: 11px; font-weight: 800; color: #10b981; text-transform: uppercase; letter-spacing: 0.5px;">Recaudación Mensual</span>
@@ -1457,33 +1507,6 @@ function renderizarSubAppBoom() {
     </div>
 
     <!-- PLANIFICACIÓN UNIFICADA EN CALENDARIO PRINCIPAL -->
-    `;
-
-    var hoyBoomDt = new Date();
-    var hoyBoomStr = hoyBoomDt.getFullYear() + '-' + String(hoyBoomDt.getMonth() + 1).padStart(2, '0') + '-' + String(hoyBoomDt.getDate()).padStart(2, '0');
-    var infoHoyBoom = (hoyBoomStr.slice(0, 7) === MES_BOOM_ACTUAL && planMes.dias) ? planMes.dias[hoyBoomStr] : null;
-    var puedeMarcarHoyBoom = !!(infoHoyBoom && infoHoyBoom.tipo !== 'domingo_libre' && infoHoyBoom.tipo !== 'sabado_libre');
-
-    html += `
-    <div class="boom-unified-cal-bridge">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
-            <div style="min-width: 220px; max-width: 100%; flex: 1 1 240px;">
-                <h3 style="font-size: 15px; font-weight: 800; color: #f8fafc; margin: 0 0 4px 0;">📅 Jornadas & Sábados en Calendario Unificado</h3>
-                <p style="font-size: 12px; color: #94a3b8; margin: 0; line-height: 1.45;">
-                    Para mantener todos tus horarios en un solo lugar, tu calendario de Boom (<strong>${totalDiasCumplidos}/${totalDiasLaborales}</strong> jornadas cumplidas, <strong>${totalSabadosLibres}</strong> sábados libres) ahora vive dentro de <strong>Mi Calendario</strong>.
-                </p>
-            </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; max-width: 100%;">
-                ${puedeMarcarHoyBoom ? `
-                <button type="button" class="btn-system" onclick="toggleCumplidoDiaBoom('${hoyBoomStr}')" style="margin: 0; padding: 8px 14px; font-size: 12px; background: ${infoHoyBoom.cumplido ? 'rgba(16, 185, 129, 0.2)' : 'linear-gradient(135deg, #4f46e5, #6366f1)'}; color: ${infoHoyBoom.cumplido ? '#34d399' : '#ffffff'}; border: 1px solid ${infoHoyBoom.cumplido ? 'rgba(16, 185, 129, 0.4)' : 'rgba(129, 140, 248, 0.5)'};">
-                    ${infoHoyBoom.cumplido ? '✓ Hoy Cumplida 8.0h (Revertir)' : '✓ Marcar Hoy 8.0h'}
-                </button>` : ''}
-                <button type="button" class="btn-sync-action btn-sync-light" onclick="if(typeof irAFechaEnCalendario==='function') irAFechaEnCalendario('${MES_BOOM_ACTUAL}-01', 'mes', 'labores')" style="font-size: 12px; padding: 8px 14px; white-space: normal; text-align: center;">
-                    📅 Ver / Marcar Días en Mi Calendario →
-                </button>
-            </div>
-        </div>
-    </div>
     `;
 
     cont.innerHTML = html;
@@ -3655,21 +3678,21 @@ function renderizarSubAppBarberia() {
         `;
     }
 
-    // 2. SELECTOR DE MES Y MÉTRICAS CLAVE
+    // 2. SELECTOR DE MES + BOTÓN COMPACTO CAL → Y MÉTRICAS 2x2
     html += `
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 10px 14px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 8px 12px;">
+        <div style="display: flex; align-items: center; gap: 6px;">
             <button type="button" class="btn-subapp-mes-nav" onclick="cambiarMesBarberia(-1)" title="Mes Anterior">◀</button>
-            <span style="font-size: 14px; font-weight: 800; color: #f8fafc; min-width: 150px; text-align: center; text-transform: uppercase; letter-spacing: 0.5px;">${nombreMesStr}</span>
+            <span style="font-size: 12.5px; font-weight: 800; color: #f8fafc; min-width: 118px; text-align: center; text-transform: uppercase; letter-spacing: 0.4px;">${nombreMesStr}</span>
             <button type="button" class="btn-subapp-mes-nav" onclick="cambiarMesBarberia(1)" title="Mes Siguiente">▶</button>
         </div>
-        <div style="font-size: 11.5px; color: #94a3b8;">
-            Atención a domicilio · Total histórico: <strong style="color: #38bdf8;">${cortes.length} cortes</strong>
-        </div>
+        <button type="button" class="btn-sync-action btn-sync-light" style="font-size: 11px; padding: 6px 10px; white-space: nowrap;" onclick="if(typeof irAFechaEnCalendario==='function') irAFechaEnCalendario('${MES_BARBERIA_ACTUAL}-01', 'mes', 'labores')">
+            📅 Cal (${cortes.length}) →
+        </button>
     </div>
 
-    <!-- TARJETAS DE MÉTRICAS DEL MES -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px;">
+    <!-- TARJETAS DE MÉTRICAS 2x2 DEL MES -->
+    <div class="lab-kpi-grid-2x2" style="gap: 10px; margin-bottom: 16px;">
         <div style="background: #0b0e15; border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; padding: 12px; text-align: center;">
             <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #10b981; margin-bottom: 4px;">💵 Recaudado</div>
             <div style="font-size: 20px; font-weight: 800; color: #10b981;">$${totalGananciasMes.toFixed(2)}</div>
@@ -3696,22 +3719,15 @@ function renderizarSubAppBarberia() {
     </div>
 
     <!-- TABS DE NAVEGACIÓN INTERNA -->
-    <div class="subapp-cal-bridge-banner">
-        <span>📅 Tus jornadas y citas de Barbería se muestran unificadas en <strong>Mi Calendario</strong>.</span>
-        <button type="button" class="btn-sync-action btn-sync-light" style="font-size: 11.5px; padding: 6px 12px; flex-shrink: 0;" onclick="if(typeof irAFechaEnCalendario==='function') irAFechaEnCalendario('${MES_BARBERIA_ACTUAL}-01', 'mes', 'labores')">
-            📅 Ver Jornadas en Calendario →
-        </button>
-    </div>
-
-    <div style="display: flex; border-bottom: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 18px; gap: 4px; overflow-x: auto;">
+    <div style="display: flex; border-bottom: 1px solid rgba(255, 255, 255, 0.08); margin-bottom: 14px; gap: 4px; overflow-x: auto;">
         <button type="button" class="barber-subtab-btn ${(TAB_BARBERIA_ACTIVA !== 'tipos-corte' && TAB_BARBERIA_ACTIVA !== 'historial') ? 'active' : ''}" onclick="setTabBarberia('clientes')">
-            <span>👥</span> Catálogo de Clientes (${clientes.length})
+            <span>👥</span> Clientes (${clientes.length})
         </button>
         <button type="button" class="barber-subtab-btn ${TAB_BARBERIA_ACTIVA === 'tipos-corte' ? 'active' : ''}" onclick="setTabBarberia('tipos-corte')">
-            <span>✂️</span> Catálogo de Cortes (${tiposCorte.length})
+            <span>✂️</span> Cortes (${tiposCorte.length})
         </button>
         <button type="button" class="barber-subtab-btn ${TAB_BARBERIA_ACTIVA === 'historial' ? 'active' : ''}" onclick="setTabBarberia('historial')">
-            <span>📜</span> Historial de Cortes (${cortes.length})
+            <span>📜</span> Historial (${cortes.length})
         </button>
     </div>
     `;
@@ -3822,27 +3838,17 @@ function renderizarHtmlCatalogoClientesBarberia(clientes, cortes) {
 
     var html = `
     <div>
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
-            <div style="flex: 1; min-width: 200px;">
-                <input type="text" value="${escapeHtmlBarber(BUSQUEDA_CLIENTE_BARBERIA)}" placeholder="🔍 Buscar cliente por nombre, corte o dirección..." oninput="filtrarClientesBarberia(this.value)" class="finanzas-input-clean" style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 10px 14px; width: 100%; box-sizing: border-box; font-size: 13px;">
-            </div>
-            <button type="button" class="btn-system" onclick="abrirModalClienteBarberia()" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #ffffff; border: none; font-weight: 800; font-size: 12px; padding: 10px 16px; border-radius: 10px; cursor: pointer;">
-                <span>➕</span> Crear Nuevo Cliente
-            </button>
+        <div style="margin-bottom: 12px;">
+            <input type="text" value="${escapeHtmlBarber(BUSQUEDA_CLIENTE_BARBERIA)}" placeholder="🔍 Buscar cliente..." oninput="filtrarClientesBarberia(this.value)" class="finanzas-input-clean" style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 10px; padding: 10px 14px; width: 100%; box-sizing: border-box; font-size: 13px;">
         </div>
     `;
 
     if (clientesFiltrados.length === 0) {
         html += `
-        <div style="background: #0b0e15; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 30px; text-align: center;">
-            <div style="font-size: 32px; margin-bottom: 8px;">👥</div>
-            <div style="font-size: 14px; font-weight: 700; color: #f8fafc; margin-bottom: 4px;">No hay clientes registrados</div>
-            <p style="font-size: 12px; color: #94a3b8; margin: 0 0 14px 0;">
-                Registra a las personas que atiendes a domicilio para recordar su cobro acordado, corte habitual y fecha de su último afeitado.
-            </p>
-            <button type="button" class="btn-system" onclick="abrirModalClienteBarberia()" style="background: #0284c7; color: #ffffff; border: none; font-weight: 800; font-size: 12px; padding: 8px 16px; border-radius: 8px; cursor: pointer;">
-                + Registrar Primer Cliente
-            </button>
+        <div style="background: #0b0e15; border: 1px dashed rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 24px 16px; text-align: center;">
+            <div style="font-size: 28px; margin-bottom: 6px;">👥</div>
+            <div style="font-size: 13.5px; font-weight: 700; color: #f8fafc; margin-bottom: 4px;">No hay clientes registrados</div>
+            <p style="font-size: 12px; color: #94a3b8; margin: 0;">Usa <strong>+ Nuevo Cliente</strong> arriba para agregar tu primer cliente.</p>
         </div>
         `;
     } else {
@@ -5373,8 +5379,8 @@ function renderizarSubAppTrainer() {
         </button>
     </div>
 
-    <!-- TARJETAS DE MÉTRICAS DEL MES -->
-    <div class="trainer-kpi-grid">
+    <!-- TARJETAS DE MÉTRICAS 2x2 DEL MES -->
+    <div class="trainer-kpi-grid lab-kpi-grid-2x2">
         <div class="trainer-kpi-card" style="border-top: 2px solid #10b981;">
             <div class="trainer-kpi-label" style="color: #34d399;">💵 Recaudado</div>
             <div class="trainer-kpi-val" style="color: #34d399;">$${totalGananciasMes.toFixed(2)}</div>
@@ -5401,20 +5407,20 @@ function renderizarSubAppTrainer() {
     </div>
     `;
 
-    // 3. BARRA DE SUB-TABS SEGMENTADA EN UNA SOLA LÍNEA
+    // 3. BARRA DE SUB-TABS SEGMENTADA EN UNA SOLA FILA (ETIQUETAS CORTAS)
     html += `
-    <div class="trainer-segmented-tabs">
+    <div class="trainer-segmented-tabs lab-tabs-4-inline">
         <button type="button" class="trainer-subtab-btn ${(TAB_TRAINER_ACTIVA !== 'enfoques' && TAB_TRAINER_ACTIVA !== 'aleatoria' && TAB_TRAINER_ACTIVA !== 'historial') ? 'active' : ''}" onclick="setTabTrainer('alumnos')">
-            <span>👥</span> Alumnos (${alumnos.length})
+            Alumnos (${alumnos.length})
         </button>
         <button type="button" class="trainer-subtab-btn ${TAB_TRAINER_ACTIVA === 'enfoques' ? 'active' : ''}" onclick="setTabTrainer('enfoques')">
-            <span>🎯</span> Enfoques (${rutinas.length})
+            Enfoques (${rutinas.length})
         </button>
         <button type="button" class="trainer-subtab-btn ${TAB_TRAINER_ACTIVA === 'aleatoria' ? 'active' : ''}" onclick="setTabTrainer('aleatoria')">
-            <span>🎲</span> Rutina Aleatoria
+            Aleatoria
         </button>
         <button type="button" class="trainer-subtab-btn ${TAB_TRAINER_ACTIVA === 'historial' ? 'active' : ''}" onclick="setTabTrainer('historial')">
-            <span>📋</span> Historial (${sesiones.length})
+            Historial (${sesiones.length})
         </button>
     </div>
     `;
@@ -5551,25 +5557,17 @@ function renderizarHtmlCatalogoAlumnosTrainer(alumnos, sesiones) {
     });
 
     var html = `
-    <div style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <div style="flex: 1; min-width: 210px;">
-            <input type="text" value="${escapeHtmlTrainer(BUSQUEDA_ALUMNO_TRAINER)}" placeholder="🔍 Buscar alumno..." oninput="filtrarAlumnosTrainer(this.value)" class="finanzas-input-clean" style="background: #151e34; border: 1px solid rgba(148, 163, 184, 0.24); color: #f8fafc; border-radius: 10px; padding: 10px 13px; width: 100%; box-sizing: border-box; font-size: 13px;">
-        </div>
-        <button type="button" class="trainer-btn-primary" onclick="abrirModalAlumnoTrainer()">
-            <span>➕</span> Registrar Alumno
-        </button>
+    <div style="margin-bottom: 12px;">
+        <input type="text" value="${escapeHtmlTrainer(BUSQUEDA_ALUMNO_TRAINER)}" placeholder="🔍 Buscar alumno..." oninput="filtrarAlumnosTrainer(this.value)" class="finanzas-input-clean" style="background: #151e34; border: 1px solid rgba(148, 163, 184, 0.24); color: #f8fafc; border-radius: 10px; padding: 10px 13px; width: 100%; box-sizing: border-box; font-size: 13px;">
     </div>
     `;
 
     if (filtrados.length === 0) {
         html += `
-        <div class="trainer-panel-clean" style="border-style: dashed; padding: 34px 18px; text-align: center; color: #cbd5e1;">
-            <div style="font-size: 34px; margin-bottom: 8px;">🏋️‍♂️</div>
-            <div style="font-size: 15px; font-weight: 800; color: #f8fafc; margin-bottom: 4px;">Aún no hay alumnos registrados</div>
-            <div style="font-size: 12.5px; color: #cbd5e1; max-width: 380px; margin: 0 auto 14px auto;">Registra tus alumnos para llevar su ficha biométrica, rutinas asignadas y cobros por sesión.</div>
-            <button type="button" class="trainer-btn-primary" onclick="abrirModalAlumnoTrainer()" style="margin: 0 auto;">
-                + Agregar Primer Alumno
-            </button>
+        <div class="trainer-panel-clean" style="border-style: dashed; padding: 26px 16px; text-align: center; color: #cbd5e1;">
+            <div style="font-size: 30px; margin-bottom: 6px;">🏋️‍♂️</div>
+            <div style="font-size: 14px; font-weight: 800; color: #f8fafc; margin-bottom: 4px;">Aún no hay alumnos registrados</div>
+            <div style="font-size: 12px; color: #94a3b8;">Usa <strong>+ Alumno</strong> arriba para registrar tu primer alumno.</div>
         </div>
         `;
         return html;
@@ -5607,8 +5605,8 @@ function renderizarHtmlCatalogoAlumnosTrainer(alumnos, sesiones) {
                 </div>
             </div>
 
-            <!-- FICHA BIOMÉTRICA RESUMIDA -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: #101728; border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 10px; padding: 8px; margin-bottom: 10px; text-align: center;">
+            <!-- FICHA BIOMÉTRICA RESUMIDA (OCULTA EN MÓVIL, VISIBLE EN FICHA) -->
+            <div class="lab-mobile-hide-bio" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: #101728; border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 10px; padding: 8px; margin-bottom: 10px; text-align: center;">
                 <div>
                     <div style="font-size: 9.5px; color: #94a3b8; text-transform: uppercase; font-weight: 700;">Edad</div>
                     <div style="font-size: 12.5px; font-weight: 800; color: #f8fafc;">${al.edad ? al.edad + ' años' : '—'}</div>
@@ -5623,7 +5621,7 @@ function renderizarHtmlCatalogoAlumnosTrainer(alumnos, sesiones) {
                 </div>
             </div>
 
-            <div style="font-size: 12px; color: #e2e8f0; margin-bottom: 12px; line-height: 1.45;">
+            <div class="lab-mobile-hide-bio" style="font-size: 12px; color: #e2e8f0; margin-bottom: 12px; line-height: 1.45;">
                 <div>🎯 <strong>Objetivo:</strong> <span style="color: #7dd3fc; font-weight: 700;">${escapeHtmlTrainer(al.objetivo || 'Salud & Acondicionamiento')}</span></div>
                 <div style="margin-top: 2px;">📅 <strong>Antigüedad:</strong> <span style="color: #fcd34d; font-weight: 700;">${escapeHtmlTrainer(antiguedadTexto)}</span></div>
                 <div style="margin-top: 2px; color: #cbd5e1; font-size: 11.5px;">🏋️‍♂️ <strong>Sesiones:</strong> ${sesAlumno.length} · Total: <strong style="color:#34d399;">$${totalRecaudado.toFixed(0)}</strong></div>
@@ -5631,16 +5629,13 @@ function renderizarHtmlCatalogoAlumnosTrainer(alumnos, sesiones) {
 
             <div style="display: flex; gap: 6px; border-top: 1px solid rgba(148, 163, 184, 0.14); padding-top: 10px;">
                 <button type="button" class="trainer-btn-primary" onclick="abrirModalIniciarEntrenamiento('${al.id}')" style="flex: 2; justify-content: center; font-size: 11.5px; padding: 7px 10px;">
-                    🏋️‍♂️ Iniciar Sesión
+                    🏋️‍♂️ Iniciar
                 </button>
                 <button type="button" class="trainer-btn-secondary" onclick="verFichaAlumnoTrainer('${al.id}')" style="flex: 1; justify-content: center; font-size: 11.5px; padding: 7px 9px;" title="Ver ficha biométrica e historial">
                     📋 Ficha
                 </button>
-                <button type="button" class="trainer-btn-secondary" onclick="abrirModalAlumnoTrainer('${al.id}')" style="font-size: 11.5px; padding: 7px 9px;" title="Editar alumno">
+                <button type="button" class="trainer-btn-secondary" onclick="abrirModalAlumnoTrainer('${al.id}')" style="font-size: 11.5px; padding: 7px 9px;" title="Editar o eliminar alumno">
                     ✏️
-                </button>
-                <button type="button" class="trainer-btn-secondary" onclick="eliminarAlumnoTrainer('${al.id}')" style="font-size: 11.5px; padding: 7px 9px; color: #fca5a5; border-color: rgba(239, 68, 68, 0.35);" title="Eliminar alumno">
-                    🗑️
                 </button>
             </div>
         </div>
@@ -8718,8 +8713,8 @@ function renderizarSubAppReposteria() {
             </button>
         </div>
 
-        <!-- KPIs En Vivo Conectados con Almacén -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 18px;">
+        <!-- KPIs 2x2 En Vivo Conectados con Almacén -->
+        <div class="lab-kpi-grid-2x2" style="gap: 10px; margin-bottom: 14px;">
             <div style="background: #0f1422; border: 1px solid rgba(244, 114, 182, 0.22); border-radius: 11px; padding: 11px 13px;">
                 <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">En Almacén</span>
                 <div style="font-size: 19px; font-weight: 800; color: #f8fafc; margin-top: 2px;">${snap.totalProductos} <span style="font-size: 11px; color: #f472b6; font-weight: 700;">items</span></div>
@@ -8738,24 +8733,32 @@ function renderizarSubAppReposteria() {
             </div>
         </div>
 
-        <!-- Bloque 1: Puente Directo con Almacén -->
-        <div style="background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 13px; padding: 14px; margin-bottom: 18px;">
+        <!-- 2 PESTAÑAS SIMPLES: PLANEACIÓN / RECETAS | STOCK (ALMACÉN) -->
+        <div class="perfil-tabs-bar" style="margin-bottom: 14px;">
+            <button type="button" class="perfil-tab-btn ${(window._TAB_REPOSTERIA_ACTIVA || 'planeacion') === 'planeacion' ? 'active' : ''}" onclick="window._TAB_REPOSTERIA_ACTIVA='planeacion'; renderizarSubAppReposteria();">
+                📝 Planeación / Recetas
+            </button>
+            <button type="button" class="perfil-tab-btn ${window._TAB_REPOSTERIA_ACTIVA === 'stock' ? 'active' : ''}" onclick="window._TAB_REPOSTERIA_ACTIVA='stock'; renderizarSubAppReposteria();">
+                📦 Stock (${snap.totalProductos})
+            </button>
+        </div>
+
+        <!-- Bloque 1: Puente Directo con Almacén (Solo en pestaña Stock) -->
+        <div style="display:${window._TAB_REPOSTERIA_ACTIVA === 'stock' ? 'block' : 'none'}; background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 13px; padding: 14px; margin-bottom: 18px;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
                 <div>
-                    <h3 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">📦 Conexión en Vivo con Almacén · Repostería</h3>
-                    <span style="font-size: 11.5px; color: #94a3b8;">${snap.totalCategorias} categoría${snap.totalCategorias === 1 ? '' : 's'} de repostería · ${snap.totalVendidos} vendido${snap.totalVendidos === 1 ? '' : 's'}</span>
+                    <h3 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">📦 Stock en Almacén · Repostería</h3>
+                    <span style="font-size: 11.5px; color: #94a3b8;">${snap.totalCategorias} categoría${snap.totalCategorias === 1 ? '' : 's'} · ${snap.totalVendidos} vendido${snap.totalVendidos === 1 ? '' : 's'}</span>
                 </div>
-                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    <button type="button" onclick="abrirAlmacenReposteriaDesdeLabor()" style="border: 1px solid rgba(244, 114, 182, 0.3); background: rgba(236, 72, 153, 0.12); color: #fbcfe8; padding: 6px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
-                        Ir al apartado en Almacén ➔
-                    </button>
-                </div>
+                <button type="button" onclick="abrirAlmacenReposteriaDesdeLabor()" style="border: 1px solid rgba(244, 114, 182, 0.35); background: rgba(236, 72, 153, 0.16); color: #fbcfe8; padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                    + Agregar en Almacén
+                </button>
             </div>
             ${almacenHtml}
         </div>
 
-        <!-- Bloque 2: Cuaderno de Notas & Tablero de Ideas -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+        <!-- Bloque 2: Cuaderno de Notas & Tablero de Ideas (Solo en pestaña Planeación) -->
+        <div style="display: ${(window._TAB_REPOSTERIA_ACTIVA || 'planeacion') === 'planeacion' ? 'grid' : 'none'}; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
             <div style="background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 13px; padding: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
                     <h3 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">📝 Apuntes de Planeación</h3>
@@ -9277,10 +9280,11 @@ function renderizarSubAppTrabajosAleatorios() {
                     </div>
                 </div>
 
-                <div style="display:flex; gap:8px; margin-top:4px;">
+                <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
                     <button type="button" onclick="guardarTrabajoAleatorio()" style="flex:1; padding:10px 14px; border-radius:9px; border:none; background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color:#0f172a; font-weight:800; font-size:13px; cursor:pointer;">
                         💾 ${ID_TRABAJO_ALEATORIO_EDIT ? 'Guardar Cambios' : 'Guardar Trabajo'}
                     </button>
+                    ${ID_TRABAJO_ALEATORIO_EDIT ? `<button type="button" onclick="eliminarTrabajoAleatorio('${ID_TRABAJO_ALEATORIO_EDIT}')" style="padding:10px 12px; border-radius:9px; border:1px solid rgba(239,68,68,0.35); background:rgba(239,68,68,0.12); color:#fca5a5; font-weight:700; font-size:12px; cursor:pointer;">🗑️ Eliminar</button>` : ''}
                     <button type="button" onclick="toggleFormularioTrabajoAleatorio(false)" style="padding:10px 14px; border-radius:9px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:#cbd5e1; font-weight:700; font-size:12.5px; cursor:pointer;">
                         Cancelar
                     </button>
@@ -9344,9 +9348,6 @@ function renderizarSubAppTrabajosAleatorios() {
                     </button>
                     <button type="button" onclick="editarTrabajoAleatorio('${t.id}')" style="padding:7px 11px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer;">
                         ✎ Editar
-                    </button>
-                    <button type="button" onclick="eliminarTrabajoAleatorio('${t.id}')" style="padding:7px 10px; border-radius:8px; border:1px solid rgba(239,68,68,0.32); background:rgba(239,68,68,0.1); color:#fca5a5; font-size:11.5px; font-weight:700; cursor:pointer;">
-                        ✕
                     </button>
                 </div>
             </div>`;

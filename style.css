@@ -32849,3 +32849,52 @@ button.ia-tool-chip.is-clickable:hover {
     border-color: rgba(56, 189, 248, 0.45);
     color: #7dd3fc;
 }
+
+
+/* ==========================================================================
+   LABORES & SUB-APPS · ESTANDARIZACIÓN MÓVIL 2x2 Y 1 COLUMNA (v11.99)
+   ========================================================================== */
+#vista-labores,
+#vista-subapp-boom,
+#vista-subapp-barberia,
+#vista-subapp-trainer,
+#vista-subapp-reposteria,
+#vista-subapp-aleatorios {
+    padding-bottom: 96px !important;
+}
+
+.lab-kpi-grid-2x2 {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+.lab-tabs-4-inline {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+}
+.lab-tabs-4-inline .trainer-subtab-btn {
+    padding: 8px 4px !important;
+    font-size: 11.5px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+@media (max-width: 768px) {
+    .lab-kpi-grid-2x2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+    .lab-hub-1col-mobile {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+    .boom-pay-grid {
+        grid-template-columns: 1fr !important;
+    }
+    .lab-mobile-hide-bio {
+        display: none !important;
+    }
+}

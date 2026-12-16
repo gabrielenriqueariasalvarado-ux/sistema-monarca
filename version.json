@@ -1,5 +1,5 @@
 {
-  "version": "11.98",
+  "version": "11.99",
   "fecha": "2026-12-15",
-  "resumen": "Rediseño de Perfil (Capas Jugador / Sistema) + Auto-PC Operativo en Home y Barra Superior (v11.98): separado Perfil en pestañas Jugador (Ficha de identidad con EXP, Atributos 2x2 con color y origen, Papeles & Documentos tocable) y Sistema (accesible también desde ⚙ en la barra superior, Permisos tocable, Respaldo manual colapsado en Código/Compartir/JSON y Zona de peligro colapsada), y movido Auto-PC · Antigravity fuera de Perfil hacia Home y pill en vivo en la barra superior."
+  "resumen": "Estandarización Móvil de Labores + Fix Sincronización Hub (v11.99): cuadrícula 2x2 en el Hub y las 5 sub-apps, botón compacto 'Cal →' en lugar de banners anchos, eliminados botones duplicados en Barbería/Trainer/Repostería, Hub en 1 columna sin badges genéricos, Vacaciones Boom compacto, Repostería en 2 pestañas (Planeación/Recetas y Stock), borrado oculto dentro de Editar en Trainer y Aleatorios, y corregida la sincronización del Hub para sumar el sueldo real cobrado de Boom ($153) y leer las sesiones/horas exactas de Personal Trainer y Barbería."
 }
