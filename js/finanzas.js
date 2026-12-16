@@ -1284,6 +1284,8 @@ function renderizarFinanzas(fin) {
     sanearDatosFinanzasRecurrentesYCategorias(f);
     // Proteger, restaurar y deduplicar entradas fijas vinculadas a Labores (ej. Boom Solutions)
     asegurarEntradasFijasLaboresEnFinanzas(f);
+    // Inicializar tarjeta Krece y sus créditos actuales (una sola vez, respetando eliminaciones)
+    if (typeof asegurarTarjetaKreceInicial === 'function') asegurarTarjetaKreceInicial(f);
 
     var fechaMes = obtenerFechaMesFinanzas();
     var anioActivo = fechaMes.getFullYear();
@@ -8985,8 +8987,202 @@ var MONARCA_BANCOS_TARJETAS = {
         tasaPorDefecto: 'bcv',
         accent: '#10b981',
         siglas: 'TDT'
+    },
+    krece: {
+        id: 'krece',
+        nombre: 'Krece',
+        bancoPagoNombre: 'Krece Crédito',
+        subtitulo: 'Línea de Crédito · Préstamos y Cuotas ($)',
+        monedaBase: 'USD',
+        esCredito: true,
+        tasaPorDefecto: 'bcv',
+        accent: '#06b6d4',
+        siglas: 'KRC'
     }
 };
+
+function _esTarjetaCreditoKrece(t) {
+    return Boolean(t && (t.esCredito === true || String(t.banco || '').toLowerCase() === 'krece'));
+}
+
+function calcularEstadoKreceTarjeta(tarjeta) {
+    var limite = Math.max(0, Number(tarjeta && tarjeta.limiteCredito) || 60);
+    var deudas = (APP_STATE && APP_STATE.finanzas && Array.isArray(APP_STATE.finanzas.deudas))
+        ? APP_STATE.finanzas.deudas
+        : [];
+    var hoyIso = (typeof obtenerClaveFechaLocal === 'function')
+        ? obtenerClaveFechaLocal()
+        : new Date().toISOString().slice(0, 10);
+    var hoyDt = new Date(hoyIso + 'T00:00:00');
+
+    var capitalUsado = 0;
+    var totalPorPagar = 0;
+    var totalVencido = 0;
+    var cuotasVencidasCount = 0;
+    var deudasActivas = [];
+
+    deudas.forEach(function(d) {
+        if (!d) return;
+        var vinculada = (tarjeta && d.tarjetaCreditoId === tarjeta.id) ||
+            (d.origenKrece === true && (!d.tarjetaCreditoId || (tarjeta && tarjeta.id === 'TRJ-KRECE-MAIN')));
+        if (!vinculada) return;
+        if (typeof normalizarDeuda === 'function') normalizarDeuda(d);
+        if (d.pagada || (Number(d.montoRestante) || 0) <= 0.009) return;
+
+        var totalD = Math.max(0.01, Number(d.montoTotal) || Number(d.montoRestante) || 0);
+        var restD = Math.max(0, Number(d.montoRestante) || 0);
+        var capBase = (Number(d.capitalKrece) > 0) ? Number(d.capitalKrece) : totalD;
+        var ratioPend = Math.min(1, restD / totalD);
+        var capPend = Math.round(capBase * ratioPend * 100) / 100;
+
+        capitalUsado += capPend;
+        totalPorPagar += restD;
+
+        var proxFecha = '';
+        var tieneVencida = false;
+        (d.cuotas || []).forEach(function(c) {
+            if (!c || c.pagada) return;
+            var fC = String(c.fecha || '');
+            var faltaC = Math.max(0, (Number(c.monto) || 0) - (Number(c.montoAbonado) || 0));
+            if (fC && fC < hoyIso) {
+                tieneVencida = true;
+                totalVencido += faltaC;
+                cuotasVencidasCount++;
+            }
+            if (fC && (!proxFecha || fC < proxFecha)) {
+                proxFecha = fC;
+            }
+        });
+
+        var diasFaltan = null;
+        if (proxFecha) {
+            var dtP = new Date(proxFecha + 'T00:00:00');
+            if (!isNaN(dtP.getTime()) && !isNaN(hoyDt.getTime())) {
+                diasFaltan = Math.round((dtP.getTime() - hoyDt.getTime()) / 86400000);
+            }
+        }
+
+        deudasActivas.push({
+            id: d.id,
+            nombre: d.nombre || 'Préstamo personal',
+            montoRestante: Math.round(restD * 100) / 100,
+            capitalPendiente: capPend,
+            proxFecha: proxFecha,
+            diasFaltan: diasFaltan,
+            vencida: tieneVencida,
+            cuotasPagadas: Number(d.cuotasPagadas) || 0,
+            cuotasTotal: Number(d.cuotasTotal) || 1
+        });
+    });
+
+    deudasActivas.sort(function(a, b) {
+        if (a.vencida !== b.vencida) return a.vencida ? -1 : 1;
+        return String(a.proxFecha || '9999-99-99').localeCompare(String(b.proxFecha || '9999-99-99'));
+    });
+
+    capitalUsado = Math.round(Math.min(limite, capitalUsado) * 100) / 100;
+    var disponible = Math.round(Math.max(0, limite - capitalUsado) * 100) / 100;
+    var pctUsado = limite > 0 ? Math.min(100, Math.round((capitalUsado / limite) * 100)) : 100;
+
+    return {
+        limiteCredito: limite,
+        capitalUsado: capitalUsado,
+        disponible: disponible,
+        pctUsado: pctUsado,
+        totalPorPagar: Math.round(totalPorPagar * 100) / 100,
+        totalVencido: Math.round(totalVencido * 100) / 100,
+        cuotasVencidasCount: cuotasVencidasCount,
+        bloqueada: (totalVencido > 0.009 || disponible <= 0.009),
+        deudasActivas: deudasActivas
+    };
+}
+
+function asegurarTarjetaKreceInicial(f) {
+    if (!f) return;
+    if (f._kreceInicializado) return;
+    if (!Array.isArray(f.tarjetas)) f.tarjetas = [];
+    if (!Array.isArray(f.deudas)) f.deudas = [];
+
+    var elimTrj = (APP_STATE && APP_STATE._eliminados && Array.isArray(APP_STATE._eliminados.finanzas_tarjetas))
+        ? APP_STATE._eliminados.finanzas_tarjetas
+        : [];
+    if (elimTrj.indexOf('TRJ-KRECE-MAIN') !== -1) {
+        f._kreceInicializado = true;
+        return;
+    }
+
+    var yaTieneKrece = f.tarjetas.some(function(t) { return _esTarjetaCreditoKrece(t); });
+    var now = Date.now();
+    if (!yaTieneKrece) {
+        f.tarjetas.push({
+            id: 'TRJ-KRECE-MAIN',
+            banco: 'krece',
+            alias: 'Línea de Crédito',
+            monedaBase: 'USD',
+            esCredito: true,
+            limiteCredito: 60,
+            tasaTipo: 'bcv',
+            saldoBs: 0,
+            saldoUsd: 0,
+            usdReferenciaBase: 0,
+            datosPago: { bancoPago: 'Krece Crédito' },
+            fechaCreacion: now,
+            fechaActualizacion: now,
+            historial: []
+        });
+    }
+
+    var elimDeu = (APP_STATE && APP_STATE._eliminados && Array.isArray(APP_STATE._eliminados.finanzas_deudas))
+        ? APP_STATE._eliminados.finanzas_deudas
+        : [];
+
+    var prestamosIniciales = [
+        { id: 'DEU-KRECE-VENC-1', nombre: 'Krece · Préstamo personal (Vencida #1)', capital: 10, comision: 1, total: 11, fecha: '2026-12-10' },
+        { id: 'DEU-KRECE-VENC-2', nombre: 'Krece · Préstamo personal (Vencida #2)', capital: 10, comision: 1, total: 11, fecha: '2026-12-12' },
+        { id: 'DEU-KRECE-PROX-1', nombre: 'Krece · Préstamo personal (En 6 días)', capital: 15, comision: 2, total: 17, fecha: '2026-12-21' },
+        { id: 'DEU-KRECE-PROX-2', nombre: 'Krece · Préstamo personal (En 7 días · $6)', capital: 5, comision: 1, total: 6, fecha: '2026-12-22' },
+        { id: 'DEU-KRECE-PROX-3', nombre: 'Krece · Préstamo personal (En 7 días · $22)', capital: 20, comision: 2, total: 22, fecha: '2026-12-22' }
+    ];
+
+    prestamosIniciales.forEach(function(pk, idx) {
+        if (elimDeu.indexOf(pk.id) !== -1) return;
+        var existeD = f.deudas.some(function(d) { return d && d.id === pk.id; });
+        if (existeD) return;
+        f.deudas.push({
+            id: pk.id,
+            nombre: pk.nombre,
+            montoTotal: pk.total,
+            montoRestante: pk.total,
+            cuotasTotal: 1,
+            cuotasPagadas: 0,
+            montoCuota: pk.total,
+            frecuencia: 'quincenal',
+            aMiRitmo: false,
+            fechaPrimeraCuota: pk.fecha,
+            pagada: false,
+            origenKrece: true,
+            tarjetaCreditoId: 'TRJ-KRECE-MAIN',
+            capitalKrece: pk.capital,
+            comisionKrece: pk.comision,
+            cuotas: [{
+                num: 1,
+                monto: pk.total,
+                fecha: pk.fecha,
+                pagada: false,
+                montoAbonado: 0,
+                fechaPago: null
+            }],
+            abonosLibres: [],
+            fechaCreacion: now + idx,
+            fechaActualizacion: now + idx
+        });
+    });
+
+    f._kreceInicializado = true;
+    if (typeof MonarcaDB !== 'undefined' && typeof APP_STATE !== 'undefined' && APP_STATE) {
+        MonarcaDB.save(APP_STATE);
+    }
+}
 
 function asegurarArrayTarjetasFinanzas() {
     if (!APP_STATE.finanzas) {
@@ -9049,6 +9245,27 @@ function calcularEstadoTarjetaEnVivo(tarjeta, cacheOpt) {
     var tasaInfo = obtenerTasaParaTarjeta(tasaTipo, cacheOpt);
     var tasaActual = tasaInfo.valor;
 
+    if (_esTarjetaCreditoKrece(tarjeta) || info.esCredito) {
+        var kState = calcularEstadoKreceTarjeta(tarjeta);
+        var equivBsK = tasaActual > 0 ? (kState.disponible * tasaActual) : 0;
+        return {
+            bancoInfo: info,
+            esCredito: true,
+            krece: kState,
+            monedaBase: 'USD',
+            tasaTipo: tasaTipo,
+            tasaLabel: tasaInfo.label,
+            tasaActual: tasaActual,
+            saldoBs: 0,
+            saldoUsd: kState.disponible,
+            valorActualUsd: 0,
+            valorActualBs: equivBsK,
+            usdReferenciaBase: kState.disponible,
+            devaluacionUsd: 0,
+            devaluacionPct: 0
+        };
+    }
+
     if (monedaBase === 'USD') {
         var saldoUsd = Math.max(0, Number(tarjeta && tarjeta.saldoUsd) || 0);
         var equivBs = tasaActual > 0 ? (saldoUsd * tasaActual) : 0;
@@ -9109,8 +9326,11 @@ function obtenerResumenGlobalTarjetas(cacheOpt) {
     var totalUsdtBinance = 0;
     var totalDevalUsd = 0;
 
+    var cantidadEfectivo = 0;
     tarjetas.forEach(function(t) {
         var est = calcularEstadoTarjetaEnVivo(t, cache);
+        if (est.esCredito) return;
+        cantidadEfectivo++;
         totalUsdHoy += est.valorActualUsd;
         if (est.monedaBase === 'VES') {
             totalBsBancos += est.saldoBs;
@@ -9121,7 +9341,8 @@ function obtenerResumenGlobalTarjetas(cacheOpt) {
     });
 
     return {
-        cantidad: tarjetas.length,
+        cantidad: cantidadEfectivo,
+        totalTarjetasInclCredito: tarjetas.length,
         totalUsdHoy: Math.round(totalUsdHoy * 100) / 100,
         totalBsBancos: Math.round(totalBsBancos * 100) / 100,
         totalUsdtBinance: Math.round(totalUsdtBinance * 100) / 100,
@@ -9204,7 +9425,12 @@ function renderizarHeroDineroActualCuentas(cacheOpt) {
                 ? (info.nombre + ' · ' + String(t.alias).trim())
                 : info.nombre;
             var montoChip = '';
-            if (oculto) {
+            if (est.esCredito && est.krece) {
+                var kSt = est.krece;
+                montoChip = oculto
+                    ? 'Crédito ••••'
+                    : ('Disp ' + formatearUsdTarjeta(kSt.disponible) + '/' + formatearUsdTarjeta(kSt.limiteCredito) + (kSt.bloqueada ? ' 🔒' : ''));
+            } else if (oculto) {
                 montoChip = est.monedaBase === 'USD' ? '$••••' : 'Bs. ••••';
             } else if (est.monedaBase === 'USD') {
                 montoChip = formatearUsdTarjeta(est.saldoUsd) + ' USDT';
@@ -9213,8 +9439,11 @@ function renderizarHeroDineroActualCuentas(cacheOpt) {
                 montoChip = formatearTasaBsDisplay(est.saldoBs, 2) + usdSub;
             }
             var safeId = escaparHTML(t.id);
+            var chipClick = est.esCredito
+                ? ("cambiarTabFinanzas('tarjetas')")
+                : ("abrirModalMovimientoTarjeta('" + safeId + "', 'ajuste')");
             return `
-                <button type="button" class="fin-saldo-cuenta-chip" style="--cuenta-accent: ${info.accent};" onclick="abrirModalMovimientoTarjeta('${safeId}', 'ajuste')" title="Toca para ajustar o registrar movimiento en ${escaparHTML(aliasCorto)}">
+                <button type="button" class="fin-saldo-cuenta-chip" style="--cuenta-accent: ${info.accent};" onclick="${chipClick}" title="Toca para gestionar ${escaparHTML(aliasCorto)}">
                     <span class="fin-saldo-cuenta-dot"></span>
                     <span class="fin-saldo-cuenta-name">${escaparHTML(aliasCorto)}</span>
                     <span class="fin-saldo-cuenta-val">${escaparHTML(montoChip)}</span>
@@ -9291,6 +9520,7 @@ function poblarSelectsTarjetasFinanzas() {
             html += '<option value="__EFECTIVO__">💵 Efectivo / Sin tarjeta</option>';
         }
         tarjetas.forEach(function(t) {
+            if (_esTarjetaCreditoKrece(t)) return;
             var est = calcularEstadoTarjetaEnVivo(t, cache);
             var saldoTxt = est.monedaBase === 'USD'
                 ? (formatearUsdTarjeta(est.saldoUsd) + ' USDT')
@@ -9377,6 +9607,90 @@ function renderizarTarjetasFinanzas() {
         var est = calcularEstadoTarjetaEnVivo(t, cache);
         var info = est.bancoInfo;
         var titulo = escaparHTML(construirTituloTarjeta(t));
+
+        if (est.esCredito && est.krece) {
+            var ks = est.krece;
+            var badgeEstK = ks.bloqueada
+                ? '<span style="font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; background:rgba(239,68,68,0.16); color:#fca5a5; border:1px solid rgba(239,68,68,0.35);">🔒 Bloqueada</span>'
+                : '<span style="font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35);">✅ Activa</span>';
+
+            var alertaVencHtml = ks.totalVencido > 0.009
+                ? `<div style="margin:8px 0; padding:9px 11px; border-radius:10px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.32); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="font-size:11.5px; color:#fecaca; font-weight:700;">🚨 ${ks.cuotasVencidasCount === 1 ? 'Tienes 1 cuota vencida' : ('Tienes ' + ks.cuotasVencidasCount + ' cuotas vencidas')}</div>
+                    <div style="font-size:12px; font-weight:800; color:#f87171;">Vencido: ${formatearUsdTarjeta(ks.totalVencido)}</div>
+                </div>`
+                : '';
+
+            var listaKHtml = '';
+            if (ks.deudasActivas.length > 0) {
+                listaKHtml = '<div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">' +
+                    '<div style="font-size:10.5px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.4px; display:flex; justify-content:space-between;"><span>Créditos activos (' + ks.deudasActivas.length + ')</span><span>Por pagar: ' + formatearUsdTarjeta(ks.totalPorPagar) + '</span></div>' +
+                    ks.deudasActivas.map(function(dk) {
+                        var tagPlazo = dk.vencida
+                            ? '<span style="color:#f87171; font-weight:700;">Vencida</span>'
+                            : (dk.diasFaltan === 0
+                                ? '<span style="color:#fbbf24; font-weight:700;">Hoy</span>'
+                                : (dk.diasFaltan > 0
+                                    ? '<span style="color:#38bdf8; font-weight:700;">En ' + dk.diasFaltan + (dk.diasFaltan === 1 ? ' día' : ' días') + '</span>'
+                                    : '<span style="color:#94a3b8;">' + escaparHTML(dk.proxFecha || 'Pendiente') + '</span>'));
+                        return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:9px; background:rgba(15,23,42,0.72); border:1px solid ${dk.vencida ? 'rgba(239,68,68,0.28)' : 'rgba(56,189,248,0.18)'};">
+                            <div style="min-width:0; flex:1;">
+                                <div style="font-size:11.5px; font-weight:700; color:#f8fafc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escaparHTML(dk.nombre)}</div>
+                                <div style="font-size:10.5px; color:#94a3b8;">${tagPlazo} · Restaura +${formatearUsdTarjeta(dk.capitalPendiente)}</div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                                <strong style="font-size:12.5px; color:${dk.vencida ? '#fca5a5' : '#e2e8f0'};">${formatearUsdTarjeta(dk.montoRestante)}</strong>
+                                <button type="button" class="btn-tarjeta-datos-copy" style="background:rgba(16,185,129,0.16); color:#34d399; border-color:rgba(16,185,129,0.35);" onclick="pagarCuotaDeudaUI('${escaparHTML(dk.id)}')" title="Pagar esta cuota y restaurar tu línea Krece">Pagar</button>
+                            </div>
+                        </div>`;
+                    }).join('') +
+                '</div>';
+            } else {
+                listaKHtml = '<div class="tarjeta-deval-pill is-stable" style="margin-top:8px;">✨ Sin cuotas pendientes · Línea completa disponible</div>';
+            }
+
+            return `
+            <div class="tarjeta-banco-card" style="--banco-accent: ${info.accent}; border-color: rgba(6, 182, 212, 0.35);" data-tarjeta-id="${escaparHTML(t.id)}">
+                <div class="tarjeta-banco-top">
+                    <div class="tarjeta-banco-ident">
+                        <div class="tarjeta-banco-badge" style="background:rgba(6,182,212,0.18); color:#22d3ee; border-color:rgba(6,182,212,0.4);">${info.siglas}</div>
+                        <div style="min-width: 0;">
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                <h4 class="tarjeta-banco-nombre">${titulo}</h4>
+                                ${badgeEstK}
+                            </div>
+                            <div class="tarjeta-banco-sub">${escaparHTML(info.subtitulo)}</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 5px; flex-shrink: 0;">
+                        <button type="button" class="rutina-icon-btn edit" title="Editar tarjeta Krece y límite" onclick="abrirModalTarjeta('${escaparHTML(t.id)}')">✎</button>
+                        <button type="button" class="rutina-icon-btn delete" title="Eliminar tarjeta" onclick="eliminarTarjetaFinanzas('${escaparHTML(t.id)}')">✕</button>
+                    </div>
+                </div>
+
+                <div class="tarjeta-saldos-box" style="background: linear-gradient(135deg, rgba(6,182,212,0.1), rgba(15,23,42,0.85));">
+                    <div class="tarjeta-saldo-nativo-label">Línea disponible Krece</div>
+                    <div class="tarjeta-saldo-nativo" style="color:${ks.disponible > 0 ? '#22d3ee' : '#94a3b8'};">${formatearUsdTarjeta(ks.disponible)}</div>
+                    <div style="margin:8px 0 6px 0; height:7px; border-radius:999px; background:rgba(148,163,184,0.18); overflow:hidden;">
+                        <div style="height:100%; width:${ks.pctUsado}%; background:${ks.bloqueada ? 'linear-gradient(90deg,#ef4444,#f97316)' : 'linear-gradient(90deg,#06b6d4,#10b981)'}; transition:width 0.3s;"></div>
+                    </div>
+                    <div class="tarjeta-equiv-row">
+                        <span class="tarjeta-equiv-principal" style="color:#cbd5e1;">Usado: <strong>${formatearUsdTarjeta(ks.capitalUsado)}</strong></span>
+                        <span class="tarjeta-tasa-aplicada">Límite: ${formatearUsdTarjeta(ks.limiteCredito)}</span>
+                    </div>
+                </div>
+
+                ${alertaVencHtml}
+
+                <div class="tarjeta-actions-grid" style="margin-top:8px;">
+                    <button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalOperacionKrece('${escaparHTML(t.id)}', 'retiro')" title="Pasar dinero de Krece a una de tus cuentas con comisión y fecha de pago">💸 Retiro</button>
+                    <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalOperacionKrece('${escaparHTML(t.id)}', 'credito')" title="Registrar una cuota o préstamo Krece como deuda">➕ Crédito</button>
+                    <button type="button" class="btn-tarjeta-op retiro" style="color:#7dd3fc; border-color:rgba(56,189,248,0.3); background:rgba(56,189,248,0.1);" onclick="abrirModalOperacionKrece('${escaparHTML(t.id)}', 'limite')" title="Ajustar límite de crédito Krece">⚙️ Límite</button>
+                </div>
+
+                ${listaKHtml}
+            </div>`;
+        }
 
         var saldoNativoTexto = (est.monedaBase === 'USD')
             ? (formatearUsdTarjeta(est.saldoUsd) + ' USDT')
@@ -9553,9 +9867,10 @@ function abrirModalTarjeta(idOpcional, enfocarDatosPago) {
     var inTitular = document.getElementById('modal-tarjeta-titular');
 
     if (selBanco) {
-        selBanco.innerHTML = ['provincial', 'venezuela', 'binance', 'todoticket'].map(function(k) {
+        selBanco.innerHTML = ['provincial', 'venezuela', 'binance', 'todoticket', 'krece'].map(function(k) {
             var b = MONARCA_BANCOS_TARJETAS[k];
-            return '<option value="' + b.id + '">' + b.nombre + (b.monedaBase === 'USD' ? ' ($ USDT)' : ' (Bs.)') + '</option>';
+            var suf = b.esCredito ? ' (Crédito $)' : (b.monedaBase === 'USD' ? ' ($ USDT)' : ' (Bs.)');
+            return '<option value="' + b.id + '">' + b.nombre + suf + '</option>';
         }).join('');
     }
 
@@ -9569,7 +9884,14 @@ function abrirModalTarjeta(idOpcional, enfocarDatosPago) {
         if (selBanco) selBanco.value = MONARCA_BANCOS_TARJETAS[existente.banco] ? existente.banco : 'provincial';
         if (inAlias) inAlias.value = existente.alias || '';
         if (selTasa) selTasa.value = existente.tasaTipo || obtenerInfoBancoTarjeta(existente.banco).tasaPorDefecto;
-        if (wrapSaldoIni) wrapSaldoIni.style.display = 'none';
+        if (wrapSaldoIni) {
+            if (_esTarjetaCreditoKrece(existente)) {
+                wrapSaldoIni.style.display = 'block';
+                if (inSaldo) inSaldo.value = String(Number(existente.limiteCredito) || 60);
+            } else {
+                wrapSaldoIni.style.display = 'none';
+            }
+        }
         if (inCuenta) inCuenta.value = dp.numeroCuenta || '';
         if (inBancoPago) {
             inBancoPago.value = dp.bancoPago || '';
@@ -9636,9 +9958,11 @@ function alCambiarBancoTarjetaModal(mantenerTasa) {
         selMonedaIn.value = info.monedaBase;
     }
     if (lblSaldo) {
-        lblSaldo.textContent = info.monedaBase === 'USD'
-            ? 'Saldo Inicial en Binance ($ USDT):'
-            : 'Saldo Actual en ' + info.nombre + ':';
+        lblSaldo.textContent = info.esCredito
+            ? 'Límite de Crédito en ' + info.nombre + ' ($ USD):'
+            : (info.monedaBase === 'USD'
+                ? 'Saldo Inicial en Binance ($ USDT):'
+                : 'Saldo Actual en ' + info.nombre + ':');
     }
     if (lblCuenta && inCuenta) {
         if (info.id === 'binance') {
@@ -9677,6 +10001,11 @@ function alCambiarInputPreviewModalTarjeta() {
     var monto = Math.max(0, parseFloat(inSaldo ? inSaldo.value : '0') || 0);
     var monedaIn = selMonedaIn ? selMonedaIn.value : info.monedaBase;
 
+    if (info.esCredito) {
+        var limPrev = monto > 0 ? monto : 60;
+        prev.innerHTML = 'Línea de crédito <strong>Krece</strong> con límite de <strong style="color:#22d3ee;">' + formatearUsdTarjeta(limPrev) + '</strong>. Cada retiro o compra crea su deuda vinculada y al pagarla se restablece tu límite.';
+        return;
+    }
     if (!tasaInfo.valor) {
         prev.textContent = 'Sin tasa cargada aún. Conecta internet o presiona Actualizar en Tasas.';
         return;
@@ -9718,7 +10047,7 @@ function confirmarGuardarTarjeta() {
 
     var bancoKey = selBanco ? String(selBanco.value).toLowerCase() : '';
     if (!MONARCA_BANCOS_TARJETAS[bancoKey]) {
-        alert('Solo puedes seleccionar Provincial, Venezuela, Binance o Todoticket.');
+        alert('Solo puedes seleccionar Provincial, Venezuela, Binance, Todoticket o Krece.');
         return;
     }
 
@@ -9736,6 +10065,11 @@ function confirmarGuardarTarjeta() {
         if (!existing) return;
         existing.banco = bancoKey;
         existing.monedaBase = info.monedaBase;
+        existing.esCredito = !!info.esCredito;
+        if (info.esCredito) {
+            var limEdit = parseFloat(inSaldo ? inSaldo.value : '') || Number(existing.limiteCredito) || 60;
+            existing.limiteCredito = Math.max(1, Math.round(limEdit * 100) / 100);
+        }
         existing.alias = alias;
         existing.tasaTipo = tasaTipo;
         existing.datosPago = datosPago;
@@ -9770,15 +10104,17 @@ function confirmarGuardarTarjeta() {
             banco: bancoKey,
             alias: alias,
             monedaBase: info.monedaBase,
+            esCredito: !!info.esCredito,
+            limiteCredito: info.esCredito ? Math.max(1, Math.round((montoInput > 0 ? montoInput : 60) * 100) / 100) : 0,
             tasaTipo: tasaTipo,
-            saldoBs: saldoBs,
-            saldoUsd: saldoUsd,
-            usdReferenciaBase: usdRef,
+            saldoBs: info.esCredito ? 0 : saldoBs,
+            saldoUsd: info.esCredito ? 0 : saldoUsd,
+            usdReferenciaBase: info.esCredito ? 0 : usdRef,
             tasaRegistroInicial: tasaVal || 0,
             datosPago: datosPago,
             fechaCreacion: now,
             fechaActualizacion: now,
-            historial: (montoInput > 0) ? [{
+            historial: (!info.esCredito && montoInput > 0) ? [{
                 id: 'TMV-' + now,
                 tipo: 'ingreso',
                 montoBs: saldoBs,
@@ -9812,6 +10148,230 @@ function eliminarTarjetaFinanzas(id) {
     APP_STATE.finanzas.tarjetas = tarjetas.filter(function(t) { return t.id !== id; });
     MonarcaDB.save(APP_STATE);
     renderizarTarjetasFinanzas();
+}
+
+function abrirModalOperacionKrece(tarjetaId, modo) {
+    var tarjetas = asegurarArrayTarjetasFinanzas();
+    var tarjeta = tarjetas.find(function(t) { return t && t.id === tarjetaId; });
+    if (!tarjeta) return;
+    var ks = calcularEstadoKreceTarjeta(tarjeta);
+    var modoOp = modo || 'retiro';
+
+    var prev = document.getElementById('modal-krece-operacion');
+    if (prev) prev.remove();
+
+    var cuentasDestino = tarjetas.filter(function(t) { return t && !_esTarjetaCreditoKrece(t); });
+    var opcionesDestHtml = cuentasDestino.map(function(c) {
+        return '<option value="' + escaparHTML(c.id) + '">' + escaparHTML(construirTituloTarjeta(c)) + '</option>';
+    }).join('');
+    if (!opcionesDestHtml) {
+        opcionesDestHtml = '<option value="">Sin cuenta bancaria (solo registrar deuda)</option>';
+    }
+
+    var hoyDt = new Date();
+    var en15 = new Date(hoyDt.getTime() + 15 * 86400000);
+    var fecha15Iso = en15.getFullYear() + '-' + String(en15.getMonth() + 1).padStart(2, '0') + '-' + String(en15.getDate()).padStart(2, '0');
+
+    var tituloMod = modoOp === 'retiro'
+        ? '💸 Retiro Krece a mi Cuenta'
+        : (modoOp === 'limite' ? '⚙️ Ajustar Límite Krece' : '➕ Registrar Crédito / Cuota Krece');
+
+    var bodyHtml = '';
+    if (modoOp === 'limite') {
+        bodyHtml = `
+            <p style="font-size:12px; color:#94a3b8; margin:0 0 12px 0;">
+                Actualiza tu límite de crédito aprobado en Krece. Actualmente usado: <strong style="color:#f8fafc;">${formatearUsdTarjeta(ks.capitalUsado)}</strong>.
+            </p>
+            <div class="modal-form-group">
+                <label for="krece-op-limite">Nuevo Límite de Crédito ($ USD):</label>
+                <input type="number" id="krece-op-limite" class="modal-input" min="1" step="0.01" value="${ks.limiteCredito}">
+            </div>`;
+    } else {
+        var esRetiro = (modoOp === 'retiro');
+        var avisoDisp = esRetiro
+            ? `<div style="margin-bottom:10px; padding:9px 11px; border-radius:10px; background:${ks.disponible > 0 ? 'rgba(6,182,212,0.12)' : 'rgba(239,68,68,0.12)'}; border:1px solid ${ks.disponible > 0 ? 'rgba(6,182,212,0.35)' : 'rgba(239,68,68,0.35)'}; font-size:12px; color:${ks.disponible > 0 ? '#67e8f9' : '#fca5a5'};">
+                Línea disponible actual: <strong>${formatearUsdTarjeta(ks.disponible)}</strong> de ${formatearUsdTarjeta(ks.limiteCredito)}${ks.bloqueada ? ' · 🔒 Bloqueada hasta pagar cuotas vencidas / liberar cupo' : ''}
+               </div>`
+            : `<p style="font-size:12px; color:#94a3b8; margin:0 0 10px 0;">Registra una compra o préstamo Krece para que se sume a tus <strong>Deudas</strong> y se reste automáticamente de tu línea disponible.</p>`;
+
+        bodyHtml = `
+            ${avisoDisp}
+            <div class="modal-form-group">
+                <label for="krece-op-titulo">Descripción:</label>
+                <input type="text" id="krece-op-titulo" class="modal-input" value="${esRetiro ? 'Krece · Préstamo personal' : 'Krece · Compra / Préstamo'}">
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="modal-form-group">
+                    <label for="krece-op-capital">${esRetiro ? 'Monto a retirar ($):' : 'Capital usado ($):'}</label>
+                    <input type="number" id="krece-op-capital" class="modal-input" min="0.5" step="0.01" placeholder="Ej: 10" oninput="window._actualizarPreviewOpKrece()">
+                </div>
+                <div class="modal-form-group">
+                    <label for="krece-op-comision">Comisión ($):</label>
+                    <input type="number" id="krece-op-comision" class="modal-input" min="0" step="0.01" placeholder="Ej: 1" oninput="window._actualizarPreviewOpKrece(true)">
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="modal-form-group">
+                    <label for="krece-op-fecha">Fecha límite de pago:</label>
+                    <input type="date" id="krece-op-fecha" class="modal-input" value="${fecha15Iso}">
+                </div>
+                <div class="modal-form-group">
+                    <label for="krece-op-cuotas">Cuotas:</label>
+                    <input type="number" id="krece-op-cuotas" class="modal-input" min="1" max="12" value="1">
+                </div>
+            </div>
+            ${esRetiro ? `
+            <div class="modal-form-group">
+                <label for="krece-op-destino">Cuenta donde recibes el dinero:</label>
+                <select id="krece-op-destino" class="ideas-select" style="width:100%; background:#0f172a; color:#f8fafc;">
+                    ${opcionesDestHtml}
+                    <option value="">No depositar en cuenta (solo registrar deuda)</option>
+                </select>
+            </div>` : ''}
+            <div id="krece-op-preview" style="padding:8px 10px; border-radius:9px; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.2); font-size:11.5px; color:#cbd5e1;">
+                Ingresa el monto para ver el total a pagar (capital + comisión).
+            </div>`;
+    }
+
+    var overlay = document.createElement('div');
+    overlay.id = 'modal-krece-operacion';
+    overlay.className = 'modal-overlay';
+    overlay.style.cssText = 'display:flex; z-index:100060;';
+    overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+    overlay.innerHTML = `
+        <div class="modal-system-window" style="max-width:440px; width:94%;">
+            <div class="modal-system-header">
+                <h2 style="margin:0; font-size:14px; font-weight:800; color:#22d3ee;">${tituloMod}</h2>
+                <button type="button" class="modal-close-btn" onclick="document.getElementById('modal-krece-operacion').remove()">&times;</button>
+            </div>
+            <div class="modal-system-body" style="padding:16px 18px;">
+                ${bodyHtml}
+                <div style="display:flex; gap:8px; margin-top:14px;">
+                    <button type="button" class="btn-system" style="flex:1; justify-content:center; margin:0;" onclick="confirmarOperacionKrece('${escaparHTML(tarjeta.id)}', '${modoOp}')">💾 Confirmar</button>
+                    <button type="button" class="btn-back-system" style="margin:0;" onclick="document.getElementById('modal-krece-operacion').remove()">Cancelar</button>
+                </div>
+            </div>
+        </div>`;
+    document.body.appendChild(overlay);
+}
+
+window._actualizarPreviewOpKrece = function(comisionManual) {
+    var inCap = document.getElementById('krece-op-capital');
+    var inCom = document.getElementById('krece-op-comision');
+    var prev = document.getElementById('krece-op-preview');
+    if (!inCap || !inCom || !prev) return;
+    var cap = Math.max(0, parseFloat(inCap.value) || 0);
+    if (!comisionManual && inCom.dataset.manual !== '1') {
+        inCom.value = cap > 0 ? String(Math.round(cap * 0.10 * 100) / 100) : '';
+    } else if (comisionManual) {
+        inCom.dataset.manual = '1';
+    }
+    var com = Math.max(0, parseFloat(inCom.value) || 0);
+    var tot = Math.round((cap + com) * 100) / 100;
+    prev.innerHTML = 'Deuda a crear: <strong style="color:#f8fafc;">' + formatearUsdTarjeta(tot) + '</strong> (Capital: ' + formatearUsdTarjeta(cap) + ' + Comisión: ' + formatearUsdTarjeta(com) + '). Al pagarla se restablecen <strong style="color:#34d399;">+' + formatearUsdTarjeta(cap) + '</strong> a tu línea Krece.';
+};
+
+function confirmarOperacionKrece(tarjetaId, modoOp) {
+    var tarjetas = asegurarArrayTarjetasFinanzas();
+    var tarjeta = tarjetas.find(function(t) { return t && t.id === tarjetaId; });
+    if (!tarjeta) return;
+    var modal = document.getElementById('modal-krece-operacion');
+
+    if (modoOp === 'limite') {
+        var inLim = document.getElementById('krece-op-limite');
+        var nuevoLim = parseFloat(inLim ? inLim.value : '0') || 0;
+        if (nuevoLim < 1) {
+            alert('Ingresa un límite válido mayor a $0.');
+            return;
+        }
+        tarjeta.limiteCredito = Math.round(nuevoLim * 100) / 100;
+        tarjeta.fechaActualizacion = Date.now();
+        MonarcaDB.save(APP_STATE);
+        if (modal) modal.remove();
+        renderizarFinanzas(APP_STATE.finanzas);
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('Límite Krece actualizado a ' + formatearUsdTarjeta(tarjeta.limiteCredito), '💳');
+        }
+        return;
+    }
+
+    var ks = calcularEstadoKreceTarjeta(tarjeta);
+    var titulo = (document.getElementById('krece-op-titulo') || {}).value || 'Krece · Préstamo personal';
+    var cap = Math.round((parseFloat((document.getElementById('krece-op-capital') || {}).value) || 0) * 100) / 100;
+    var com = Math.round((parseFloat((document.getElementById('krece-op-comision') || {}).value) || 0) * 100) / 100;
+    var fechaStr = (document.getElementById('krece-op-fecha') || {}).value || '';
+    var numCuotas = Math.max(1, Math.min(12, parseInt((document.getElementById('krece-op-cuotas') || {}).value, 10) || 1));
+
+    if (cap <= 0) {
+        alert('Ingresa un monto de capital válido.');
+        return;
+    }
+    if (modoOp === 'retiro' && cap > ks.disponible + 0.009) {
+        alert('No tienes línea disponible suficiente en Krece (Disponible: ' + formatearUsdTarjeta(ks.disponible) + '). Paga primero alguna cuota para liberar cupo.');
+        return;
+    }
+
+    var totalPagar = Math.round((cap + com) * 100) / 100;
+    var montoCuota = Math.round((totalPagar / numCuotas) * 100) / 100;
+    var baseDt = fechaStr ? new Date(fechaStr + 'T00:00:00') : new Date(Date.now() + 15 * 86400000);
+    var cuotasArr = [];
+    for (var i = 0; i < numCuotas; i++) {
+        var dtC = new Date(baseDt.getTime() + i * 15 * 86400000);
+        var fIso = dtC.getFullYear() + '-' + String(dtC.getMonth() + 1).padStart(2, '0') + '-' + String(dtC.getDate()).padStart(2, '0');
+        var mC = (i === numCuotas - 1) ? Math.round((totalPagar - montoCuota * (numCuotas - 1)) * 100) / 100 : montoCuota;
+        cuotasArr.push({ num: i + 1, monto: mC, fecha: fIso, pagada: false, montoAbonado: 0, fechaPago: null });
+    }
+
+    if (!Array.isArray(APP_STATE.finanzas.deudas)) APP_STATE.finanzas.deudas = [];
+    var now = Date.now();
+    APP_STATE.finanzas.deudas.push({
+        id: 'DEU-KRECE-' + now,
+        nombre: String(titulo).trim() || 'Krece · Préstamo personal',
+        montoTotal: totalPagar,
+        montoRestante: totalPagar,
+        cuotasTotal: numCuotas,
+        cuotasPagadas: 0,
+        montoCuota: montoCuota,
+        frecuencia: 'quincenal',
+        aMiRitmo: false,
+        fechaPrimeraCuota: cuotasArr[0].fecha,
+        pagada: false,
+        origenKrece: true,
+        tarjetaCreditoId: tarjeta.id,
+        capitalKrece: cap,
+        comisionKrece: com,
+        cuotas: cuotasArr,
+        abonosLibres: [],
+        fechaCreacion: now,
+        fechaActualizacion: now
+    });
+
+    // Si es retiro a cuenta bancaria, acreditar el capital a la tarjeta destino seleccionada
+    if (modoOp === 'retiro') {
+        var selDest = document.getElementById('krece-op-destino');
+        var destId = selDest ? selDest.value : '';
+        if (destId && typeof aplicarMovimientoEnTarjeta === 'function') {
+            aplicarMovimientoEnTarjeta(destId, true, cap, 'Retiro Krece (' + String(titulo).trim() + ')');
+        }
+    }
+
+    MonarcaDB.save(APP_STATE);
+    if (modal) modal.remove();
+    renderizarFinanzas(APP_STATE.finanzas);
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca(
+            modoOp === 'retiro'
+                ? ('Retiro Krece de ' + formatearUsdTarjeta(cap) + ' acreditado · Deuda: ' + formatearUsdTarjeta(totalPagar))
+                : ('Crédito Krece de ' + formatearUsdTarjeta(totalPagar) + ' registrado en Deudas'),
+            '💳'
+        );
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.calcularEstadoKreceTarjeta = calcularEstadoKreceTarjeta;
+    window.abrirModalOperacionKrece = abrirModalOperacionKrece;
+    window.confirmarOperacionKrece = confirmarOperacionKrece;
 }
 
 function abrirModalMovimientoTarjeta(id, modo) {

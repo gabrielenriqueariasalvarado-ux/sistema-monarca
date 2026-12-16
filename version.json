@@ -1,5 +1,5 @@
 {
-  "version": "11.94",
+  "version": "11.95",
   "fecha": "2026-12-15",
-  "resumen": "Fix Quincena 2 (Día 30) Boom Solutions marcada erróneamente como cobrada (v11.94): reseteo automático a Pendiente de cualquier corte futuro (ej. Día 30 cuando hoy es Día 15) que provenga de migraciones antiguas sin confirmación explícita (`confirmadoEnCuenta`), y corrección de montos planificados ($0.00 → $40 / $205 / $205) en las tarjetas de Boom Solutions."
+  "resumen": "Tarjeta y Línea de Crédito Krece Integrada con Deudas (v11.95): añadida la cuenta/tarjeta Krece (límite $60, usado $60, disponible $0, estado Bloqueada y tus 5 préstamos activos: $11 y $11 vencidos + $17, $6 y $22 próximos), retiros a tus cuentas con comisión y plazo que crean deudas automáticamente, y restablecimiento automático de tu línea disponible Krece a medida que pagas cada cuota."
 }
