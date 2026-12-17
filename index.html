@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.30">
+    <link rel="stylesheet" href="style.css?v=12.31">
 </head>
 <body>
 
@@ -5097,6 +5097,9 @@
         <input type="file" id="input-file-mp3-monarca" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" multiple style="display: none;">
         <input type="file" id="input-folder-mp3-monarca" webkitdirectory directory multiple style="display: none;">
 
+        <!-- VISTA INICIO SPOTIFY PRO (v12.31) -->
+        <div id="sp-pane-inicio" class="sp-pane-inicio"></div>
+
         <!-- TARJETA HERO DEL REPRODUCTOR (ESTILO EXECUTIVE NOIR B&N) -->
         <div id="player-hero-card" class="player-hero-card player-noir-hero">
             <!-- PORTADA REAL CUADRADA EN B&N (O VINILO FALLBACK SI NO HAY CARÁTULA) -->
@@ -5230,7 +5233,8 @@
         </div>
 
         <!-- SECCIÓN: BIBLIOTECA DE CANCIONES (SNAPTUBE POR DEFECTO + MEDIASTORE / INDEXEDDB) -->
-        <div class="card player-library-card" style="margin-bottom: 24px; padding: 18px 18px;">
+        <div class="card player-library-card sp-library-card" style="margin-bottom: 130px; padding: 14px 14px;">
+            <div id="sp-library-topbar" class="sp-library-topbar" style="display: none;"></div>
             <div class="player-lib-header">
                 <div class="player-lib-title-block">
                     <h3 class="player-lib-heading">
@@ -5308,8 +5312,133 @@
                 <input type="text" id="input-buscar-cancion-player" class="player-search-input-noir" placeholder="Buscar por título o artista..." oninput="window.MonarcaPlayer.filtrarCanciones(this.value)">
             </div>
 
+            <!-- CONTENEDOR PERSONALIZADO DE ARTISTAS SPOTIFY -->
+            <div id="sp-lib-custom-host" style="display: none;"></div>
+
             <!-- CONTENEDOR DE LA LISTA -->
             <div id="reproductor-lista-canciones"></div>
+        </div>
+
+        <!-- MINI-PLAYER FLOTANTE ESTILO SPOTIFY -->
+        <div id="sp-mini-player" class="sp-mini-player" onclick="SpMusic.abrirNowPlaying(true)">
+            <div class="sp-mini-art">
+                <img id="sp-mini-art-img" src="" alt="" style="display: none;">
+                <span id="sp-mini-art-ph">🎵</span>
+            </div>
+            <div class="sp-mini-meta">
+                <div id="sp-mini-title" class="sp-mini-title">Sin canción activa</div>
+                <div id="sp-mini-artist" class="sp-mini-artist">Elige una pista de tu biblioteca</div>
+            </div>
+            <div class="sp-mini-actions" onclick="event.stopPropagation();">
+                <button type="button" class="sp-mini-btn" onclick="window.MonarcaPlayer && window.MonarcaPlayer.agregarActualAPlaylist()" title="Añadir a Playlist">⊕</button>
+                <button type="button" id="sp-mini-play-btn" class="sp-mini-btn is-play" onclick="window.MonarcaPlayer && window.MonarcaPlayer.togglePlayPausa()" title="Reproducir / Pausar">▶</button>
+            </div>
+            <div class="sp-mini-progress-track">
+                <div id="sp-mini-progress-fill" class="sp-mini-progress-fill"></div>
+            </div>
+        </div>
+
+        <!-- BARRA DE NAVEGACIÓN INFERIOR SPOTIFY (INICIO | BUSCAR | BIBLIOTECA | CREAR) -->
+        <nav class="sp-bottom-nav" aria-label="Navegación Música">
+            <button type="button" id="sp-nav-inicio" class="sp-nav-btn is-active" onclick="SpMusic.setTab('inicio')">
+                <span>🏠</span><small>Inicio</small>
+            </button>
+            <button type="button" id="sp-nav-buscar" class="sp-nav-btn" onclick="SpMusic.setTab('buscar')">
+                <span>🔍</span><small>Buscar</small>
+            </button>
+            <button type="button" id="sp-nav-biblioteca" class="sp-nav-btn" onclick="SpMusic.setTab('biblioteca')">
+                <span>📚</span><small>Tu biblioteca</small>
+            </button>
+            <button type="button" id="sp-nav-crear" class="sp-nav-btn" onclick="SpMusic.toggleCrearSheet(true)">
+                <span>＋</span><small>Crear</small>
+            </button>
+        </nav>
+
+        <!-- HOJA INFERIOR "CREAR / IMPORTAR" -->
+        <div id="sp-create-backdrop" class="sp-sheet-backdrop" style="display: none;" onclick="SpMusic.toggleCrearSheet(false)"></div>
+        <div id="sp-create-sheet" class="sp-create-sheet" style="display: none;">
+            <div class="sp-sheet-handle"></div>
+            <button type="button" class="sp-create-row" onclick="SpMusic.toggleCrearSheet(false); window.MonarcaPlayer && window.MonarcaPlayer.abrirModalCrearPlaylist();">
+                <span class="sp-create-ico">🎵</span>
+                <div><strong>Nueva Playlist</strong><small>Crea una lista personalizada con tus canciones</small></div>
+            </button>
+            <button type="button" class="sp-create-row" onclick="SpMusic.toggleCrearSheet(false); document.getElementById('input-file-mp3-monarca').click();">
+                <span class="sp-create-ico">📂</span>
+                <div><strong>Importar archivos MP3</strong><small>Añade pistas desde tu dispositivo</small></div>
+            </button>
+            <button type="button" class="sp-create-row" onclick="SpMusic.toggleCrearSheet(false); document.getElementById('input-folder-mp3-monarca').click();">
+                <span class="sp-create-ico">🗂️</span>
+                <div><strong>Importar carpeta completa</strong><small>Carga toda una carpeta de música offline</small></div>
+            </button>
+            <button type="button" class="sp-create-row" onclick="SpMusic.toggleCrearSheet(false); window.MonarcaPlayer && window.MonarcaPlayer.solicitarPermisoYScanNativo && window.MonarcaPlayer.solicitarPermisoYScanNativo();">
+                <span class="sp-create-ico">🔄</span>
+                <div><strong>Escanear biblioteca SnapTube / Android</strong><small>Detecta nuevas canciones descargadas</small></div>
+            </button>
+        </div>
+
+        <!-- PANTALLA COMPLETA "NOW PLAYING" ESTILO SPOTIFY -->
+        <div id="sp-now-playing-overlay" class="sp-np-overlay" style="display: none;">
+            <div id="sp-np-bg-blur" class="sp-np-bg-blur" aria-hidden="true"></div>
+            <div class="sp-np-scroll">
+                <header class="sp-np-header">
+                    <button type="button" class="sp-np-head-btn" onclick="SpMusic.abrirNowPlaying(false)" title="Minimizar">⌄</button>
+                    <div class="sp-np-head-center">
+                        <span class="sp-np-head-kicker">Reproduciendo desde</span>
+                        <strong id="sp-np-context-name">Tu biblioteca</strong>
+                    </div>
+                    <button type="button" class="sp-np-head-btn" onclick="SpMusic.toggleSleepSheet()" title="Temporizador de sueño">⏱</button>
+                </header>
+
+                <div class="sp-np-art-stage">
+                    <img id="sp-np-art-img" src="" alt="Portada" style="display: none;">
+                    <div id="sp-np-art-ph" class="sp-np-art-ph">🎵</div>
+                </div>
+
+                <div class="sp-np-track-row">
+                    <div class="sp-np-track-meta">
+                        <h2 id="sp-np-title">Ninguna canción</h2>
+                        <div id="sp-np-artist">Tu biblioteca</div>
+                    </div>
+                    <button type="button" class="sp-np-plus-btn" onclick="window.MonarcaPlayer && window.MonarcaPlayer.agregarActualAPlaylist()" title="Añadir a Playlist">⊕</button>
+                </div>
+
+                <!-- Scrubber blanco estilo Spotify -->
+                <div class="sp-np-seek-wrap">
+                    <input type="range" id="sp-np-seek-range" class="sp-np-seek-range" min="0" max="100" step="0.5" value="0" oninput="SpMusic.seek(this.value)">
+                    <div class="sp-np-times">
+                        <span id="sp-np-time-cur">0:00</span>
+                        <span id="sp-np-time-dur">0:00</span>
+                    </div>
+                </div>
+
+                <!-- 5 Controles principales estilo Spotify -->
+                <div class="sp-np-controls">
+                    <button type="button" id="sp-np-shuffle-btn" class="sp-np-ctrl-sm" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleShuffle()" title="Aleatorio">🔀</button>
+                    <button type="button" class="sp-np-ctrl-md" onclick="window.MonarcaPlayer && window.MonarcaPlayer.anteriorCancion()" title="Anterior">⏮</button>
+                    <button type="button" id="sp-np-play-btn" class="sp-np-play-circle" onclick="window.MonarcaPlayer && window.MonarcaPlayer.togglePlayPausa()" title="Reproducir / Pausar">▶</button>
+                    <button type="button" class="sp-np-ctrl-md" onclick="window.MonarcaPlayer && window.MonarcaPlayer.siguienteCancion()" title="Siguiente">⏭</button>
+                    <button type="button" id="sp-np-repeat-btn" class="sp-np-ctrl-sm" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleRepeat()" title="Repetir">🔁</button>
+                </div>
+
+                <!-- Utilidades: Modo Inteligente, Temporizador, Biblioteca -->
+                <div class="sp-np-utils-row">
+                    <button type="button" id="sp-np-smart-btn" class="sp-np-util-chip" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleModoInteligente()">✨ Inteligente</button>
+                    <button type="button" class="sp-np-util-chip" onclick="SpMusic.toggleSleepSheet()">🌙 Dormir</button>
+                    <button type="button" class="sp-np-util-chip" onclick="SpMusic.abrirNowPlaying(false); SpMusic.setTab('biblioteca');">≡ Biblioteca</button>
+                </div>
+
+                <!-- Selector rápido de temporizador de sueño -->
+                <div id="sp-np-sleep-box" class="sp-np-sleep-box" style="display: none;">
+                    <button type="button" class="sp-pill" onclick="window.MonarcaPlayer && window.MonarcaPlayer.setSleepTimerMinutos(15); SpMusic.toggleSleepSheet();">15 min</button>
+                    <button type="button" class="sp-pill" onclick="window.MonarcaPlayer && window.MonarcaPlayer.setSleepTimerMinutos(30); SpMusic.toggleSleepSheet();">30 min</button>
+                    <button type="button" class="sp-pill" onclick="window.MonarcaPlayer && window.MonarcaPlayer.setSleepTimerMinutos(60); SpMusic.toggleSleepSheet();">60 min</button>
+                    <button type="button" class="sp-pill" onclick="window.MonarcaPlayer && window.MonarcaPlayer.setSleepTimerFinPista(); SpMusic.toggleSleepSheet();">Fin pista</button>
+                    <button type="button" class="sp-pill" onclick="window.MonarcaPlayer && window.MonarcaPlayer.cancelarSleepTimer(); SpMusic.toggleSleepSheet();">✕ Apagar</button>
+                </div>
+
+                <!-- Tarjetas "Acerca del artista" y "Créditos" (scroll down) -->
+                <div id="sp-np-about-artist" class="sp-np-about-wrap"></div>
+            </div>
         </div>
     </div>
 
@@ -9285,7 +9414,7 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <!-- PANTALLA COMPLETA DE ASISTENTE IA ESTILO GEMINI NEON (v12.30) -->
+    <!-- PANTALLA COMPLETA DE ASISTENTE IA ESTILO GEMINI NEON (v12.31) -->
     <div id="modal-consejero-universal-ia" class="asist-gem-overlay" style="display: none;">
         <div id="asist-gem-shell" class="asist-gem-shell" style="--asist-accent: #38bdf8;">
             <div class="asist-gem-ambient-glow" aria-hidden="true"></div>
@@ -9460,36 +9589,37 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.30"></script>
-    <script src="js/permisos.js?v=12.30"></script>
-    <script src="js/perfil.js?v=12.30"></script>
-    <script src="js/progresion.js?v=12.30"></script>
-    <script src="js/estado-personal.js?v=12.30"></script>
-    <script src="js/finanzas.js?v=12.30"></script>
-    <script src="js/ideas.js?v=12.30"></script>
-    <script src="js/estudio.js?v=12.30"></script>
-    <script src="js/conocimiento-pro.js?v=12.30"></script>
-    <script src="js/mqtt-autopc.js?v=12.30"></script>
-    <script src="js/dinamicas.js?v=12.30"></script>
-    <script src="js/helados.js?v=12.30"></script>
-    <script src="js/trading.js?v=12.30"></script>
-    <script src="js/calendario.js?v=12.30"></script>
-    <script src="js/inventario.js?v=12.30"></script>
-    <script src="js/reproductor.js?v=12.30"></script>
-    <script src="js/ia-monarca-tools.js?v=12.30"></script>
-    <script src="js/ia.js?v=12.30"></script>
-    <script src="js/consejeros.js?v=12.30"></script>
-    <script src="js/planes.js?v=12.30"></script>
-    <script src="js/jarvis-voz.js?v=12.30"></script>
+    <script src="js/core.js?v=12.31"></script>
+    <script src="js/permisos.js?v=12.31"></script>
+    <script src="js/perfil.js?v=12.31"></script>
+    <script src="js/progresion.js?v=12.31"></script>
+    <script src="js/estado-personal.js?v=12.31"></script>
+    <script src="js/finanzas.js?v=12.31"></script>
+    <script src="js/ideas.js?v=12.31"></script>
+    <script src="js/estudio.js?v=12.31"></script>
+    <script src="js/conocimiento-pro.js?v=12.31"></script>
+    <script src="js/mqtt-autopc.js?v=12.31"></script>
+    <script src="js/dinamicas.js?v=12.31"></script>
+    <script src="js/helados.js?v=12.31"></script>
+    <script src="js/trading.js?v=12.31"></script>
+    <script src="js/calendario.js?v=12.31"></script>
+    <script src="js/inventario.js?v=12.31"></script>
+    <script src="js/reproductor.js?v=12.31"></script>
+    <script src="js/reproductor-pro.js?v=12.31"></script>
+    <script src="js/ia-monarca-tools.js?v=12.31"></script>
+    <script src="js/ia.js?v=12.31"></script>
+    <script src="js/consejeros.js?v=12.31"></script>
+    <script src="js/planes.js?v=12.31"></script>
+    <script src="js/jarvis-voz.js?v=12.31"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.30"></script>
+    <script type="module" src="js/firebase-config.js?v=12.31"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.30')
+                navigator.serviceWorker.register('sw.js?v=12.31')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
