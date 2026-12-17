@@ -3220,46 +3220,53 @@ function renderizarQuestsDiarios() {
             if (questsPenalizadas.length > 0) {
                 var itemsPenitencia = questsPenalizadas.map(function(qp) {
                     var pNom = qp.penitenciaNombre || qp.penitencia || '30 Flexiones';
-                    var pDesc = qp.penitenciaDesc ? `<div class="alerta-penitencia-desc">${qp.penitenciaDesc}</div>` : '';
-                    var pMotivo = qp.motivoAbandono
-                        ? `<div class="alerta-penitencia-desc" style="color: #cbd5e1; margin-top: 3px;">📝 <strong>Motivo:</strong> ${_escaparHtmlQuestPenitencia(qp.motivoAbandono)}</div>`
-                        : '';
                     var pExp = (qp.penitenciaExp !== undefined) ? qp.penitenciaExp : 30;
                     var reqEnRutinaPen = questRequiereCompletarEnRutina(qp);
-                    var accionesPenHtml = reqEnRutinaPen
-                        ? `<button type="button" class="btn-ya-complete-rutina-sm" style="background: rgba(56, 189, 248, 0.18); color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); width: 100%;" onclick="iniciarRutinaDesdeHabito('${qp.rutinaId || qp.rutinaVinculada || ''}', '${qp.id}')" title="Debes entrar a la rutina para cerrarla (completa o incompleta)">🏋️ Entrar a la Rutina ▶</button>`
-                        : `<button type="button" class="btn-cumplir-penitencia-sm" onclick="cumplirPenitenciaQuest('${qp.id}')">✓ Cumplir Castigo</button>`;
+                    var resumenCorto = reqEnRutinaPen
+                        ? '🔒 Finaliza la rutina para cerrar'
+                        : ('⚡ ' + _escaparHtmlQuestPenitencia(pNom));
+
+                    var tieneDetalle = Boolean(qp.penitenciaDesc || qp.motivoAbandono);
+                    var detalleHtml = tieneDetalle
+                        ? `<details class="pen-pro-details">
+                            <summary>Ver detalle</summary>
+                            <div class="pen-pro-details-body">
+                                ${qp.penitenciaDesc ? `<div>${_escaparHtmlQuestPenitencia(qp.penitenciaDesc)}</div>` : ''}
+                                ${qp.motivoAbandono ? `<div class="pen-pro-motivo">Motivo: ${_escaparHtmlQuestPenitencia(qp.motivoAbandono)}</div>` : ''}
+                            </div>
+                           </details>`
+                        : '';
+
+                    var accionBtn = reqEnRutinaPen
+                        ? `<button type="button" class="pen-pro-cta is-rutina" onclick="iniciarRutinaDesdeHabito('${qp.rutinaId || qp.rutinaVinculada || ''}', '${qp.id}')">🏋️ Entrar ▶</button>`
+                        : `<button type="button" class="pen-pro-cta" onclick="cumplirPenitenciaQuest('${qp.id}')">✓ Cumplir</button>`;
+
                     return `
-                    <div class="alerta-penitencia-item">
-                        <div class="alerta-penitencia-item-body">
-                            <div class="alerta-penitencia-item-top">
-                                <span class="alerta-penitencia-item-title">⚠️ ${qp.titulo}</span>
-                                <span class="badge-penitencia-exp">-${pExp} EXP</span>
+                    <div class="pen-pro-item">
+                        <div class="pen-pro-main">
+                            <div class="pen-pro-info">
+                                <div class="pen-pro-title-row">
+                                    <span class="pen-pro-title">${_escaparHtmlQuestPenitencia(qp.titulo)}</span>
+                                    <span class="pen-pro-exp">-${pExp} EXP</span>
+                                </div>
+                                <div class="pen-pro-sub">${resumenCorto}</div>
                             </div>
-                            <div class="alerta-penitencia-castigo">
-                                <strong>${reqEnRutinaPen ? 'LOCK DE RUTINA:' : 'CASTIGO OBLIGATORIO:'}</strong> ${reqEnRutinaPen ? 'Solo se cierra al entrar y finalizar la rutina' : pNom}
-                            </div>
-                            ${pDesc}
-                            ${pMotivo}
+                            ${accionBtn}
                         </div>
-                        <div class="alerta-penitencia-item-actions">
-                            ${accionesPenHtml}
-                        </div>
+                        ${detalleHtml}
                     </div>`;
                 }).join('');
 
                 contAlertas.innerHTML = `
-                <div class="alerta-penitencia-box">
-                    <div class="alerta-penitencia-header">
-                        <span style="font-size: 20px; flex-shrink: 0;">💀</span>
-                        <div style="min-width: 0;">
-                            <h4 class="alerta-penitencia-title">
-                                PENITENCIAS ACTIVAS DEL SISTEMA (${questsPenalizadas.length})
-                            </h4>
-                            <span class="alerta-penitencia-subtitle">No completaste estas acciones a tiempo. Cumple tu penitencia para restaurar tu honor:</span>
+                <div class="pen-pro-box">
+                    <div class="pen-pro-head">
+                        <div class="pen-pro-head-left">
+                            <span class="pen-pro-ico">💀</span>
+                            <span class="pen-pro-heading">Penitencias activas</span>
                         </div>
+                        <span class="pen-pro-count">${questsPenalizadas.length}</span>
                     </div>
-                    <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+                    <div class="pen-pro-list">
                         ${itemsPenitencia}
                     </div>
                 </div>`;
