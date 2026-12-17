@@ -906,6 +906,11 @@ function actualizarTarjetaMonitorAutoPCPerfil() {
     var card = document.getElementById('autopc-live-monitor-card') || document.getElementById('perfil-autopc-monitor-card');
     if (!card) return;
 
+    // Actualizar silenciosamente el archivo de resumen de 3 días (Hoy / Ayer / Antier)
+    if (typeof actualizarTarjetaResumenDiarioAutoPC === 'function') {
+        try { actualizarTarjetaResumenDiarioAutoPC(); } catch (eRD) {}
+    }
+
     var nextCardHtml = renderizarContenidoMonitorAutoPCPerfil();
     if (nextCardHtml === card._lastMonitorHtml) {
         return;
@@ -1403,6 +1408,384 @@ function seleccionarModoProgramacionAutoPCPerfil(nuevoModo) {
     actualizarTarjetaMonitorAutoPCPerfil();
 }
 
+// ============================================================================
+// RESUMEN DEL DÍA DE HOY (HOY · AYER · ANTIER) — AUTO-PC / ANTIGRAVITY (v12.16)
+// ============================================================================
+var AUTOPC_RESUMEN_DIARIO_KEY = 'monarca_autopc_resumen_dias_v1';
+var AUTOPC_RESUMEN_DIA_TAB = 'hoy'; // 'hoy' | 'ayer' | 'antier'
+var AUTOPC_RESUMEN_IA_CARGANDO = false;
+
+function _fechaISOLocalOffsetDias(offsetDias) {
+    var d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + (offsetDias || 0));
+    return d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+}
+
+function _tsAFechaISOLocal(ts) {
+    var n = Number(ts || 0);
+    if (!n || n <= 0) return '';
+    var d = new Date(n);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' +
+        String(d.getDate()).padStart(2, '0');
+}
+
+function _formatearFechaBonitaResumen(iso) {
+    if (!iso) return '';
+    var p = iso.split('-');
+    if (p.length !== 3) return iso;
+    var meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    var mIdx = Math.max(0, Math.min(11, (parseInt(p[1], 10) || 1) - 1));
+    return parseInt(p[2], 10) + ' ' + meses[mIdx] + ' ' + p[0];
+}
+
+function _limpiarPromptSolicitudAutoPC(txt) {
+    return String(txt || '')
+        .replace(/No hagas implementation plan[\s\S]*$/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function _extraerResumenCortoAG(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return '';
+    var limpio = s
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/^[#>*\s]+/gm, '')
+        .replace(/\*\*/g, '')
+        .replace(/`/g, '')
+        .trim();
+    var lineas = limpio.split('\n').map(function(l) { return l.trim(); }).filter(function(l) {
+        return l.length > 8 && !/^verificaci[oó]n$/i.test(l);
+    });
+    var extracto = lineas.slice(0, 2).join(' · ');
+    if (extracto.length > 220) extracto = extracto.slice(0, 217) + '...';
+    return extracto;
+}
+
+function _sincronizarArchivoResumenDiarioAutoPC() {
+    var hoyISO = _fechaISOLocalOffsetDias(0);
+    var ayerISO = _fechaISOLocalOffsetDias(-1);
+    var antierISO = _fechaISOLocalOffsetDias(-2);
+    var validos = {};
+    validos[hoyISO] = true;
+    validos[ayerISO] = true;
+    validos[antierISO] = true;
+
+    var store = {};
+    try {
+        var raw = localStorage.getItem(AUTOPC_RESUMEN_DIARIO_KEY);
+        if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') store = parsed;
+        }
+    } catch (e) {}
+
+    // Purgar automáticamente cualquier día anterior a antier
+    Object.keys(store).forEach(function(k) {
+        if (!validos[k]) delete store[k];
+    });
+    [hoyISO, ayerISO, antierISO].forEach(function(iso) {
+        if (!store[iso] || typeof store[iso] !== 'object') {
+            store[iso] = { fecha: iso, items: [], aiDigest: '', aiDigestCount: 0 };
+        }
+        if (!Array.isArray(store[iso].items)) store[iso].items = [];
+    });
+
+    // Fusionar con las solicitudes completadas ('listas') de Auto-PC / Antigravity
+    var resumen = _obtenerResumenAutoPCSeguro();
+    var listas = (resumen && Array.isArray(resumen.listas)) ? resumen.listas : [];
+
+    listas.forEach(function(it) {
+        if (!it || !it.id) return;
+        var ts = Number(it.updatedAt || it.createdAt || 0);
+        var iso = _tsAFechaISOLocal(ts);
+        if (!iso || !validos[iso]) return;
+
+        var bucket = store[iso].items;
+        var entry = {
+            id: String(it.id),
+            texto: _limpiarPromptSolicitudAutoPC(it.texto || 'Solicitud Antigravity'),
+            subcategoria: String(it.subcategoria || 'General'),
+            resumenAntigravity: String(it.resumenAntigravity || '').trim(),
+            resumenArchivos: Array.isArray(it.resumenArchivos) ? it.resumenArchivos.slice(0, 12) : [],
+            resumenVersion: String(it.resumenVersion || '').trim(),
+            ts: ts
+        };
+        var idx = bucket.findIndex(function(x) { return x && x.id === entry.id; });
+        if (idx !== -1) {
+            // Conservar el resumen más completo si ya existía
+            if (!entry.resumenAntigravity && bucket[idx].resumenAntigravity) {
+                entry.resumenAntigravity = bucket[idx].resumenAntigravity;
+            }
+            if ((!entry.resumenArchivos || !entry.resumenArchivos.length) && Array.isArray(bucket[idx].resumenArchivos)) {
+                entry.resumenArchivos = bucket[idx].resumenArchivos;
+            }
+            if (!entry.resumenVersion && bucket[idx].resumenVersion) {
+                entry.resumenVersion = bucket[idx].resumenVersion;
+            }
+            bucket[idx] = entry;
+        } else {
+            bucket.push(entry);
+        }
+    });
+
+    // Ordenar cronológicamente (más reciente arriba)
+    [hoyISO, ayerISO, antierISO].forEach(function(iso) {
+        store[iso].items.sort(function(a, b) { return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
+    });
+
+    try {
+        localStorage.setItem(AUTOPC_RESUMEN_DIARIO_KEY, JSON.stringify(store));
+    } catch (e2) {}
+
+    return { store: store, hoyISO: hoyISO, ayerISO: ayerISO, antierISO: antierISO };
+}
+
+function seleccionarTabResumenDiarioAutoPC(tab) {
+    if (tab !== 'hoy' && tab !== 'ayer' && tab !== 'antier') tab = 'hoy';
+    AUTOPC_RESUMEN_DIA_TAB = tab;
+    var card = document.getElementById('autopc-resumen-diario-card');
+    if (card) {
+        card.innerHTML = renderizarResumenDiarioAutoPC();
+    }
+}
+
+function toggleDetalleItemResumenDiario(idx) {
+    var el = document.getElementById('autopc-rd-det-' + idx);
+    if (!el) return;
+    el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+}
+
+function copiarResumenDiarioAutoPC() {
+    var data = _sincronizarArchivoResumenDiarioAutoPC();
+    var iso = AUTOPC_RESUMEN_DIA_TAB === 'ayer' ? data.ayerISO : (AUTOPC_RESUMEN_DIA_TAB === 'antier' ? data.antierISO : data.hoyISO);
+    var rec = data.store[iso] || { items: [], aiDigest: '' };
+    var label = AUTOPC_RESUMEN_DIA_TAB === 'hoy' ? 'Hoy' : (AUTOPC_RESUMEN_DIA_TAB === 'ayer' ? 'Ayer' : 'Antier');
+    var lineas = ['📋 Resumen Antigravity — ' + label + ' (' + _formatearFechaBonitaResumen(iso) + ') · ' + rec.items.length + ' cambios'];
+    if (rec.aiDigest) {
+        lineas.push('', '✦ Síntesis IA:', rec.aiDigest);
+    }
+    lineas.push('');
+    rec.items.forEach(function(it, i) {
+        var hora = it.ts ? new Date(it.ts).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' }) : '';
+        var ver = it.resumenVersion ? (' [' + it.resumenVersion + ']') : '';
+        lineas.push((i + 1) + '. ' + (hora ? '[' + hora + '] ' : '') + it.texto.slice(0, 120) + ver);
+        var corto = _extraerResumenCortoAG(it.resumenAntigravity);
+        if (corto) lineas.push('   → ' + corto);
+    });
+    var txtFinal = lineas.join('\n');
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txtFinal);
+        }
+    } catch (e) {}
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('📋 Resumen de ' + label + ' copiado al portapapeles', '📋');
+    }
+}
+
+async function generarSintesisIAResumenDiario() {
+    if (AUTOPC_RESUMEN_IA_CARGANDO) return;
+    var key = (typeof obtenerApiKeyGeminiIA === 'function') ? obtenerApiKeyGeminiIA() : '';
+    if (!key) {
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('🔑 Configura tu API Key de Gemini para sintetizar con IA', '🔑');
+        }
+        return;
+    }
+
+    var data = _sincronizarArchivoResumenDiarioAutoPC();
+    var iso = AUTOPC_RESUMEN_DIA_TAB === 'ayer' ? data.ayerISO : (AUTOPC_RESUMEN_DIA_TAB === 'antier' ? data.antierISO : data.hoyISO);
+    var rec = data.store[iso];
+    if (!rec || !rec.items || rec.items.length === 0) return;
+
+    AUTOPC_RESUMEN_IA_CARGANDO = true;
+    var card = document.getElementById('autopc-resumen-diario-card');
+    if (card) card.innerHTML = renderizarResumenDiarioAutoPC();
+
+    var prompt = 'Resume en español, de forma ejecutiva y muy clara (en viñetas con emojis, máximo 180 palabras), TODOS los cambios realizados hoy junto a Antigravity para que el usuario los repase rápido sin olvidar nada:\n\n';
+    rec.items.slice(0, 25).forEach(function(it, i) {
+        prompt += (i + 1) + ') Pedido: ' + it.texto.slice(0, 220) + '\n';
+        if (it.resumenVersion) prompt += '   Versión: ' + it.resumenVersion + '\n';
+        if (it.resumenAntigravity) prompt += '   Resultado: ' + _extraerResumenCortoAG(it.resumenAntigravity) + '\n';
+    });
+
+    try {
+        var mod = (APP_STATE && APP_STATE.iaConfig && APP_STATE.iaConfig.modelo) ? APP_STATE.iaConfig.modelo : 'gemini-2.5-flash';
+        var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mod) + ':generateContent?key=' + encodeURIComponent(key);
+        var resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
+            })
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        var json = await resp.json();
+        var txt = '';
+        if (json && json.candidates && json.candidates[0] && json.candidates[0].content && Array.isArray(json.candidates[0].content.parts)) {
+            txt = json.candidates[0].content.parts.map(function(p) { return p.text || ''; }).join('\n').trim();
+        }
+        if (txt) {
+            rec.aiDigest = txt;
+            rec.aiDigestCount = rec.items.length;
+            try { localStorage.setItem(AUTOPC_RESUMEN_DIARIO_KEY, JSON.stringify(data.store)); } catch (eS) {}
+        }
+    } catch (err) {
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('⚠️ No se pudo sintetizar con IA ahora', '⚠️');
+        }
+    } finally {
+        AUTOPC_RESUMEN_IA_CARGANDO = false;
+        var card2 = document.getElementById('autopc-resumen-diario-card');
+        if (card2) card2.innerHTML = renderizarResumenDiarioAutoPC();
+    }
+}
+
+function renderizarResumenDiarioAutoPC() {
+    var data = _sincronizarArchivoResumenDiarioAutoPC();
+    var hoyRec = data.store[data.hoyISO] || { items: [] };
+    var ayerRec = data.store[data.ayerISO] || { items: [] };
+    var antierRec = data.store[data.antierISO] || { items: [] };
+
+    var isoSel = AUTOPC_RESUMEN_DIA_TAB === 'ayer' ? data.ayerISO : (AUTOPC_RESUMEN_DIA_TAB === 'antier' ? data.antierISO : data.hoyISO);
+    var recSel = data.store[isoSel] || { items: [], aiDigest: '' };
+    var items = recSel.items || [];
+    var labelSel = AUTOPC_RESUMEN_DIA_TAB === 'hoy' ? 'Hoy' : (AUTOPC_RESUMEN_DIA_TAB === 'ayer' ? 'Ayer' : 'Antier');
+
+    // Recolectar versiones únicas del día
+    var versiones = [];
+    items.forEach(function(it) {
+        if (it.resumenVersion && versiones.indexOf(it.resumenVersion) === -1) versiones.push(it.resumenVersion);
+    });
+
+    var aiDigestHtml = '';
+    if (recSel.aiDigest) {
+        var aiFmt = (typeof window.formatearResumenAntigravityHtml === 'function')
+            ? window.formatearResumenAntigravityHtml(recSel.aiDigest)
+            : escapeHtmlPerfil(recSel.aiDigest).replace(/\n/g, '<br>');
+        aiDigestHtml = `
+            <div style="margin: 10px 0; padding: 10px 12px; border-radius: 11px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);">
+                <div style="font-size: 11px; font-weight: 800; color: #7dd3fc; margin-bottom: 5px;">✦ SÍNTESIS EJECUTIVA (${labelSel.toUpperCase()})</div>
+                <div style="font-size: 12px; color: #e2e8f0; line-height: 1.5;">${aiFmt}</div>
+            </div>`;
+    }
+
+    var listaHtml = '';
+    if (items.length === 0) {
+        listaHtml = `
+            <div style="padding: 16px 12px; text-align: center; border-radius: 11px; background: rgba(9, 13, 22, 0.55); border: 1px dashed rgba(148, 163, 184, 0.22); color: #94a3b8; font-size: 12px; line-height: 1.5;">
+                ${AUTOPC_RESUMEN_DIA_TAB === 'hoy'
+                    ? 'Aún no hay solicitudes completadas hoy. A medida que Antigravity termine cambios hoy, aparecerán resumidos aquí y mañana pasarán automáticamente a <strong>Ayer</strong>.'
+                    : 'No hubo cambios registrados con Antigravity en <strong>' + labelSel + '</strong> (' + _formatearFechaBonitaResumen(isoSel) + ').'}
+            </div>`;
+    } else {
+        listaHtml = '<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">' + items.map(function(it, idx) {
+            var hora = it.ts ? new Date(it.ts).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' }) : '';
+            var tituloCorto = it.texto.length > 105 ? (it.texto.slice(0, 102) + '...') : it.texto;
+            var cortoAg = _extraerResumenCortoAG(it.resumenAntigravity);
+            var fullHtml = it.resumenAntigravity
+                ? ((typeof window.formatearResumenAntigravityHtml === 'function')
+                    ? window.formatearResumenAntigravityHtml(it.resumenAntigravity)
+                    : escapeHtmlPerfil(it.resumenAntigravity).replace(/\n/g, '<br>'))
+                : '';
+            var archivosHtml = (it.resumenArchivos && it.resumenArchivos.length > 0)
+                ? '<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;">' + it.resumenArchivos.slice(0, 6).map(function(f) {
+                    return '<span style="font-size:10px; padding:2px 6px; border-radius:5px; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.2); color:#93c5fd;">' + escapeHtmlPerfil(f) + '</span>';
+                }).join('') + '</div>'
+                : '';
+
+            return `
+                <div style="background: rgba(9, 13, 22, 0.72); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 11px; padding: 10px 11px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-bottom: 5px;">
+                        <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
+                            <span style="font-size: 10.5px; font-weight: 800; color: #34d399; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 7px; border-radius: 999px;">#${items.length - idx}</span>
+                            ${it.resumenVersion ? '<span style="font-size: 10.5px; font-weight: 800; color: #c4b5fd; background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(139, 92, 246, 0.32); padding: 2px 7px; border-radius: 999px;">' + escapeHtmlPerfil(it.resumenVersion) + '</span>' : ''}
+                            <span style="font-size: 10.5px; color: #94a3b8; font-weight: 600;">${escapeHtmlPerfil(it.subcategoria)}</span>
+                        </div>
+                        <span style="font-size: 10.5px; color: #64748b; font-weight: 700;">${escapeHtmlPerfil(hora)}</span>
+                    </div>
+                    <div style="font-size: 12.5px; font-weight: 700; color: #f8fafc; line-height: 1.38;">${escapeHtmlPerfil(tituloCorto)}</div>
+                    ${cortoAg ? '<div style="margin-top: 5px; font-size: 11.5px; color: #cbd5e1; line-height: 1.42; border-left: 2px solid rgba(56, 189, 248, 0.45); padding-left: 8px;">' + escapeHtmlPerfil(cortoAg) + '</div>' : ''}
+                    ${archivosHtml}
+                    ${fullHtml ? `
+                        <button type="button" onclick="toggleDetalleItemResumenDiario(${idx})" style="margin-top: 7px; background: transparent; border: none; color: #7dd3fc; font-size: 11px; font-weight: 700; padding: 0; cursor: pointer;">
+                            Ver detalle completo ▾
+                        </button>
+                        <div id="autopc-rd-det-${idx}" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(148, 163, 184, 0.18); font-size: 12px; color: #e2e8f0; line-height: 1.5;">
+                            ${fullHtml}
+                        </div>` : ''}
+                </div>`;
+        }).join('') + '</div>';
+    }
+
+    return `
+        <div class="perfil-autopc-mode-head">
+            <div>
+                <h3 style="margin: 0; font-size: 14.5px; color: #f8fafc; font-weight: 800;">📋 Resumen del Día de Hoy</h3>
+                <p class="perfil-autopc-mode-sub">Cambios completados con Antigravity · Se reinicia cada día y conserva Hoy, Ayer y Antier.</p>
+            </div>
+            <span class="perfil-autopc-mode-badge is-auto">${items.length} ${items.length === 1 ? 'cambio' : 'cambios'}</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 10px 0 8px 0;">
+            <button type="button" onclick="seleccionarTabResumenDiarioAutoPC('hoy')" style="padding: 8px 6px; border-radius: 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; border: 1px solid ${AUTOPC_RESUMEN_DIA_TAB === 'hoy' ? 'rgba(56,189,248,0.55)' : 'rgba(148,163,184,0.18)'}; background: ${AUTOPC_RESUMEN_DIA_TAB === 'hoy' ? 'rgba(56,189,248,0.18)' : 'rgba(15,23,42,0.7)'}; color: ${AUTOPC_RESUMEN_DIA_TAB === 'hoy' ? '#e0f2fe' : '#94a3b8'};">
+                Hoy (${hoyRec.items.length})
+            </button>
+            <button type="button" onclick="seleccionarTabResumenDiarioAutoPC('ayer')" style="padding: 8px 6px; border-radius: 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; border: 1px solid ${AUTOPC_RESUMEN_DIA_TAB === 'ayer' ? 'rgba(56,189,248,0.55)' : 'rgba(148,163,184,0.18)'}; background: ${AUTOPC_RESUMEN_DIA_TAB === 'ayer' ? 'rgba(56,189,248,0.18)' : 'rgba(15,23,42,0.7)'}; color: ${AUTOPC_RESUMEN_DIA_TAB === 'ayer' ? '#e0f2fe' : '#94a3b8'};">
+                Ayer (${ayerRec.items.length})
+            </button>
+            <button type="button" onclick="seleccionarTabResumenDiarioAutoPC('antier')" style="padding: 8px 6px; border-radius: 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; border: 1px solid ${AUTOPC_RESUMEN_DIA_TAB === 'antier' ? 'rgba(56,189,248,0.55)' : 'rgba(148,163,184,0.18)'}; background: ${AUTOPC_RESUMEN_DIA_TAB === 'antier' ? 'rgba(56,189,248,0.18)' : 'rgba(15,23,42,0.7)'}; color: ${AUTOPC_RESUMEN_DIA_TAB === 'antier' ? '#e0f2fe' : '#94a3b8'};">
+                Antier (${antierRec.items.length})
+            </button>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+            <span style="font-size: 11.5px; color: #94a3b8; font-weight: 700;">📅 ${labelSel} · ${_formatearFechaBonitaResumen(isoSel)}${versiones.length ? ' · ' + escapeHtmlPerfil(versiones.slice(0, 4).join(', ')) : ''}</span>
+            ${items.length > 0 ? `
+                <div style="display: flex; gap: 6px;">
+                    <button type="button" onclick="generarSintesisIAResumenDiario()" ${AUTOPC_RESUMEN_IA_CARGANDO ? 'disabled' : ''} style="padding: 5px 9px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.4); background: rgba(56,189,248,0.14); color: #7dd3fc; font-size: 11px; font-weight: 800; cursor: pointer;">
+                        ${AUTOPC_RESUMEN_IA_CARGANDO ? '✦ Resumiendo...' : '✦ Resumen IA'}
+                    </button>
+                    <button type="button" onclick="copiarResumenDiarioAutoPC()" style="padding: 5px 9px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.28); background: rgba(30,41,59,0.7); color: #e2e8f0; font-size: 11px; font-weight: 700; cursor: pointer;">
+                        📋 Copiar
+                    </button>
+                </div>` : ''}
+        </div>
+
+        ${aiDigestHtml}
+        ${listaHtml}
+    `;
+}
+
+function actualizarTarjetaResumenDiarioAutoPC() {
+    var card = document.getElementById('autopc-resumen-diario-card');
+    var data = _sincronizarArchivoResumenDiarioAutoPC();
+    if (!card) return;
+    var isoSel = AUTOPC_RESUMEN_DIA_TAB === 'ayer' ? data.ayerISO : (AUTOPC_RESUMEN_DIA_TAB === 'antier' ? data.antierISO : data.hoyISO);
+    var recSel = data.store[isoSel] || { items: [] };
+    var firma = data.hoyISO + '|' + AUTOPC_RESUMEN_DIA_TAB + '|' +
+        (data.store[data.hoyISO] ? data.store[data.hoyISO].items.length : 0) + '|' +
+        (data.store[data.ayerISO] ? data.store[data.ayerISO].items.length : 0) + '|' +
+        (data.store[data.antierISO] ? data.store[data.antierISO].items.length : 0) + '|' +
+        (recSel.items[0] ? (recSel.items[0].id + ':' + (recSel.items[0].resumenAntigravity || '').length) : '');
+    if (card._lastResumenFirma === firma) return;
+    card._lastResumenFirma = firma;
+    card.innerHTML = renderizarResumenDiarioAutoPC();
+}
+
+window.seleccionarTabResumenDiarioAutoPC = seleccionarTabResumenDiarioAutoPC;
+window.toggleDetalleItemResumenDiario = toggleDetalleItemResumenDiario;
+window.copiarResumenDiarioAutoPC = copiarResumenDiarioAutoPC;
+window.generarSintesisIAResumenDiario = generarSintesisIAResumenDiario;
+
 function renderizarVistaAutoPC() {
     var cont = document.getElementById('contenedor-vista-autopc');
     if (!cont) return;
@@ -1410,6 +1793,9 @@ function renderizarVistaAutoPC() {
     cont.innerHTML = `
     <div id="autopc-live-monitor-card" class="perfil-autopc-card">
         ${renderizarContenidoMonitorAutoPCPerfil()}
+    </div>
+    <div id="autopc-resumen-diario-card" class="perfil-autopc-mode-card">
+        ${renderizarResumenDiarioAutoPC()}
     </div>
     <div id="autopc-modo-programacion-card" class="perfil-autopc-mode-card">
         ${renderizarContenidoModoProgramacionAutoPCPerfil()}

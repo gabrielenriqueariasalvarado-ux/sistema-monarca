@@ -1,5 +1,5 @@
 {
-  "version": "12.15",
+  "version": "12.16",
   "fecha": "2026-12-17",
-  "resumen": "Alerta Persistente de Corte Simultáneo de Luz + Internet (v12.15): Emily guarda en localStorage el último latido enchufado de Auto-PC para avisarte en el teléfono incluso si la laptop pierde corriente e internet al mismo segundo y abres Emily minutos después; Auto-PC en local apaga la laptop sola tras 5 min sin internet o al bajar de 80% sin usuario."
+  "resumen": "Resumen del Día de Hoy en Auto-PC · Antigravity (v12.16): nueva sección automática con historial rotativo de 3 días (Hoy, Ayer y Antier) que se reinicia cada día, agrupa todos los cambios completados con su hora, versión, archivos y detalle expandible, más botón ✦ Resumen IA y Copiar."
 }
