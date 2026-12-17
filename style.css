@@ -34314,6 +34314,149 @@ button.ia-tool-chip.is-clickable:hover {
     border-radius: 999px;
 }
 
+/* Tarjeta: Tu Enfoque de Hoy en Planes */
+.pl-today-focus-card {
+    margin-bottom: 14px;
+    padding: 13px 14px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(14, 116, 144, 0.16));
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45);
+}
+
+.pl-today-focus-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.pl-today-focus-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #f0f9ff;
+}
+
+.pl-today-focus-sub {
+    font-size: 11.5px;
+    color: #94a3b8;
+    margin-top: 2px;
+}
+
+.pl-today-focus-sub strong {
+    color: #38bdf8;
+}
+
+.pl-today-focus-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.pl-today-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+    border-radius: 11px;
+    background: rgba(2, 6, 23, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.pl-today-item.is-overdue {
+    border-color: rgba(245, 158, 11, 0.38);
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.pl-today-item.is-done {
+    opacity: 0.6;
+}
+
+.pl-today-item.is-done .pl-today-item-task {
+    text-decoration: line-through;
+    color: #94a3b8;
+}
+
+.pl-today-check-wrap {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.pl-today-check-wrap input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin-top: 2px;
+    accent-color: #10b981;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.pl-today-item-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.pl-today-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 3px;
+}
+
+.pl-today-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+}
+
+.pl-today-pill.is-today {
+    background: rgba(56, 189, 248, 0.18);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.pl-today-pill.is-overdue {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.pl-today-plan-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-decoration: underline;
+    text-decoration-color: rgba(148, 163, 184, 0.35);
+}
+
+.pl-today-item-task {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.35;
+}
+
+.pl-today-adv-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
 .pl-ai-key-alert {
     display: flex;
     align-items: center;

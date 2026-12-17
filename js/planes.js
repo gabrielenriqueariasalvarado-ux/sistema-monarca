@@ -11,6 +11,142 @@
     'use strict';
 
     var PLANES_MESES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    var PLANES_DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+    function limpiarPrefijoFaseTitulo(titulo) {
+        return String(titulo || '').replace(/^(?:fase\s*\d+\s*[:\-–.]\s*)+/i, '').trim();
+    }
+
+    function obtenerDiaSemanaISO(isoStr) {
+        var d = parseISOFechaLocal(isoStr);
+        if (!d) return '';
+        var idx = d.getDay();
+        var nom = PLANES_DIAS_SEMANA[idx] || '';
+        return (idx === 0 || idx === 6) ? (nom + ' · FIN DE SEMANA') : (nom + ' · DÍA HÁBIL');
+    }
+
+    function recolectarEnfoqueHoyPlanes() {
+        var hoy = hoyISOPlanes();
+        var planes = APP_STATE.planes || [];
+        var itemsHoy = [];
+        var itemsAtrasados = [];
+
+        planes.forEach(function(p) {
+            if (!p || !Array.isArray(p.phases)) return;
+            var cDays = p.completedDays || {};
+            p.phases.forEach(function(ph) {
+                (ph.days || []).forEach(function(dy) {
+                    if (!dy || !dy.dateISO) return;
+                    var hecho = !!cDays[dy.id];
+                    if (dy.dateISO === hoy) {
+                        itemsHoy.push({
+                            planId: p.id,
+                            planTitle: p.title || 'Plan',
+                            phaseTitle: limpiarPrefijoFaseTitulo(ph.title) || ('Fase ' + ph.phaseNumber),
+                            dayId: dy.id,
+                            dayNum: dy.dayNum,
+                            date: dy.date,
+                            task: dy.task,
+                            hecho: hecho,
+                            atrasado: false
+                        });
+                    } else if (dy.dateISO < hoy && !hecho) {
+                        itemsAtrasados.push({
+                            planId: p.id,
+                            planTitle: p.title || 'Plan',
+                            phaseTitle: limpiarPrefijoFaseTitulo(ph.title) || ('Fase ' + ph.phaseNumber),
+                            dayId: dy.id,
+                            dayNum: dy.dayNum,
+                            date: dy.date,
+                            task: dy.task,
+                            hecho: false,
+                            atrasado: true
+                        });
+                    }
+                });
+            });
+        });
+
+        return { hoy: itemsHoy, atrasados: itemsAtrasados };
+    }
+
+    function toggleDiaDesdeEnfoqueHoy(planId, dayId) {
+        var p = (APP_STATE.planes || []).find(function(x) { return x && x.id === planId; });
+        if (!p) return;
+        if (!p.completedDays) p.completedDays = {};
+        if (p.completedDays[dayId]) delete p.completedDays[dayId];
+        else p.completedDays[dayId] = true;
+        p.updatedAt = Date.now();
+        guardarPlanes();
+        renderizarVistaPlanes();
+    }
+
+    function abrirConsejeroPlanDirecto(planId) {
+        PLANES_UI.activePlanId = planId;
+        PLANES_UI.screen = 'detail';
+        renderizarVistaPlanes();
+        abrirAsistenteIAPlanes('edit');
+    }
+
+    function renderizarTarjetaEnfoqueHoyHTML() {
+        var enf = recolectarEnfoqueHoyPlanes();
+        var lista = enf.hoy.concat(enf.atrasados.slice(0, 4));
+        if (lista.length === 0) return '';
+
+        var pendientesHoy = enf.hoy.filter(function(x) { return !x.hecho; }).length;
+        var totalPend = pendientesHoy + enf.atrasados.length;
+        var hoyObj = parseISOFechaLocal(hoyISOPlanes());
+        var hoyLabel = hoyObj ? (PLANES_DIAS_SEMANA[hoyObj.getDay()] + ' ' + formatearFechaCorta(hoyObj, false)) : 'Hoy';
+
+        return `
+            <section class="pl-today-focus-card">
+                <div class="pl-today-focus-head">
+                    <div>
+                        <div class="pl-today-focus-title">🎯 Tu Enfoque de Hoy · ${escPl(hoyLabel)}</div>
+                        <div class="pl-today-focus-sub">
+                            ${totalPend > 0
+                                ? ('Tienes <strong>' + totalPend + '</strong> ' + (totalPend === 1 ? 'tarea pendiente' : 'tareas pendientes') + ' en tus planes activos')
+                                : '✅ ¡Todo lo programado para hoy está completado!'}
+                        </div>
+                    </div>
+                </div>
+                <div class="pl-today-focus-list">
+                    ${lista.map(function(it) {
+                        return `
+                            <div class="pl-today-item ${it.hecho ? 'is-done' : ''} ${it.atrasado ? 'is-overdue' : ''}">
+                                <label class="pl-today-check-wrap">
+                                    <input type="checkbox" ${it.hecho ? 'checked' : ''} onchange="toggleDiaDesdeEnfoqueHoy('${escPl(it.planId)}','${escPl(it.dayId)}')" />
+                                    <div class="pl-today-item-body">
+                                        <div class="pl-today-item-meta">
+                                            <span class="pl-today-pill ${it.atrasado ? 'is-overdue' : 'is-today'}">${it.atrasado ? ('⏰ Atrasado · ' + escPl(it.date)) : ('HOY · Día ' + it.dayNum)}</span>
+                                            <span class="pl-today-plan-name" onclick="event.preventDefault(); abrirPlanDesdeHub('${escPl(it.planId)}')">${escPl(it.planTitle)}</span>
+                                        </div>
+                                        <div class="pl-today-item-task">${escPl(it.task)}</div>
+                                    </div>
+                                </label>
+                                <button type="button" class="pl-today-adv-btn" onclick="abrirConsejeroPlanDirecto('${escPl(it.planId)}')" title="Hablar con el Consejero IA de este plan">✦</button>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </section>
+        `;
+    }
+
+    function notificarRecordatorioDiarioPlanes() {
+        try {
+            var hoy = hoyISOPlanes();
+            if (localStorage.getItem('monarca_planes_reminded_day') === hoy) return;
+            var enf = recolectarEnfoqueHoyPlanes();
+            var pend = enf.hoy.filter(function(x) { return !x.hecho; }).length + enf.atrasados.length;
+            if (pend > 0) {
+                localStorage.setItem('monarca_planes_reminded_day', hoy);
+                if (typeof mostrarToastMonarca === 'function') {
+                    mostrarToastMonarca('🎯 Planes: tienes ' + pend + (pend === 1 ? ' tarea pendiente' : ' tareas pendientes') + ' para hoy', '🗺️');
+                }
+            }
+        } catch (e) {}
+    }
 
     var PLANES_CATEGORIAS = [
         { id: 'contenido', nombre: 'Contenido & Redes', icono: '🎬' },
@@ -431,6 +567,7 @@
         plan.phases.forEach(function(phase, pIdx) {
             phase.id = phase.id || ('fase-' + (pIdx + 1));
             phase.phaseNumber = pIdx + 1;
+            phase.title = limpiarPrefijoFaseTitulo(phase.title) || ('Etapa ' + (pIdx + 1));
             if (!Array.isArray(phase.actions)) phase.actions = [];
             phase.actions.forEach(function(a, aIdx) {
                 if (typeof a === 'string') {
@@ -615,6 +752,9 @@
             return;
         }
 
+        var enfoqueHoyHtml = renderizarTarjetaEnfoqueHoyHTML();
+        notificarRecordatorioDiarioPlanes();
+
         // Filtro por subcategorías
         var countsByCat = {};
         planes.forEach(function(p) {
@@ -703,7 +843,7 @@
             }).join('') + '</div>';
         }
 
-        host.innerHTML = tabsHtml + catStripHtml + cardsHtml;
+        host.innerHTML = tabsHtml + enfoqueHoyHtml + catStripHtml + cardsHtml;
     }
 
     function renderizarGridBorradoresHTML(borradores) {
@@ -1820,18 +1960,42 @@
         var dFin = parseISOFechaLocal(fin);
         var diasCalc = (dIni && dFin && dFin >= dIni) ? (Math.round((dFin - dIni) / 86400000) + 1) : null;
 
-        var ctx = 'Fecha de hoy: ' + hoyISOPlanes() + '\n';
+        var ctx = 'Fecha de hoy: ' + hoyISOPlanes() + ' (' + obtenerDiaSemanaISO(hoyISOPlanes()) + ')\n';
         if (tit.trim()) ctx += 'Título del plan: ' + tit.trim() + '\n';
         ctx += 'Categoría: ' + obtenerInfoCategoriaPlan(cat).nombre + '\n';
-        ctx += 'Fecha de inicio: ' + ini + '\n';
-        if (fin) ctx += 'Fecha límite: ' + fin + (diasCalc ? ' (' + diasCalc + ' días calendario inclusive)' : '') + '\n';
+        ctx += 'Fecha de inicio: ' + ini + ' (' + obtenerDiaSemanaISO(ini) + ')\n';
+        if (fin) ctx += 'Fecha límite: ' + fin + ' (' + obtenerDiaSemanaISO(fin) + ')' + (diasCalc ? ' · ' + diasCalc + ' días calendario inclusive' : '') + '\n';
+
+        // Calendario exacto con día de la semana para que el Consejero no agende bancos/oficinas en fin de semana
+        if (dIni && diasCalc && diasCalc >= 1 && diasCalc <= 35) {
+            var calLines = [];
+            for (var ci = 0; ci < diasCalc; ci++) {
+                var cd = sumarDiasFecha(dIni, ci);
+                var cIso = formatearFechaISO(cd);
+                calLines.push('Día ' + (ci + 1) + ': ' + cIso + ' (' + obtenerDiaSemanaISO(cIso) + ')');
+            }
+            ctx += '\nCALENDARIO REAL DEL PLAN:\n' + calLines.join('\n') + '\n';
+        }
 
         if (PLANES_UI.aiPuntos.length > 0) {
-            ctx += '\nPUNTOS A TOMAR EN CUENTA (RESTRICCIONES Y DECISIONES DEL USUARIO):\n- ' + PLANES_UI.aiPuntos.join('\n- ') + '\n';
+            ctx += '\nPUNTOS A TOMAR EN CUENTA (REGLAS OBLIGATORIAS DEL USUARIO):\n- ' + PLANES_UI.aiPuntos.join('\n- ') + '\n';
+        }
+
+        // Memoria cruzada: otros planes activos del usuario para no chocar compromisos
+        var planActualRef = (PLANES_UI.aiMode === 'edit') ? obtenerPlanActivo() : null;
+        var otrosPlanes = (APP_STATE.planes || []).filter(function(p) {
+            return p && (!planActualRef || p.id !== planActualRef.id);
+        });
+        if (otrosPlanes.length > 0) {
+            ctx += '\nOTROS PLANES ACTIVOS DEL USUARIO (REFERENCIA PARA RECORDAR SU CARGA):\n';
+            otrosPlanes.slice(0, 5).forEach(function(op) {
+                var stOp = getPlanGlobalStats(op);
+                ctx += '- "' + op.title + '" (' + (op.startDate || '?') + ' a ' + (op.endDate || '?') + ', ' + stOp.pct + '% completado)\n';
+            });
         }
 
         if (PLANES_UI.aiMode === 'edit') {
-            var planActual = obtenerPlanActivo();
+            var planActual = planActualRef;
             if (planActual) {
                 var cDays = planActual.completedDays || {};
                 var cActs = planActual.completedActions || {};
@@ -1839,7 +2003,7 @@
                     return {
                         id: ph.id,
                         phaseNumber: ph.phaseNumber,
-                        title: ph.title,
+                        title: limpiarPrefijoFaseTitulo(ph.title),
                         shortSummary: ph.shortSummary,
                         measurableGoal: ph.measurableGoal,
                         accent: ph.accent,
@@ -1856,6 +2020,7 @@
                                 id: dy.id,
                                 dayNum: dy.dayNum,
                                 date: dy.date,
+                                diaSemana: dy.dateISO ? obtenerDiaSemanaISO(dy.dateISO) : '',
                                 task: dy.task,
                                 estado: cDays[dy.id] ? 'COMPLETADO' : 'PENDIENTE'
                             };
@@ -1930,7 +2095,7 @@
             return {
                 id: pid,
                 phaseNumber: i + 1,
-                title: String(p.title || ('Fase ' + (i + 1))).trim(),
+                title: limpiarPrefijoFaseTitulo(p.title) || ('Etapa ' + (i + 1)),
                 shortSummary: String(p.shortSummary || '').trim(),
                 measurableGoal: String(p.measurableGoal || '').trim(),
                 accent: p.accent || (i === parsed.phases.length - 1 ? 'emerald' : 'blue'),
@@ -2077,11 +2242,15 @@
 
             if (PLANES_UI.aiAutoUpdate) {
                 sys += '3) SI la situación del usuario requiere modificar, reagrupar o reprogramar fases, acciones o días futuros del plan, agrega AL FINAL el bloque con el JSON completo actualizado del plan:\n' +
-                    '[PLAN_ACTUALIZADO]\n{"title":"...","subtitle":"...","phases":[{"id":"fase-1","title":"...","shortSummary":"...","measurableGoal":"...","accent":"blue","actions":[{"id":"fase-1-a1","text":"..."}],"tips":"...","days":[{"id":"d1","task":"..."}]}]}\n[/PLAN_ACTUALIZADO]\n' +
-                    'REGLAS CRÍTICAS AL EDITAR EL PLAN:\n' +
-                    '- CONSERVA INTACTOS (mismo id y texto) todos los días y acciones marcados como "estado":"COMPLETADO" o "COMPLETADA".\n' +
-                    '- Reorganiza y optimiza SOLO las acciones y días marcados como "PENDIENTE" integrando TODOS los PUNTOS A TOMAR EN CUENTA.\n' +
-                    '- Mantén tareas cortas (máx 15 palabras por día) y JSON válido sin saltos de línea dentro de strings.\n' +
+                    '[PLAN_ACTUALIZADO]\n{"title":"...","subtitle":"...","phases":[{"id":"fase-1","title":"Título sin prefijo Fase N","shortSummary":"...","measurableGoal":"...","accent":"blue","actions":[{"id":"fase-1-a1","text":"..."}],"tips":"...","days":[{"id":"d1","task":"..."}]}]}\n[/PLAN_ACTUALIZADO]\n' +
+                    'REGLAS CRÍTICAS DE PRECISIÓN AL EDITAR EL PLAN:\n' +
+                    '- CONSERVA INTACTOS únicamente los días y acciones marcados como "estado":"COMPLETADO" o "COMPLETADA".\n' +
+                    '- ELIMINA O REEMPLAZA CUALQUIER CONTRADICCIÓN en subtítulos, resúmenes, acciones PENDIENTES, días PENDIENTES y tips: si el usuario dijo que algo falló o no aplica (ej. videollamada, llamada que ya falló), NO dejes esa tarea en ningún día ni acción pendiente; reemplázala por el paso real que sí corresponde.\n' +
+                    '- Si el usuario pide agrupar diligencias/salidas en un SOLO día específico, mueve TODAS las tareas presenciales de cualquier otro día hacia ese único día hábil (Lunes-Viernes) y deja los demás días estrictamente con trámites digitales/preparatorios.\n' +
+                    '- SINCRONIZA ACCIONES Y DÍAS: las `actions` de cada fase deben corresponder con precisión a los `days` de esa misma fase en orden lógico, sin tareas huérfanas ni pasos contradictorios.\n' +
+                    '- RESPETA EL CALENDARIO REAL: nunca programes visitas a bancos/oficinas en Sábado o Domingo.\n' +
+                    '- NO pongas "Fase 1:" dentro de `title` (la interfaz ya muestra el número de fase).\n' +
+                    '- Mantén tareas concretas y cortas (máx 16 palabras por día) y JSON válido sin saltos de línea dentro de strings.\n' +
                     '- Si el usuario solo hace una pregunta rápida sin pedir ni requerir cambios al plan, puedes omitir [PLAN_ACTUALIZADO].';
             }
         } else {
@@ -2249,9 +2418,10 @@
             'REGLAS ESTRICTAS:\n' +
             '1) Usa entre 3 y 7 fases lógicas. Penúltima fase con accent "amber", última fase con accent "emerald".\n' +
             '2) En `days` devuelve un arreglo de strings cortos (máx 14 palabras por día) cuya suma TOTAL en todas las fases sea EXACTAMENTE ' + diasObjetivo + ' días.\n' +
-            '3) Incluye 2 a 4 reglas de oro muy útiles en `rules`.\n' +
-            '4) NO incluyas saltos de línea dentro de strings JSON ni comentarios.' +
-            (PLANES_UI.aiMode === 'edit' ? '\n5) En el PLAN ACTIVO EN CURSO, CONSERVA INTACTOS los días y acciones con estado COMPLETADO/COMPLETADA y reorganiza SOLO las acciones y días PENDIENTES aplicando TODOS los PUNTOS A TOMAR EN CUENTA.' : '');
+            '3) Incluye 2 a 4 reglas de oro muy útiles en `rules`. NO incluyas "Fase 1:" dentro de `title`.\n' +
+            '4) Respeta el CALENDARIO REAL (Lunes-Viernes para bancos/oficinas; fines de semana solo tareas digitales o en casa) y asegúrate de que las `actions` de cada fase coincidan exactamente con sus `days` sin contradicciones.\n' +
+            '5) NO incluyas saltos de línea dentro de strings JSON ni comentarios.' +
+            (PLANES_UI.aiMode === 'edit' ? '\n6) En el PLAN ACTIVO EN CURSO, CONSERVA INTACTOS solo los días/acciones COMPLETADOS y ELIMINA o REEMPLAZA toda tarea, acción, subtítulo o tip PENDIENTE que contradiga los PUNTOS A TOMAR EN CUENTA (por ejemplo, métodos descartados o salidas duplicadas en días distintos).' : '');
 
         try {
             var raw = await llamarGeminiPlanes(sys, construirResumenConversacionIA() + '\n\nDEVUELVE AHORA SOLO EL JSON DEL PLAN DE ' + diasObjetivo + ' DÍAS.', 8192);
@@ -2477,6 +2647,8 @@
     window.setFiltroDiasPlan = setFiltroDiasPlan;
     window.setFiltroFasePlan = setFiltroFasePlan;
     window.toggleDiaPlan = toggleDiaPlan;
+    window.toggleDiaDesdeEnfoqueHoy = toggleDiaDesdeEnfoqueHoy;
+    window.abrirConsejeroPlanDirecto = abrirConsejeroPlanDirecto;
     window.toggleAccionPlan = toggleAccionPlan;
     window.cambiarCategoriaPlan = cambiarCategoriaPlan;
     window.abrirPhaseDrawerPlanes = abrirPhaseDrawerPlanes;
