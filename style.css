@@ -34642,6 +34642,112 @@ button.ia-tool-chip.is-clickable:hover {
     color: #94a3b8;
 }
 
+/* Rutinas Checklist en Hábitos & Misiones (Limpieza, Lavado, Estudio, Diaria · v12.20) */
+.qd-tpl-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.qd-tpl-chip {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    background: rgba(15, 23, 42, 0.85);
+    color: #bae6fd;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.qd-tpl-chip:hover {
+    background: rgba(56, 189, 248, 0.2);
+}
+
+.qd-checklist-box {
+    margin: 8px 0 10px 0;
+    padding: 10px 11px;
+    border-radius: 12px;
+    background: rgba(9, 13, 22, 0.72);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+}
+
+.qd-checklist-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #7dd3fc;
+}
+
+.qd-checklist-add-btn {
+    padding: 3px 8px;
+    border-radius: 7px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(30, 41, 59, 0.7);
+    color: #e2e8f0;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.qd-checklist-bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(30, 41, 59, 0.9);
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.qd-checklist-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #10b981);
+    transition: width 0.25s ease;
+}
+
+.qd-checklist-items {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.qd-checklist-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 8px;
+    border-radius: 9px;
+    background: rgba(15, 23, 42, 0.75);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    font-size: 12.5px;
+    color: #f1f5f9;
+    cursor: pointer;
+}
+
+.qd-checklist-item.is-done {
+    opacity: 0.62;
+    border-color: rgba(16, 185, 129, 0.3);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.qd-checklist-item.is-done span {
+    text-decoration: line-through;
+    color: #94a3b8;
+}
+
+.qd-checklist-item input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: #10b981;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
 .pl-ai-key-alert {
     display: flex;
     align-items: center;

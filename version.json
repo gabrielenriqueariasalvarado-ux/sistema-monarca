@@ -1,5 +1,5 @@
 {
-  "version": "12.19",
+  "version": "12.20",
   "fecha": "2026-12-17",
-  "resumen": "Monitor de Tokens / Cuota de Antigravity en Tiempo Real (v12.19): Auto-PC lee el porcentaje de cuota visible en Antigravity vía Windows UI Automation cada 30s (0 API, 0 capturas, sin configurar botones) y lo envía por MQTT a Emily, con barra de color verde/ámbar/rojo y calibración rápida ✏️ Fijar % + estimación automática."
+  "resumen": "Rutinas Checklist en Hábitos & Misiones (v12.20): ahora puedes crear rutinas de Limpieza & Lavado, Estudio / Enfoque o Diarias / Personalizadas con plantillas de 1 toque y checklist interactiva paso a paso en vivo, botón + Paso rápido, completado automático con EXP al marcar el último paso y reinicio diario automático."
 }

@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.19">
+    <link rel="stylesheet" href="style.css?v=12.20">
 </head>
 <body>
 
@@ -3513,18 +3513,40 @@
                 <button onclick="cerrarModalNuevaQuestDiaria()" class="modal-close-btn">&times;</button>
             </div>
             <div style="padding: 20px; max-height: 80vh; overflow-y: auto;">
-                <!-- Selector de Rutina de Entrenamiento Vinculada -->
+                <!-- Selector Unificado de Rutina (Entrenamiento o Checklist de Limpieza / Estudio / Diaria) -->
                 <div class="modal-form-group" style="background: rgba(56, 189, 248, 0.05); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px;">
                     <label style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                        <span style="color: #38bdf8; font-weight: 700; font-size: 13px;">🏋️ Trabajar una Rutina de Entrenamiento:</span>
+                        <span style="color: #38bdf8; font-weight: 700; font-size: 13px;">🧩 Tipo de Rutina / Checklist:</span>
                         <span style="font-size: 11px; color: #94a3b8; font-weight: normal;">(Opcional)</span>
                     </label>
-                    <select id="modal-qd-rutina-vinculada" class="modal-input" onchange="alSeleccionarRutinaParaHabito(this.value)">
-                        <option value="">-- Ninguna (Hábito Manual / Personalizado) --</option>
+                    <select id="modal-qd-tipo-rutina" class="modal-input" onchange="alCambiarTipoRutinaModalQuest(this.value)">
+                        <option value="">-- Ninguna (Hábito Simple) --</option>
+                        <option value="entrenamiento">🏋️ Rutina de Entrenamiento (Gimnasio)</option>
+                        <option value="limpieza">🧹 Rutina de Limpieza &amp; Lavado (Checklist)</option>
+                        <option value="estudio">📚 Rutina de Estudio / Enfoque (Checklist)</option>
+                        <option value="personalizada">🌅 Rutina Diaria / Personalizada (Checklist)</option>
                     </select>
-                    <small style="display: block; font-size: 11px; color: #94a3b8; margin-top: 4px;">
-                        Al elegir una rutina, el hábito se vinculará para completarse automáticamente al finalizar tu sesión.
-                    </small>
+
+                    <!-- Subpanel: Rutina de Entrenamiento -->
+                    <div id="wrap-qd-rutina-entrenamiento" style="display: none; margin-top: 8px;">
+                        <select id="modal-qd-rutina-vinculada" class="modal-input" onchange="alSeleccionarRutinaParaHabito(this.value)">
+                            <option value="">-- Selecciona una rutina de entrenamiento --</option>
+                        </select>
+                        <small style="display: block; font-size: 11px; color: #94a3b8; margin-top: 4px;">
+                            El hábito se completará automáticamente al finalizar tu sesión de entrenamiento.
+                        </small>
+                    </div>
+
+                    <!-- Subpanel: Rutina Checklist (Limpieza, Lavado, Estudio, Personalizada) -->
+                    <div id="wrap-qd-rutina-checklist" style="display: none; margin-top: 10px;">
+                        <div style="font-size: 11px; color: #94a3b8; font-weight: 700; margin-bottom: 6px;">⚡ Plantillas rápidas (1 toque):</div>
+                        <div id="qd-checklist-plantillas-row" class="qd-tpl-row"></div>
+                        <label for="modal-qd-checklist-pasos" style="display: block; font-size: 11.5px; color: #cbd5e1; font-weight: 700; margin: 8px 0 4px 0;">✅ Pasos de la Checklist (1 por línea):</label>
+                        <textarea id="modal-qd-checklist-pasos" class="modal-input" rows="4" placeholder="Ej:&#10;Separar ropa clara y oscura&#10;Poner ciclo de lavado&#10;Tender ropa&#10;Doblar y guardar"></textarea>
+                        <small style="display: block; font-size: 11px; color: #94a3b8; margin-top: 4px;">
+                            Podrás ir tachando cada paso en vivo; al completar el último paso, la rutina se marca hecha automáticamente y suma tu EXP.
+                        </small>
+                    </div>
                 </div>
 
                 <div class="modal-form-group">
@@ -9182,34 +9204,34 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.19"></script>
-    <script src="js/permisos.js?v=12.19"></script>
-    <script src="js/perfil.js?v=12.19"></script>
-    <script src="js/progresion.js?v=12.19"></script>
-    <script src="js/estado-personal.js?v=12.19"></script>
-    <script src="js/finanzas.js?v=12.19"></script>
-    <script src="js/ideas.js?v=12.19"></script>
-    <script src="js/estudio.js?v=12.19"></script>
-    <script src="js/mqtt-autopc.js?v=12.19"></script>
-    <script src="js/dinamicas.js?v=12.19"></script>
-    <script src="js/helados.js?v=12.19"></script>
-    <script src="js/trading.js?v=12.19"></script>
-    <script src="js/calendario.js?v=12.19"></script>
-    <script src="js/inventario.js?v=12.19"></script>
-    <script src="js/reproductor.js?v=12.19"></script>
-    <script src="js/ia-monarca-tools.js?v=12.19"></script>
-    <script src="js/ia.js?v=12.19"></script>
-    <script src="js/planes.js?v=12.19"></script>
-    <script src="js/jarvis-voz.js?v=12.19"></script>
+    <script src="js/core.js?v=12.20"></script>
+    <script src="js/permisos.js?v=12.20"></script>
+    <script src="js/perfil.js?v=12.20"></script>
+    <script src="js/progresion.js?v=12.20"></script>
+    <script src="js/estado-personal.js?v=12.20"></script>
+    <script src="js/finanzas.js?v=12.20"></script>
+    <script src="js/ideas.js?v=12.20"></script>
+    <script src="js/estudio.js?v=12.20"></script>
+    <script src="js/mqtt-autopc.js?v=12.20"></script>
+    <script src="js/dinamicas.js?v=12.20"></script>
+    <script src="js/helados.js?v=12.20"></script>
+    <script src="js/trading.js?v=12.20"></script>
+    <script src="js/calendario.js?v=12.20"></script>
+    <script src="js/inventario.js?v=12.20"></script>
+    <script src="js/reproductor.js?v=12.20"></script>
+    <script src="js/ia-monarca-tools.js?v=12.20"></script>
+    <script src="js/ia.js?v=12.20"></script>
+    <script src="js/planes.js?v=12.20"></script>
+    <script src="js/jarvis-voz.js?v=12.20"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.19"></script>
+    <script type="module" src="js/firebase-config.js?v=12.20"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.19')
+                navigator.serviceWorker.register('sw.js?v=12.20')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

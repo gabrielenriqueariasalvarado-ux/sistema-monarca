@@ -3434,7 +3434,42 @@ function renderizarQuestsDiarios() {
 
             var badgeRutina = q.rutinaId
                 ? `<span class="badge-rutina-vinculada" onclick="event.stopPropagation(); iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')" title="Rutina Vinculada: Haz clic para abrir el entrenamiento">🏋️ ${q.rutinaNombre || 'Rutina'}</span>`
-                : '';
+                : (Array.isArray(q.checklistPasos) && q.checklistPasos.length > 0
+                    ? (function() {
+                        var ic = q.checklistTipo === 'limpieza' ? '🧹 Limpieza' : (q.checklistTipo === 'estudio' ? '📚 Estudio' : '✅ Checklist');
+                        var doneP = q.checklistPasos.filter(function(p) { return p && p.hecho; }).length;
+                        return `<span class="badge-rutina-vinculada" style="background:rgba(16,185,129,0.14); border-color:rgba(16,185,129,0.35); color:#6ee7b7;">${ic} · ${doneP}/${q.checklistPasos.length}</span>`;
+                    })()
+                    : '');
+
+            var bloqueChecklistHtml = '';
+            if (Array.isArray(q.checklistPasos) && q.checklistPasos.length > 0) {
+                var totalPasos = q.checklistPasos.length;
+                var hechosPasos = q.checklistPasos.filter(function(p) { return p && p.hecho; }).length;
+                var pctPasos = totalPasos > 0 ? Math.round((hechosPasos / totalPasos) * 100) : 0;
+                var titChk = q.checklistTipo === 'limpieza' ? '🧹 Checklist de Limpieza / Lavado'
+                    : (q.checklistTipo === 'estudio' ? '📚 Checklist de Estudio' : '✅ Checklist de Rutina');
+                bloqueChecklistHtml = `
+                <div class="qd-checklist-box">
+                    <div class="qd-checklist-head">
+                        <span>${titChk} · ${hechosPasos}/${totalPasos} (${pctPasos}%)</span>
+                        ${!esCerradaHoy ? `<button type="button" class="qd-checklist-add-btn" onclick="event.stopPropagation(); agregarPasoRapidoChecklistQuest('${q.id}')">+ Paso</button>` : ''}
+                    </div>
+                    <div class="qd-checklist-bar-track">
+                        <div class="qd-checklist-bar-fill" style="width:${pctPasos}%;"></div>
+                    </div>
+                    <div class="qd-checklist-items">
+                        ${q.checklistPasos.map(function(paso, pIdx) {
+                            var txtPaso = String((paso && paso.texto) || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            return `
+                            <label class="qd-checklist-item ${paso && paso.hecho ? 'is-done' : ''}" onclick="event.stopPropagation();">
+                                <input type="checkbox" ${paso && paso.hecho ? 'checked' : ''} ${esCerradaHoy ? 'disabled' : ''} onchange="togglePasoChecklistQuest('${q.id}', ${pIdx})">
+                                <span>${txtPaso}</span>
+                            </label>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            }
 
             // Botones de acción uniformes para fila responsive
             var reqEnRutina = questRequiereCompletarEnRutina(q);
@@ -3536,6 +3571,7 @@ function renderizarQuestsDiarios() {
                 <h3 class="qd-title ${esCerradaHoy ? 'is-completed' : ''}">${q.titulo}</h3>
 
                 ${bloqueTiempo}
+                ${bloqueChecklistHtml}
 
                 <!-- BOTONERA DE ACCIONES UNIFORME -->
                 <div class="qd-actions-row">
@@ -4201,6 +4237,9 @@ function reiniciarCicloQuestsDiarios() {
         q.tiempoRestante = (q.tipoTiempo === 'libre') ? 0 : (q.tiempoMinutos || 15) * 60;
         q.pospuestaHasta = null;
         q.ultimaActivacionFecha = null;
+        if (Array.isArray(q.checklistPasos)) {
+            q.checklistPasos.forEach(function(p) { if (p) p.hecho = false; });
+        }
     });
 
     MonarcaDB.save(APP_STATE);
@@ -4425,6 +4464,134 @@ function _normalizarAtributosParaEdicionQuest(listaAtrs) {
     }).filter(Boolean);
 }
 
+var PLANTILLAS_CHECKLIST_QUEST = {
+    limpieza: [
+        {
+            id: 'lavar_ropa',
+            label: '🧺 Lavar ropa',
+            titulo: 'Rutina: Lavar Ropa',
+            beneficio: 'Ropa limpia, ordenada y lista para la semana',
+            pasos: ['Separar ropa blanca, oscura y de color', 'Revisar bolsillos y poner ciclo de lavado', 'Tender la ropa bien estirada', 'Recoger, doblar y guardar en su sitio']
+        },
+        {
+            id: 'limpiar_cuarto',
+            label: '🧹 Limpiar cuarto',
+            titulo: 'Rutina: Limpieza del Cuarto',
+            beneficio: 'Espacio despejado que mejora enfoque y descanso',
+            pasos: ['Tender la cama y acomodar almohadas', 'Recoger ropa y objetos fuera de lugar', 'Limpiar escritorio y pantallas', 'Barrer y pasar coleto / trapear el piso', 'Sacar la basura']
+        },
+        {
+            id: 'cocina_casa',
+            label: '🍽️ Cocina y casa',
+            titulo: 'Rutina: Orden de Cocina y Casa',
+            beneficio: 'Hogar limpio y listo para cocinar sin estrés',
+            pasos: ['Fregar todos los platos y utensilios', 'Limpiar mesón y estufa', 'Barrer y pasar coleto en áreas comunes', 'Sacar bolsas de basura']
+        }
+    ],
+    estudio: [
+        {
+            id: 'sesion_estudio',
+            label: '📚 Sesión de estudio',
+            titulo: 'Rutina: Sesión de Estudio Profundo',
+            beneficio: 'Dominio real del tema con retención activa',
+            pasos: ['Preparar escritorio sin distracciones (teléfono en silencio)', 'Repasar apuntes o flashcards de la sesión anterior (5 min)', 'Estudiar bloque principal y tomar apuntes clave', 'Escribir resumen con tus palabras o practicar ejercicios', 'Registrar tiempo en Conocimiento / Skills']
+        },
+        {
+            id: 'practica_skill',
+            label: '🎸 Práctica de Skill',
+            titulo: 'Rutina: Práctica de Skill / Cuatro',
+            beneficio: 'Progreso constante en técnica y memoria muscular',
+            pasos: ['Calentamiento / ejercicios básicos (5 min)', 'Practicar técnica o canción objetivo paso a paso', 'Grabar o autoevaluar errores a mejorar', 'Anotar avance del día y sumar horas en Skills']
+        }
+    ],
+    personalizada: [
+        {
+            id: 'manana',
+            label: '🌅 Rutina Mañana',
+            titulo: 'Rutina Matutina de Arranque',
+            beneficio: 'Empezar el día con energía y claridad',
+            pasos: ['Tomar un vaso grande de agua al despertar', 'Tender la cama', 'Aseo personal y estiramiento rápido (5 min)', 'Revisar Enfoque de Hoy en Planes y Finanzas']
+        },
+        {
+            id: 'noche',
+            label: '🌙 Rutina Noche',
+            titulo: 'Rutina Nocturna de Cierre',
+            beneficio: 'Mejor descanso y mañana sin improvisación',
+            pasos: ['Dejar ropa y cosas listas para mañana', 'Revisar gastos y pagos del día', 'Dejar escritorio ordenado', 'Desconectar pantallas 20 min antes de dormir']
+        }
+    ]
+};
+
+function alCambiarTipoRutinaModalQuest(tipo) {
+    var t = String(tipo || '');
+    var wrapEnt = document.getElementById('wrap-qd-rutina-entrenamiento');
+    var wrapChk = document.getElementById('wrap-qd-rutina-checklist');
+    var tplRow = document.getElementById('qd-checklist-plantillas-row');
+    var selRut = document.getElementById('modal-qd-rutina-vinculada');
+
+    if (wrapEnt) wrapEnt.style.display = (t === 'entrenamiento') ? 'block' : 'none';
+    if (wrapChk) wrapChk.style.display = (t === 'limpieza' || t === 'estudio' || t === 'personalizada') ? 'block' : 'none';
+
+    if (t !== 'entrenamiento' && selRut) {
+        selRut.value = '';
+    }
+
+    if (tplRow && (t === 'limpieza' || t === 'estudio' || t === 'personalizada')) {
+        var list = PLANTILLAS_CHECKLIST_QUEST[t] || [];
+        tplRow.innerHTML = list.map(function(tpl) {
+            return '<button type="button" class="qd-tpl-chip" onclick="aplicarPlantillaChecklistModalQuest(\'' + t + '\',\'' + tpl.id + '\')">' + tpl.label + '</button>';
+        }).join('');
+    }
+}
+
+function aplicarPlantillaChecklistModalQuest(tipo, tplId) {
+    var list = PLANTILLAS_CHECKLIST_QUEST[tipo] || [];
+    var tpl = list.find(function(x) { return x.id === tplId; });
+    if (!tpl) return;
+    var inNom = document.getElementById('modal-qd-nombre');
+    var inBen = document.getElementById('modal-qd-beneficio');
+    var inPasos = document.getElementById('modal-qd-checklist-pasos');
+    if (inNom && !inNom.value.trim()) inNom.value = tpl.titulo;
+    else if (inNom) inNom.value = tpl.titulo;
+    if (inBen && !inBen.value.trim()) inBen.value = tpl.beneficio;
+    if (inPasos) inPasos.value = tpl.pasos.join('\n');
+}
+
+function togglePasoChecklistQuest(questId, pasoIdx) {
+    if (!APP_STATE || !Array.isArray(APP_STATE.questsDiarios)) return;
+    var q = APP_STATE.questsDiarios.find(function(x) { return x && String(x.id) === String(questId); });
+    if (!q || !Array.isArray(q.checklistPasos) || !q.checklistPasos[pasoIdx]) return;
+
+    q.checklistPasos[pasoIdx].hecho = !q.checklistPasos[pasoIdx].hecho;
+    q.fechaActualizacion = Date.now();
+    MonarcaDB.save(APP_STATE);
+
+    var todosHechos = q.checklistPasos.length > 0 && q.checklistPasos.every(function(p) { return p && p.hecho; });
+    if (todosHechos && q.estado !== 'completada' && typeof completarQuestDiaria === 'function') {
+        completarQuestDiaria(q.id);
+        return;
+    }
+    renderizarQuestsDiarios();
+}
+
+function agregarPasoRapidoChecklistQuest(questId) {
+    if (!APP_STATE || !Array.isArray(APP_STATE.questsDiarios)) return;
+    var q = APP_STATE.questsDiarios.find(function(x) { return x && String(x.id) === String(questId); });
+    if (!q) return;
+    var nuevo = prompt('Nuevo paso para "' + (q.titulo || 'esta rutina') + '":');
+    if (!nuevo || !nuevo.trim()) return;
+    if (!Array.isArray(q.checklistPasos)) q.checklistPasos = [];
+    q.checklistPasos.push({ id: 'p-' + Date.now(), texto: nuevo.trim(), hecho: false });
+    q.fechaActualizacion = Date.now();
+    MonarcaDB.save(APP_STATE);
+    renderizarQuestsDiarios();
+}
+
+window.alCambiarTipoRutinaModalQuest = alCambiarTipoRutinaModalQuest;
+window.aplicarPlantillaChecklistModalQuest = aplicarPlantillaChecklistModalQuest;
+window.togglePasoChecklistQuest = togglePasoChecklistQuest;
+window.agregarPasoRapidoChecklistQuest = agregarPasoRapidoChecklistQuest;
+
 function abrirModalNuevaQuestDiaria() {
     QUEST_EDITANDO_ID = null;
     _aplicarModoModalQuest(false);
@@ -4454,6 +4621,11 @@ function abrirModalNuevaQuestDiaria() {
     poblarSelectRutinasVinculadasModalQuest();
     poblarSelectPenitenciasModalNuevaQuest();
     poblarSelectTonosCancionesModalQuest();
+    var selTipoRut = document.getElementById('modal-qd-tipo-rutina');
+    var inPasosChk = document.getElementById('modal-qd-checklist-pasos');
+    if (selTipoRut) selTipoRut.value = '';
+    if (inPasosChk) inPasosChk.value = '';
+    alCambiarTipoRutinaModalQuest('');
     var selTonoTipo = document.getElementById('modal-qd-tono-tipo');
     if (selTonoTipo) selTonoTipo.value = 'tono_tactico';
     alCambiarTipoTonoModalQuest();
@@ -4481,6 +4653,11 @@ function abrirModalEditarQuestDiaria(id) {
     poblarSelectRutinasVinculadasModalQuest();
     poblarSelectPenitenciasModalNuevaQuest();
     poblarSelectTonosCancionesModalQuest();
+    var selTipoRut = document.getElementById('modal-qd-tipo-rutina');
+    var inPasosChk = document.getElementById('modal-qd-checklist-pasos');
+    if (selTipoRut) selTipoRut.value = '';
+    if (inPasosChk) inPasosChk.value = '';
+    alCambiarTipoRutinaModalQuest('');
 
     var selRut = document.getElementById('modal-qd-rutina-vinculada');
     if (selRut) {
@@ -4492,6 +4669,17 @@ function abrirModalEditarQuestDiaria(id) {
             selRut.appendChild(optR);
         }
         selRut.value = rutVal;
+    }
+
+    var selTipoRutEd = document.getElementById('modal-qd-tipo-rutina');
+    var inPasosEd = document.getElementById('modal-qd-checklist-pasos');
+    var tipoRutEd = q.rutinaId ? 'entrenamiento' : (q.checklistTipo || (Array.isArray(q.checklistPasos) && q.checklistPasos.length > 0 ? 'personalizada' : ''));
+    if (selTipoRutEd) selTipoRutEd.value = tipoRutEd;
+    alCambiarTipoRutinaModalQuest(tipoRutEd);
+    if (inPasosEd) {
+        inPasosEd.value = Array.isArray(q.checklistPasos)
+            ? q.checklistPasos.map(function(p) { return (p && p.texto) ? p.texto : ''; }).filter(Boolean).join('\n')
+            : '';
     }
 
     var inNom = document.getElementById('modal-qd-nombre');
@@ -4736,10 +4924,33 @@ function confirmarAgregarQuestDiaria() {
         });
     }
 
+    var selTipoRutSave = document.getElementById('modal-qd-tipo-rutina');
+    var tipoRutinaSel = selTipoRutSave ? selTipoRutSave.value : '';
     var selRut = document.getElementById('modal-qd-rutina-vinculada');
-    var rutinaId = selRut ? selRut.value : '';
+    var rutinaId = (tipoRutinaSel === 'entrenamiento' && selRut) ? selRut.value : '';
     var rutinaNombre = null;
     var rutinaTipo = null;
+
+    var inPasosSave = document.getElementById('modal-qd-checklist-pasos');
+    var checklistTipoSave = (tipoRutinaSel === 'limpieza' || tipoRutinaSel === 'estudio' || tipoRutinaSel === 'personalizada') ? tipoRutinaSel : null;
+    var checklistPasosSave = [];
+    if (checklistTipoSave && inPasosSave && inPasosSave.value.trim()) {
+        var prevPasosMap = {};
+        if (esEdicion && qEditOrig && Array.isArray(qEditOrig.checklistPasos)) {
+            qEditOrig.checklistPasos.forEach(function(pp) {
+                if (pp && pp.texto) prevPasosMap[pp.texto.trim().toLowerCase()] = !!pp.hecho;
+            });
+        }
+        checklistPasosSave = inPasosSave.value.split('\n').map(function(l, idxL) {
+            var t = l.trim();
+            if (!t) return null;
+            return {
+                id: 'chk-' + Date.now() + '-' + idxL,
+                texto: t,
+                hecho: !!prevPasosMap[t.toLowerCase()]
+            };
+        }).filter(Boolean);
+    }
 
     if (rutinaId && APP_STATE.rutinas) {
         var rutObj = APP_STATE.rutinas.find(function(r, idx) {
@@ -4777,6 +4988,8 @@ function confirmarAgregarQuestDiaria() {
         qEditOrig.rutinaId = rutinaId || null;
         qEditOrig.rutinaNombre = rutinaNombre;
         qEditOrig.rutinaTipo = rutinaTipo;
+        qEditOrig.checklistTipo = checklistTipoSave;
+        qEditOrig.checklistPasos = checklistPasosSave;
         qEditOrig.tipoTiempo = tipoTiempo;
         qEditOrig.horaActivacion = horaActivacion;
         qEditOrig.tiempoMinutos = minutos;
@@ -4840,6 +5053,8 @@ function confirmarAgregarQuestDiaria() {
             rutinaId: rutinaId || null,
             rutinaNombre: rutinaNombre,
             rutinaTipo: rutinaTipo,
+            checklistTipo: checklistTipoSave,
+            checklistPasos: checklistPasosSave,
             tipoTiempo: tipoTiempo,
             horaActivacion: horaActivacion,
             tiempoMinutos: minutos,
