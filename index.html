@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.21">
+    <link rel="stylesheet" href="style.css?v=12.22">
 </head>
 <body>
 
@@ -9216,6 +9216,33 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
+    <!-- MODAL: CONSEJERO FINANCIERO IA (CONECTADO A PLANIFICACIÓN Y TARJETAS · v12.22) -->
+    <div id="modal-consejero-finanzas-ia" class="modal-overlay" style="display: none;" onclick="if(event.target === this) cerrarConsejeroFinancieroIA();">
+        <div class="modal-system-window pl-ai-modal-win" style="max-width: 580px;">
+            <div class="modal-system-header">
+                <div>
+                    <div style="font-weight: 800; font-size: 14px; color: #7dd3fc;">✦ Consejero Financiero IA</div>
+                    <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Conectado en vivo a tus tarjetas, tasa BCV, cobros y deudas pendientes.</div>
+                </div>
+                <button type="button" class="modal-close-btn" onclick="cerrarConsejeroFinancieroIA()">&times;</button>
+            </div>
+            <div style="padding: 8px 14px; display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid rgba(148,163,184,0.14); scrollbar-width: none;">
+                <button type="button" class="cp-filter-chip" onclick="enviarConsultaRapidaFinanzasIA('¿Cómo me recomiendas mover y distribuir mi dinero hoy según mis cuentas, cobros y pagos próximos?')">💡 ¿Cómo mover mi dinero hoy?</button>
+                <button type="button" class="cp-filter-chip" onclick="enviarConsultaRapidaFinanzasIA('¿Cuánto de mis bolívares debería pasar a Binance USDT para protegerme de la devaluación sin quedarme sin liquidez para mis próximos pagos?')">💱 ¿Cuánto pasar a USDT?</button>
+                <button type="button" class="cp-filter-chip" onclick="enviarConsultaRapidaFinanzasIA('Arma un plan paso a paso para liquidar mis deudas y cuotas pendientes lo más rápido posible.')">🛡️ Liquidar deudas</button>
+                <button type="button" class="cp-filter-chip" onclick="enviarConsultaRapidaFinanzasIA('Analiza mi quincena actual: ¿me alcanza para todos los pagos pendientes y cuánto me sobra realmente?')">📊 Analizar quincena</button>
+            </div>
+            <div id="fin-ia-chat-body" class="pl-ai-chat-body"></div>
+            <div class="pl-ai-composer">
+                <textarea id="fin-ia-input" rows="2" placeholder="Pregúntale a tu consejero financiero (ej: ¿pago esta deuda ya o espero al 30?)..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeConsejeroFinanzasIA(); }"></textarea>
+                <div class="pl-ai-composer-actions">
+                    <span id="fin-ia-status" class="pl-ai-status"></span>
+                    <button type="button" id="fin-ia-btn-send" class="pl-btn-ai" onclick="enviarMensajeConsejeroFinanzasIA()">✦ Consultar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL CONTEXTUAL: NUEVA PREGUNTA O CONOCIMIENTO DESDE CUALQUIER APP -->
     <div id="modal-conocimiento-contextual" class="modal-overlay" style="display: none;" onclick="if(event.target === this) cerrarModalConocimientoContextual();">
         <div class="modal-system-window" style="max-width: 480px;">
@@ -9256,35 +9283,35 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.21"></script>
-    <script src="js/permisos.js?v=12.21"></script>
-    <script src="js/perfil.js?v=12.21"></script>
-    <script src="js/progresion.js?v=12.21"></script>
-    <script src="js/estado-personal.js?v=12.21"></script>
-    <script src="js/finanzas.js?v=12.21"></script>
-    <script src="js/ideas.js?v=12.21"></script>
-    <script src="js/estudio.js?v=12.21"></script>
-    <script src="js/conocimiento-pro.js?v=12.21"></script>
-    <script src="js/mqtt-autopc.js?v=12.21"></script>
-    <script src="js/dinamicas.js?v=12.21"></script>
-    <script src="js/helados.js?v=12.21"></script>
-    <script src="js/trading.js?v=12.21"></script>
-    <script src="js/calendario.js?v=12.21"></script>
-    <script src="js/inventario.js?v=12.21"></script>
-    <script src="js/reproductor.js?v=12.21"></script>
-    <script src="js/ia-monarca-tools.js?v=12.21"></script>
-    <script src="js/ia.js?v=12.21"></script>
-    <script src="js/planes.js?v=12.21"></script>
-    <script src="js/jarvis-voz.js?v=12.21"></script>
+    <script src="js/core.js?v=12.22"></script>
+    <script src="js/permisos.js?v=12.22"></script>
+    <script src="js/perfil.js?v=12.22"></script>
+    <script src="js/progresion.js?v=12.22"></script>
+    <script src="js/estado-personal.js?v=12.22"></script>
+    <script src="js/finanzas.js?v=12.22"></script>
+    <script src="js/ideas.js?v=12.22"></script>
+    <script src="js/estudio.js?v=12.22"></script>
+    <script src="js/conocimiento-pro.js?v=12.22"></script>
+    <script src="js/mqtt-autopc.js?v=12.22"></script>
+    <script src="js/dinamicas.js?v=12.22"></script>
+    <script src="js/helados.js?v=12.22"></script>
+    <script src="js/trading.js?v=12.22"></script>
+    <script src="js/calendario.js?v=12.22"></script>
+    <script src="js/inventario.js?v=12.22"></script>
+    <script src="js/reproductor.js?v=12.22"></script>
+    <script src="js/ia-monarca-tools.js?v=12.22"></script>
+    <script src="js/ia.js?v=12.22"></script>
+    <script src="js/planes.js?v=12.22"></script>
+    <script src="js/jarvis-voz.js?v=12.22"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.21"></script>
+    <script type="module" src="js/firebase-config.js?v=12.22"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.21')
+                navigator.serviceWorker.register('sw.js?v=12.22')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

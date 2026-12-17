@@ -9820,17 +9820,33 @@ function renderizarTarjetasFinanzas() {
             devalPillHtml = '<div class="tarjeta-deval-pill is-gain">📈 Diferencia: +$' + est.devaluacionUsd.toFixed(2) + ' (Base: ' + formatearUsdTarjeta(est.usdReferenciaBase) + ')</div>';
         }
 
-        var histItems = Array.isArray(t.historial) ? t.historial.slice(0, 3) : [];
+        var allHist = Array.isArray(t.historial) ? t.historial : [];
+        var histExpanded = !!(window._TARJETAS_HIST_EXPANDED && window._TARJETAS_HIST_EXPANDED[t.id]);
+        var histItems = histExpanded ? allHist : allHist.slice(0, 6);
         var histHtml = '';
         if (histItems.length > 0) {
-            histHtml = '<div class="tarjeta-historial-mini">' + histItems.map(function(h) {
+            histHtml = '<div class="tarjeta-historial-mini" style="' + (histExpanded ? 'max-height:240px; overflow-y:auto;' : '') + '">' + histItems.map(function(h) {
                 var sign = h.tipo === 'retiro' ? '-' : (h.tipo === 'ingreso' ? '+' : '⇄ ');
                 var col = h.tipo === 'retiro' ? '#f87171' : (h.tipo === 'ingreso' ? '#34d399' : '#7dd3fc');
                 var mDisp = (est.monedaBase === 'USD')
                     ? (sign + formatearUsdTarjeta(Math.abs(Number(h.montoUsd) || 0)))
                     : (sign + formatearTasaBsDisplay(Math.abs(Number(h.montoBs) || 0), 2));
-                return '<div class="tarjeta-hist-row"><span class="tarjeta-hist-nota">' + escaparHTML(h.nota || 'Movimiento') + '</span><span class="tarjeta-hist-monto" style="color:' + col + ';">' + mDisp + '</span></div>';
-            }).join('') + '</div>';
+                var fechaMini = '';
+                if (h.fecha) {
+                    var dtH = new Date(h.fecha);
+                    if (!isNaN(dtH.getTime())) {
+                        fechaMini = '<span style="font-size:9.5px; color:#64748b; margin-right:5px;">' +
+                            dtH.toLocaleDateString('es-VE', { day: '2-digit', month: 'short' }) + ' ' +
+                            dtH.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' }) +
+                            '</span>';
+                    }
+                }
+                return '<div class="tarjeta-hist-row"><span class="tarjeta-hist-nota">' + fechaMini + escaparHTML(h.nota || 'Movimiento') + '</span><span class="tarjeta-hist-monto" style="color:' + col + ';">' + mDisp + '</span></div>';
+            }).join('') + (allHist.length > 6
+                ? ('<button type="button" onclick="event.stopPropagation(); toggleHistorialCompletoTarjeta(\'' + escaparHTML(t.id) + '\')" style="width:100%; margin-top:6px; padding:5px 8px; border-radius:7px; border:1px solid rgba(148,163,184,0.22); background:rgba(15,23,42,0.75); color:#7dd3fc; font-size:11px; font-weight:700; cursor:pointer;">' +
+                    (histExpanded ? '▴ Mostrar menos' : ('📜 Ver historial completo (' + allHist.length + ' movs)')) +
+                    '</button>')
+                : '') + '</div>';
         }
 
         var dp = normalizarDatosPagoTarjeta(t);
@@ -10995,7 +11011,7 @@ function aplicarMovimientoEnTarjeta(tarjetaId, modo, montoInput, monedaInput, no
         nota: nota || (modo === 'retiro' ? 'Retiro / Gasto' : (modo === 'ajuste' ? 'Ajuste manual' : 'Ingreso a tarjeta')),
         fecha: new Date().toISOString()
     });
-    if (t.historial.length > 25) t.historial = t.historial.slice(0, 25);
+    if (t.historial.length > 80) t.historial = t.historial.slice(0, 80);
     t.fechaActualizacion = now;
 
     return {
@@ -11886,8 +11902,13 @@ function renderizarPlanificacionFinanzas() {
             <button type="button" onclick="cambiarRangoGuiaPlanificacionUI('quincena')" style="padding:7px 4px; border-radius:8px; border:1px solid ${rangoAct === 'quincena' ? 'rgba(56,189,248,0.6)' : 'transparent'}; background:${rangoAct === 'quincena' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${rangoAct === 'quincena' ? '#e0f2fe' : '#94a3b8'}; font-size:11.5px; font-weight:800; cursor:pointer;">📆 Quincena</button>
             <button type="button" onclick="cambiarRangoGuiaPlanificacionUI('mes')" style="padding:7px 4px; border-radius:8px; border:1px solid ${rangoAct === 'mes' ? 'rgba(56,189,248,0.6)' : 'transparent'}; background:${rangoAct === 'mes' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${rangoAct === 'mes' ? '#e0f2fe' : '#94a3b8'}; font-size:11.5px; font-weight:800; cursor:pointer;">🗓️ Mes Entero</button>
         </div>
-        <div style="font-size:11px; font-weight:700; color:#7dd3fc; margin-bottom:8px; text-align:center;">
-            Mostrando: ${escaparHTML(ventanaRango.etiqueta)} (+ retrasados pendientes)
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+            <span style="font-size:11px; font-weight:700; color:#7dd3fc;">
+                Mostrando: ${escaparHTML(ventanaRango.etiqueta)} (+ retrasados)
+            </span>
+            <button type="button" onclick="abrirConsejeroFinancieroIA()" style="padding:6px 11px; border-radius:9px; border:1px solid rgba(56,189,248,0.45); background:linear-gradient(135deg, rgba(37,99,235,0.28), rgba(8,145,178,0.28)); color:#e0f2fe; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                <span>✦</span> Consejero Financiero IA
+            </button>
         </div>`;
 
     var kpiHtml = rangoSelectorHtml + `
@@ -13953,4 +13974,172 @@ if (typeof window !== 'undefined') {
     window.enviarCobroPorWhatsAppFinanzas = enviarCobroPorWhatsAppFinanzas;
     window.pulirMensajeCobroConIAFinanzas = pulirMensajeCobroConIAFinanzas;
 }
+
+// ============================================================================
+// HISTORIAL EXPANDIBLE DE TARJETAS + CONSEJERO FINANCIERO IA (v12.22)
+// ============================================================================
+
+window._TARJETAS_HIST_EXPANDED = window._TARJETAS_HIST_EXPANDED || {};
+function toggleHistorialCompletoTarjeta(tarjetaId) {
+    if (!tarjetaId) return;
+    window._TARJETAS_HIST_EXPANDED[tarjetaId] = !window._TARJETAS_HIST_EXPANDED[tarjetaId];
+    if (typeof renderizarTarjetasFinanzas === 'function') renderizarTarjetasFinanzas();
+}
+window.toggleHistorialCompletoTarjeta = toggleHistorialCompletoTarjeta;
+
+var _FIN_IA_MSGS = [];
+var _FIN_IA_LOADING = false;
+
+function _construirContextoRealFinanzasIA() {
+    var fin = (APP_STATE && APP_STATE.finanzas) ? APP_STATE.finanzas : {};
+    var cache = (typeof leerCacheTasasBCV === 'function') ? (leerCacheTasasBCV() || {}) : {};
+    var tasaBcv = Number(cache.usd || cache.bcv || 0);
+    var tarjetas = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
+
+    var cuentasTxt = tarjetas.map(function(t) {
+        var est = (typeof calcularEstadoTarjetaEnVivo === 'function') ? calcularEstadoTarjetaEnVivo(t, cache) : {};
+        var nom = (typeof construirTituloTarjeta === 'function') ? construirTituloTarjeta(t) : (t.alias || t.banco || 'Cuenta');
+        if (est.monedaBase === 'USD') {
+            return '- ' + nom + ': $' + (Number(est.saldoUsd) || 0).toFixed(2) + ' USDT';
+        }
+        return '- ' + nom + ': Bs. ' + (Number(est.saldoBs) || 0).toFixed(2) + ' (≈ $' + (Number(est.valorActualUsd) || 0).toFixed(2) + ' USD)';
+    });
+
+    var cobrosPend = (fin.ingresos || []).filter(function(i) { return i && !i.cobrado; }).map(function(i) {
+        return '- ' + (i.fuente || 'Ingreso') + ': +$' + (Number(i.monto) || 0).toFixed(2) + ' (' + (i.fecha || ('Día ' + (i.dia || '?'))) + ')';
+    });
+
+    var pagosPend = (fin.gastos || []).filter(function(g) { return g && !g.pagado; }).map(function(g) {
+        var rest = Math.max(0, (Number(g.monto) || 0) - (Number(g.montoAbonado) || 0));
+        return '- ' + (g.concepto || g.categoria || 'Pago') + ': -$' + rest.toFixed(2) + ' (' + (g.fecha || ('Día ' + (g.dia || '?'))) + ')';
+    });
+
+    var deudasAct = (fin.deudas || []).filter(function(d) { return d && !d.pagada; }).map(function(d) {
+        var prox = Array.isArray(d.cuotas) ? d.cuotas.find(function(c) { return c && !c.pagada; }) : null;
+        return '- ' + (d.nombre || 'Deuda') + ': restante $' + (Number(d.montoRestante) || 0).toFixed(2) +
+            (prox ? (' (Próx cuota: $' + Number(prox.monto).toFixed(2) + ' el ' + (prox.fecha || '?') + ')') : ' (a tu ritmo)');
+    });
+
+    var hoyStr = new Date().toISOString().split('T')[0];
+    var ctx = 'Fecha de hoy: ' + hoyStr + '\n' +
+        'Tasa BCV actual: ' + (tasaBcv > 0 ? (tasaBcv.toFixed(2) + ' Bs/$') : 'No disponible') + '\n\n' +
+        'CUENTAS Y TARJETAS EN TIEMPO REAL:\n' + (cuentasTxt.length ? cuentasTxt.join('\n') : '- Sin tarjetas registradas') + '\n\n' +
+        'COBROS PENDIENTES:\n' + (cobrosPend.length ? cobrosPend.join('\n') : '- Ninguno') + '\n\n' +
+        'PAGOS PROGRAMADOS PENDIENTES:\n' + (pagosPend.length ? pagosPend.join('\n') : '- Ninguno') + '\n\n' +
+        'DEUDAS Y CUOTAS ACTIVAS:\n' + (deudasAct.length ? deudasAct.join('\n') : '- Ninguna') + '\n\n' +
+        'CONVERSACIÓN:\n' + _FIN_IA_MSGS.slice(-10).map(function(m) {
+            return (m.role === 'user' ? 'USUARIO: ' : 'CONSEJERO: ') + m.text;
+        }).join('\n');
+    return ctx;
+}
+
+function _renderChatConsejeroFinanzasIA() {
+    var body = document.getElementById('fin-ia-chat-body');
+    var st = document.getElementById('fin-ia-status');
+    var btn = document.getElementById('fin-ia-btn-send');
+    if (body) {
+        var html = _FIN_IA_MSGS.map(function(m) {
+            var safe = escaparHTML(m.text || '')
+                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+            return '<div class="pl-ai-msg ' + (m.role === 'user' ? 'is-user' : 'is-ai') + '"><div class="pl-ai-bubble">' + safe + '</div></div>';
+        }).join('');
+        if (_FIN_IA_LOADING) {
+            html += '<div class="pl-ai-msg is-ai"><div class="pl-ai-bubble pl-ai-typing">✦ Analizando tus cuentas, cobros y deudas...</div></div>';
+        }
+        body.innerHTML = html;
+        body.scrollTop = body.scrollHeight;
+    }
+    if (st) st.textContent = _FIN_IA_LOADING ? 'Consultando a Gemini...' : '';
+    if (btn) btn.disabled = _FIN_IA_LOADING;
+}
+
+function abrirConsejeroFinancieroIA() {
+    var modal = document.getElementById('modal-consejero-finanzas-ia');
+    if (!modal) return;
+    if (_FIN_IA_MSGS.length === 0) {
+        _FIN_IA_MSGS = [{
+            role: 'assistant',
+            text: 'Hola, soy tu **Consejero Financiero IA** conectado en vivo a tus tarjetas, tasa BCV, cobros y deudas.\n\nToca una consulta rápida arriba o pregúntame cómo mover tu dinero hoy de la forma más inteligente.'
+        }];
+    }
+    _renderChatConsejeroFinanzasIA();
+    modal.style.display = 'flex';
+}
+
+function cerrarConsejeroFinancieroIA() {
+    var modal = document.getElementById('modal-consejero-finanzas-ia');
+    if (modal) modal.style.display = 'none';
+}
+
+function enviarConsultaRapidaFinanzasIA(texto) {
+    var inp = document.getElementById('fin-ia-input');
+    if (inp) inp.value = texto;
+    enviarMensajeConsejeroFinanzasIA();
+}
+
+async function enviarMensajeConsejeroFinanzasIA() {
+    if (_FIN_IA_LOADING) return;
+    var inp = document.getElementById('fin-ia-input');
+    var txt = inp ? inp.value.trim() : '';
+    if (!txt) return;
+
+    var key = (typeof obtenerApiKeyGeminiIA === 'function') ? obtenerApiKeyGeminiIA() : '';
+    if (!key) {
+        alert('Primero configura tu API Key gratuita de Google Gemini en Ajustes de IA.');
+        return;
+    }
+
+    _FIN_IA_MSGS.push({ role: 'user', text: txt });
+    if (inp) inp.value = '';
+    _FIN_IA_LOADING = true;
+    _renderChatConsejeroFinanzasIA();
+
+    var sys = 'Eres el Consejero Financiero Personal de Sistema Monarca (contexto Venezuela: Bolívares a tasa BCV, Binance USDT, tarjetas bancarias y créditos Krece). ' +
+        'Analiza los números EXACTOS de las cuentas, cobros pendientes, pagos programados y deudas del usuario.\n' +
+        'Responde en español, con montos concretos, orden de prioridad claro (qué pagar primero, cuánto dejar en Bs. para liquidez inmediata y cuánto proteger en USDT/ahorro) en máximo 180 palabras usando viñetas limpias.';
+    var promptCtx = _construirContextoRealFinanzasIA();
+    var modCfg = (APP_STATE && APP_STATE.iaConfig && APP_STATE.iaConfig.modelo) ? APP_STATE.iaConfig.modelo : 'gemini-2.5-flash';
+    var modelos = [modCfg, 'gemini-2.5-flash', 'gemini-3.8-flash'].filter(function(v, i, a) { return v && a.indexOf(v) === i; });
+
+    var respuesta = '';
+    var errUlt = null;
+    for (var i = 0; i < modelos.length && !respuesta; i++) {
+        var mod = modelos[i];
+        try {
+            var r1 = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mod) + ':generateContent?key=' + encodeURIComponent(key), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: sys }] },
+                    contents: [{ role: 'user', parts: [{ text: promptCtx }] }],
+                    generationConfig: { temperature: 0.3, maxOutputTokens: 1024 }
+                })
+            });
+            if (r1.ok) {
+                var j1 = await r1.json();
+                if (j1 && j1.candidates && j1.candidates[0] && j1.candidates[0].content && Array.isArray(j1.candidates[0].content.parts)) {
+                    respuesta = j1.candidates[0].content.parts.map(function(p) { return p.text || ''; }).join('\n').trim();
+                }
+            } else {
+                errUlt = new Error('HTTP ' + r1.status);
+            }
+        } catch (e) {
+            errUlt = e;
+        }
+    }
+
+    _FIN_IA_MSGS.push({
+        role: 'assistant',
+        text: respuesta || ('⚠️ No se pudo conectar con Gemini (' + (errUlt && errUlt.message ? errUlt.message : 'red') + '). Verifica tu conexión o API Key.')
+    });
+    _FIN_IA_LOADING = false;
+    _renderChatConsejeroFinanzasIA();
+}
+
+window.abrirConsejeroFinancieroIA = abrirConsejeroFinancieroIA;
+window.cerrarConsejeroFinancieroIA = cerrarConsejeroFinancieroIA;
+window.enviarConsultaRapidaFinanzasIA = enviarConsultaRapidaFinanzasIA;
+window.enviarMensajeConsejeroFinanzasIA = enviarMensajeConsejeroFinanzasIA;
+
 

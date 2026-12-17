@@ -2001,6 +2001,8 @@ function abrirAsistenteRapido() {
         m.style.display = 'flex';
         MONARCA_ASISTENTE_FIN_MODO_OP = 'ahora';
         MONARCA_ASISTENTE_PEND_SEL = null;
+        var chkApOpen = document.getElementById('asistente-fin-aplicar-ahora');
+        if (chkApOpen) chkApOpen.checked = true;
         poblarCategoriasAsistenteFinanza(true);
         poblarTarjetasAsistenteFinanza();
         seleccionarMonedaAsistenteFinanza(prefs.moneda, true);
@@ -2986,7 +2988,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.21';
+var MONARCA_APP_VERSION = '12.22';
 var MONARCA_APP_VERSION_FECHA = '2026-12-14';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
