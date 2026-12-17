@@ -39126,3 +39126,27 @@ button.ia-tool-chip.is-clickable:hover {
 #vista-menu .menu-card .menu-card-arrow {
     color: #94a3b8 !important;
 }
+
+
+/* Excepción distintiva para la última app "I" (Clon Cognitivo · v12.41) */
+#vista-menu .menu-card.menu-card-yo {
+    background: linear-gradient(155deg, rgba(66, 32, 6, 0.62) 0%, rgba(24, 16, 8, 0.96) 55%, rgba(14, 11, 8, 0.99) 100%) !important;
+    border: 1px solid rgba(251, 191, 36, 0.42) !important;
+    box-shadow: 0 8px 26px rgba(245, 158, 11, 0.16) !important;
+}
+
+#vista-menu .menu-card.menu-card-yo .menu-icon {
+    background: rgba(251, 191, 36, 0.14) !important;
+    border: 1px solid rgba(251, 191, 36, 0.36) !important;
+    color: #fbbf24 !important;
+}
+
+#vista-menu .menu-card.menu-card-yo .yo-dev-badge {
+    background: rgba(251, 191, 36, 0.16) !important;
+    border: 1px solid rgba(251, 191, 36, 0.42) !important;
+    color: #fde68a !important;
+}
+
+#vista-menu .menu-card.menu-card-yo .menu-card-arrow {
+    color: #fbbf24 !important;
+}
