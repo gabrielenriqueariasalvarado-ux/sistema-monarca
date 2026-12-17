@@ -1,5 +1,5 @@
 {
-  "version": "12.09",
+  "version": "12.10",
   "fecha": "2026-12-16",
-  "resumen": "Botones de ayuda (?) explicativos en todo Trading + Escudo Anti-Duplicados en Auto-PC (v12.09): cada sección, indicador y regla de Trading ahora tiene su signo '?' desplegable explicado en español sencillo (Spot, RSI, SMA, Bollinger, WebSocket, P2P, Spread, Paper Trading, Stop-Loss y Auto-Bot), y Auto-PC ahora verifica el transcript antes de escribir y nunca devuelve a pendiente solicitudes ya enviadas al reiniciar."
+  "resumen": "Fecha de Cobro y Confirmación Automática en Trabajos Aleatorios (v12.10): nuevo campo de fecha y hora de cobro al crear/editar un trabajo aleatorio; cuando llega el día pregunta automáticamente si el dinero ya está en tus cuentas, permite elegir la tarjeta/cuenta destino, acredita el saldo, registra el ingreso en Finanzas y marca el trabajo como cobrado."
 }

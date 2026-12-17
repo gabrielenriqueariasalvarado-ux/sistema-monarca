@@ -8871,6 +8871,9 @@ function _escHtmlTrabajoAleatorio(str) {
 function cargarSubAppTrabajosAleatorios() {
     asegurarTrabajosAleatorios();
     renderizarSubAppTrabajosAleatorios();
+    if (typeof verificarCobrosTrabajosAleatoriosHoy === 'function') {
+        setTimeout(function() { verificarCobrosTrabajosAleatoriosHoy(false); }, 250);
+    }
 }
 
 function toggleFormularioTrabajoAleatorio(forzarEstado) {
@@ -9004,6 +9007,10 @@ function guardarTrabajoAleatorio() {
     }
 
     var descripcion = inDesc ? inDesc.value.trim() : '';
+    var inFechaCobro = document.getElementById('aleat-input-fecha-cobro');
+    var inHoraCobro = document.getElementById('aleat-input-hora-cobro');
+    var fechaCobro = inFechaCobro ? (inFechaCobro.value || '').trim() : '';
+    var horaCobro = inHoraCobro ? (inHoraCobro.value || '18:00').trim() : '18:00';
 
     var modoDias = MODO_DIAS_TRABAJO_ALEATORIO === 'mes' ? 'mes' : 'semana';
     var diasSemana = modoDias === 'semana' ? DIAS_SEMANA_TEMP_ALEATORIO.slice() : [];
@@ -9024,6 +9031,8 @@ function guardarTrabajoAleatorio() {
             lista[idxEd].horaSalida = horaSalida;
             lista[idxEd].horarioTexto = horarioTexto;
             lista[idxEd].descripcion = descripcion;
+            lista[idxEd].fechaCobro = fechaCobro;
+            lista[idxEd].horaCobro = horaCobro;
             lista[idxEd].modoDias = modoDias;
             lista[idxEd].diasSemana = diasSemana;
             lista[idxEd].diasMes = diasMes;
@@ -9043,6 +9052,9 @@ function guardarTrabajoAleatorio() {
             horaSalida: horaSalida,
             horarioTexto: horarioTexto,
             descripcion: descripcion,
+            fechaCobro: fechaCobro,
+            horaCobro: horaCobro,
+            cobrado: false,
             modoDias: modoDias,
             diasSemana: diasSemana,
             diasMes: diasMes,
@@ -9088,6 +9100,8 @@ function editarTrabajoAleatorio(id) {
     var inBIni = document.getElementById('aleat-input-break-ini');
     var inBFin = document.getElementById('aleat-input-break-fin');
     var inSal = document.getElementById('aleat-input-salida');
+    var inFCobro = document.getElementById('aleat-input-fecha-cobro');
+    var inHCobro = document.getElementById('aleat-input-hora-cobro');
     if (inTit) inTit.value = item.titulo || '';
     if (inPago) inPago.value = item.pago != null ? item.pago : '';
     if (inTipoPago) inTipoPago.value = item.tipoPago || 'total';
@@ -9097,6 +9111,8 @@ function editarTrabajoAleatorio(id) {
     if (inBIni) inBIni.value = item.horaBreakInicio || '';
     if (inBFin) inBFin.value = item.horaBreakFin || '';
     if (inSal && item.horaSalida) inSal.value = item.horaSalida;
+    if (inFCobro) inFCobro.value = item.fechaCobro || '';
+    if (inHCobro) inHCobro.value = item.horaCobro || '18:00';
     if (MODO_HORARIO_TRABAJO_ALEATORIO === 'horario') recalcularHorarioTrabajoAleatorioUI();
 
     var formBox = document.getElementById('aleat-form-box');
@@ -9236,6 +9252,18 @@ function renderizarSubAppTrabajosAleatorios() {
                     </div>
                 </div>
 
+                <!-- FECHA Y HORA DE COBRO (RECORDATORIO AUTOMÁTICO) -->
+                <div style="display:grid; grid-template-columns: 1.3fr 1fr; gap:8px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); border-radius:10px; padding:9px;">
+                    <div>
+                        <label style="display:block; font-size:11px; font-weight:700; color:#6ee7b7; margin-bottom:4px;">💰 ¿Cuándo cobras este dinero?</label>
+                        <input type="date" id="aleat-input-fecha-cobro" class="modal-input" style="color-scheme:dark;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11px; font-weight:700; color:#94a3b8; margin-bottom:4px;">Hora de pregunta</label>
+                        <input type="time" id="aleat-input-hora-cobro" class="modal-input" value="18:00" style="color-scheme:dark;">
+                    </div>
+                </div>
+
                 <!-- HORARIO DE JORNADA (ENTRADA -> BREAK -> SALIDA) O HORAS LIBRES -->
                 <div style="background:rgba(9,13,22,0.65); border:1px solid rgba(56,189,248,0.22); border-radius:11px; padding:10px;">
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:8px;">
@@ -9336,14 +9364,16 @@ function renderizarSubAppTrabajosAleatorios() {
             var pagoDetalle = (t.tipoPago === 'por_dia' && calc.numDias > 1)
                 ? ('$' + calc.pagoTotal.toFixed(2) + ' ($' + (Number(t.pago) || 0).toFixed(2) + '/día)')
                 : ('$' + calc.pagoTotal.toFixed(2));
+            var hoyCobroIso = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
+            var cobroVencidoOHoy = Boolean(t.fechaCobro && !t.cobrado && t.fechaCobro <= hoyCobroIso);
 
             return `
-            <div style="background:rgba(15,23,42,0.72); border:1px solid ${t.completado ? 'rgba(16,185,129,0.32)' : 'rgba(245,158,11,0.28)'}; border-left:3px solid ${t.completado ? '#10b981' : '#f59e0b'}; border-radius:13px; padding:12px 13px; margin-bottom:10px;">
+            <div style="background:rgba(15,23,42,0.72); border:1px solid ${t.cobrado ? 'rgba(16,185,129,0.4)' : (cobroVencidoOHoy ? 'rgba(16,185,129,0.55)' : (t.completado ? 'rgba(16,185,129,0.32)' : 'rgba(245,158,11,0.28)'))}; border-left:3px solid ${t.cobrado || t.completado ? '#10b981' : '#f59e0b'}; border-radius:13px; padding:12px 13px; margin-bottom:10px;">
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
                     <div style="min-width:0; flex:1;">
                         <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                             <strong style="font-size:14.5px; color:#f8fafc; word-break:break-word;">${_escHtmlTrabajoAleatorio(t.titulo)}</strong>
-                            <span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:${t.completado ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)'}; color:${t.completado ? '#34d399' : '#fbbf24'};">${t.completado ? '✓ COMPLETADO' : '⚡ ACTIVO'}</span>
+                            <span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:${t.cobrado ? 'rgba(16,185,129,0.2)' : (t.completado ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)')}; color:${t.cobrado || t.completado ? '#34d399' : '#fbbf24'};">${t.cobrado ? '💰 COBRADO' : (t.completado ? '✓ COMPLETADO' : '⚡ ACTIVO')}</span>
                         </div>
                         ${t.descripcion ? `<div style="font-size:12px; color:#94a3b8; margin-top:4px; line-height:1.4;">${_escHtmlTrabajoAleatorio(t.descripcion)}</div>` : ''}
                     </div>
@@ -9354,6 +9384,7 @@ function renderizarSubAppTrabajosAleatorios() {
                 </div>
 
                 <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                    ${t.fechaCobro ? `<span style="font-size:11px; font-weight:800; padding:3px 8px; border-radius:7px; background:${t.cobrado ? 'rgba(16,185,129,0.14)' : (cobroVencidoOHoy ? 'rgba(245,158,11,0.2)' : 'rgba(16,185,129,0.1)')}; color:${t.cobrado ? '#34d399' : (cobroVencidoOHoy ? '#fde68a' : '#6ee7b7')}; border:1px solid ${cobroVencidoOHoy ? 'rgba(251,191,36,0.5)' : 'rgba(16,185,129,0.3)'};">${t.cobrado ? '✅ Cobrado' : (cobroVencidoOHoy ? '🔔 Cobro pendiente: ' + _escHtmlTrabajoAleatorio(t.fechaCobro) : '💰 Cobro: ' + _escHtmlTrabajoAleatorio(t.fechaCobro))}</span>` : ''}
                     ${t.horarioTexto ? `<span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(16,185,129,0.12); color:#6ee7b7; border:1px solid rgba(16,185,129,0.28);">🕐 ${_escHtmlTrabajoAleatorio(t.horarioTexto)}</span>` : ''}
                     <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(56,189,248,0.12); color:#7dd3fc; border:1px solid rgba(56,189,248,0.25);">⏱️ ${Number(t.horasDia) || 0}h/día${calc.numDias > 1 ? (' (' + calc.horasTotales + 'h total)') : ''}</span>
                     <span style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:7px; background:rgba(255,255,255,0.05); color:#e2e8f0; border:1px solid rgba(255,255,255,0.1);">${diasBadgeTxt}</span>
@@ -9361,8 +9392,9 @@ function renderizarSubAppTrabajosAleatorios() {
                 </div>
 
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    <button type="button" onclick="toggleCompletarTrabajoAleatorio('${t.id}')" style="flex:1; min-width:130px; padding:7px 10px; border-radius:8px; border:1px solid ${t.completado ? 'rgba(148,163,184,0.3)' : 'rgba(16,185,129,0.45)'}; background:${t.completado ? 'rgba(148,163,184,0.1)' : 'rgba(16,185,129,0.15)'}; color:${t.completado ? '#cbd5e1' : '#34d399'}; font-size:11.5px; font-weight:800; cursor:pointer;">
-                        ${t.completado ? '↺ Reabrir' : '✓ Completar y Registrar'}
+                    ${!t.cobrado ? `<button type="button" onclick="abrirModalConfirmarCobroTrabajoAleatorio('${t.id}')" style="flex:1.2; min-width:130px; padding:7px 10px; border-radius:8px; border:1px solid rgba(16,185,129,0.55); background:rgba(16,185,129,0.18); color:#6ee7b7; font-size:11.5px; font-weight:800; cursor:pointer;">💰 Confirmar Cobro</button>` : ''}
+                    <button type="button" onclick="toggleCompletarTrabajoAleatorio('${t.id}')" style="flex:1; min-width:110px; padding:7px 10px; border-radius:8px; border:1px solid ${t.completado ? 'rgba(148,163,184,0.3)' : 'rgba(251,191,36,0.4)'}; background:${t.completado ? 'rgba(148,163,184,0.1)' : 'rgba(245,158,11,0.12)'}; color:${t.completado ? '#cbd5e1' : '#fde68a'}; font-size:11.5px; font-weight:800; cursor:pointer;">
+                        ${t.completado ? '↺ Reabrir' : '✓ Completar'}
                     </button>
                     <button type="button" onclick="editarTrabajoAleatorio('${t.id}')" style="padding:7px 11px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer;">
                         ✎ Editar
@@ -9430,4 +9462,173 @@ if (typeof window !== 'undefined') {
     window.limpiarDuplicadosBoomEnFinanzas = limpiarDuplicadosBoomEnFinanzas;
     window.verificarPreguntaCobroBoomHoy = verificarPreguntaCobroBoomHoy;
     window.posponerPreguntaCobroBoomHoy = posponerPreguntaCobroBoomHoy;
+    window.abrirModalConfirmarCobroTrabajoAleatorio = abrirModalConfirmarCobroTrabajoAleatorio;
+    window.confirmarCobroTrabajoAleatorio = confirmarCobroTrabajoAleatorio;
+    window.posponerCobroTrabajoAleatorio = posponerCobroTrabajoAleatorio;
+    window.verificarCobrosTrabajosAleatoriosHoy = verificarCobrosTrabajosAleatoriosHoy;
 }
+
+// ==========================================================================
+// COBRO PROGRAMADO DE TRABAJOS ALEATORIOS (PREGUNTA AUTOMÁTICA EL DÍA DE COBRO)
+// ==========================================================================
+
+function abrirModalConfirmarCobroTrabajoAleatorio(id, esPreguntaAuto) {
+    var lista = asegurarTrabajosAleatorios();
+    var item = lista.find(function(t) { return t && String(t.id) === String(id); });
+    if (!item || item.cobrado) return;
+
+    var calc = _calcularTotalesTrabajoAleatorio(item);
+    var prev = document.getElementById('modal-aleat-cobro');
+    if (prev) prev.remove();
+
+    var tarjetas = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
+    var trjOpts = tarjetas.filter(function(t) {
+        return t && !(typeof _esTarjetaCreditoKrece === 'function' && _esTarjetaCreditoKrece(t));
+    }).map(function(t) {
+        var nom = (typeof construirTituloTarjeta === 'function') ? construirTituloTarjeta(t) : (t.alias || t.banco || 'Cuenta');
+        return '<option value="' + _escHtmlTrabajoAleatorio(t.id) + '">' + _escHtmlTrabajoAleatorio(nom) + '</option>';
+    }).join('');
+    trjOpts += '<option value="__EFECTIVO__">💵 Efectivo / Caja</option>';
+
+    var wrap = document.createElement('div');
+    wrap.id = 'modal-aleat-cobro';
+    wrap.className = 'modal-overlay';
+    wrap.style.display = 'flex';
+    wrap.onclick = function(e) { if (e.target === wrap) wrap.remove(); };
+    wrap.innerHTML = `
+        <div class="modal-system-window" style="max-width:440px; width:94%;">
+            <div class="modal-system-header">
+                <span style="font-weight:800; font-size:13.5px; color:#6ee7b7;">💰 ${esPreguntaAuto ? 'DÍA DE COBRO · TRABAJO ALEATORIO' : 'CONFIRMAR COBRO'}</span>
+                <button type="button" class="modal-close-btn" onclick="document.getElementById('modal-aleat-cobro').remove()">&times;</button>
+            </div>
+            <div style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+                <div style="font-size:14px; font-weight:800; color:#ffffff; line-height:1.4;">
+                    ¿Ya se encuentra en tus cuentas el pago de <span style="color:#fbbf24;">"${_escHtmlTrabajoAleatorio(item.titulo)}"</span>?
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                    <div>
+                        <label style="display:block; font-size:11px; color:#94a3b8; margin-bottom:4px;">Monto recibido ($ USD)</label>
+                        <input type="number" step="0.01" min="0.01" id="aleat-cobro-monto" class="modal-input" value="${calc.pagoTotal.toFixed(2)}" style="font-size:16px; font-weight:800; color:#34d399;">
+                    </div>
+                    <div>
+                        <label style="display:block; font-size:11px; color:#94a3b8; margin-bottom:4px;">¿A qué cuenta entró?</label>
+                        <select id="aleat-cobro-tarjeta" class="modal-input" style="background:#0f131d;">${trjOpts}</select>
+                    </div>
+                </div>
+                <div style="font-size:11.5px; color:#94a3b8;">
+                    Al confirmar se sumará a tu tarjeta seleccionada, se registrará en Finanzas y quedará marcado como cobrado.
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" onclick="posponerCobroTrabajoAleatorio('${item.id}')" style="flex:1; padding:10px; border-radius:10px; border:1px solid rgba(148,163,184,0.3); background:rgba(30,41,59,0.8); color:#cbd5e1; font-size:12px; font-weight:700; cursor:pointer;">⏳ Aún no (Posponer)</button>
+                    <button type="button" onclick="confirmarCobroTrabajoAleatorio('${item.id}')" style="flex:1.4; padding:10px; border-radius:10px; border:none; background:linear-gradient(135deg,#059669,#10b981); color:#ffffff; font-size:12.5px; font-weight:800; cursor:pointer;">✅ Sí, ya está en mis cuentas</button>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(wrap);
+}
+
+function posponerCobroTrabajoAleatorio(id) {
+    try {
+        localStorage.setItem('monarca_aleat_cobro_posp_' + id, String(Date.now() + 2 * 3600000));
+    } catch (e) {}
+    var m = document.getElementById('modal-aleat-cobro');
+    if (m) m.remove();
+    if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('⏳ Recordatorio de cobro pospuesto 2 horas');
+}
+
+function confirmarCobroTrabajoAleatorio(id) {
+    var lista = asegurarTrabajosAleatorios();
+    var item = lista.find(function(t) { return t && String(t.id) === String(id); });
+    if (!item) return;
+
+    var monto = parseFloat((document.getElementById('aleat-cobro-monto') || {}).value) || _calcularTotalesTrabajoAleatorio(item).pagoTotal;
+    var trjId = (document.getElementById('aleat-cobro-tarjeta') || {}).value || '__EFECTIVO__';
+    if (monto <= 0) { alert('Ingresa un monto válido.'); return; }
+
+    var now = Date.now();
+    var hoyISO = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
+    var ingId = 'ING-ALEAT-' + now;
+
+    // 1. Acreditar en tarjeta seleccionada
+    if (trjId && trjId !== '__EFECTIVO__' && typeof aplicarMovimientoEnTarjeta === 'function') {
+        aplicarMovimientoEnTarjeta(trjId, 'ingreso', monto, 'USD', 'Cobro Trabajo: ' + item.titulo, ingId);
+    }
+
+    // 2. Registrar en Finanzas -> Ingresos
+    if (!APP_STATE.finanzas) APP_STATE.finanzas = {};
+    if (!Array.isArray(APP_STATE.finanzas.ingresos)) APP_STATE.finanzas.ingresos = [];
+    APP_STATE.finanzas.ingresos.unshift({
+        id: ingId,
+        fuente: 'Trabajo Aleatorio: ' + item.titulo,
+        tipo: 'aleatoria',
+        dia: new Date().getDate(),
+        fecha: hoyISO,
+        monto: Math.round(monto * 100) / 100,
+        tarjetaId: trjId !== '__EFECTIVO__' ? trjId : null,
+        cobrado: true,
+        montoCobrado: Math.round(monto * 100) / 100,
+        fechaCobro: new Date().toISOString(),
+        timestamp: now,
+        fechaActualizacion: now
+    });
+
+    // 3. Registrar en historial de Labores si aún no estaba
+    if (!item.registradoEnLabores) {
+        var calc = _calcularTotalesTrabajoAleatorio(item);
+        if (!Array.isArray(APP_STATE.registrosLabores)) APP_STATE.registrosLabores = [];
+        APP_STATE.registrosLabores.unshift({
+            id: 'RL-ALEAT-' + now,
+            laborId: 'LAB-ALEATORIOS',
+            laborNombre: 'Trabajos Aleatorios',
+            fecha: hoyISO,
+            horas: calc.horasTotales || Number(item.horasDia) || 1,
+            honorarios: Math.round(monto * 100) / 100,
+            nota: item.titulo + (item.descripcion ? (' · ' + item.descripcion) : ''),
+            timestamp: now
+        });
+        item.registradoEnLabores = true;
+    }
+
+    item.cobrado = true;
+    item.completado = true;
+    item.fechaCobradoReal = hoyISO;
+    item.fechaActualizacion = now;
+
+    if (typeof MonarcaDB !== 'undefined' && MonarcaDB.save) MonarcaDB.save(APP_STATE);
+    var m = document.getElementById('modal-aleat-cobro');
+    if (m) m.remove();
+    renderizarSubAppTrabajosAleatorios();
+    if (typeof renderizarLabores === 'function') renderizarLabores();
+    if (typeof renderizarFinanzas === 'function' && APP_STATE.finanzas) renderizarFinanzas(APP_STATE.finanzas);
+    if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('💰 Cobro de $' + monto.toFixed(2) + ' acreditado a tu cuenta');
+}
+
+function verificarCobrosTrabajosAleatoriosHoy(respetarHora) {
+    var lista = asegurarTrabajosAleatorios();
+    if (!lista.length) return;
+    if (document.getElementById('modal-aleat-cobro')) return;
+
+    var ahora = new Date();
+    var hoyISO = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : ahora.toISOString().slice(0, 10);
+    var horaActual = String(ahora.getHours()).padStart(2, '0') + ':' + String(ahora.getMinutes()).padStart(2, '0');
+
+    for (var i = 0; i < lista.length; i++) {
+        var t = lista[i];
+        if (!t || t.cobrado || !t.fechaCobro) continue;
+        if (t.fechaCobro > hoyISO) continue;
+        if (respetarHora && t.fechaCobro === hoyISO && t.horaCobro && horaActual < t.horaCobro) continue;
+        try {
+            var posp = Number(localStorage.getItem('monarca_aleat_cobro_posp_' + t.id) || 0);
+            if (posp > Date.now()) continue;
+        } catch (e) {}
+        abrirModalConfirmarCobroTrabajoAleatorio(t.id, true);
+        break;
+    }
+}
+
+setTimeout(function() {
+    if (typeof verificarCobrosTrabajosAleatoriosHoy === 'function') {
+        verificarCobrosTrabajosAleatoriosHoy(true);
+    }
+}, 4500);
