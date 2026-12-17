@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.20">
+    <link rel="stylesheet" href="style.css?v=12.21">
 </head>
 <body>
 
@@ -4416,9 +4416,15 @@
             </button>
         </div>
 
-        <!-- NAVEGACIÓN PRINCIPAL DE CONOCIMIENTO (3 APARTADOS) -->
-        <div class="con-main-tabs" id="conocimiento-tabs-nav" role="tablist" aria-label="Secciones de Conocimiento" style="grid-template-columns: repeat(3, 1fr);">
-            <button type="button" class="con-main-tab-btn active" id="tab-conocimiento-sesiones" role="tab" aria-selected="true" onclick="cambiarTabConocimiento('sesiones')">
+        <!-- NAVEGACIÓN PRINCIPAL DE CONOCIMIENTO (5 APARTADOS CON SCROLL EN MÓVIL) -->
+        <div class="con-main-tabs con-main-tabs-scroll" id="conocimiento-tabs-nav" role="tablist" aria-label="Secciones de Conocimiento">
+            <button type="button" class="con-main-tab-btn active" id="tab-conocimiento-areas" role="tab" aria-selected="true" onclick="cambiarTabConocimiento('areas')">
+                <span>🌐</span> Áreas
+            </button>
+            <button type="button" class="con-main-tab-btn" id="tab-conocimiento-libros" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('libros')">
+                <span>📖</span> Libros
+            </button>
+            <button type="button" class="con-main-tab-btn" id="tab-conocimiento-sesiones" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('sesiones')">
                 <span>⏱️</span> Sesiones
             </button>
             <button type="button" class="con-main-tab-btn" id="tab-conocimiento-tecnicas" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('tecnicas')">
@@ -4429,8 +4435,14 @@
             </button>
         </div>
 
+        <!-- SUBVISTA A: ÁREAS CONECTADAS (LABORES, SKILLS, HÁBITOS, RUTINAS) -->
+        <div id="subvista-conocimiento-areas" style="margin-bottom: 20px;"></div>
+
+        <!-- SUBVISTA B: LIBROS DE CARRERAS, MATERIAS Y CURSOS (APARTE) -->
+        <div id="subvista-conocimiento-libros" style="display: none; margin-bottom: 20px;"></div>
+
         <!-- SUBVISTA 0: SESIONES DE ESTUDIO & PRÁCTICA CONECTADAS CON SKILLS -->
-        <div id="subvista-conocimiento-sesiones" style="margin-bottom: 20px;"></div>
+        <div id="subvista-conocimiento-sesiones" style="display: none; margin-bottom: 20px;"></div>
 
         <!-- SUBVISTA 1: TÉCNICAS Y APUNTES -->
         <div id="subvista-conocimiento-tecnicas" class="card" style="display: none; margin-bottom: 20px;">
@@ -9204,34 +9216,75 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.20"></script>
-    <script src="js/permisos.js?v=12.20"></script>
-    <script src="js/perfil.js?v=12.20"></script>
-    <script src="js/progresion.js?v=12.20"></script>
-    <script src="js/estado-personal.js?v=12.20"></script>
-    <script src="js/finanzas.js?v=12.20"></script>
-    <script src="js/ideas.js?v=12.20"></script>
-    <script src="js/estudio.js?v=12.20"></script>
-    <script src="js/mqtt-autopc.js?v=12.20"></script>
-    <script src="js/dinamicas.js?v=12.20"></script>
-    <script src="js/helados.js?v=12.20"></script>
-    <script src="js/trading.js?v=12.20"></script>
-    <script src="js/calendario.js?v=12.20"></script>
-    <script src="js/inventario.js?v=12.20"></script>
-    <script src="js/reproductor.js?v=12.20"></script>
-    <script src="js/ia-monarca-tools.js?v=12.20"></script>
-    <script src="js/ia.js?v=12.20"></script>
-    <script src="js/planes.js?v=12.20"></script>
-    <script src="js/jarvis-voz.js?v=12.20"></script>
+    <!-- MODAL CONTEXTUAL: NUEVA PREGUNTA O CONOCIMIENTO DESDE CUALQUIER APP -->
+    <div id="modal-conocimiento-contextual" class="modal-overlay" style="display: none;" onclick="if(event.target === this) cerrarModalConocimientoContextual();">
+        <div class="modal-system-window" style="max-width: 480px;">
+            <div class="modal-system-header">
+                <span style="font-weight: 800; font-size: 13.5px; color: #7dd3fc;">📚 Captura de Conocimiento</span>
+                <button type="button" class="modal-close-btn" onclick="cerrarModalConocimientoContextual()">&times;</button>
+            </div>
+            <div style="padding: 16px;">
+                <input type="hidden" id="cp-ctx-tipo-area" value="labor">
+                <input type="hidden" id="cp-ctx-nombre-area" value="General">
+                <input type="hidden" id="cp-ctx-modo" value="pregunta">
+
+                <div style="margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
+                    <span style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Enlazado automáticamente a:</span>
+                    <span id="cp-ctx-badge-area" class="cp-status-pill is-info">💼 Labor</span>
+                </div>
+
+                <div class="cp-subtabs" style="margin-bottom: 12px;">
+                    <button type="button" id="cp-ctx-btn-pregunta" class="cp-subtab is-active" onclick="seleccionarModoCapturaContextualCP('pregunta')">❓ Nueva Pregunta</button>
+                    <button type="button" id="cp-ctx-btn-conocimiento" class="cp-subtab" onclick="seleccionarModoCapturaContextualCP('conocimiento')">💡 Nuevo Conocimiento</button>
+                </div>
+
+                <div class="modal-form-group" style="margin-bottom: 10px;">
+                    <label id="cp-ctx-lbl-titulo">❓ Pregunta sobre este tema:</label>
+                    <input type="text" id="cp-ctx-titulo" class="modal-input" placeholder="Escribe tu pregunta...">
+                </div>
+
+                <div class="modal-form-group" style="margin-bottom: 14px;">
+                    <label id="cp-ctx-lbl-detalle">💬 Respuesta (opcional):</label>
+                    <textarea id="cp-ctx-detalle" class="modal-input" rows="4" placeholder="Déjalo vacío si aún la vas a investigar..."></textarea>
+                </div>
+
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn-back-system" style="flex:1; justify-content:center; margin:0;" onclick="cerrarModalConocimientoContextual()">Cancelar</button>
+                    <button type="button" class="btn-system" style="flex:1; margin:0;" onclick="guardarCapturaConocimientoContextual()">✓ Guardar (+10 EXP)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/core.js?v=12.21"></script>
+    <script src="js/permisos.js?v=12.21"></script>
+    <script src="js/perfil.js?v=12.21"></script>
+    <script src="js/progresion.js?v=12.21"></script>
+    <script src="js/estado-personal.js?v=12.21"></script>
+    <script src="js/finanzas.js?v=12.21"></script>
+    <script src="js/ideas.js?v=12.21"></script>
+    <script src="js/estudio.js?v=12.21"></script>
+    <script src="js/conocimiento-pro.js?v=12.21"></script>
+    <script src="js/mqtt-autopc.js?v=12.21"></script>
+    <script src="js/dinamicas.js?v=12.21"></script>
+    <script src="js/helados.js?v=12.21"></script>
+    <script src="js/trading.js?v=12.21"></script>
+    <script src="js/calendario.js?v=12.21"></script>
+    <script src="js/inventario.js?v=12.21"></script>
+    <script src="js/reproductor.js?v=12.21"></script>
+    <script src="js/ia-monarca-tools.js?v=12.21"></script>
+    <script src="js/ia.js?v=12.21"></script>
+    <script src="js/planes.js?v=12.21"></script>
+    <script src="js/jarvis-voz.js?v=12.21"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.20"></script>
+    <script type="module" src="js/firebase-config.js?v=12.21"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.20')
+                navigator.serviceWorker.register('sw.js?v=12.21')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

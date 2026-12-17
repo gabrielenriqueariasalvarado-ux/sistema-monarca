@@ -5896,7 +5896,7 @@ function inicializarHojaIdeasDesdeUI() {
 // ==========================================================================
 
 var FILTRO_AREA_CONOCIMIENTO = "TODAS";
-var TAB_CONOCIMIENTO_ACTIVO = "tecnicas";
+var TAB_CONOCIMIENTO_ACTIVO = "areas";
 var FILTRO_VOCABULARIO_ACTIVO = "semana";
 var VOCAB_SUGERENCIA_IDX = 0;
 var VOCAB_TOAST_TIMER = null;
@@ -5935,40 +5935,33 @@ function cargarConocimientos(filtro) {
     if (filtro) FILTRO_AREA_CONOCIMIENTO = filtro;
     renderizarConocimientos(FILTRO_AREA_CONOCIMIENTO);
     actualizarBadgeVocabularioConocimiento();
-    var tabInicial = (TAB_CONOCIMIENTO_ACTIVO === 'vocabulario' || TAB_CONOCIMIENTO_ACTIVO === 'tecnicas') ? TAB_CONOCIMIENTO_ACTIVO : 'sesiones';
+    var validTabsInit = ['areas', 'libros', 'sesiones', 'tecnicas', 'vocabulario'];
+    var tabInicial = validTabsInit.indexOf(TAB_CONOCIMIENTO_ACTIVO) !== -1 ? TAB_CONOCIMIENTO_ACTIVO : 'areas';
     cambiarTabConocimiento(tabInicial, false);
 }
 
 function cambiarTabConocimiento(tab, omitirRender) {
-    var dest = (tab === 'vocabulario') ? 'vocabulario' : ((tab === 'tecnicas') ? 'tecnicas' : 'sesiones');
+    var validTabs = ['areas', 'libros', 'sesiones', 'tecnicas', 'vocabulario'];
+    var dest = validTabs.indexOf(tab) !== -1 ? tab : 'areas';
     TAB_CONOCIMIENTO_ACTIVO = dest;
     window.TAB_CONOCIMIENTO_ACTIVO = dest;
 
-    var btnSes = document.getElementById('tab-conocimiento-sesiones');
-    var btnTec = document.getElementById('tab-conocimiento-tecnicas');
-    var btnVoc = document.getElementById('tab-conocimiento-vocabulario');
-    var subSes = document.getElementById('subvista-conocimiento-sesiones');
-    var subTec = document.getElementById('subvista-conocimiento-tecnicas');
-    var subVoc = document.getElementById('subvista-conocimiento-vocabulario');
-
-    if (btnSes) {
-        btnSes.classList.toggle('active', dest === 'sesiones');
-        btnSes.setAttribute('aria-selected', dest === 'sesiones' ? 'true' : 'false');
-    }
-    if (btnTec) {
-        btnTec.classList.toggle('active', dest === 'tecnicas');
-        btnTec.setAttribute('aria-selected', dest === 'tecnicas' ? 'true' : 'false');
-    }
-    if (btnVoc) {
-        btnVoc.classList.toggle('active', dest === 'vocabulario');
-        btnVoc.setAttribute('aria-selected', dest === 'vocabulario' ? 'true' : 'false');
-    }
-    if (subSes) subSes.style.display = dest === 'sesiones' ? 'block' : 'none';
-    if (subTec) subTec.style.display = dest === 'tecnicas' ? 'block' : 'none';
-    if (subVoc) subVoc.style.display = dest === 'vocabulario' ? 'block' : 'none';
+    validTabs.forEach(function(t) {
+        var btn = document.getElementById('tab-conocimiento-' + t);
+        var sub = document.getElementById('subvista-conocimiento-' + t);
+        if (btn) {
+            btn.classList.toggle('active', dest === t);
+            btn.setAttribute('aria-selected', dest === t ? 'true' : 'false');
+        }
+        if (sub) sub.style.display = (dest === t) ? 'block' : 'none';
+    });
 
     if (!omitirRender) {
-        if (dest === 'vocabulario') {
+        if (dest === 'areas') {
+            if (typeof renderizarSubvistaAreasConocimiento === 'function') renderizarSubvistaAreasConocimiento();
+        } else if (dest === 'libros') {
+            if (typeof renderizarSubvistaLibrosConocimiento === 'function') renderizarSubvistaLibrosConocimiento();
+        } else if (dest === 'vocabulario') {
             renderizarVocabularioSemanal();
         } else if (dest === 'tecnicas') {
             renderizarConocimientos(FILTRO_AREA_CONOCIMIENTO);
