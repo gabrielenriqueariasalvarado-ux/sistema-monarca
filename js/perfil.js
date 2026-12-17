@@ -734,6 +734,10 @@ function renderizarContenidoMonitorAutoPCPerfil() {
         </div>`;
     }
 
+    var quotaBarHtml = (typeof renderizarBarraTokensAntigravity === 'function')
+        ? renderizarBarraTokensAntigravity(resumen.telemetria, resumen.listas ? resumen.listas.length : 0)
+        : '';
+
     var actualHtml = '';
     if (!resumen.planPendiente) {
         if (resumen.solicitudActual) {
@@ -819,6 +823,7 @@ function renderizarContenidoMonitorAutoPCPerfil() {
         ${alertaHtml}
         ${planPendienteHtml}
         ${actualHtml}
+        ${quotaBarHtml}
 
         <div class="perfil-autopc-kpis">
             <div class="perfil-autopc-kpi is-pending">
@@ -1545,6 +1550,103 @@ function _sincronizarArchivoResumenDiarioAutoPC() {
     } catch (e2) {}
 
     return { store: store, hoyISO: hoyISO, ayerISO: ayerISO, antierISO: antierISO };
+}
+
+var AUTOPC_QUOTA_LOCAL_KEY = 'monarca_autopc_ag_quota_v1';
+
+function _leerQuotaLocalAntigravity() {
+    try {
+        var raw = localStorage.getItem(AUTOPC_QUOTA_LOCAL_KEY);
+        if (raw) {
+            var p = JSON.parse(raw);
+            if (p && typeof p === 'object') return p;
+        }
+    } catch (e) {}
+    return null;
+}
+
+function calibrarTokensAntigravityManual() {
+    var cur = _leerQuotaLocalAntigravity();
+    var sugerido = cur && typeof cur.percent === 'number' ? String(cur.percent) : '100';
+    var inp = prompt('¿Qué porcentaje de tokens te queda ahora en Antigravity? (0 a 100):', sugerido);
+    if (inp === null) return;
+    var val = Math.max(0, Math.min(100, parseInt(String(inp).replace(/[^0-9]/g, ''), 10)));
+    if (isNaN(val)) {
+        alert('Ingresa un número entre 0 y 100.');
+        return;
+    }
+    var res = _obtenerResumenAutoPCSeguro();
+    var doneNow = (res && Array.isArray(res.listas)) ? res.listas.length : 0;
+    try {
+        localStorage.setItem(AUTOPC_QUOTA_LOCAL_KEY, JSON.stringify({
+            percent: val,
+            doneAtCalib: doneNow,
+            pctPerReq: (cur && Number(cur.pctPerReq)) || 2,
+            updatedAt: Date.now()
+        }));
+    } catch (e) {}
+    actualizarTarjetaMonitorAutoPCPerfil();
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('⚡ Tokens Antigravity calibrados al ' + val + '%', '⚡');
+    }
+}
+window.calibrarTokensAntigravityManual = calibrarTokensAntigravityManual;
+
+function renderizarBarraTokensAntigravity(tel, doneCountNow) {
+    var liveQ = (tel && tel.agQuota && typeof tel.agQuota === 'object' && typeof tel.agQuota.percent === 'number')
+        ? tel.agQuota
+        : null;
+    var localQ = _leerQuotaLocalAntigravity();
+
+    var pct = null;
+    var origenTxt = '';
+    var resetTxt = '';
+    var esEnVivo = false;
+
+    if (liveQ && (!localQ || (Number(liveQ.updatedAt) || 0) >= (Number(localQ.updatedAt) || 0))) {
+        pct = Math.max(0, Math.min(100, Math.round(Number(liveQ.percent))));
+        esEnVivo = true;
+        origenTxt = '🟢 Lectura automática (Auto-PC)';
+        resetTxt = liveQ.resetHint ? (' · ' + liveQ.resetHint) : '';
+    } else if (localQ && typeof localQ.percent === 'number') {
+        var deltaDone = Math.max(0, (Number(doneCountNow) || 0) - (Number(localQ.doneAtCalib) || 0));
+        var costo = Number(localQ.pctPerReq) || 2;
+        pct = Math.max(0, Math.min(100, Math.round(localQ.percent - deltaDone * costo)));
+        origenTxt = deltaDone > 0
+            ? ('📊 Estimado (-' + (deltaDone * costo) + '% en ' + deltaDone + ' sol.)')
+            : '📊 Calibrado manualmente';
+    }
+
+    var colorBar = '#10b981';
+    var colorTxt = '#6ee7b7';
+    if (pct !== null) {
+        if (pct <= 15) { colorBar = '#ef4444'; colorTxt = '#fca5a5'; }
+        else if (pct <= 40) { colorBar = '#f59e0b'; colorTxt = '#fcd34d'; }
+    }
+
+    return `
+        <div style="margin: 8px 0 4px 0; padding: 9px 11px; border-radius: 11px; background: rgba(9, 13, 22, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <span style="font-size: 12px; font-weight: 800; color: #f8fafc;">⚡ Tokens Antigravity</span>
+                    <span style="font-size: 12px; font-weight: 900; color: ${pct !== null ? colorTxt : '#94a3b8'};">
+                        ${pct !== null ? (pct + '% restante') : 'Sin lectura'}
+                    </span>
+                </div>
+                <button type="button" onclick="calibrarTokensAntigravityManual()" style="padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(56,189,248,0.35); background: rgba(56,189,248,0.12); color: #7dd3fc; font-size: 10.5px; font-weight: 700; cursor: pointer;">
+                    ✏️ Fijar %
+                </button>
+            </div>
+            <div style="width: 100%; height: 7px; border-radius: 999px; background: rgba(30, 41, 59, 0.9); overflow: hidden;">
+                <div style="height: 100%; width: ${pct !== null ? pct : 0}%; background: ${colorBar}; border-radius: 999px; transition: width 0.35s ease;"></div>
+            </div>
+            <div style="margin-top: 5px; font-size: 10.5px; color: #94a3b8; line-height: 1.35;">
+                ${pct !== null
+                    ? (escapeHtmlPerfil(origenTxt + resetTxt) + (esEnVivo ? '' : ' · Se sincroniza solo al ver la cuota en Antigravity'))
+                    : 'Auto-PC lee el % automáticamente cada 30s sin gastar tokens (si está oculto en Settings, ábrelo 2s o toca <strong>✏️ Fijar %</strong>).'}
+            </div>
+        </div>
+    `;
 }
 
 function seleccionarTabResumenDiarioAutoPC(tab) {

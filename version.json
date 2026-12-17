@@ -1,5 +1,5 @@
 {
-  "version": "12.18",
+  "version": "12.19",
   "fecha": "2026-12-17",
-  "resumen": "Captura Rápida Finanzas v12.18 (Ahora · Por pagar/cobrar · Pendientes): interfaz más limpia sin controles duplicados, opción de registrar deudas/pagos y cobros futuros con fecha y recordatorio automático sin debitar aún, y pestaña de Pagos/Cobros Pendientes para seleccionar uno, ingresar el monto real pagado o cobrado, debitar/acreditar la tarjeta y marcarlo como hecho."
+  "resumen": "Monitor de Tokens / Cuota de Antigravity en Tiempo Real (v12.19): Auto-PC lee el porcentaje de cuota visible en Antigravity vía Windows UI Automation cada 30s (0 API, 0 capturas, sin configurar botones) y lo envía por MQTT a Emily, con barra de color verde/ámbar/rojo y calibración rápida ✏️ Fijar % + estimación automática."
 }
