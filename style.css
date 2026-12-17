@@ -39302,3 +39302,11 @@ button.ia-tool-chip.is-clickable:hover {
 .pen-pro-motivo {
     color: #cbd5e1;
 }
+
+
+/* Barra de 3 pestañas limpias en Estado Personal (v12.44) */
+.ep-master-tabs-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+}

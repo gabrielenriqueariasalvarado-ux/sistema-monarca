@@ -882,10 +882,6 @@ function renderizarGraficoGeneralAvatar() {
         <span class="ep-wear-strip-item" title="Mente: ${estadoMente.label}">
             <span>🧠</span><strong style="color:#38bdf8;">${metricas.mente}%</strong>
         </span>
-        <span class="ep-wear-sep">·</span>
-        <button type="button" id="btn-ep-relaciones-quick" class="ep-wear-strip-btn" onclick="cambiarSeccionEstadoPersonal('vitalidad')" title="Ir a Vitalidad y Relaciones (${relResumenChipTxt})">
-            <span>❤️</span><strong style="color:${relSt.color};">${relSt.recuperacionPct}%</strong>
-        </button>
     </div>
 
     <!-- ==========================================================================
@@ -14011,7 +14007,8 @@ function inicializarNutricionYDescanso() {
 }
 
 function cambiarSeccionEstadoPersonal(seccion) {
-    window.SECCION_EP_ACTIVA = seccion || 'desgaste';
+    if (!seccion || seccion === 'vitalidad') seccion = 'desgaste';
+    window.SECCION_EP_ACTIVA = seccion;
 
     // Pestañas maestras
     var tabs = document.querySelectorAll('.ep-master-tab');
