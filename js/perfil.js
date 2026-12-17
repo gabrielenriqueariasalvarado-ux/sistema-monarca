@@ -1181,14 +1181,30 @@ function toggleAlertaCorteLuzTelefono(enabled) {
     }
 }
 
-window._AUTOPC_OUTAGE_STATE = {
-    wasOnlineEnchufada: false,
-    lastOnlineMs: 0,
-    lastBatteryPct: 100,
-    plannedAction: false,
-    alertedPowerLost: false,
-    alertedSilence: false
-};
+window._AUTOPC_OUTAGE_STATE = (function() {
+    var def = {
+        wasOnlineEnchufada: false,
+        lastOnlineMs: 0,
+        lastBatteryPct: 100,
+        plannedAction: false,
+        alertedPowerLost: false,
+        alertedSilence: false
+    };
+    try {
+        var raw = localStorage.getItem('monarca_autopc_outage_state');
+        if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return Object.assign(def, parsed);
+        }
+    } catch (e) {}
+    return def;
+})();
+
+function _guardarEstadoCorteLuzAutoPC() {
+    try {
+        localStorage.setItem('monarca_autopc_outage_state', JSON.stringify(window._AUTOPC_OUTAGE_STATE || {}));
+    } catch (e) {}
+}
 
 function _notificarAlertaLuzTelefono(titulo, cuerpo) {
     try {
@@ -1219,6 +1235,7 @@ function manejarEventoEnergiaAutoPC(ev) {
         if (ev.manualBatteryWork) return;
         if (!st.alertedPowerLost) {
             st.alertedPowerLost = true;
+            _guardarEstadoCorteLuzAutoPC();
             var pct = ev.batteryPercent != null ? ev.batteryPercent : st.lastBatteryPct;
             var lim = ev.offlineMinutesLimit || 5;
             var unatt = ev.unattendedBatteryPct || 80;
@@ -1231,6 +1248,7 @@ function manejarEventoEnergiaAutoPC(ev) {
         if (st.alertedPowerLost || st.alertedSilence) {
             st.alertedPowerLost = false;
             st.alertedSilence = false;
+            _guardarEstadoCorteLuzAutoPC();
             _notificarAlertaLuzTelefono(
                 '✅ ¡Volvió la luz en casa!',
                 'Tu laptop está enchufada nuevamente (' + (ev.batteryPercent || 100) + '%).'
@@ -1245,20 +1263,20 @@ function vigilarCorteLuzAutoPC() {
     var tel = (window.MonarcaMqttAutoPC && typeof window.MonarcaMqttAutoPC.obtenerTelemetria === 'function')
         ? window.MonarcaMqttAutoPC.obtenerTelemetria()
         : (window.AUTOPC_TELEMETRIA || null);
-    if (!tel) return;
 
     var st = window._AUTOPC_OUTAGE_STATE;
     var now = Date.now();
-    var tsTel = Number(tel.timestamp || tel.updatedAt || tel.lastHeartbeatMs || 0);
+    var tsTel = tel ? Number(tel.timestamp || tel.updatedAt || tel.lastHeartbeatMs || 0) : Number(st.lastOnlineMs || 0);
     var edadSeg = tsTel > 0 ? Math.floor((now - tsTel) / 1000) : 9999;
-    var online = Boolean(tel.online !== false && edadSeg < 90);
-    var pg = (tel.powerGuard && typeof tel.powerGuard === 'object') ? tel.powerGuard : {};
+    var online = Boolean(tel && tel.online !== false && edadSeg < 90);
+    var pg = (tel && tel.powerGuard && typeof tel.powerGuard === 'object') ? tel.powerGuard : {};
     var bat = (pg.battery && typeof pg.battery === 'object') ? pg.battery : null;
     var offMin = Number(pg.offlineMinutesLimit) || Number(localStorage.getItem('monarca_autopc_pg_min')) || 5;
 
-    if (tel.plannedPowerAction) {
+    if (tel && tel.plannedPowerAction) {
         st.plannedAction = true;
         st.wasOnlineEnchufada = false;
+        _guardarEstadoCorteLuzAutoPC();
         return;
     }
 
@@ -1275,7 +1293,6 @@ function vigilarCorteLuzAutoPC() {
                 }
                 st.wasOnlineEnchufada = true;
             } else if (pg.manualBatteryWork) {
-                // El usuario está trabajando manualmente en batería en casa: no disparar falsa alarma de corte de luz
                 st.wasOnlineEnchufada = false;
             } else if (!st.alertedPowerLost) {
                 st.alertedPowerLost = true;
@@ -1286,11 +1303,13 @@ function vigilarCorteLuzAutoPC() {
                 );
             }
         }
-    } else if (st.wasOnlineEnchufada && !st.plannedAction && !st.alertedSilence && edadSeg >= 95 && edadSeg < 900) {
+        _guardarEstadoCorteLuzAutoPC();
+    } else if (st.wasOnlineEnchufada && !st.plannedAction && !st.alertedSilence && edadSeg >= 95 && edadSeg < 3600) {
         st.alertedSilence = true;
+        _guardarEstadoCorteLuzAutoPC();
         _notificarAlertaLuzTelefono(
-            '⚡ ¡Posible corte de luz o internet en casa!',
-            'Auto-PC dejó de responder hace ' + Math.round(edadSeg / 60) + ' min (estaba enchufada al ' + st.lastBatteryPct + '%). Si sigue sin internet, se apagará sola a los ' + offMin + ' min.'
+            '⚡ ¡SE FUE LA LUZ / INTERNET EN CASA!',
+            'Tu laptop estaba enchufada (' + st.lastBatteryPct + '%) y dejó de responder hace ' + Math.max(2, Math.round(edadSeg / 60)) + ' min. Auto-PC la apagará sola en local a los ' + offMin + ' min o al bajar de 80%.'
         );
     }
 }

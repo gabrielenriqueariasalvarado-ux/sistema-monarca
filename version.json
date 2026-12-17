@@ -1,5 +1,5 @@
 {
-  "version": "12.14",
+  "version": "12.15",
   "fecha": "2026-12-17",
-  "resumen": "Protección Inteligente de Corte de Luz al 80% vs Uso Manual en Batería (v12.14): Auto-PC distingue mediante actividad real de teclado/mouse (GetLastInputInfo) + conectividad si estás trabajando manualmente sin cargador en casa o si se fue la luz estando ausente. Si estás lejos y la batería baja de 80%, apaga la laptop limpia (y cancela al instante si tocas mouse/teclado o vuelve la corriente)."
+  "resumen": "Alerta Persistente de Corte Simultáneo de Luz + Internet (v12.15): Emily guarda en localStorage el último latido enchufado de Auto-PC para avisarte en el teléfono incluso si la laptop pierde corriente e internet al mismo segundo y abres Emily minutos después; Auto-PC en local apaga la laptop sola tras 5 min sin internet o al bajar de 80% sin usuario."
 }
