@@ -1,5 +1,5 @@
 {
-  "version": "12.22",
+  "version": "12.23",
   "fecha": "2026-12-17",
-  "resumen": "Finanzas v12.22: historial de tarjetas ampliado a 80 movimientos con fecha/hora y botón desplegable 'Ver historial completo', fix en Captura Rápida para garantizar acreditación inmediata en modo Ahora, y nuevo Consejero Financiero IA en Planificación conectado en vivo a tus tarjetas, tasa BCV, cobros y deudas."
+  "resumen": "Red Unificada de Consejeros IA + Interfaz estilo Gemini (v12.23): 10 consejeros especializados (1 por cada app de Emily: Planes, Finanzas, Labores, Entrenamiento, Hábitos/Skills, Conocimiento, Almacén, Estado Personal, Ideas y Calendario), integrados dentro de la app de IA con switch Chat | ✦ Consejeros, hoja inferior '+' estilo Gemini y botón '✦ Consejero' automático en cada app."
 }

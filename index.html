@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.22">
+    <link rel="stylesheet" href="style.css?v=12.23">
 </head>
 <body>
 
@@ -5350,6 +5350,10 @@
                         <span>＋</span>
                         <span>Nueva conversación</span>
                     </button>
+                    <button type="button" class="ia-sidebar-cons-link" onclick="toggleDrawerConversacionesIA(false); cambiarSubTabVistaIA('consejeros');">
+                        <span>✦ Red de Consejeros</span>
+                        <span class="ia-conv-count-badge">10</span>
+                    </button>
                     <input type="text" id="ia-conv-search-input" class="ia-conv-search" placeholder="Buscar conversaciones..." oninput="filtrarConversacionesIA(this.value)">
                 </div>
                 <div id="ia-conv-list" class="ia-conv-list"></div>
@@ -5377,25 +5381,71 @@
                     </div>
                 </div>
 
+                <!-- SWITCH ESTILO GEMINI: CHAT | CONSEJEROS -->
+                <div class="ia-gemini-subtabs" role="tablist" aria-label="Modo de IA">
+                    <button type="button" id="ia-subtab-btn-chat" class="ia-gemini-subtab is-active" onclick="cambiarSubTabVistaIA('chat')">Chat</button>
+                    <button type="button" id="ia-subtab-btn-consejeros" class="ia-gemini-subtab" onclick="cambiarSubTabVistaIA('consejeros')">✦ Consejeros</button>
+                </div>
+
                 <!-- BANNER RÁPIDO SI AÚN NO HAY API KEY -->
                 <div id="ia-no-key-banner" class="ia-no-key-banner" style="display: none;">
                     <span>🔑 Conecta tu API Key gratuita de <strong>Google AI Studio</strong> para empezar a preguntar.</span>
                     <button type="button" onclick="abrirModalConfigIA()">Conectar ahora</button>
                 </div>
 
+                <!-- HUB DE CONSEJEROS IA (1 POR CADA APP) -->
+                <div id="ia-consejeros-hub-panel" class="cons-hub-panel" style="display: none;"></div>
+
                 <!-- FEED DE MENSAJES -->
                 <div id="ia-messages-feed" class="ia-messages-feed"></div>
 
-                <!-- COMPOSER INFERIOR -->
+                <!-- COMPOSER INFERIOR (ESTILO GEMINI CON BOTÓN +) -->
                 <div class="ia-composer-wrap">
                     <div id="ia-attachment-preview" class="ia-attachment-preview"></div>
                     <div class="ia-composer-bar">
                         <input type="file" id="ia-file-imagen-input" accept="image/*" style="display: none;" onchange="manejarSeleccionImagenIA(this)">
-                        <button type="button" class="ia-composer-icon-btn" onclick="document.getElementById('ia-file-imagen-input').click()" title="Adjuntar imagen para preguntar sobre ella">🖼️</button>
+                        <button type="button" class="ia-composer-icon-btn ia-plus-btn" onclick="toggleSheetMasIA()" title="Adjuntar o abrir Consejeros">+</button>
                         <button type="button" id="ia-btn-mic" class="ia-composer-icon-btn" onclick="toggleDictadoVozIA()" title="Dictar pregunta por voz">🎤</button>
-                        <textarea id="ia-composer-input" class="ia-composer-input" rows="1" placeholder="Pregunta o pide una acción a Emily..." oninput="autoAjustarAlturaComposerIA()"></textarea>
-                        <button type="button" id="ia-btn-send" class="ia-btn-send" onclick="enviarMensajeIA()" title="Enviar mensaje">Enviar ➤</button>
-                        <button type="button" id="ia-btn-stop" class="ia-btn-stop" onclick="detenerGeneracionIA()" style="display: none;" title="Detener respuesta">⏹ Parar</button>
+                        <textarea id="ia-composer-input" class="ia-composer-input" rows="1" placeholder="Pregúntale a Emily / Gemini..." oninput="autoAjustarAlturaComposerIA()"></textarea>
+                        <button type="button" id="ia-btn-send" class="ia-btn-send" onclick="enviarMensajeIA()" title="Enviar mensaje">➤</button>
+                        <button type="button" id="ia-btn-stop" class="ia-btn-stop" onclick="detenerGeneracionIA()" style="display: none;" title="Detener respuesta">⏹</button>
+                    </div>
+                </div>
+
+                <!-- HOJA INFERIOR ESTILO GEMINI (+) -->
+                <div id="ia-gemini-plus-backdrop" class="ia-plus-sheet-backdrop" style="display: none;" onclick="toggleSheetMasIA(false)"></div>
+                <div id="ia-gemini-plus-sheet" class="ia-plus-sheet" style="display: none;">
+                    <div class="ia-plus-sheet-handle"></div>
+                    <div class="ia-plus-quick-row">
+                        <button type="button" class="ia-plus-circle-btn" onclick="toggleSheetMasIA(false); document.getElementById('ia-file-imagen-input').click();">
+                            <span>🖼️</span><small>Fotos</small>
+                        </button>
+                        <button type="button" class="ia-plus-circle-btn" onclick="toggleSheetMasIA(false); cambiarSubTabVistaIA('consejeros');">
+                            <span>✦</span><small>Consejeros</small>
+                        </button>
+                        <button type="button" class="ia-plus-circle-btn" onclick="toggleSheetMasIA(false); cambiarVista('vista-conocimiento'); cambiarTabConocimiento('libros');">
+                            <span>📖</span><small>Libros</small>
+                        </button>
+                        <button type="button" class="ia-plus-circle-btn" onclick="toggleSheetMasIA(false); cambiarVista('vista-planes');">
+                            <span>🗺️</span><small>Planes</small>
+                        </button>
+                    </div>
+                    <div class="ia-plus-action-list">
+                        <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('finanzas')">
+                            <span>💰</span><div><strong>Consejero Financiero</strong><small>Tarjetas, tasa BCV, USDT y deudas</small></div>
+                        </button>
+                        <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('planes')">
+                            <span>🗺️</span><div><strong>Consejero de Planes</strong><small>Metas activas, fases y enfoque de hoy</small></div>
+                        </button>
+                        <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('labores')">
+                            <span>💼</span><div><strong>Consejero de Labores</strong><small>Boom, Barbería, Trainer, Helados y Trading</small></div>
+                        </button>
+                        <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('conocimiento')">
+                            <span>📚</span><div><strong>Consejero de Estudio</strong><small>Preguntas pendientes, libros y Pomodoro</small></div>
+                        </button>
+                        <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('ejercicios')">
+                            <span>🏋️</span><div><strong>Consejero de Entrenamiento</strong><small>Rutinas, cargas y recuperación muscular</small></div>
+                        </button>
                     </div>
                 </div>
             </section>
@@ -9216,6 +9266,31 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
+    <!-- MODAL UNIVERSAL DE CONSEJERO POR APP (v12.23) -->
+    <div id="modal-consejero-universal-ia" class="modal-overlay" style="display: none;" onclick="if(event.target === this) cerrarConsejeroUniversalIA();">
+        <div class="modal-system-window pl-ai-modal-win" style="max-width: 580px;">
+            <div class="modal-system-header">
+                <div style="min-width: 0;">
+                    <div id="cons-uni-title" style="font-weight: 800; font-size: 14px; color: #7dd3fc;">✦ Consejero IA</div>
+                    <div id="cons-uni-sub" style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Conectado en tiempo real a tus datos.</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <button type="button" class="pl-btn-link-xs" onclick="limpiarChatConsejeroUniversal()" title="Reiniciar chat">🧹</button>
+                    <button type="button" class="modal-close-btn" onclick="cerrarConsejeroUniversalIA()">&times;</button>
+                </div>
+            </div>
+            <div id="cons-uni-quick-chips" style="padding: 8px 14px; display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid rgba(148,163,184,0.14); scrollbar-width: none;"></div>
+            <div id="cons-uni-chat-body" class="pl-ai-chat-body"></div>
+            <div class="pl-ai-composer">
+                <textarea id="cons-uni-input" rows="2" placeholder="Pregúntale a tu consejero especializado..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeConsejeroUniversal(); }"></textarea>
+                <div class="pl-ai-composer-actions">
+                    <span id="cons-uni-status" class="pl-ai-status"></span>
+                    <button type="button" id="cons-uni-btn-send" class="pl-btn-ai" onclick="enviarMensajeConsejeroUniversal()">✦ Consultar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL: CONSEJERO FINANCIERO IA (CONECTADO A PLANIFICACIÓN Y TARJETAS · v12.22) -->
     <div id="modal-consejero-finanzas-ia" class="modal-overlay" style="display: none;" onclick="if(event.target === this) cerrarConsejeroFinancieroIA();">
         <div class="modal-system-window pl-ai-modal-win" style="max-width: 580px;">
@@ -9283,35 +9358,36 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.22"></script>
-    <script src="js/permisos.js?v=12.22"></script>
-    <script src="js/perfil.js?v=12.22"></script>
-    <script src="js/progresion.js?v=12.22"></script>
-    <script src="js/estado-personal.js?v=12.22"></script>
-    <script src="js/finanzas.js?v=12.22"></script>
-    <script src="js/ideas.js?v=12.22"></script>
-    <script src="js/estudio.js?v=12.22"></script>
-    <script src="js/conocimiento-pro.js?v=12.22"></script>
-    <script src="js/mqtt-autopc.js?v=12.22"></script>
-    <script src="js/dinamicas.js?v=12.22"></script>
-    <script src="js/helados.js?v=12.22"></script>
-    <script src="js/trading.js?v=12.22"></script>
-    <script src="js/calendario.js?v=12.22"></script>
-    <script src="js/inventario.js?v=12.22"></script>
-    <script src="js/reproductor.js?v=12.22"></script>
-    <script src="js/ia-monarca-tools.js?v=12.22"></script>
-    <script src="js/ia.js?v=12.22"></script>
-    <script src="js/planes.js?v=12.22"></script>
-    <script src="js/jarvis-voz.js?v=12.22"></script>
+    <script src="js/core.js?v=12.23"></script>
+    <script src="js/permisos.js?v=12.23"></script>
+    <script src="js/perfil.js?v=12.23"></script>
+    <script src="js/progresion.js?v=12.23"></script>
+    <script src="js/estado-personal.js?v=12.23"></script>
+    <script src="js/finanzas.js?v=12.23"></script>
+    <script src="js/ideas.js?v=12.23"></script>
+    <script src="js/estudio.js?v=12.23"></script>
+    <script src="js/conocimiento-pro.js?v=12.23"></script>
+    <script src="js/mqtt-autopc.js?v=12.23"></script>
+    <script src="js/dinamicas.js?v=12.23"></script>
+    <script src="js/helados.js?v=12.23"></script>
+    <script src="js/trading.js?v=12.23"></script>
+    <script src="js/calendario.js?v=12.23"></script>
+    <script src="js/inventario.js?v=12.23"></script>
+    <script src="js/reproductor.js?v=12.23"></script>
+    <script src="js/ia-monarca-tools.js?v=12.23"></script>
+    <script src="js/ia.js?v=12.23"></script>
+    <script src="js/consejeros.js?v=12.23"></script>
+    <script src="js/planes.js?v=12.23"></script>
+    <script src="js/jarvis-voz.js?v=12.23"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.22"></script>
+    <script type="module" src="js/firebase-config.js?v=12.23"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.22')
+                navigator.serviceWorker.register('sw.js?v=12.23')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
