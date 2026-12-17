@@ -75,6 +75,52 @@
         }
     };
 
+    function abrirGuiaCompletaTrading() {
+        var prev = document.getElementById('modal-tr-guia-maestra');
+        if (prev) prev.remove();
+        var wrap = document.createElement('div');
+        wrap.id = 'modal-tr-guia-maestra';
+        wrap.className = 'modal-overlay';
+        wrap.style.display = 'flex';
+        wrap.onclick = function(e) { if (e.target === wrap) wrap.remove(); };
+        wrap.innerHTML = `
+            <div class="modal-system-window" style="max-width:520px; width:94%; max-height:88vh; display:flex; flex-direction:column;">
+                <div class="modal-system-header">
+                    <span style="font-weight:800; font-size:14px; color:#7dd3fc;">❓ Guía Maestra de Trading (Cómo usarlo al 100%)</span>
+                    <button type="button" class="modal-close-btn" onclick="document.getElementById('modal-tr-guia-maestra').remove()">&times;</button>
+                </div>
+                <div style="padding:16px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; font-size:12.5px; color:#e2e8f0; line-height:1.55;">
+                    <div style="padding:11px 12px; border-radius:11px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25);">
+                        <strong style="color:#7dd3fc; display:block; margin-bottom:4px;">🎯 ¿Qué tiene este apartado?</strong>
+                        • <strong>📊 Spot Live:</strong> Precios en vivo (Binance / OKX / Coinbase), gráfica de velas y motor matemático automático (RSI, SMA 20 y Bandas de Bollinger).<br>
+                        • <strong>💱 P2P VES:</strong> Monitor de compra/venta USDT ↔ Bolívares con historial local, media móvil y calculadora de ganancia neta real.<br>
+                        • <strong>🧪 Paper Trading:</strong> Simulador con <strong>$100 USDT virtuales</strong> usando precios reales para practicar sin arriesgar tu dinero.<br>
+                        • <strong>⚙️ Reglas:</strong> Configura tus umbrales de RSI, Stop-Loss, Take-Profit, comisiones y el <strong>Auto-Bot simulado</strong>.
+                    </div>
+
+                    <div style="padding:11px 12px; border-radius:11px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25);">
+                        <strong style="color:#6ee7b7; display:block; margin-bottom:4px;">🚀 Flujo más eficiente paso a paso</strong>
+                        1. <strong>Empieza en Spot Live (15m o 1h):</strong> Mira la señal del semáforo (🟢 COMPRAR / 🔴 VENDER / 🟡 ESPERAR) y lee el <em>Diagnóstico Matemático</em>.<br>
+                        2. <strong>Practica primero en Paper Trading:</strong> Cuando veas señal 🟢 COMPRAR (ej. RSI ≤ 30 o tocando Banda Inferior), toca <strong>Simular Compra</strong>. Deja que tu Stop-Loss (-2%) y Take-Profit (+4%) trabajen.<br>
+                        3. <strong>Usa P2P VES en Venezuela:</strong> Cada vez que abras Binance P2P, anota aquí el mejor precio de Compra y Venta. Cuando el <strong>Spread Neto</strong> salga en verde y tu calculadora confirme ganancia, sabes que vale la pena arbitrar.<br>
+                        4. <strong>Ajusta Reglas tras 5–10 pruebas:</strong> Solo pasa a dinero real cuando tu historial de Paper Trading sea positivo de forma constante.
+                    </div>
+
+                    <div style="padding:11px 12px; border-radius:11px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.28);">
+                        <strong style="color:#fcd34d; display:block; margin-bottom:4px;">🛡️ Reglas de oro para proteger tu capital</strong>
+                        • <strong>Nunca compres sin Stop-Loss:</strong> Una caída sin freno puede borrar semanas de ganancia.<br>
+                        • <strong>Respeta las comisiones:</strong> En Spot (0.1% x 2 = 0.2%) y en P2P (0.2%): si el margen no supera eso, NO entres.<br>
+                        • <strong>Paciencia en 🟡 ESPERAR:</strong> No operar cuando no hay señal clara también es ganar dinero.
+                    </div>
+                </div>
+                <div class="modal-system-footer" style="display:flex; justify-content:flex-end;">
+                    <button type="button" class="est-btn-primary" style="flex:none; padding:8px 18px;" onclick="document.getElementById('modal-tr-guia-maestra').remove()">¡Entendido, a practicar!</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(wrap);
+    }
+
     function btnAyudaTr(clave) {
         return '<button type="button" class="tr-help-btn" onclick="event.stopPropagation(); mostrarAyudaTrading(\'' + clave + '\')" title="¿Qué es esto?">?</button>';
     }
@@ -112,6 +158,8 @@
         lastPrice: 0,
         ws: null,
         wsConnected: false,
+        restPollTimer: null,
+        dataSourceLabel: 'Binance',
         loadingSpot: false,
         spotError: '',
         chartInstance: null,
@@ -298,53 +346,105 @@
             try { TRADING_RT.ws.close(); } catch (e) {}
             TRADING_RT.ws = null;
         }
+        if (TRADING_RT.restPollTimer) {
+            clearInterval(TRADING_RT.restPollTimer);
+            TRADING_RT.restPollTimer = null;
+        }
         TRADING_RT.wsConnected = false;
     }
 
-    async function cargarVelasBinanceSpot(symbol, interval) {
-        TRADING_RT.loadingSpot = true;
-        TRADING_RT.spotError = '';
-        renderizarSubAppTrading();
+    async function _fetchJsonTimeoutTr(url, ms) {
+        var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var t = ctrl ? setTimeout(function() { ctrl.abort(); }, ms || 6000) : null;
+        try {
+            var r = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+            if (!r.ok) return null;
+            return await r.json();
+        } catch (e) {
+            return null;
+        } finally {
+            if (t) clearTimeout(t);
+        }
+    }
+
+    async function _descargarVelasMultiExchange(sym, intv) {
+        // 1) Mirrors oficiales de Binance (sin geo-bloqueo en data-api.binance.vision)
+        var binanceUrls = [
+            'https://data-api.binance.vision/api/v3/klines?symbol=' + sym + '&interval=' + intv + '&limit=80',
+            'https://api1.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + intv + '&limit=80',
+            'https://api2.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + intv + '&limit=80',
+            'https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + intv + '&limit=80'
+        ];
+        for (var i = 0; i < binanceUrls.length; i++) {
+            var d = await _fetchJsonTimeoutTr(binanceUrls[i], 5500);
+            if (Array.isArray(d) && d.length > 5) {
+                return {
+                    source: 'Binance',
+                    candles: d.map(function(k) {
+                        return { t: Number(k[0]), o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5]) };
+                    })
+                };
+            }
+        }
+
+        // 2) Fallback OKX Public API (CORS abierto, raramente bloqueado en ISP locales)
+        var okxInst = sym.replace('USDT', '-USDT');
+        var okxBarMap = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1H', '4h': '4H' };
+        var okxBar = okxBarMap[intv] || '15m';
+        var okxJson = await _fetchJsonTimeoutTr('https://www.okx.com/api/v5/market/candles?instId=' + encodeURIComponent(okxInst) + '&bar=' + okxBar + '&limit=80', 6000);
+        if (okxJson && Array.isArray(okxJson.data) && okxJson.data.length > 5) {
+            return {
+                source: 'OKX Live',
+                candles: okxJson.data.slice().reverse().map(function(k) {
+                    return { t: Number(k[0]), o: parseFloat(k[1]), h: parseFloat(k[2]), l: parseFloat(k[3]), c: parseFloat(k[4]), v: parseFloat(k[5]) };
+                })
+            };
+        }
+
+        // 3) Fallback Coinbase Exchange Public API
+        var cbProd = sym.replace('USDT', '-USD');
+        var cbGranMap = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400 };
+        var cbGran = cbGranMap[intv] || 900;
+        var cbData = await _fetchJsonTimeoutTr('https://api.exchange.coinbase.com/products/' + encodeURIComponent(cbProd) + '/candles?granularity=' + cbGran, 6000);
+        if (Array.isArray(cbData) && cbData.length > 5) {
+            return {
+                source: 'Coinbase Live',
+                candles: cbData.slice(0, 80).reverse().map(function(k) {
+                    return { t: Number(k[0]) * 1000, o: parseFloat(k[3]), h: parseFloat(k[2]), l: parseFloat(k[1]), c: parseFloat(k[4]), v: parseFloat(k[5]) };
+                })
+            };
+        }
+        return null;
+    }
+
+    async function cargarVelasBinanceSpot(symbol, interval, silencioso) {
+        if (!silencioso) {
+            TRADING_RT.loadingSpot = true;
+            TRADING_RT.spotError = '';
+            renderizarSubAppTrading();
+        }
 
         var sym = String(symbol || TRADING_RT.symbol).toUpperCase();
         var intv = String(interval || TRADING_RT.interval);
-        var urls = [
-            'https://data-api.binance.vision/api/v3/klines?symbol=' + sym + '&interval=' + intv + '&limit=80',
-            'https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + intv + '&limit=80'
-        ];
-
-        var data = null;
-        for (var i = 0; i < urls.length; i++) {
-            try {
-                var r = await fetch(urls[i]);
-                if (r.ok) {
-                    data = await r.json();
-                    if (Array.isArray(data) && data.length > 0) break;
-                }
-            } catch (e) {}
-        }
+        var res = await _descargarVelasMultiExchange(sym, intv);
 
         TRADING_RT.loadingSpot = false;
-        if (!Array.isArray(data) || data.length === 0) {
-            TRADING_RT.spotError = 'No se pudo conectar con la API pública de Binance. Verifica tu conexión a internet o prueba otro par.';
-            renderizarSubAppTrading();
+        if (!res || !Array.isArray(res.candles) || res.candles.length === 0) {
+            if (!silencioso) {
+                TRADING_RT.spotError = 'No se pudo conectar con Binance, OKX ni Coinbase. Verifica tu señal de internet e intenta refrescar.';
+                renderizarSubAppTrading();
+            }
             return;
         }
 
-        TRADING_RT.candles = data.map(function(k) {
-            return {
-                t: Number(k[0]),
-                o: parseFloat(k[1]),
-                h: parseFloat(k[2]),
-                l: parseFloat(k[3]),
-                c: parseFloat(k[4]),
-                v: parseFloat(k[5])
-            };
-        });
+        TRADING_RT.dataSourceLabel = res.source;
+        TRADING_RT.candles = res.candles;
         TRADING_RT.lastPrice = TRADING_RT.candles[TRADING_RT.candles.length - 1].c;
         TRADING_RT.lastSignal = evaluarSenalSpot(TRADING_RT.candles, asegurarEstadoTrading().config);
 
-        conectarWebSocketBinanceSpot(sym, intv);
+        if (!silencioso) {
+            conectarWebSocketBinanceSpot(sym, intv);
+        }
         renderizarSubAppTrading();
     }
 
@@ -353,9 +453,21 @@
         var vista = document.getElementById('vista-subapp-trading');
         if (!vista || !vista.classList.contains('active')) return;
 
+        // Respaldo automático REST cada 15s por si el ISP bloquea WebSockets
+        TRADING_RT.restPollTimer = setInterval(function() {
+            var vNow = document.getElementById('vista-subapp-trading');
+            if (!vNow || !vNow.classList.contains('active')) {
+                cerrarWebSocketTrading();
+                return;
+            }
+            if (!TRADING_RT.wsConnected) {
+                cargarVelasBinanceSpot(TRADING_RT.symbol, TRADING_RT.interval, true);
+            }
+        }, 15000);
+
         var stream = symbol.toLowerCase() + '@kline_' + interval;
         try {
-            var ws = new WebSocket('wss://stream.binance.com:9443/ws/' + stream);
+            var ws = new WebSocket('wss://data-stream.binance.vision/ws/' + stream);
             TRADING_RT.ws = ws;
 
             ws.onopen = function() {
@@ -685,7 +797,7 @@
                     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         <span style="font-size:12px; font-weight:800; color:#94a3b8;">${escTr(TRADING_RT.symbol.replace('USDT', ' / USDT'))}</span>
                         ${btnAyudaTr('spot')}
-                        <span id="tr-ws-status" class="tr-ws-pill ${TRADING_RT.wsConnected ? 'is-live' : ''}">${TRADING_RT.wsConnected ? '● En vivo (WS)' : '○ REST'}</span>
+                        <span id="tr-ws-status" class="tr-ws-pill ${TRADING_RT.wsConnected ? 'is-live' : ''}">${TRADING_RT.wsConnected ? '● En vivo (WS)' : ('● ' + escTr(TRADING_RT.dataSourceLabel || 'REST'))}</span>
                         ${btnAyudaTr('ws_live')}
                     </div>
                     <div id="tr-live-price" class="tr-big-price">${TRADING_RT.lastPrice > 0 ? ('$' + formatPrecioTr(TRADING_RT.lastPrice)) : 'Cargando...'}</div>
@@ -826,11 +938,20 @@
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
                     <div>
                         <label style="font-size:10.5px; color:#94a3b8; display:block; margin-bottom:3px;">Mejor Compra (Bs/USDT)</label>
-                        <input type="number" step="0.01" id="tr-p2p-compra" class="modal-input" placeholder="Ej: 980.00" value="${ult ? ult.compraBs : ''}">
+                        <input type="number" step="0.01" id="tr-p2p-compra" class="modal-input" placeholder="Ej: 980.00" value="${ult ? ult.compraBs : ''}" oninput="actualizarCalcGananciaP2P()">
                     </div>
                     <div>
                         <label style="font-size:10.5px; color:#94a3b8; display:block; margin-bottom:3px;">Mejor Venta (Bs/USDT)</label>
-                        <input type="number" step="0.01" id="tr-p2p-venta" class="modal-input" placeholder="Ej: 1005.00" value="${ult ? ult.ventaBs : ''}">
+                        <input type="number" step="0.01" id="tr-p2p-venta" class="modal-input" placeholder="Ej: 1005.00" value="${ult ? ult.ventaBs : ''}" oninput="actualizarCalcGananciaP2P()">
+                    </div>
+                </div>
+                <div style="margin-bottom:8px; padding:8px 10px; border-radius:9px; background:rgba(15,23,42,0.75); border:1px solid rgba(148,163,184,0.16);">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px;">
+                        <label for="tr-p2p-capital" style="font-size:11px; color:#cbd5e1; font-weight:700;">💵 Capital a mover (USDT):</label>
+                        <input type="number" id="tr-p2p-capital" class="modal-input" style="width:95px; padding:4px 8px; font-size:12px;" value="50" min="1" step="5" oninput="actualizarCalcGananciaP2P()">
+                    </div>
+                    <div id="tr-p2p-calc-out" style="font-size:11.5px; color:#94a3b8; line-height:1.4;">
+                        Escribe compra y venta arriba para calcular tu ganancia neta real.
                     </div>
                 </div>
                 <button type="button" class="est-btn-primary" style="width:100%;" onclick="registrarMuestraP2P()">💾 Guardar Muestra y Evaluar Spread</button>
@@ -973,5 +1094,30 @@
     window.reiniciarPaperTrading = reiniciarPaperTrading;
     window.registrarMuestraP2P = registrarMuestraP2P;
     window.guardarConfigTrading = guardarConfigTrading;
+    function actualizarCalcGananciaP2P() {
+        var c = parseFloat((document.getElementById('tr-p2p-compra') || {}).value) || 0;
+        var v = parseFloat((document.getElementById('tr-p2p-venta') || {}).value) || 0;
+        var cap = parseFloat((document.getElementById('tr-p2p-capital') || {}).value) || 50;
+        var out = document.getElementById('tr-p2p-calc-out');
+        if (!out) return;
+        if (c <= 0 || v <= 0) {
+            out.innerHTML = 'Escribe compra y venta arriba para calcular tu ganancia neta real.';
+            return;
+        }
+        var st = asegurarEstadoTrading();
+        var feePct = Number(st.config.p2pFeePct) || 0.2;
+        var gastoBs = cap * c;
+        var brutoBs = cap * v;
+        var feeBs = brutoBs * (feePct / 100);
+        var netoBs = brutoBs - gastoBs - feeBs;
+        var netoUsd = netoBs / c;
+        var pctNeto = (netoBs / gastoBs) * 100;
+        var col = netoBs > 0 ? '#34d399' : '#f87171';
+        out.innerHTML = 'Gastas <strong>Bs. ' + gastoBs.toFixed(2) + '</strong> → Recibes <strong>Bs. ' + (brutoBs - feeBs).toFixed(2) + '</strong><br>' +
+            'Ganancia neta: <strong style="color:' + col + ';">' + (netoBs >= 0 ? '+' : '') + 'Bs. ' + netoBs.toFixed(2) + ' (' + (netoUsd >= 0 ? '+' : '') + '$' + netoUsd.toFixed(2) + ' · ' + pctNeto.toFixed(2) + '%)</strong>';
+    }
+
+    window.abrirGuiaCompletaTrading = abrirGuiaCompletaTrading;
+    window.actualizarCalcGananciaP2P = actualizarCalcGananciaP2P;
     window.mostrarAyudaTrading = mostrarAyudaTrading;
 })();

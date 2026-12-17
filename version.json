@@ -1,5 +1,5 @@
 {
-  "version": "12.23",
+  "version": "12.24",
   "fecha": "2026-12-17",
-  "resumen": "Red Unificada de Consejeros IA + Interfaz estilo Gemini (v12.23): 10 consejeros especializados (1 por cada app de Emily: Planes, Finanzas, Labores, Entrenamiento, Hábitos/Skills, Conocimiento, Almacén, Estado Personal, Ideas y Calendario), integrados dentro de la app de IA con switch Chat | ✦ Consejeros, hoja inferior '+' estilo Gemini y botón '✦ Consejero' automático en cada app."
+  "resumen": "Trading Pro v12.24: fix de conexión Spot Live con rotación multi-exchange (Binance Vision, API1/2, OKX Live y Coinbase Live + refresco automático 15s), nuevo botón '? Guía' en la cabecera con manual paso a paso de uso eficiente, y Calculadora de Ganancia Neta en vivo dentro de P2P VES."
 }

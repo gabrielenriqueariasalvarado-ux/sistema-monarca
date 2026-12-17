@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.23">
+    <link rel="stylesheet" href="style.css?v=12.24">
 </head>
 <body>
 
@@ -4734,7 +4734,10 @@
                 <button type="button" class="ad-compact-back" onclick="if(typeof cerrarWebSocketTrading==='function') cerrarWebSocketTrading(); cambiarVista('vista-labores')" aria-label="Volver a Labores">◀</button>
                 <span class="ad-compact-title">📈 Trading</span>
             </div>
-            <span style="font-size:11px; font-weight:800; color:#7dd3fc; background:rgba(6,182,212,0.14); border:1px solid rgba(6,182,212,0.35); padding:4px 10px; border-radius:999px;">Binance · Paper</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" onclick="abrirGuiaCompletaTrading()" style="padding:5px 10px; border-radius:999px; border:1px solid rgba(56,189,248,0.45); background:rgba(56,189,248,0.16); color:#e0f2fe; font-size:11.5px; font-weight:800; cursor:pointer;" title="Guía completa de Trading">? Guía</button>
+                <span style="font-size:11px; font-weight:800; color:#7dd3fc; background:rgba(6,182,212,0.14); border:1px solid rgba(6,182,212,0.35); padding:4px 9px; border-radius:999px;">Binance · Paper</span>
+            </div>
         </div>
 
         <div class="card" style="margin-bottom: 20px; border-top: 3px solid #06b6d4;">
@@ -9358,36 +9361,36 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.23"></script>
-    <script src="js/permisos.js?v=12.23"></script>
-    <script src="js/perfil.js?v=12.23"></script>
-    <script src="js/progresion.js?v=12.23"></script>
-    <script src="js/estado-personal.js?v=12.23"></script>
-    <script src="js/finanzas.js?v=12.23"></script>
-    <script src="js/ideas.js?v=12.23"></script>
-    <script src="js/estudio.js?v=12.23"></script>
-    <script src="js/conocimiento-pro.js?v=12.23"></script>
-    <script src="js/mqtt-autopc.js?v=12.23"></script>
-    <script src="js/dinamicas.js?v=12.23"></script>
-    <script src="js/helados.js?v=12.23"></script>
-    <script src="js/trading.js?v=12.23"></script>
-    <script src="js/calendario.js?v=12.23"></script>
-    <script src="js/inventario.js?v=12.23"></script>
-    <script src="js/reproductor.js?v=12.23"></script>
-    <script src="js/ia-monarca-tools.js?v=12.23"></script>
-    <script src="js/ia.js?v=12.23"></script>
-    <script src="js/consejeros.js?v=12.23"></script>
-    <script src="js/planes.js?v=12.23"></script>
-    <script src="js/jarvis-voz.js?v=12.23"></script>
+    <script src="js/core.js?v=12.24"></script>
+    <script src="js/permisos.js?v=12.24"></script>
+    <script src="js/perfil.js?v=12.24"></script>
+    <script src="js/progresion.js?v=12.24"></script>
+    <script src="js/estado-personal.js?v=12.24"></script>
+    <script src="js/finanzas.js?v=12.24"></script>
+    <script src="js/ideas.js?v=12.24"></script>
+    <script src="js/estudio.js?v=12.24"></script>
+    <script src="js/conocimiento-pro.js?v=12.24"></script>
+    <script src="js/mqtt-autopc.js?v=12.24"></script>
+    <script src="js/dinamicas.js?v=12.24"></script>
+    <script src="js/helados.js?v=12.24"></script>
+    <script src="js/trading.js?v=12.24"></script>
+    <script src="js/calendario.js?v=12.24"></script>
+    <script src="js/inventario.js?v=12.24"></script>
+    <script src="js/reproductor.js?v=12.24"></script>
+    <script src="js/ia-monarca-tools.js?v=12.24"></script>
+    <script src="js/ia.js?v=12.24"></script>
+    <script src="js/consejeros.js?v=12.24"></script>
+    <script src="js/planes.js?v=12.24"></script>
+    <script src="js/jarvis-voz.js?v=12.24"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.23"></script>
+    <script type="module" src="js/firebase-config.js?v=12.24"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.23')
+                navigator.serviceWorker.register('sw.js?v=12.24')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
