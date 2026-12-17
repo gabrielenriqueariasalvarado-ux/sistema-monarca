@@ -34173,10 +34173,145 @@ button.ia-tool-chip.is-clickable:hover {
 .pl-ai-modal-win {
     max-width: 640px;
     width: 95%;
-    height: min(86vh, 740px);
+    height: min(88vh, 760px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
+}
+
+/* Evitar que la regla global .modal-system-window > div { flex: 1 } estire Puntos/Meta/Composer */
+.pl-ai-modal-win > div:not(.pl-ai-chat-body) {
+    flex: 0 0 auto !important;
+    overflow-y: visible !important;
+}
+
+.pl-ai-modal-win > .pl-ai-chat-body {
+    flex: 1 1 auto !important;
+    min-height: 170px;
+    overflow-y: auto !important;
+}
+
+.pl-ai-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 14px;
+    background: rgba(2, 6, 23, 0.72);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #94a3b8;
+    cursor: pointer;
+    user-select: none;
+}
+
+.pl-ai-meta-bar:hover {
+    color: #e2e8f0;
+}
+
+.pl-ai-advisor-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+}
+
+.pl-ai-auto-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: 700;
+    color: #7dd3fc;
+    user-select: none;
+}
+
+.pl-ai-auto-toggle input[type="checkbox"] {
+    accent-color: #38bdf8;
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+}
+
+.pl-btn-link-xs {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.pl-btn-link-xs:hover {
+    color: #f8fafc;
+    background: rgba(148, 163, 184, 0.12);
+}
+
+.pl-ai-live-badge {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #6ee7b7;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.pl-ai-live-badge button {
+    background: rgba(16, 185, 129, 0.25);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #ecfdf5;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.pl-hero-puntos-strip {
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.24);
+}
+
+.pl-hero-puntos-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #fcd34d;
+    margin-bottom: 6px;
+}
+
+.pl-hero-puntos-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.pl-hero-punto-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fef3c7;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 3px 8px;
+    border-radius: 999px;
 }
 
 .pl-ai-key-alert {

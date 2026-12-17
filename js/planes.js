@@ -38,7 +38,9 @@
         aiPuntos: [],           // ['Punto clave 1', ...]
         aiLoading: false,
         aiGeneratedPlan: null,
-        aiPuntosExpanded: true
+        aiPuntosExpanded: true,
+        aiMetaExpanded: true,
+        aiAutoUpdate: true
     };
 
     // ==========================================================================
@@ -770,6 +772,7 @@
         var dIni = parseISOFechaLocal(plan.startDate);
         var inicioLabel = dIni ? formatearFechaCorta(dIni, true) : (plan.startDate || 'Inicio');
         var tieneReglas = Array.isArray(plan.rules) && plan.rules.length > 0;
+        var puntosPlan = Array.isArray(plan.puntosClave) ? plan.puntosClave : [];
 
         host.innerHTML = `
             <header class="pl-hero-card">
@@ -789,8 +792,8 @@
                     </div>
 
                     <div class="pl-hero-actions">
-                        <button type="button" class="pl-btn-ai-soft" onclick="abrirAsistenteIAPlanes('edit')" title="Pide a la IA modificar fases, agregar días o ajustar detalles">
-                            <span>✦</span> Ajustar con IA
+                        <button type="button" class="pl-btn-ai-soft" onclick="abrirAsistenteIAPlanes('edit')" title="Conversa con tu Consejero IA para adaptar el plan en tiempo real">
+                            <span>✦</span> Consejero IA
                         </button>
                         ${tieneReglas ? `
                         <button type="button" class="pl-btn-amber" onclick="abrirRulesDrawerPlanes()">
@@ -822,6 +825,19 @@
                         <div class="pl-progress-fill" style="width: ${stats.pct}%"></div>
                     </div>
                 </div>
+
+                ${puntosPlan.length > 0 ? `
+                <div class="pl-hero-puntos-strip">
+                    <div class="pl-hero-puntos-head">
+                        <span>📌 Puntos a tomar en cuenta (${puntosPlan.length})</span>
+                        <button type="button" class="pl-btn-link-xs" onclick="abrirAsistenteIAPlanes('edit')" style="color:#fcd34d;">Editar con Consejero →</button>
+                    </div>
+                    <div class="pl-hero-puntos-list">
+                        ${puntosPlan.map(function(pt) {
+                            return '<span class="pl-hero-punto-pill">' + escPl(pt) + '</span>';
+                        }).join('')}
+                    </div>
+                </div>` : ''}
 
                 <div class="pl-view-bar">
                     <div class="pl-tabs">
@@ -1304,13 +1320,25 @@
     // ==========================================================================
 
     function sincronizarBorradorActualEnEstado() {
-        if (PLANES_UI.aiMode !== 'create') return;
         asegurarEstadoPlanes();
 
         var tituloIn = (document.getElementById('pl-ai-borrador-titulo') || {}).value || '';
         var catIn = (document.getElementById('pl-ai-categoria') || {}).value || 'general';
         var iniIn = (document.getElementById('pl-ai-fecha-inicio') || {}).value || hoyISOPlanes();
         var finIn = (document.getElementById('pl-ai-fecha-fin') || {}).value || '';
+
+        // En modo Consejero ('edit'), persistir puntos clave e historial directamente en el plan activo
+        if (PLANES_UI.aiMode === 'edit') {
+            var planActivo = obtenerPlanActivo();
+            if (!planActivo) return;
+            planActivo.puntosClave = (PLANES_UI.aiPuntos || []).slice();
+            planActivo.consejeroHistorial = (PLANES_UI.aiMessages || []).slice(-40);
+            if (tituloIn.trim()) planActivo.title = tituloIn.trim();
+            if (catIn) planActivo.category = catIn;
+            planActivo.updatedAt = Date.now();
+            guardarPlanes();
+            return;
+        }
 
         var hayContenidoReal = PLANES_UI.aiMessages.some(function(m) { return m.role === 'user'; }) ||
             PLANES_UI.aiPuntos.length > 0 ||
@@ -1428,6 +1456,28 @@
         renderizarModalIAPlanes();
     }
 
+    function toggleMetaIAPlanes() {
+        PLANES_UI.aiMetaExpanded = !PLANES_UI.aiMetaExpanded;
+        renderizarModalIAPlanes();
+    }
+
+    function toggleAutoUpdateConsejeroIA(checked) {
+        PLANES_UI.aiAutoUpdate = !!checked;
+    }
+
+    function limpiarHistorialConsejeroIA() {
+        var planActual = obtenerPlanActivo();
+        if (PLANES_UI.aiMode !== 'edit' || !planActual) return;
+        var st = getPlanGlobalStats(planActual);
+        PLANES_UI.aiMessages = [{
+            role: 'assistant',
+            text: 'Conversación reiniciada. Sigo teniendo todos tus **' + (PLANES_UI.aiPuntos.length) + ' puntos clave** y el progreso actual de **"' + planActual.title + '"** (' + st.doneDays + '/' + st.totalDays + ' días completados).\n\nCuéntame qué está pasando ahora y ajustaré tus acciones futuras al instante.'
+        }];
+        PLANES_UI.aiGeneratedPlan = null;
+        sincronizarBorradorActualEnEstado();
+        renderizarModalIAPlanes();
+    }
+
     function guardarBorradorYSalir() {
         sincronizarBorradorActualEnEstado();
         cerrarAsistenteIAPlanes(true);
@@ -1469,17 +1519,29 @@
         var finInput = document.getElementById('pl-ai-fecha-fin');
 
         if (PLANES_UI.aiMode === 'edit' && planActual) {
-            if (titleEl) titleEl.textContent = '✦ Ajustar Plan con IA';
-            if (subEl) subEl.textContent = 'Editando: ' + planActual.title + ' · Cuéntame qué quieres mejorar o reprogramar.';
+            PLANES_UI.aiMetaExpanded = false;
+            PLANES_UI.aiPuntosExpanded = true;
+            PLANES_UI.aiAutoUpdate = true;
+            PLANES_UI.aiPuntos = Array.isArray(planActual.puntosClave) ? planActual.puntosClave.slice() : [];
+            if (titleEl) titleEl.textContent = '✦ Consejero Estratégico IA';
+            if (subEl) subEl.textContent = 'Plan activo: ' + planActual.title + ' · Cuéntame qué pasa y adaptaré tus acciones futuras en tiempo real.';
             if (inTit) inTit.value = planActual.title || '';
             if (selCat) selCat.value = planActual.category || 'general';
             if (iniInput) iniInput.value = planActual.startDate || hoyISOPlanes();
             if (finInput) finInput.value = planActual.endDate || '';
-            PLANES_UI.aiMessages = [{
-                role: 'assistant',
-                text: 'Tengo cargado tu plan **"' + planActual.title + '"** (' + (planActual.phases ? planActual.phases.length : 0) + ' fases).\n\n¿Qué quieres cambiar? Por ejemplo: agregar una fase, detallar más los días, o ajustar fechas.'
-            }];
+
+            if (Array.isArray(planActual.consejeroHistorial) && planActual.consejeroHistorial.length > 0) {
+                PLANES_UI.aiMessages = planActual.consejeroHistorial.slice();
+            } else {
+                var stEdit = getPlanGlobalStats(planActual);
+                PLANES_UI.aiMessages = [{
+                    role: 'assistant',
+                    text: 'Soy tu **Consejero Estratégico** para **"' + planActual.title + '"** (' + stEdit.doneDays + '/' + stEdit.totalDays + ' días · ' + (planActual.phases ? planActual.phases.length : 0) + ' fases).\n\nCuéntame qué está pasando, cualquier imprevisto o regla nueva (ej: *"no me dejó hacer videollamada, debo ir presencial un solo día"*):\n• Lo anotaré automáticamente en **📌 Puntos a tomar en cuenta**.\n• Reorganizaré tus **acciones y días futuros en tiempo real** sin borrar lo que ya completaste.'
+                }];
+            }
         } else {
+            PLANES_UI.aiMetaExpanded = true;
+            PLANES_UI.aiPuntosExpanded = true;
             if (titleEl) titleEl.textContent = '✦ Nuevo Plan con IA (Autoguardado)';
             if (subEl) subEl.textContent = 'Si cierras antes de terminar, queda en Borradores con todos los puntos recolectados.';
             var hoy = hoyISOPlanes();
@@ -1524,10 +1586,35 @@
         var keyAlert = document.getElementById('pl-ai-key-alert');
         var puntosBox = document.getElementById('pl-ai-puntos-wrap');
         var btnBorr = document.getElementById('pl-ai-btn-save-draft-exit');
+        var metaGrid = document.getElementById('pl-ai-meta-grid');
+        var metaSum = document.getElementById('pl-ai-meta-summary');
+        var metaChev = document.getElementById('pl-ai-meta-chevron');
+        var advisorBar = document.getElementById('pl-ai-advisor-bar');
+        var autoChk = document.getElementById('pl-ai-auto-update-chk');
+        var inputEl = document.getElementById('pl-ai-input');
 
         var cfg = obtenerEndpointYKeyGeminiPlanes();
+        var isEdit = PLANES_UI.aiMode === 'edit';
         if (keyAlert) keyAlert.style.display = cfg.key ? 'none' : 'flex';
-        if (btnBorr) btnBorr.style.display = (PLANES_UI.aiMode === 'create') ? 'inline-flex' : 'none';
+        if (btnBorr) btnBorr.style.display = isEdit ? 'none' : 'inline-flex';
+        if (advisorBar) advisorBar.style.display = isEdit ? 'flex' : 'none';
+        if (autoChk) autoChk.checked = !!PLANES_UI.aiAutoUpdate;
+        if (btnSend) btnSend.textContent = isEdit ? '💬 Consultar' : '💬 Afinar';
+        if (btnGen) btnGen.textContent = isEdit ? '⚡ Reestructurar' : '⚡ Generar Plan';
+        if (inputEl) {
+            inputEl.placeholder = isEdit
+                ? 'Cuéntame qué pasó, un imprevisto o un cambio de estrategia (ej: necesito hacer todo presencial un solo día)...'
+                : 'Cuéntame tu meta, recursos, tiempo diario o responde las preguntas de la IA...';
+        }
+
+        if (metaGrid) metaGrid.style.display = PLANES_UI.aiMetaExpanded ? 'grid' : 'none';
+        if (metaChev) metaChev.textContent = PLANES_UI.aiMetaExpanded ? '▴' : '▾';
+        if (metaSum) {
+            var iniVal = (document.getElementById('pl-ai-fecha-inicio') || {}).value || '';
+            var finVal = (document.getElementById('pl-ai-fecha-fin') || {}).value || '';
+            var titVal = ((document.getElementById('pl-ai-borrador-titulo') || {}).value || '').trim();
+            metaSum.textContent = '⚙️ ' + (titVal ? titVal.slice(0, 28) + (titVal.length > 28 ? '…' : '') : 'Datos y fechas') + (iniVal ? (' · ' + iniVal + (finVal ? ' → ' + finVal : '')) : '');
+        }
 
         // Renderizar caja de puntos recolectados
         if (puntosBox) {
@@ -1558,11 +1645,20 @@
 
         if (chatEl) {
             var html = PLANES_UI.aiMessages.map(function(m) {
-                return '<div class="pl-ai-msg ' + (m.role === 'user' ? 'is-user' : 'is-ai') + '"><div class="pl-ai-bubble">' + formatearTextoChatPlanes(m.text) + '</div></div>';
+                var liveBadge = m.planUpdated ? (
+                    '<div class="pl-ai-live-badge">' +
+                        '<span>✅ Plan actualizado en tiempo real' + (m.planUpdateNote ? ' · ' + escPl(m.planUpdateNote) : '') + '</span>' +
+                        '<button type="button" onclick="cerrarAsistenteIAPlanes(true)">👁️ Ver plan</button>' +
+                    '</div>'
+                ) : '';
+                return '<div class="pl-ai-msg ' + (m.role === 'user' ? 'is-user' : 'is-ai') + '"><div class="pl-ai-bubble">' + formatearTextoChatPlanes(m.text) + liveBadge + '</div></div>';
             }).join('');
 
             if (PLANES_UI.aiLoading) {
-                html += '<div class="pl-ai-msg is-ai"><div class="pl-ai-bubble pl-ai-typing">✦ Analizando tus puntos y estructurando el diagrama...</div></div>';
+                var loadTxt = (PLANES_UI.aiMode === 'edit')
+                    ? '✦ Analizando tu situación y actualizando acciones futuras...'
+                    : '✦ Analizando tus puntos y estructurando el diagrama...';
+                html += '<div class="pl-ai-msg is-ai"><div class="pl-ai-bubble pl-ai-typing">' + loadTxt + '</div></div>';
             }
 
             if (PLANES_UI.aiGeneratedPlan) {
@@ -1597,69 +1693,122 @@
         if (statusEl) statusEl.textContent = PLANES_UI.aiLoading ? 'Conectando con Gemini...' : '';
     }
 
+    async function fetchConTimeoutPlanes(url, options, timeoutMs) {
+        var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+        var timer = null;
+        if (controller) {
+            options = Object.assign({}, options, { signal: controller.signal });
+            timer = setTimeout(function() { controller.abort(); }, timeoutMs || 45000);
+        }
+        try {
+            return await fetch(url, options);
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+    }
+
     async function llamarGeminiPlanes(systemInstruction, promptText, maxTokens) {
         var cfg = obtenerEndpointYKeyGeminiPlanes();
         if (!cfg.key) {
             throw new Error('Primero configura tu API Key gratuita de Google Gemini.');
         }
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            throw new Error('Sin conexión a internet. Tu mensaje y puntos quedaron guardados.');
+        }
 
-        var modelosAProbar = [cfg.modelo];
-        if (cfg.modelo !== 'gemini-3.8-flash') modelosAProbar.push('gemini-3.8-flash');
+        var modelosRaw = [cfg.modelo, 'gemini-2.5-flash', 'gemini-3.8-flash'];
+        var modelosAProbar = [];
+        modelosRaw.forEach(function(m) {
+            if (m && modelosAProbar.indexOf(m) === -1) modelosAProbar.push(m);
+        });
 
         var ultimoError = null;
         for (var i = 0; i < modelosAProbar.length; i++) {
             var mod = modelosAProbar[i];
+
+            // 1) Intento principal: Gemini Interactions API (sin generation_config ni headers extra que rompen CORS)
             try {
-                var body = {
+                var bodyInter = {
                     model: mod,
                     system_instruction: systemInstruction,
                     input: promptText,
-                    store: false,
-                    generation_config: {
-                        temperature: 0.35,
-                        max_output_tokens: maxTokens || 4096
-                    }
+                    store: false
                 };
 
-                var resp = await fetch(cfg.endpoint, {
+                var resp = await fetchConTimeoutPlanes(cfg.endpoint, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'x-goog-api-key': cfg.key
                     },
-                    body: JSON.stringify(body)
-                });
+                    body: JSON.stringify(bodyInter)
+                }, 45000);
 
-                if (!resp.ok) {
+                if (resp.ok) {
+                    var json = await resp.json();
+                    var texto = '';
+                    if (typeof extraerTextoDeInteractionJson === 'function') {
+                        texto = extraerTextoDeInteractionJson(json);
+                    } else if (json && Array.isArray(json.outputs)) {
+                        var out = [];
+                        json.outputs.forEach(function(o) {
+                            if (o && typeof o.text === 'string') out.push(o.text);
+                            else if (o && Array.isArray(o.parts)) {
+                                o.parts.forEach(function(pt) { if (pt && pt.text) out.push(pt.text); });
+                            }
+                        });
+                        texto = out.join('\n').trim();
+                    }
+                    if (texto) return texto;
+                } else {
                     var errTxt = '';
                     try { errTxt = await resp.text(); } catch (e) {}
                     var msgErr = (typeof formatearErrorGeminiIA === 'function')
                         ? formatearErrorGeminiIA(resp.status, errTxt, mod)
                         : ('Error Gemini (' + resp.status + '): ' + errTxt.slice(0, 180));
                     ultimoError = new Error(msgErr);
-                    continue;
                 }
+            } catch (netErr1) {
+                ultimoError = netErr1;
+            }
 
-                var json = await resp.json();
-                var texto = '';
-                if (typeof extraerTextoDeInteractionJson === 'function') {
-                    texto = extraerTextoDeInteractionJson(json);
-                } else if (json && Array.isArray(json.outputs)) {
-                    var out = [];
-                    json.outputs.forEach(function(o) {
-                        if (o && typeof o.text === 'string') out.push(o.text);
-                        else if (o && Array.isArray(o.parts)) {
-                            o.parts.forEach(function(pt) { if (pt && pt.text) out.push(pt.text); });
-                        }
-                    });
-                    texto = out.join('\n').trim();
+            // 2) Fallback automático: Gemini generateContent API (muy estable en móvil y sin preflight extra)
+            try {
+                var gcUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mod) + ':generateContent?key=' + encodeURIComponent(cfg.key);
+                var gcBody = {
+                    systemInstruction: { parts: [{ text: systemInstruction }] },
+                    contents: [{ role: 'user', parts: [{ text: promptText }] }],
+                    generationConfig: {
+                        temperature: 0.35,
+                        maxOutputTokens: maxTokens || 4096
+                    }
+                };
+                var gcResp = await fetchConTimeoutPlanes(gcUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(gcBody)
+                }, 45000);
+
+                if (gcResp.ok) {
+                    var gcJson = await gcResp.json();
+                    var gcText = '';
+                    if (gcJson && Array.isArray(gcJson.candidates) && gcJson.candidates[0] && gcJson.candidates[0].content && Array.isArray(gcJson.candidates[0].content.parts)) {
+                        gcText = gcJson.candidates[0].content.parts.map(function(pt) { return pt.text || ''; }).join('\n').trim();
+                    }
+                    if (gcText) return gcText;
+                } else {
+                    var gcErrTxt = '';
+                    try { gcErrTxt = await gcResp.text(); } catch (e) {}
+                    var gcMsg = (typeof formatearErrorGeminiIA === 'function')
+                        ? formatearErrorGeminiIA(gcResp.status, gcErrTxt, mod)
+                        : ('Error Gemini (' + gcResp.status + '): ' + gcErrTxt.slice(0, 180));
+                    ultimoError = new Error(gcMsg);
                 }
-                if (texto) return texto;
-            } catch (netErr) {
-                ultimoError = netErr;
+            } catch (netErr2) {
+                ultimoError = netErr2;
             }
         }
-        throw ultimoError || new Error('No se recibió respuesta de Gemini.');
+        throw ultimoError || new Error('No se recibió respuesta de Gemini. Verifica tu conexión o tu API Key.');
     }
 
     function construirResumenConversacionIA() {
@@ -1672,36 +1821,207 @@
         var diasCalc = (dIni && dFin && dFin >= dIni) ? (Math.round((dFin - dIni) / 86400000) + 1) : null;
 
         var ctx = 'Fecha de hoy: ' + hoyISOPlanes() + '\n';
-        if (tit.trim()) ctx += 'Título tentativo: ' + tit.trim() + '\n';
+        if (tit.trim()) ctx += 'Título del plan: ' + tit.trim() + '\n';
         ctx += 'Categoría: ' + obtenerInfoCategoriaPlan(cat).nombre + '\n';
         ctx += 'Fecha de inicio: ' + ini + '\n';
         if (fin) ctx += 'Fecha límite: ' + fin + (diasCalc ? ' (' + diasCalc + ' días calendario inclusive)' : '') + '\n';
 
         if (PLANES_UI.aiPuntos.length > 0) {
-            ctx += '\nPUNTOS CLAVE RECOLECTADOS HASTA AHORA:\n- ' + PLANES_UI.aiPuntos.join('\n- ') + '\n';
+            ctx += '\nPUNTOS A TOMAR EN CUENTA (RESTRICCIONES Y DECISIONES DEL USUARIO):\n- ' + PLANES_UI.aiPuntos.join('\n- ') + '\n';
         }
 
         if (PLANES_UI.aiMode === 'edit') {
             var planActual = obtenerPlanActivo();
             if (planActual) {
-                ctx += '\nPLAN ACTUAL A MODIFICAR:\n' + JSON.stringify({
+                var cDays = planActual.completedDays || {};
+                var cActs = planActual.completedActions || {};
+                var fasesConEstado = (planActual.phases || []).map(function(ph) {
+                    return {
+                        id: ph.id,
+                        phaseNumber: ph.phaseNumber,
+                        title: ph.title,
+                        shortSummary: ph.shortSummary,
+                        measurableGoal: ph.measurableGoal,
+                        accent: ph.accent,
+                        tips: ph.tips,
+                        actions: (ph.actions || []).map(function(a) {
+                            return {
+                                id: a.id,
+                                text: a.text,
+                                estado: cActs[a.id] ? 'COMPLETADA' : 'PENDIENTE'
+                            };
+                        }),
+                        days: (ph.days || []).map(function(dy) {
+                            return {
+                                id: dy.id,
+                                dayNum: dy.dayNum,
+                                date: dy.date,
+                                task: dy.task,
+                                estado: cDays[dy.id] ? 'COMPLETADO' : 'PENDIENTE'
+                            };
+                        })
+                    };
+                });
+                ctx += '\nPLAN ACTIVO EN CURSO (CON PROGRESO REAL DEL USUARIO):\n' + JSON.stringify({
                     title: planActual.title,
                     subtitle: planActual.subtitle,
                     startDate: planActual.startDate,
                     endDate: planActual.endDate,
                     rulesTitle: planActual.rulesTitle,
                     rules: planActual.rules,
-                    phases: planActual.phases,
+                    phases: fasesConEstado,
                     bonusPhase: planActual.bonusPhase || null
                 }) + '\n';
             }
         }
 
-        ctx += '\nCONVERSACIÓN:\n';
-        PLANES_UI.aiMessages.forEach(function(m) {
-            ctx += (m.role === 'user' ? 'USUARIO: ' : 'ASISTENTE: ') + m.text + '\n';
+        ctx += '\nCONVERSACIÓN RECIENTE:\n';
+        var ultimosMsgs = PLANES_UI.aiMessages.slice(-16);
+        ultimosMsgs.forEach(function(m) {
+            ctx += (m.role === 'user' ? 'USUARIO: ' : 'CONSEJERO: ') + m.text + '\n';
         });
         return ctx;
+    }
+
+    function normalizarTextoMatchPlan(t) {
+        return String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function preservarProgresoCompletadoEnPlan(planBase, nuevoPlan) {
+        if (!planBase || !nuevoPlan) return;
+        var prevDaysMap = planBase.completedDays || {};
+        var prevActsMap = planBase.completedActions || {};
+
+        // Recolectar textos normalizados que ya estaban completados
+        var completedDayTexts = {};
+        var completedActTexts = {};
+        (planBase.phases || []).forEach(function(ph) {
+            (ph.days || []).forEach(function(d) {
+                if (prevDaysMap[d.id]) completedDayTexts[normalizarTextoMatchPlan(d.task)] = true;
+            });
+            (ph.actions || []).forEach(function(a) {
+                if (prevActsMap[a.id]) completedActTexts[normalizarTextoMatchPlan(a.text)] = true;
+            });
+        });
+
+        var newCompletedDays = {};
+        var newCompletedActs = {};
+
+        (nuevoPlan.phases || []).forEach(function(ph) {
+            (ph.days || []).forEach(function(d) {
+                if ((d.id && prevDaysMap[d.id]) || completedDayTexts[normalizarTextoMatchPlan(d.task)]) {
+                    newCompletedDays[d.id] = true;
+                }
+            });
+            (ph.actions || []).forEach(function(a) {
+                if ((a.id && prevActsMap[a.id]) || completedActTexts[normalizarTextoMatchPlan(a.text)]) {
+                    newCompletedActs[a.id] = true;
+                }
+            });
+        });
+
+        nuevoPlan.completedDays = newCompletedDays;
+        nuevoPlan.completedActions = newCompletedActs;
+    }
+
+    function construirPlanNormalizadoDesdeJson(parsed, planBase, dIni, diasObjetivo, cat) {
+        var phasesNorm = parsed.phases.map(function(p, i) {
+            var pid = (p && p.id && typeof p.id === 'string') ? p.id : ('fase-' + (i + 1));
+            return {
+                id: pid,
+                phaseNumber: i + 1,
+                title: String(p.title || ('Fase ' + (i + 1))).trim(),
+                shortSummary: String(p.shortSummary || '').trim(),
+                measurableGoal: String(p.measurableGoal || '').trim(),
+                accent: p.accent || (i === parsed.phases.length - 1 ? 'emerald' : 'blue'),
+                actions: (Array.isArray(p.actions) ? p.actions : []).map(function(a, ai) {
+                    var aid = (a && typeof a === 'object' && a.id) ? String(a.id) : (pid + '-a' + (ai + 1));
+                    var atxt = typeof a === 'string' ? a : String((a && a.text) || '');
+                    return { id: aid, text: atxt };
+                }).filter(function(a) { return a.text.trim(); }),
+                tips: String(p.tips || '').trim(),
+                days: (Array.isArray(p.days) ? p.days : []).map(function(dy) {
+                    if (typeof dy === 'string') return { task: dy };
+                    return {
+                        id: (dy && dy.id) ? String(dy.id) : undefined,
+                        task: String((dy && dy.task) || 'Avance programado')
+                    };
+                }).filter(function(d) { return d.task.trim(); })
+            };
+        });
+
+        if (diasObjetivo && diasObjetivo > 0) {
+            ajustarDiasAlObjetivo(phasesNorm, diasObjetivo);
+        }
+
+        var totalDiasFinal = phasesNorm.reduce(function(acc, ph) { return acc + ((ph.days && ph.days.length) || 0); }, 0);
+        var nuevoPlan = {
+            id: planBase ? planBase.id : genIdPlan('plan'),
+            category: cat || (planBase ? planBase.category : 'general'),
+            title: String(parsed.title || (planBase && planBase.title) || (document.getElementById('pl-ai-borrador-titulo') || {}).value || 'Nuevo Plan Estratégico').trim(),
+            highlight: totalDiasFinal + (totalDiasFinal === 1 ? ' Día' : ' Días'),
+            subtitle: String(parsed.subtitle || (planBase && planBase.subtitle) || '').trim(),
+            startDate: formatearFechaISO(dIni),
+            rulesTitle: String(parsed.rulesTitle || (planBase && planBase.rulesTitle) || 'Reglas de Oro').trim(),
+            rules: Array.isArray(parsed.rules) && parsed.rules.length > 0 ? parsed.rules : (planBase && Array.isArray(planBase.rules) ? planBase.rules : []),
+            phases: phasesNorm,
+            bonusPhase: (parsed.bonusPhase && parsed.bonusPhase.title) ? {
+                id: 'post-meta',
+                phaseNumber: 'BONUS',
+                dateRange: String(parsed.bonusPhase.dateRange || 'Post-Meta'),
+                daysLabel: 'Post-Meta',
+                title: String(parsed.bonusPhase.title),
+                shortSummary: String(parsed.bonusPhase.shortSummary || ''),
+                measurableGoal: String(parsed.bonusPhase.measurableGoal || ''),
+                footerTag: String(parsed.bonusPhase.footerTag || '✨ Continuidad'),
+                accent: 'violet',
+                actions: (Array.isArray(parsed.bonusPhase.actions) ? parsed.bonusPhase.actions : []).map(function(a, ai) {
+                    return { id: 'fb-a' + (ai + 1), text: typeof a === 'string' ? a : String((a && a.text) || '') };
+                }),
+                tips: String(parsed.bonusPhase.tips || ''),
+                days: []
+            } : (planBase ? (planBase.bonusPhase || null) : null),
+            puntosClave: (PLANES_UI.aiPuntos || []).slice(),
+            consejeroHistorial: (PLANES_UI.aiMessages || []).slice(-40),
+            completedDays: {},
+            completedActions: {},
+            createdAt: planBase ? (planBase.createdAt || Date.now()) : Date.now(),
+            updatedAt: Date.now()
+        };
+
+        normalizarYRecalcularFechasPlan(nuevoPlan, nuevoPlan.startDate);
+        if (planBase) {
+            preservarProgresoCompletadoEnPlan(planBase, nuevoPlan);
+        }
+        return nuevoPlan;
+    }
+
+    function aplicarActualizacionDirectaConsejero(parsedPlan) {
+        if (!parsedPlan || !Array.isArray(parsedPlan.phases) || parsedPlan.phases.length === 0) return null;
+        var planBase = obtenerPlanActivo();
+        if (!planBase) return null;
+
+        var ini = (document.getElementById('pl-ai-fecha-inicio') || {}).value || planBase.startDate || hoyISOPlanes();
+        var fin = (document.getElementById('pl-ai-fecha-fin') || {}).value || planBase.endDate || '';
+        var cat = (document.getElementById('pl-ai-categoria') || {}).value || planBase.category || 'general';
+        var dIni = parseISOFechaLocal(ini) || parseISOFechaLocal(hoyISOPlanes());
+        var dFin = parseISOFechaLocal(fin);
+        var diasCalc = (dIni && dFin && dFin >= dIni) ? (Math.round((dFin - dIni) / 86400000) + 1) : null;
+        var diasParsed = parsedPlan.phases.reduce(function(acc, p) { return acc + (Array.isArray(p.days) ? p.days.length : 0); }, 0);
+        var diasObj = (diasParsed >= 1 && diasParsed <= 60) ? diasParsed : (diasCalc || 7);
+
+        var actualizado = construirPlanNormalizadoDesdeJson(parsedPlan, planBase, dIni, diasObj, cat);
+        var idx = APP_STATE.planes.findIndex(function(p) { return p && p.id === planBase.id; });
+        if (idx !== -1) {
+            APP_STATE.planes[idx] = actualizado;
+        }
+        // Actualizar fecha límite en los inputs si cambió la duración
+        var finEl = document.getElementById('pl-ai-fecha-fin');
+        if (finEl && actualizado.endDate) finEl.value = actualizado.endDate;
+
+        guardarPlanes();
+        renderizarVistaPlanes();
+        return actualizado;
     }
 
     function extraerYGuardarPuntosDeRespuesta(rawResp) {
@@ -1722,6 +2042,15 @@
         return textoLimpio;
     }
 
+    function extraerBloquePlanActualizado(rawResp) {
+        var texto = String(rawResp || '');
+        var match = texto.match(/\[PLAN_ACTUALIZADO\]([\s\S]*?)\[\/PLAN_ACTUALIZADO\]/i);
+        if (!match || !match[1]) return { texto: texto, parsedPlan: null };
+        var parsed = repararYParsearJsonPlan(match[1]);
+        var limpio = texto.replace(match[0], '').trim();
+        return { texto: limpio, parsedPlan: parsed };
+    }
+
     async function enviarMensajeIAPlanes() {
         var inputEl = document.getElementById('pl-ai-input');
         var texto = inputEl ? inputEl.value.trim() : '';
@@ -1733,27 +2062,77 @@
         sincronizarBorradorActualEnEstado();
         renderizarModalIAPlanes();
 
-        var sys = 'Eres el Arquitecto Estratégico de Planes de Sistema Monarca. ' +
-            'Tu objetivo es entrevistar al usuario para que NO se le escape ningún detalle antes de generar el diagrama de flujo.\n' +
-            'Formato de respuesta OBLIGATORIO:\n' +
-            '1) Responde en máximo 110 palabras: resume brevemente lo entendido y haz 2 a 4 preguntas muy concretas sobre lo que falta definir (tiempo diario, recursos, restricciones, entregables o presupuesto).\n' +
-            '2) Al final de tu respuesta, agrega SIEMPRE un bloque con los puntos nuevos concretos que el usuario acaba de aportar (1 punto corto por línea, máximo 5 puntos nuevos):\n' +
-            '[PUNTOS]\n- Punto concreto 1\n- Punto concreto 2\n[/PUNTOS]';
+        var isEdit = PLANES_UI.aiMode === 'edit' && !!obtenerPlanActivo();
+        var sys = '';
+        var maxTok = 1024;
+
+        if (isEdit) {
+            maxTok = PLANES_UI.aiAutoUpdate ? 6144 : 1536;
+            sys = 'Eres el Consejero Estratégico en Tiempo Real de Sistema Monarca. ' +
+                'Acompañas al usuario mientras ejecuta su plan activo, escuchas lo que está sucediendo (obstáculos, cambios de horario, bloqueos, avances) y adaptas la estrategia con precisión.\n' +
+                'Formato de respuesta OBLIGATORIO:\n' +
+                '1) Responde como consejero claro y directo (máx 130 palabras): valida lo que pasó, dale el mejor consejo práctico y explica qué se ajustó en las acciones futuras.\n' +
+                '2) Agrega SIEMPRE un bloque con los puntos nuevos, restricciones o reglas que el usuario acaba de revelar (ej: "No permite videollamada en BDV, requiere ir presencial", "Agrupar todas las diligencias presenciales en un solo día específico"):\n' +
+                '[PUNTOS]\n- Punto concreto 1\n- Punto concreto 2\n[/PUNTOS]\n';
+
+            if (PLANES_UI.aiAutoUpdate) {
+                sys += '3) SI la situación del usuario requiere modificar, reagrupar o reprogramar fases, acciones o días futuros del plan, agrega AL FINAL el bloque con el JSON completo actualizado del plan:\n' +
+                    '[PLAN_ACTUALIZADO]\n{"title":"...","subtitle":"...","phases":[{"id":"fase-1","title":"...","shortSummary":"...","measurableGoal":"...","accent":"blue","actions":[{"id":"fase-1-a1","text":"..."}],"tips":"...","days":[{"id":"d1","task":"..."}]}]}\n[/PLAN_ACTUALIZADO]\n' +
+                    'REGLAS CRÍTICAS AL EDITAR EL PLAN:\n' +
+                    '- CONSERVA INTACTOS (mismo id y texto) todos los días y acciones marcados como "estado":"COMPLETADO" o "COMPLETADA".\n' +
+                    '- Reorganiza y optimiza SOLO las acciones y días marcados como "PENDIENTE" integrando TODOS los PUNTOS A TOMAR EN CUENTA.\n' +
+                    '- Mantén tareas cortas (máx 15 palabras por día) y JSON válido sin saltos de línea dentro de strings.\n' +
+                    '- Si el usuario solo hace una pregunta rápida sin pedir ni requerir cambios al plan, puedes omitir [PLAN_ACTUALIZADO].';
+            }
+        } else {
+            sys = 'Eres el Arquitecto Estratégico de Planes de Sistema Monarca. ' +
+                'Tu objetivo es entrevistar al usuario para que NO se le escape ningún detalle antes de generar el diagrama de flujo.\n' +
+                'Formato de respuesta OBLIGATORIO:\n' +
+                '1) Responde en máximo 110 palabras: resume brevemente lo entendido y haz 2 a 4 preguntas muy concretas sobre lo que falta definir (tiempo diario, recursos, restricciones, entregables o presupuesto).\n' +
+                '2) Al final de tu respuesta, agrega SIEMPRE un bloque con los puntos nuevos concretos que el usuario acaba de aportar (1 punto corto por línea, máximo 5 puntos nuevos):\n' +
+                '[PUNTOS]\n- Punto concreto 1\n- Punto concreto 2\n[/PUNTOS]';
+        }
 
         try {
-            var resp = await llamarGeminiPlanes(sys, construirResumenConversacionIA(), 1024);
-            var visible = extraerYGuardarPuntosDeRespuesta(resp);
-            // Si la IA no devolvió el bloque [PUNTOS], guardar al menos un resumen corto del mensaje del usuario
+            var resp = await llamarGeminiPlanes(sys, construirResumenConversacionIA(), maxTok);
+            var extrPlan = extraerBloquePlanActualizado(resp);
+            var visible = extraerYGuardarPuntosDeRespuesta(extrPlan.texto);
+
+            // Si la IA no devolvió el bloque [PUNTOS], guardar un resumen corto del aporte del usuario
             if (resp.indexOf('[PUNTOS]') === -1 && texto.length >= 6) {
-                var resumenLocal = texto.replace(/\s+/g, ' ').trim().slice(0, 90);
-                if (PLANES_UI.aiPuntos.indexOf(resumenLocal) === -1) PLANES_UI.aiPuntos.push(resumenLocal);
+                var resumenLocal = texto.replace(/\s+/g, ' ').trim().slice(0, 95);
+                var yaExiste = PLANES_UI.aiPuntos.some(function(p) { return p.toLowerCase() === resumenLocal.toLowerCase(); });
+                if (!yaExiste) PLANES_UI.aiPuntos.push(resumenLocal);
             }
-            PLANES_UI.aiMessages.push({ role: 'assistant', text: visible || 'Anotado en tus puntos clave. Cuando quieras, pulsa ⚡ Generar Diagrama del Plan.' });
+
+            var planActualizado = null;
+            if (isEdit && extrPlan.parsedPlan) {
+                planActualizado = aplicarActualizacionDirectaConsejero(extrPlan.parsedPlan);
+            }
+
+            var msgObj = {
+                role: 'assistant',
+                text: visible || (planActualizado ? 'Listo, actualicé tu plan con los nuevos puntos clave.' : 'Anotado en tus puntos clave.')
+            };
+            if (planActualizado) {
+                var totalDUp = (planActualizado.phases || []).reduce(function(a, p) { return a + ((p.days && p.days.length) || 0); }, 0);
+                msgObj.planUpdated = true;
+                msgObj.planUpdateNote = (planActualizado.phases || []).length + ' fases · ' + totalDUp + ' días';
+                if (typeof mostrarToastMonarca === 'function') {
+                    mostrarToastMonarca('⚡ Plan actualizado en tiempo real por tu Consejero IA');
+                }
+            }
+            PLANES_UI.aiMessages.push(msgObj);
         } catch (err) {
-            // Igual guardar el aporte del usuario como punto para que no se pierda
-            var fallbackPt = texto.replace(/\s+/g, ' ').trim().slice(0, 90);
-            if (fallbackPt && PLANES_UI.aiPuntos.indexOf(fallbackPt) === -1) PLANES_UI.aiPuntos.push(fallbackPt);
-            PLANES_UI.aiMessages.push({ role: 'assistant', text: '⚠️ ' + (err && err.message ? err.message : 'Error de conexión con Gemini.') + '\n\nTu aporte quedó guardado en **Borradores** y en los **Puntos a tomar en cuenta**.' });
+            var fallbackPt = texto.replace(/\s+/g, ' ').trim().slice(0, 95);
+            if (fallbackPt && !PLANES_UI.aiPuntos.some(function(p) { return p.toLowerCase() === fallbackPt.toLowerCase(); })) {
+                PLANES_UI.aiPuntos.push(fallbackPt);
+            }
+            var destinoTxt = isEdit ? 'los **Puntos a tomar en cuenta** de este plan' : '**Borradores** y en los **Puntos a tomar en cuenta**';
+            PLANES_UI.aiMessages.push({
+                role: 'assistant',
+                text: '⚠️ ' + (err && err.message ? err.message : 'Error de conexión con Gemini.') + '\n\nTu aporte quedó guardado en ' + destinoTxt + '.'
+            });
         } finally {
             PLANES_UI.aiLoading = false;
             sincronizarBorradorActualEnEstado();
@@ -1871,7 +2250,8 @@
             '1) Usa entre 3 y 7 fases lógicas. Penúltima fase con accent "amber", última fase con accent "emerald".\n' +
             '2) En `days` devuelve un arreglo de strings cortos (máx 14 palabras por día) cuya suma TOTAL en todas las fases sea EXACTAMENTE ' + diasObjetivo + ' días.\n' +
             '3) Incluye 2 a 4 reglas de oro muy útiles en `rules`.\n' +
-            '4) NO incluyas saltos de línea dentro de strings JSON ni comentarios.';
+            '4) NO incluyas saltos de línea dentro de strings JSON ni comentarios.' +
+            (PLANES_UI.aiMode === 'edit' ? '\n5) En el PLAN ACTIVO EN CURSO, CONSERVA INTACTOS los días y acciones con estado COMPLETADO/COMPLETADA y reorganiza SOLO las acciones y días PENDIENTES aplicando TODOS los PUNTOS A TOMAR EN CUENTA.' : '');
 
         try {
             var raw = await llamarGeminiPlanes(sys, construirResumenConversacionIA() + '\n\nDEVUELVE AHORA SOLO EL JSON DEL PLAN DE ' + diasObjetivo + ' DÍAS.', 8192);
@@ -1882,64 +2262,11 @@
             }
 
             var planBase = (PLANES_UI.aiMode === 'edit' && obtenerPlanActivo()) ? obtenerPlanActivo() : null;
-            var phasesNorm = parsed.phases.map(function(p, i) {
-                var pid = 'fase-' + (i + 1);
-                return {
-                    id: pid,
-                    phaseNumber: i + 1,
-                    title: String(p.title || ('Fase ' + (i + 1))).trim(),
-                    shortSummary: String(p.shortSummary || '').trim(),
-                    measurableGoal: String(p.measurableGoal || '').trim(),
-                    accent: p.accent || (i === parsed.phases.length - 1 ? 'emerald' : 'blue'),
-                    actions: (Array.isArray(p.actions) ? p.actions : []).map(function(a, ai) {
-                        return { id: pid + '-a' + (ai + 1), text: typeof a === 'string' ? a : String((a && a.text) || '') };
-                    }).filter(function(a) { return a.text.trim(); }),
-                    tips: String(p.tips || '').trim(),
-                    days: (Array.isArray(p.days) ? p.days : []).map(function(dy) {
-                        return { task: typeof dy === 'string' ? dy : String((dy && dy.task) || 'Avance programado') };
-                    }).filter(function(d) { return d.task.trim(); })
-                };
-            });
-
-            ajustarDiasAlObjetivo(phasesNorm, diasObjetivo);
-
-            var nuevoPlan = {
-                id: planBase ? planBase.id : genIdPlan('plan'),
-                category: cat,
-                title: String(parsed.title || (document.getElementById('pl-ai-borrador-titulo') || {}).value || 'Nuevo Plan Estratégico').trim(),
-                highlight: diasObjetivo + (diasObjetivo === 1 ? ' Día' : ' Días'),
-                subtitle: String(parsed.subtitle || '').trim(),
-                startDate: formatearFechaISO(dIni),
-                rulesTitle: String(parsed.rulesTitle || 'Reglas de Oro').trim(),
-                rules: Array.isArray(parsed.rules) ? parsed.rules : [],
-                phases: phasesNorm,
-                bonusPhase: (parsed.bonusPhase && parsed.bonusPhase.title) ? {
-                    id: 'post-meta',
-                    phaseNumber: 'BONUS',
-                    dateRange: String(parsed.bonusPhase.dateRange || 'Post-Meta'),
-                    daysLabel: 'Post-Meta',
-                    title: String(parsed.bonusPhase.title),
-                    shortSummary: String(parsed.bonusPhase.shortSummary || ''),
-                    measurableGoal: String(parsed.bonusPhase.measurableGoal || ''),
-                    footerTag: String(parsed.bonusPhase.footerTag || '✨ Continuidad'),
-                    accent: 'violet',
-                    actions: (Array.isArray(parsed.bonusPhase.actions) ? parsed.bonusPhase.actions : []).map(function(a, ai) {
-                        return { id: 'fb-a' + (ai + 1), text: typeof a === 'string' ? a : String((a && a.text) || '') };
-                    }),
-                    tips: String(parsed.bonusPhase.tips || ''),
-                    days: []
-                } : null,
-                completedDays: planBase ? Object.assign({}, planBase.completedDays || {}) : {},
-                completedActions: planBase ? Object.assign({}, planBase.completedActions || {}) : {},
-                createdAt: planBase ? (planBase.createdAt || Date.now()) : Date.now(),
-                updatedAt: Date.now()
-            };
-
-            normalizarYRecalcularFechasPlan(nuevoPlan, nuevoPlan.startDate);
+            var nuevoPlan = construirPlanNormalizadoDesdeJson(parsed, planBase, dIni, diasObjetivo, cat);
             PLANES_UI.aiGeneratedPlan = nuevoPlan;
             PLANES_UI.aiMessages.push({
                 role: 'assistant',
-                text: '¡Listo! Armé **"' + nuevoPlan.title + '"** con **' + nuevoPlan.phases.length + ' fases** y **' + diasObjetivo + ' días exactos** con tus puntos clave. Pulsa el botón verde abajo para guardarlo.'
+                text: '¡Listo! Armé **"' + nuevoPlan.title + '"** con **' + nuevoPlan.phases.length + ' fases** y **' + diasObjetivo + ' días exactos** integrando tus puntos clave' + (planBase ? ' y conservando tu progreso completado' : '') + '. Pulsa el botón verde abajo para aplicarlo.'
             });
         } catch (err) {
             PLANES_UI.aiMessages.push({
@@ -1957,6 +2284,8 @@
         if (!PLANES_UI.aiGeneratedPlan) return;
         asegurarEstadoPlanes();
         var planListo = PLANES_UI.aiGeneratedPlan;
+        planListo.puntosClave = (PLANES_UI.aiPuntos || []).slice();
+        planListo.consejeroHistorial = (PLANES_UI.aiMessages || []).slice(-40);
 
         var idxExist = APP_STATE.planes.findIndex(function(p) { return p && p.id === planListo.id; });
         if (idxExist !== -1) {
@@ -2166,6 +2495,9 @@
     window.agregarPuntoManualBorrador = agregarPuntoManualBorrador;
     window.quitarPuntoBorrador = quitarPuntoBorrador;
     window.togglePanelPuntosIA = togglePanelPuntosIA;
+    window.toggleMetaIAPlanes = toggleMetaIAPlanes;
+    window.toggleAutoUpdateConsejeroIA = toggleAutoUpdateConsejeroIA;
+    window.limpiarHistorialConsejeroIA = limpiarHistorialConsejeroIA;
     window.guardarBorradorYSalir = guardarBorradorYSalir;
     window.sincronizarBorradorActualEnEstado = sincronizarBorradorActualEnEstado;
     window.abrirModalPlanManual = abrirModalPlanManual;

@@ -1,5 +1,5 @@
 {
-  "version": "12.12",
+  "version": "12.13",
   "fecha": "2026-12-17",
-  "resumen": "Detector Certificado de Corte de Luz / Internet y Alerta al Teléfono (v12.12): Auto-PC monitorea cada 15s la corriente AC y la conectividad, emite evento instantáneo 'power_lost'/'power_restored' por MQTT si la laptop pasa a batería, y Emily en el teléfono notifica con vibración si se confirma corte de luz o si la PC enchufada deja de responder súbitamente (>95s sin apagado voluntario), mientras Auto-PC apaga la laptop sola tras 5 min sin internet."
+  "resumen": "Consejero Estratégico IA en Tiempo Real en Planes (v12.13): corrige el error Failed to fetch en Gemini (Interactions sin campos inválidos + fallback automático a generateContent), corrige el espacio vacío al colapsar Puntos en móvil, persiste Puntos Clave e historial del Consejero en cada plan activo, y actualiza automáticamente fases y acciones futuras mientras conversas conservando todo tu progreso completado."
 }
