@@ -1,5 +1,5 @@
 {
-  "version": "12.25",
+  "version": "12.26",
   "fecha": "2026-12-17",
-  "resumen": "Hotfix crítico en vista Auto-PC · Antigravity (v12.25): corrige ReferenceError (tel -> telPc) en renderizarContenidoModoProgramacionAutoPCPerfil que dejaba el panel atascado en 'Cargando monitoreo en vivo de Auto-PC...' y blinda el renderizado de cada tarjeta."
+  "resumen": "Krece Oro ($70 · Hasta 3+ cuotas cada 15 días) (v12.26): selector rápido de cuotas (1, 2, ⭐ 3 o personalizado), campo editable 'Total a pagar ($)' que divide automáticamente el monto exacto entre las cuotas separadas cada 15 días con comisión por defecto de $1/cuota y vista previa del calendario de cuotas."
 }

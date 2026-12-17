@@ -10326,24 +10326,33 @@ function abrirModalOperacionKrece(tarjetaId, modo) {
                 <label for="krece-op-titulo">Descripción:</label>
                 <input type="text" id="krece-op-titulo" class="modal-input" value="${esRetiro ? 'Krece · Préstamo personal' : 'Krece · Compra / Préstamo'}">
             </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <div class="modal-form-group">
-                    <label for="krece-op-capital">${esRetiro ? 'Monto a retirar ($):' : 'Capital usado ($):'}</label>
-                    <input type="number" id="krece-op-capital" class="modal-input" min="0.5" step="0.01" placeholder="Ej: 10" oninput="window._actualizarPreviewOpKrece()">
-                </div>
-                <div class="modal-form-group">
-                    <label for="krece-op-comision">Comisión ($):</label>
-                    <input type="number" id="krece-op-comision" class="modal-input" min="0" step="0.01" placeholder="Ej: 1" oninput="window._actualizarPreviewOpKrece(true)">
+            <div class="modal-form-group">
+                <label style="display:block; margin-bottom:5px;">Cuotas (separadas cada 15 días):</label>
+                <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin-bottom:8px;">
+                    <button type="button" class="krc-cuota-pill" data-c="1" onclick="window._setCuotasKreceOp(1)" style="padding:7px 4px; border-radius:9px; border:1px solid rgba(56,189,248,0.45); background:rgba(56,189,248,0.18); color:#e0f2fe; font-size:11.5px; font-weight:800; cursor:pointer;">1 cuota</button>
+                    <button type="button" class="krc-cuota-pill" data-c="2" onclick="window._setCuotasKreceOp(2)" style="padding:7px 4px; border-radius:9px; border:1px solid rgba(148,163,184,0.22); background:rgba(15,23,42,0.8); color:#94a3b8; font-size:11.5px; font-weight:800; cursor:pointer;">2 cuotas</button>
+                    <button type="button" class="krc-cuota-pill" data-c="3" onclick="window._setCuotasKreceOp(3)" style="padding:7px 4px; border-radius:9px; border:1px solid rgba(148,163,184,0.22); background:rgba(15,23,42,0.8); color:#94a3b8; font-size:11.5px; font-weight:800; cursor:pointer;">⭐ 3 cuotas</button>
+                    <input type="number" id="krece-op-cuotas" class="modal-input" min="1" max="12" value="1" style="margin:0; text-align:center; font-weight:800;" oninput="window._setCuotasKreceOp(this.value, true)">
                 </div>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                 <div class="modal-form-group">
-                    <label for="krece-op-fecha">Fecha límite de pago:</label>
-                    <input type="date" id="krece-op-fecha" class="modal-input" value="${fecha15Iso}">
+                    <label for="krece-op-capital">${esRetiro ? 'Capital a retirar ($):' : 'Capital usado ($):'}</label>
+                    <input type="number" id="krece-op-capital" class="modal-input" min="0.5" step="0.01" placeholder="Ej: 70" oninput="window._actualizarPreviewOpKrece('capital')">
                 </div>
                 <div class="modal-form-group">
-                    <label for="krece-op-cuotas">Cuotas:</label>
-                    <input type="number" id="krece-op-cuotas" class="modal-input" min="1" max="12" value="1">
+                    <label for="krece-op-total">Total a pagar ($):</label>
+                    <input type="number" id="krece-op-total" class="modal-input" min="0.5" step="0.01" placeholder="Ej: 73" oninput="window._actualizarPreviewOpKrece('total')">
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="modal-form-group">
+                    <label for="krece-op-comision">Comisión total ($):</label>
+                    <input type="number" id="krece-op-comision" class="modal-input" min="0" step="0.01" placeholder="Ej: 3 ($1/cuota)" oninput="window._actualizarPreviewOpKrece('comision')">
+                </div>
+                <div class="modal-form-group">
+                    <label for="krece-op-fecha">1ra cuota (luego c/15d):</label>
+                    <input type="date" id="krece-op-fecha" class="modal-input" value="${fecha15Iso}" onchange="window._actualizarPreviewOpKrece('fecha')">
                 </div>
             </div>
             ${esRetiro ? `
@@ -10354,8 +10363,8 @@ function abrirModalOperacionKrece(tarjetaId, modo) {
                     <option value="">No depositar en cuenta (solo registrar deuda)</option>
                 </select>
             </div>` : ''}
-            <div id="krece-op-preview" style="padding:8px 10px; border-radius:9px; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.2); font-size:11.5px; color:#cbd5e1;">
-                Ingresa el monto para ver el total a pagar (capital + comisión).
+            <div id="krece-op-preview" style="padding:9px 11px; border-radius:10px; background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.28); font-size:11.5px; color:#cbd5e1; line-height:1.48;">
+                Ingresa el capital o el total a pagar y elige 1, 2 o 3 cuotas para ver las fechas exactas cada 15 días.
             </div>`;
     }
 
@@ -10381,20 +10390,77 @@ function abrirModalOperacionKrece(tarjetaId, modo) {
     document.body.appendChild(overlay);
 }
 
-window._actualizarPreviewOpKrece = function(comisionManual) {
+window._setCuotasKreceOp = function(n, desdeInput) {
+    var num = Math.max(1, Math.min(12, parseInt(n, 10) || 1));
+    var inCuotas = document.getElementById('krece-op-cuotas');
+    if (inCuotas && !desdeInput) inCuotas.value = String(num);
+    var modal = document.getElementById('modal-krece-operacion');
+    if (modal) {
+        modal.querySelectorAll('.krc-cuota-pill').forEach(function(b) {
+            var act = Number(b.getAttribute('data-c')) === num;
+            b.style.borderColor = act ? 'rgba(56,189,248,0.55)' : 'rgba(148,163,184,0.22)';
+            b.style.background = act ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.8)';
+            b.style.color = act ? '#e0f2fe' : '#94a3b8';
+        });
+    }
+    window._actualizarPreviewOpKrece('cuotas');
+};
+
+window._actualizarPreviewOpKrece = function(origen) {
     var inCap = document.getElementById('krece-op-capital');
     var inCom = document.getElementById('krece-op-comision');
+    var inTot = document.getElementById('krece-op-total');
+    var inCuotas = document.getElementById('krece-op-cuotas');
+    var inFecha = document.getElementById('krece-op-fecha');
     var prev = document.getElementById('krece-op-preview');
     if (!inCap || !inCom || !prev) return;
+
+    var numC = Math.max(1, Math.min(12, parseInt(inCuotas ? inCuotas.value : '1', 10) || 1));
     var cap = Math.max(0, parseFloat(inCap.value) || 0);
-    if (!comisionManual && inCom.dataset.manual !== '1') {
-        inCom.value = cap > 0 ? String(Math.round(cap * 0.10 * 100) / 100) : '';
-    } else if (comisionManual) {
-        inCom.dataset.manual = '1';
-    }
     var com = Math.max(0, parseFloat(inCom.value) || 0);
-    var tot = Math.round((cap + com) * 100) / 100;
-    prev.innerHTML = 'Deuda a crear: <strong style="color:#f8fafc;">' + formatearUsdTarjeta(tot) + '</strong> (Capital: ' + formatearUsdTarjeta(cap) + ' + Comisión: ' + formatearUsdTarjeta(com) + '). Al pagarla se restablecen <strong style="color:#34d399;">+' + formatearUsdTarjeta(cap) + '</strong> a tu línea Krece.';
+    var tot = Math.max(0, parseFloat(inTot ? inTot.value : '0') || 0);
+
+    if (origen === 'total') {
+        inCom.dataset.manual = '1';
+        if (cap <= 0 && tot > 0) {
+            cap = tot;
+            inCap.value = String(Math.round(cap * 100) / 100);
+        }
+        com = Math.max(0, Math.round((tot - cap) * 100) / 100);
+        inCom.value = String(com);
+    } else if (origen === 'comision') {
+        inCom.dataset.manual = '1';
+        tot = Math.round((cap + com) * 100) / 100;
+        if (inTot) inTot.value = tot > 0 ? String(tot) : '';
+    } else {
+        // Por defecto $1 de comisión por cuota (editable libremente)
+        if (inCom.dataset.manual !== '1') {
+            com = cap > 0 ? numC : 0;
+            inCom.value = cap > 0 ? String(com) : '';
+        }
+        tot = Math.round((cap + com) * 100) / 100;
+        if (inTot) inTot.value = tot > 0 ? String(tot) : '';
+    }
+
+    if (tot <= 0) {
+        prev.innerHTML = 'Ingresa el capital o el total a pagar y elige 1, 2 o 3 cuotas para ver las fechas exactas cada 15 días.';
+        return;
+    }
+
+    var cuotaBase = Math.round((tot / numC) * 100) / 100;
+    var fechaStr = inFecha ? inFecha.value : '';
+    var baseDt = fechaStr ? new Date(fechaStr + 'T00:00:00') : new Date(Date.now() + 15 * 86400000);
+    var lineasC = [];
+    for (var i = 0; i < numC; i++) {
+        var dtC = new Date(baseDt.getTime() + i * 15 * 86400000);
+        var mC = (i === numC - 1) ? Math.round((tot - cuotaBase * (numC - 1)) * 100) / 100 : cuotaBase;
+        var fTxt = dtC.toLocaleDateString('es-VE', { day: '2-digit', month: 'short' });
+        lineasC.push('<span>• Cuota ' + (i + 1) + '/' + numC + ': <strong style="color:#f8fafc;">' + formatearUsdTarjeta(mC) + '</strong> (' + fTxt + ')</span>');
+    }
+
+    prev.innerHTML = 'Total a pagar: <strong style="color:#fcd34d;">' + formatearUsdTarjeta(tot) + '</strong> (Capital: ' + formatearUsdTarjeta(cap) + ' + Comisión: ' + formatearUsdTarjeta(com) + ')' +
+        '<div style="display:flex; flex-direction:column; gap:2px; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(148,163,184,0.2);">' + lineasC.join('') + '</div>' +
+        '<div style="margin-top:5px; font-size:10.5px; color:#6ee7b7;">Al ir pagando cada cuota se restablece tu línea Krece (+' + formatearUsdTarjeta(cap) + ').</div>';
 };
 
 function confirmarOperacionKrece(tarjetaId, modoOp) {
@@ -10424,12 +10490,16 @@ function confirmarOperacionKrece(tarjetaId, modoOp) {
     var ks = calcularEstadoKreceTarjeta(tarjeta);
     var titulo = (document.getElementById('krece-op-titulo') || {}).value || 'Krece · Préstamo personal';
     var cap = Math.round((parseFloat((document.getElementById('krece-op-capital') || {}).value) || 0) * 100) / 100;
+    var totInput = Math.round((parseFloat((document.getElementById('krece-op-total') || {}).value) || 0) * 100) / 100;
     var com = Math.round((parseFloat((document.getElementById('krece-op-comision') || {}).value) || 0) * 100) / 100;
     var fechaStr = (document.getElementById('krece-op-fecha') || {}).value || '';
     var numCuotas = Math.max(1, Math.min(12, parseInt((document.getElementById('krece-op-cuotas') || {}).value, 10) || 1));
 
+    if (cap <= 0 && totInput > 0) {
+        cap = Math.max(0, Math.round((totInput - com) * 100) / 100);
+    }
     if (cap <= 0) {
-        alert('Ingresa un monto de capital válido.');
+        alert('Ingresa un monto de capital o total válido.');
         return;
     }
     if (modoOp === 'retiro' && cap > ks.disponible + 0.009) {
@@ -10437,7 +10507,8 @@ function confirmarOperacionKrece(tarjetaId, modoOp) {
         return;
     }
 
-    var totalPagar = Math.round((cap + com) * 100) / 100;
+    var totalPagar = (totInput > 0 && totInput >= cap) ? totInput : Math.round((cap + com) * 100) / 100;
+    com = Math.max(0, Math.round((totalPagar - cap) * 100) / 100);
     var montoCuota = Math.round((totalPagar / numCuotas) * 100) / 100;
     var baseDt = fechaStr ? new Date(fechaStr + 'T00:00:00') : new Date(Date.now() + 15 * 86400000);
     var cuotasArr = [];
