@@ -1,5 +1,5 @@
 {
-  "version": "12.17",
+  "version": "12.18",
   "fecha": "2026-12-17",
-  "resumen": "Consejero IA de Alta Precisión + Enfoque de Hoy en Planes (v12.17): elimina contradicciones al editar planes (borra métodos descartados y agrupa salidas en un solo día hábil real Lunes–Viernes), sincroniza acciones y días, agrega calendario con días de semana y memoria cruzada de otros planes, elimina prefijos duplicados 'Fase 1: Fase 1:' y suma la tarjeta '🎯 Tu Enfoque de Hoy' con recordatorio diario."
+  "resumen": "Captura Rápida Finanzas v12.18 (Ahora · Por pagar/cobrar · Pendientes): interfaz más limpia sin controles duplicados, opción de registrar deudas/pagos y cobros futuros con fecha y recordatorio automático sin debitar aún, y pestaña de Pagos/Cobros Pendientes para seleccionar uno, ingresar el monto real pagado o cobrado, debitar/acreditar la tarjeta y marcarlo como hecho."
 }

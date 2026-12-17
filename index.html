@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.17">
+    <link rel="stylesheet" href="style.css?v=12.18">
 </head>
 <body>
 
@@ -7077,9 +7077,26 @@
                         <input type="hidden" id="asistente-fin-moneda" value="VES">
                     </div>
 
+                    <!-- Modo de operación: Ahora | Programar futuro | Liquidar pendiente -->
+                    <div class="asistente-fin-submode-bar" role="tablist" aria-label="Modo financiero">
+                        <button type="button" id="btn-asist-modo-ahora" class="asistente-submode-btn is-active" onclick="seleccionarModoOperacionAsistenteFinanza('ahora')">⚡ Ahora</button>
+                        <button type="button" id="btn-asist-modo-programar" class="asistente-submode-btn" onclick="seleccionarModoOperacionAsistenteFinanza('programar')">📅 Por pagar</button>
+                        <button type="button" id="btn-asist-modo-pendientes" class="asistente-submode-btn" onclick="seleccionarModoOperacionAsistenteFinanza('pendientes')">🧾 Pendientes <span id="asist-pend-count-badge" class="asist-pend-badge">0</span></button>
+                    </div>
+                    <input type="hidden" id="asistente-fin-modo-op" value="ahora">
+
+                    <!-- Panel de selección de Pagos / Cobros Pendientes -->
+                    <div id="asistente-fin-pendientes-panel" class="asistente-pendientes-panel" style="display: none;">
+                        <div class="asistente-pendientes-head">
+                            <span id="asistente-fin-pendientes-titulo">🧾 Selecciona un pago pendiente</span>
+                            <span id="asistente-fin-pendientes-hint" class="asistente-pendientes-hint">Luego ajusta el monto real</span>
+                        </div>
+                        <div id="asistente-fin-pendientes-lista" class="asistente-pendientes-lista"></div>
+                    </div>
+
                     <div id="asistente-fin-hero-card" class="asistente-hero-card">
                         <div class="asistente-hero-top">
-                            <label for="asistente-fin-monto" class="asistente-hero-lbl">Monto</label>
+                            <label id="lbl-asistente-fin-monto" for="asistente-fin-monto" class="asistente-hero-lbl">Monto</label>
                             <div class="asistente-rate-chip-wrap">
                                 <label for="asistente-fin-tasa-tipo" class="asistente-rate-lbl">Tasa</label>
                                 <select id="asistente-fin-tasa-tipo" class="finanzas-input-clean asistente-fin-tasa-sel" onchange="alCambiarMontoAsistenteFinanza()" title="Tasa de cambio">
@@ -7096,15 +7113,36 @@
                         <div id="asistente-fin-conv-preview" class="fin-conv-preview asistente-conv-preview" style="display: none;"></div>
                     </div>
 
-                    <div class="asistente-field-group">
+                    <div id="asistente-fin-concepto-wrap" class="asistente-field-group">
                         <label for="asistente-fin-concepto" class="asistente-field-lbl">Concepto</label>
-                        <input type="text" id="asistente-fin-concepto" class="finanzas-input-clean asistente-fin-text-input" placeholder="Ej: Comida, Almuerzo, Mercado..." enterkeyhint="done" oninput="alCambiarConceptoAsistenteFinanza(this.value)">
-                        <div id="asistente-fin-quick-concepts" class="asistente-quick-chips-row asistente-quick-concepts-grid">
+                        <input type="text" id="asistente-fin-concepto" class="finanzas-input-clean asistente-fin-text-input" placeholder="Ej: Brownies a amiga, Almuerzo, Gasolina..." enterkeyhint="done" oninput="alCambiarConceptoAsistenteFinanza(this.value)">
+                        <div id="asistente-fin-quick-concepts" class="asistente-quick-chips-row asistente-quick-concepts-scroll">
                             <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Comida', 'Alimentación')">🍔 Comida</button>
                             <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Desayuno / Café', 'Alimentación')">🥐 Desayuno</button>
                             <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Compras / Mercado', 'Alimentación')">🛒 Mercado</button>
                             <button type="button" class="asistente-quick-chip" onclick="aplicarAtajoConceptoAsistenteFinanza('Gasolina', 'Moto & Transporte')">⛽ Gasolina</button>
                         </div>
+                    </div>
+
+                    <!-- Bloque de fecha y recordatorio para pagos/cobros programados -->
+                    <div id="asistente-fin-programar-wrap" class="asistente-fin-card-box is-schedule" style="display: none;">
+                        <div class="asistente-card-box-head">
+                            <span id="lbl-asistente-fin-prog-titulo" class="asistente-field-lbl" style="color: #fcd34d; margin-bottom: 0;">📅 Cuándo pagar / recordar</span>
+                        </div>
+                        <div class="asistente-prog-grid">
+                            <div>
+                                <label for="asistente-fin-prog-fecha" class="asistente-mini-lbl">Fecha límite</label>
+                                <input type="date" id="asistente-fin-prog-fecha" class="finanzas-input-clean asistente-prog-input">
+                            </div>
+                            <div>
+                                <label for="asistente-fin-prog-hora" class="asistente-mini-lbl">Hora aviso</label>
+                                <input type="time" id="asistente-fin-prog-hora" class="finanzas-input-clean asistente-prog-input">
+                            </div>
+                        </div>
+                        <label class="asistente-check-inline" for="asistente-fin-prog-recordar">
+                            <input type="checkbox" id="asistente-fin-prog-recordar" checked>
+                            <span>🔔 Crear recordatorio automático para que no se me olvide</span>
+                        </label>
                     </div>
 
                     <div id="asistente-fin-tarjeta-wrap" class="asistente-fin-card-box">
@@ -7125,13 +7163,13 @@
                     <div id="asistente-fin-extra-gasto">
                         <div class="asistente-field-group">
                             <label for="asistente-fin-categoria" class="asistente-field-lbl">Categoría del Gasto</label>
-                            <div id="asistente-fin-cat-chips" class="asistente-quick-chips-row" style="margin-top: 0; margin-bottom: 8px;"></div>
-                            <select id="asistente-fin-categoria" class="finanzas-input-clean asistente-fin-select-full asistente-custom-select" onchange="alCambiarCategoriaAsistenteFinanza(true)">
+                            <div id="asistente-fin-cat-chips" class="asistente-quick-chips-row asistente-cat-chips-scroll" style="margin-top: 0; margin-bottom: 4px;"></div>
+                            <select id="asistente-fin-categoria" class="visually-hidden" tabindex="-1" aria-hidden="true" onchange="alCambiarCategoriaAsistenteFinanza(true)">
                                 <!-- Poblado dinámicamente con categorías del usuario -->
                             </select>
                         </div>
                         <div class="asistente-field-group" style="margin-bottom: 4px;">
-                            <label for="asistente-fin-pilar" class="asistente-field-lbl">Pilar de la Regla 50 / 40 / 10</label>
+                            <label for="asistente-fin-pilar" class="asistente-field-lbl">Pilar 50 / 40 / 10</label>
                             <select id="asistente-fin-pilar" class="finanzas-input-clean asistente-fin-select-full asistente-custom-select">
                                 <option value="gastos">🏠 40% Gastos Fijos y Necesidades</option>
                                 <option value="inversion">🚀 50% Inversión y Multiplicación</option>
@@ -9144,34 +9182,34 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.17"></script>
-    <script src="js/permisos.js?v=12.17"></script>
-    <script src="js/perfil.js?v=12.17"></script>
-    <script src="js/progresion.js?v=12.17"></script>
-    <script src="js/estado-personal.js?v=12.17"></script>
-    <script src="js/finanzas.js?v=12.17"></script>
-    <script src="js/ideas.js?v=12.17"></script>
-    <script src="js/estudio.js?v=12.17"></script>
-    <script src="js/mqtt-autopc.js?v=12.17"></script>
-    <script src="js/dinamicas.js?v=12.17"></script>
-    <script src="js/helados.js?v=12.17"></script>
-    <script src="js/trading.js?v=12.17"></script>
-    <script src="js/calendario.js?v=12.17"></script>
-    <script src="js/inventario.js?v=12.17"></script>
-    <script src="js/reproductor.js?v=12.17"></script>
-    <script src="js/ia-monarca-tools.js?v=12.17"></script>
-    <script src="js/ia.js?v=12.17"></script>
-    <script src="js/planes.js?v=12.17"></script>
-    <script src="js/jarvis-voz.js?v=12.17"></script>
+    <script src="js/core.js?v=12.18"></script>
+    <script src="js/permisos.js?v=12.18"></script>
+    <script src="js/perfil.js?v=12.18"></script>
+    <script src="js/progresion.js?v=12.18"></script>
+    <script src="js/estado-personal.js?v=12.18"></script>
+    <script src="js/finanzas.js?v=12.18"></script>
+    <script src="js/ideas.js?v=12.18"></script>
+    <script src="js/estudio.js?v=12.18"></script>
+    <script src="js/mqtt-autopc.js?v=12.18"></script>
+    <script src="js/dinamicas.js?v=12.18"></script>
+    <script src="js/helados.js?v=12.18"></script>
+    <script src="js/trading.js?v=12.18"></script>
+    <script src="js/calendario.js?v=12.18"></script>
+    <script src="js/inventario.js?v=12.18"></script>
+    <script src="js/reproductor.js?v=12.18"></script>
+    <script src="js/ia-monarca-tools.js?v=12.18"></script>
+    <script src="js/ia.js?v=12.18"></script>
+    <script src="js/planes.js?v=12.18"></script>
+    <script src="js/jarvis-voz.js?v=12.18"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.17"></script>
+    <script type="module" src="js/firebase-config.js?v=12.18"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.17')
+                navigator.serviceWorker.register('sw.js?v=12.18')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

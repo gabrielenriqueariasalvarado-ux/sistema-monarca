@@ -1164,6 +1164,8 @@ function restarExp(cantidad) {
 var TAB_ASISTENTE_ACTIVO = 'finanza';
 var MONARCA_ASISTENTE_FIN_PREFS_KEY = 'monarca_asistente_fin_prefs';
 var MONARCA_ASISTENTE_CAT_MANUAL = false;
+var MONARCA_ASISTENTE_FIN_MODO_OP = 'ahora'; // 'ahora' | 'programar' | 'pendientes'
+var MONARCA_ASISTENTE_PEND_SEL = null;       // { fuente: 'gasto'|'compra'|'ingreso', id: '...' }
 
 function _obtenerPrefsAsistenteFinanza() {
     var def = { moneda: 'VES', tasaTipo: 'bcv', tarjetaId: '' };
@@ -1457,6 +1459,199 @@ function seleccionarTipoAsistenteFinanza(tipo) {
     alCambiarTipoAsistenteFinanza();
 }
 
+function _obtenerListaPendientesAsistenteFinanza(esGasto) {
+    var fin = APP_STATE && APP_STATE.finanzas ? APP_STATE.finanzas : {};
+    var out = [];
+    if (esGasto) {
+        (fin.gastos || []).forEach(function(g) {
+            if (!g || g.pagado) return;
+            var tot = Number(g.monto) || 0;
+            var ab = Number(g.montoAbonado) || 0;
+            var rest = Math.max(0, Math.round((tot - ab) * 100) / 100);
+            if (rest <= 0 && tot > 0) rest = tot;
+            out.push({
+                fuente: 'gasto',
+                id: String(g.id),
+                titulo: g.concepto || g.categoria || 'Pago pendiente',
+                subtitulo: (g.fecha ? ('📅 ' + g.fecha) : (g.dia ? ('📅 Día ' + g.dia) : 'Programado')) + (g.categoria ? (' · ' + g.categoria) : ''),
+                montoUsd: rest || tot
+            });
+        });
+        (fin.comprasPlanificadas || []).forEach(function(c) {
+            if (!c || c.pagado) return;
+            var totC = Number(c.costoTotal || c.monto) || 0;
+            var abC = Number(c.montoAbonado) || 0;
+            var restC = Math.max(0, Math.round((totC - abC) * 100) / 100);
+            out.push({
+                fuente: 'compra',
+                id: String(c.id),
+                titulo: c.nombre || c.concepto || 'Deuda pendiente',
+                subtitulo: '💳 Deuda / Cuota' + (c.fechaLimite ? (' · ' + c.fechaLimite) : ''),
+                montoUsd: restC || totC
+            });
+        });
+    } else {
+        (fin.ingresos || []).forEach(function(ing) {
+            if (!ing || ing.cobrado) return;
+            var totI = Number(ing.monto) || 0;
+            var cobI = Number(ing.montoCobrado) || 0;
+            var restI = Math.max(0, Math.round((totI - cobI) * 100) / 100);
+            if (restI <= 0 && totI > 0) restI = totI;
+            out.push({
+                fuente: 'ingreso',
+                id: String(ing.id),
+                titulo: ing.fuente || 'Cobro pendiente',
+                subtitulo: (ing.fecha ? ('📅 ' + ing.fecha) : (ing.dia ? ('📅 Día ' + ing.dia) : 'Pendiente')) + (ing.tipo === 'fija' ? ' · Fijo' : ''),
+                montoUsd: restI || totI
+            });
+        });
+    }
+    return out;
+}
+
+function renderizarListaPendientesAsistenteFinanza() {
+    var inTipo = document.getElementById('asistente-fin-tipo');
+    var esGasto = !inTipo || inTipo.value === 'gasto';
+    var lista = _obtenerListaPendientesAsistenteFinanza(esGasto);
+
+    var badge = document.getElementById('asist-pend-count-badge');
+    if (badge) badge.textContent = String(lista.length);
+
+    var cont = document.getElementById('asistente-fin-pendientes-lista');
+    var tit = document.getElementById('asistente-fin-pendientes-titulo');
+    if (tit) tit.textContent = esGasto ? '🧾 Selecciona un pago pendiente' : '💰 Selecciona un cobro pendiente';
+    if (!cont) return;
+
+    if (lista.length === 0) {
+        MONARCA_ASISTENTE_PEND_SEL = null;
+        cont.innerHTML = '<div class="asistente-pend-empty">' +
+            (esGasto ? 'No tienes pagos pendientes por liquidar. Usa <strong>📅 Por pagar</strong> para programar uno.' : 'No tienes cobros pendientes registrados. Usa <strong>📅 Por cobrar</strong> para crear uno.') +
+            '</div>';
+        return;
+    }
+
+    // Verificar si el seleccionado sigue existiendo
+    if (MONARCA_ASISTENTE_PEND_SEL) {
+        var existe = lista.some(function(x) {
+            return x.fuente === MONARCA_ASISTENTE_PEND_SEL.fuente && x.id === MONARCA_ASISTENTE_PEND_SEL.id;
+        });
+        if (!existe) MONARCA_ASISTENTE_PEND_SEL = null;
+    }
+
+    cont.innerHTML = lista.map(function(item) {
+        var sel = Boolean(MONARCA_ASISTENTE_PEND_SEL && MONARCA_ASISTENTE_PEND_SEL.fuente === item.fuente && MONARCA_ASISTENTE_PEND_SEL.id === item.id);
+        return '<button type="button" class="asistente-pend-item' + (sel ? ' is-selected' : '') + '" onclick="seleccionarPendienteAsistenteFinanza(\'' + _escaparHtmlAsistente(item.fuente) + '\',\'' + _escaparHtmlAsistente(item.id) + '\')">' +
+            '<div style="min-width:0; flex:1;">' +
+                '<div class="asistente-pend-item-title">' + _escaparHtmlAsistente(item.titulo) + '</div>' +
+                '<div class="asistente-pend-item-sub">' + _escaparHtmlAsistente(item.subtitulo) + '</div>' +
+            '</div>' +
+            '<span class="asistente-pend-item-amt' + (esGasto ? '' : ' is-ingreso') + '">$' + (Number(item.montoUsd) || 0).toFixed(2) + '</span>' +
+        '</button>';
+    }).join('');
+}
+
+function seleccionarPendienteAsistenteFinanza(fuente, id) {
+    var inTipo = document.getElementById('asistente-fin-tipo');
+    var esGasto = !inTipo || inTipo.value === 'gasto';
+    var lista = _obtenerListaPendientesAsistenteFinanza(esGasto);
+    var item = lista.find(function(x) { return x.fuente === fuente && x.id === id; });
+    if (!item) return;
+
+    MONARCA_ASISTENTE_PEND_SEL = { fuente: fuente, id: id, titulo: item.titulo, montoUsd: item.montoUsd };
+    renderizarListaPendientesAsistenteFinanza();
+
+    var inCon = document.getElementById('asistente-fin-concepto');
+    var inMon = document.getElementById('asistente-fin-monto');
+    var inMoneda = document.getElementById('asistente-fin-moneda');
+    var selTasa = document.getElementById('asistente-fin-tasa-tipo');
+    if (inCon) inCon.value = item.titulo;
+
+    if (inMon) {
+        var mon = inMoneda ? inMoneda.value : 'VES';
+        if (mon === 'USD') {
+            inMon.value = (Number(item.montoUsd) || 0).toFixed(2);
+        } else {
+            var conv1 = _obtenerConversionAsistenteFinanza(1, 'USD', selTasa ? selTasa.value : 'bcv');
+            if (conv1 && conv1.tasaUsada > 0) {
+                inMon.value = (Number(item.montoUsd) * conv1.tasaUsada).toFixed(2);
+            } else {
+                seleccionarMonedaAsistenteFinanza('USD', true);
+                inMon.value = (Number(item.montoUsd) || 0).toFixed(2);
+            }
+        }
+        alCambiarMontoAsistenteFinanza(inMon.value);
+        inMon.focus();
+    }
+}
+
+function seleccionarModoOperacionAsistenteFinanza(modo) {
+    var m = (modo === 'programar' || modo === 'pendientes') ? modo : 'ahora';
+    MONARCA_ASISTENTE_FIN_MODO_OP = m;
+    var hid = document.getElementById('asistente-fin-modo-op');
+    if (hid) hid.value = m;
+
+    var inTipo = document.getElementById('asistente-fin-tipo');
+    var esGasto = !inTipo || inTipo.value === 'gasto';
+
+    var bA = document.getElementById('btn-asist-modo-ahora');
+    var bP = document.getElementById('btn-asist-modo-programar');
+    var bL = document.getElementById('btn-asist-modo-pendientes');
+    if (bA) bA.classList.toggle('is-active', m === 'ahora');
+    if (bP) {
+        bP.classList.toggle('is-active', m === 'programar');
+        bP.textContent = esGasto ? '📅 Por pagar' : '📅 Por cobrar';
+    }
+    if (bL) {
+        bL.classList.toggle('is-active', m === 'pendientes');
+        var cnt = _obtenerListaPendientesAsistenteFinanza(esGasto).length;
+        bL.innerHTML = (esGasto ? '🧾 Pendientes ' : '💰 Pendientes ') + '<span id="asist-pend-count-badge" class="asist-pend-badge">' + cnt + '</span>';
+    }
+
+    var pendPanel = document.getElementById('asistente-fin-pendientes-panel');
+    var progWrap = document.getElementById('asistente-fin-programar-wrap');
+    var trjWrap = document.getElementById('asistente-fin-tarjeta-wrap');
+    var extraGasto = document.getElementById('asistente-fin-extra-gasto');
+    var conWrap = document.getElementById('asistente-fin-concepto-wrap');
+    var lblMonto = document.getElementById('lbl-asistente-fin-monto');
+    var lblProgTit = document.getElementById('lbl-asistente-fin-prog-titulo');
+    var btnSubmit = document.querySelector('#modal-asistente-rapido .btn-guardar-asistente');
+
+    if (pendPanel) pendPanel.style.display = (m === 'pendientes') ? 'block' : 'none';
+    if (progWrap) progWrap.style.display = (m === 'programar') ? 'block' : 'none';
+    if (trjWrap) trjWrap.style.display = (m === 'programar') ? 'none' : 'block';
+    if (extraGasto) extraGasto.style.display = (esGasto && m !== 'pendientes') ? 'block' : 'none';
+    if (conWrap) conWrap.style.display = (m === 'pendientes') ? 'none' : 'block';
+    if (lblMonto) {
+        lblMonto.textContent = (m === 'pendientes')
+            ? (esGasto ? 'Monto Real Pagado' : 'Monto Real Cobrado')
+            : (m === 'programar' ? 'Monto Estimado' : 'Monto');
+    }
+    if (lblProgTit) {
+        lblProgTit.textContent = esGasto ? '📅 Cuándo pagar y recordar' : '📅 Cuándo cobrar y recordar';
+    }
+    if (m === 'programar') {
+        var inF = document.getElementById('asistente-fin-prog-fecha');
+        var inH = document.getElementById('asistente-fin-prog-hora');
+        var baseD = new Date(Date.now() + 2 * 3600000);
+        var fDef = baseD.getFullYear() + '-' + String(baseD.getMonth() + 1).padStart(2, '0') + '-' + String(baseD.getDate()).padStart(2, '0');
+        var hDef = String(baseD.getHours()).padStart(2, '0') + ':' + String(baseD.getMinutes()).padStart(2, '0');
+        if (inF && !inF.value) inF.value = fDef;
+        if (inH && !inH.value) inH.value = hDef;
+    }
+    if (m === 'pendientes') {
+        renderizarListaPendientesAsistenteFinanza();
+    }
+    if (btnSubmit && TAB_ASISTENTE_ACTIVO === 'finanza') {
+        if (m === 'programar') {
+            btnSubmit.innerHTML = esGasto ? '📅 Programar Pago' : '📅 Programar Cobro';
+        } else if (m === 'pendientes') {
+            btnSubmit.innerHTML = esGasto ? '✓ Confirmar Pago Real' : '✓ Confirmar Cobro Real';
+        } else {
+            btnSubmit.innerHTML = '⚡ Guardar al Instante';
+        }
+    }
+}
+
 function alCambiarTipoAsistenteFinanza() {
     var inTipo = document.getElementById('asistente-fin-tipo');
     var extraGasto = document.getElementById('asistente-fin-extra-gasto');
@@ -1471,14 +1666,15 @@ function alCambiarTipoAsistenteFinanza() {
     if (!inTipo) return;
 
     var esGasto = inTipo.value === 'gasto';
+    MONARCA_ASISTENTE_PEND_SEL = null;
     if (lblGasto) lblGasto.classList.toggle('is-active', esGasto);
     if (lblIngreso) lblIngreso.classList.toggle('is-active', !esGasto);
     if (radGasto) radGasto.checked = esGasto;
     if (radIngreso) radIngreso.checked = !esGasto;
     if (heroCard) heroCard.classList.toggle('is-ingreso', !esGasto);
 
-    if (extraGasto) extraGasto.style.display = esGasto ? 'block' : 'none';
-    if (quickCon) quickCon.style.display = esGasto ? 'grid' : 'none';
+    if (extraGasto) extraGasto.style.display = (esGasto && MONARCA_ASISTENTE_FIN_MODO_OP !== 'pendientes') ? 'block' : 'none';
+    if (quickCon) quickCon.style.display = esGasto ? 'flex' : 'none';
     if (lblTrj) {
         lblTrj.textContent = esGasto ? '💳 Descontar de Tarjeta / Cuenta' : '💳 Acreditar en Tarjeta / Cuenta';
         lblTrj.style.color = esGasto ? '#f87171' : '#34d399';
@@ -1487,6 +1683,7 @@ function alCambiarTipoAsistenteFinanza() {
         txtChk.textContent = esGasto ? 'Descontar automáticamente de la tarjeta al guardar' : 'Acreditar automáticamente a la tarjeta al guardar';
     }
 
+    seleccionarModoOperacionAsistenteFinanza(MONARCA_ASISTENTE_FIN_MODO_OP);
     var mon = document.getElementById('asistente-fin-monto');
     alCambiarMontoAsistenteFinanza(mon ? mon.value : '');
 }
@@ -1802,6 +1999,8 @@ function abrirAsistenteRapido() {
         if (selTasa && prefs.tasaTipo) selTasa.value = prefs.tasaTipo;
 
         m.style.display = 'flex';
+        MONARCA_ASISTENTE_FIN_MODO_OP = 'ahora';
+        MONARCA_ASISTENTE_PEND_SEL = null;
         poblarCategoriasAsistenteFinanza(true);
         poblarTarjetasAsistenteFinanza();
         seleccionarMonedaAsistenteFinanza(prefs.moneda, true);
@@ -1868,6 +2067,13 @@ function cambiarTabAsistenteRapido(tab) {
         if (sec) sec.style.display = (t === tab) ? 'block' : 'none';
     });
 
+    if (tab === 'finanza') {
+        seleccionarModoOperacionAsistenteFinanza(MONARCA_ASISTENTE_FIN_MODO_OP);
+    } else {
+        var btnSubTab = document.querySelector('#modal-asistente-rapido .btn-guardar-asistente');
+        if (btnSubTab) btnSubTab.innerHTML = '⚡ Guardar al Instante';
+    }
+
     if (tab === 'idea') {
         alCambiarCategoriaAsistenteIdea();
         var nom = document.getElementById('asistente-idea-nombre');
@@ -1882,6 +2088,13 @@ function cambiarTabAsistenteRapido(tab) {
 function guardarCapturaRapida() {
     var tab = TAB_ASISTENTE_ACTIVO;
     var fechaHoy = new Date().toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+    if (tab === 'finanza') {
+        seleccionarModoOperacionAsistenteFinanza(MONARCA_ASISTENTE_FIN_MODO_OP);
+    } else {
+        var btnSubTab = document.querySelector('#modal-asistente-rapido .btn-guardar-asistente');
+        if (btnSubTab) btnSubTab.innerHTML = '⚡ Guardar al Instante';
+    }
 
     if (tab === 'idea') {
         var inNom = document.getElementById('asistente-idea-nombre');
@@ -2044,23 +2257,28 @@ function guardarCapturaRapida() {
         var chkAplicar = document.getElementById('asistente-fin-aplicar-ahora');
 
         var esGasto = inTipo ? inTipo.value === 'gasto' : true;
+        var modoOp = MONARCA_ASISTENTE_FIN_MODO_OP || 'ahora';
         var cat = (inCat && inCat.value) ? inCat.value : "Otros";
         var con = inCon ? inCon.value.trim() : "";
-        if (!con && esGasto) con = cat;
+        if (!con && esGasto && modoOp !== 'pendientes') con = cat;
         var rawMonto = inMon ? (parseFloat(inMon.value) || 0) : 0;
         var monIn = inMoneda ? inMoneda.value : 'VES';
         var tasaModo = selTasa ? selTasa.value : 'bcv';
         var pilar = (inPilar && inPilar.value) ? inPilar.value : "gastos";
         var trjId = selTrj ? selTrj.value : '';
-        var aplicarAhora = chkAplicar ? !!chkAplicar.checked : true;
+        var aplicarAhora = (modoOp === 'programar') ? false : (chkAplicar ? !!chkAplicar.checked : true);
 
+        if (modoOp === 'pendientes' && !MONARCA_ASISTENTE_PEND_SEL) {
+            alert(esGasto ? "Selecciona primero el pago pendiente que vas a liquidar." : "Selecciona primero el cobro pendiente que recibiste.");
+            return;
+        }
         if (rawMonto <= 0) {
             alert("Ingresa un monto válido mayor a 0.");
             if (inMon) inMon.focus();
             return;
         }
-        if (!con) {
-            alert("Ingresa el concepto del ingreso.");
+        if (modoOp !== 'pendientes' && !con) {
+            alert(esGasto ? "Ingresa el concepto del pago." : "Ingresa el concepto del ingreso.");
             if (inCon) inCon.focus();
             return;
         }
@@ -2072,7 +2290,7 @@ function guardarCapturaRapida() {
         }
 
         var tarjetasDisp = (typeof asegurarArrayTarjetasFinanzas === 'function') ? asegurarArrayTarjetasFinanzas() : [];
-        if (aplicarAhora && tarjetasDisp.length > 0 && !trjId) {
+        if (modoOp !== 'programar' && aplicarAhora && tarjetasDisp.length > 0 && !trjId) {
             alert(esGasto ? "Selecciona la tarjeta/cuenta de donde sale este dinero (o elige Efectivo)." : "Selecciona la tarjeta/cuenta donde entra este dinero (o elige Efectivo).");
             if (selTrj) selTrj.focus();
             return;
@@ -2085,6 +2303,194 @@ function guardarCapturaRapida() {
         var mesStr = String(ahora.getMonth() + 1).padStart(2, '0');
         var diaStr = String(diaHoy).padStart(2, '0');
         var fechaISO = ahora.getFullYear() + '-' + mesStr + '-' + diaStr;
+
+        // MODO 1: PROGRAMAR PAGO / COBRO FUTURO (NO DEBITA NI ACREDITA AÚN + RECORDATORIO OPCIONAL)
+        if (modoOp === 'programar') {
+            var inProgF = document.getElementById('asistente-fin-prog-fecha');
+            var inProgH = document.getElementById('asistente-fin-prog-hora');
+            var chkProgRec = document.getElementById('asistente-fin-prog-recordar');
+            var fechaProg = (inProgF && inProgF.value) ? inProgF.value : fechaISO;
+            var horaProg = (inProgH && inProgH.value) ? inProgH.value : '18:00';
+            var diaProg = parseInt(fechaProg.split('-')[2], 10) || diaHoy;
+            var recIdCreado = null;
+
+            if (chkProgRec && chkProgRec.checked && typeof window.crearGuardarRecordatorioCalendario === 'function') {
+                var recObj = window.crearGuardarRecordatorioCalendario({
+                    titulo: (esGasto ? '💳 Pagar: ' : '💰 Cobrar: ') + con + ' ($' + conv.usd.toFixed(2) + ')',
+                    descripcion: (esGasto ? 'Pago programado desde Captura Rápida' : 'Cobro pendiente desde Captura Rápida') + (monIn === 'VES' ? (' · ' + _formatearBsAsistente(conv.bs)) : ''),
+                    fecha: fechaProg,
+                    hora: horaProg,
+                    personaId: ''
+                });
+                if (recObj && recObj.id) recIdCreado = recObj.id;
+            }
+
+            if (esGasto) {
+                if (!APP_STATE.finanzas.gastos) APP_STATE.finanzas.gastos = [];
+                APP_STATE.finanzas.gastos.unshift({
+                    id: "GAS-" + nowMs,
+                    tipo: 'programado',
+                    esPuntual: true,
+                    categoria: cat,
+                    concepto: con,
+                    dia: diaProg,
+                    fecha: fechaProg,
+                    monto: conv.usd,
+                    monedaOrigen: monIn,
+                    montoOriginalBs: (monIn === 'VES') ? conv.bs : 0,
+                    tasaTipo: tasaModo,
+                    tasaUsada: conv.tasaUsada || 0,
+                    pilar: pilar,
+                    tarjetaId: null,
+                    pagado: false,
+                    montoAbonado: 0,
+                    presupuestoEstimado: conv.usd,
+                    recordatorioId: recIdCreado,
+                    timestamp: nowMs,
+                    fechaActualizacion: nowMs
+                });
+            } else {
+                if (!APP_STATE.finanzas.ingresos) APP_STATE.finanzas.ingresos = [];
+                APP_STATE.finanzas.ingresos.unshift({
+                    id: "ING-" + nowMs,
+                    fuente: con,
+                    tipo: 'aleatoria',
+                    dia: diaProg,
+                    fecha: fechaProg,
+                    monto: conv.usd,
+                    monedaOrigen: monIn,
+                    montoOriginalBs: (monIn === 'VES') ? conv.bs : 0,
+                    tasaTipo: tasaModo,
+                    tasaUsada: conv.tasaUsada || 0,
+                    tarjetaId: null,
+                    tarjetasDistribucion: [],
+                    cobrado: false,
+                    montoCobrado: 0,
+                    recordatorioId: recIdCreado,
+                    timestamp: nowMs,
+                    fechaActualizacion: nowMs
+                });
+            }
+
+            MonarcaDB.save(APP_STATE);
+            if (inCon) inCon.value = "";
+            if (inMon) inMon.value = "";
+            cerrarAsistenteRapido();
+            if (typeof renderizarFinanzas === 'function') renderizarFinanzas(APP_STATE.finanzas);
+            if (typeof cargarFinanzas === 'function') cargarFinanzas();
+            if (typeof renderizarPulsoDiarioHome === 'function') renderizarPulsoDiarioHome();
+            var msgProg = (esGasto ? '📅 Pago programado: ' : '📅 Cobro programado: ') + con + ' ($' + conv.usd.toFixed(2) + ') · ' + fechaProg + (recIdCreado ? ' + 🔔 Recordatorio' : '');
+            if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca(msgProg, '📅');
+            else alert(msgProg);
+            return;
+        }
+
+        // MODO 2: LIQUIDAR PAGO / COBRO PENDIENTE CON MONTO REAL
+        if (modoOp === 'pendientes') {
+            var selP = MONARCA_ASISTENTE_PEND_SEL;
+            var objPend = null;
+            var tituloLiq = selP.titulo || con || 'Movimiento';
+
+            if (selP.fuente === 'gasto') {
+                objPend = (APP_STATE.finanzas.gastos || []).find(function(x) { return x && String(x.id) === selP.id; });
+                if (!objPend) { alert("No se encontró ese pago pendiente."); return; }
+                tituloLiq = objPend.concepto || tituloLiq;
+                objPend.monto = conv.usd;
+                objPend.montoAbonado = conv.usd;
+                objPend.monedaOrigen = monIn;
+                objPend.montoOriginalBs = (monIn === 'VES') ? conv.bs : 0;
+                objPend.tasaTipo = tasaModo;
+                objPend.tasaUsada = conv.tasaUsada || 0;
+                objPend.tarjetaId = (trjId && trjId !== '__EFECTIVO__') ? trjId : null;
+                objPend.pagado = true;
+                objPend.fechaPago = new Date().toISOString();
+                objPend.fechaActualizacion = nowMs;
+            } else if (selP.fuente === 'compra') {
+                objPend = (APP_STATE.finanzas.comprasPlanificadas || []).find(function(x) { return x && String(x.id) === selP.id; });
+                if (!objPend) { alert("No se encontró esa deuda pendiente."); return; }
+                tituloLiq = objPend.nombre || objPend.concepto || tituloLiq;
+                objPend.montoAbonado = (Number(objPend.montoAbonado) || 0) + conv.usd;
+                objPend.pagado = true;
+                objPend.fechaPago = new Date().toISOString();
+                objPend.fechaActualizacion = nowMs;
+                if (!APP_STATE.finanzas.gastos) APP_STATE.finanzas.gastos = [];
+                APP_STATE.finanzas.gastos.unshift({
+                    id: "GAS-" + nowMs,
+                    tipo: 'ocasional',
+                    categoria: 'Deudas & Cuotas',
+                    concepto: 'Pago deuda: ' + tituloLiq,
+                    dia: diaHoy,
+                    fecha: fechaISO,
+                    monto: conv.usd,
+                    monedaOrigen: monIn,
+                    montoOriginalBs: (monIn === 'VES') ? conv.bs : 0,
+                    tasaTipo: tasaModo,
+                    tasaUsada: conv.tasaUsada || 0,
+                    pilar: 'gastos',
+                    tarjetaId: (trjId && trjId !== '__EFECTIVO__') ? trjId : null,
+                    pagado: true,
+                    montoAbonado: conv.usd,
+                    fechaPago: new Date().toISOString(),
+                    timestamp: nowMs,
+                    fechaActualizacion: nowMs
+                });
+            } else if (selP.fuente === 'ingreso') {
+                objPend = (APP_STATE.finanzas.ingresos || []).find(function(x) { return x && String(x.id) === selP.id; });
+                if (!objPend) { alert("No se encontró ese cobro pendiente."); return; }
+                tituloLiq = objPend.fuente || tituloLiq;
+                objPend.monto = conv.usd;
+                objPend.montoCobrado = conv.usd;
+                objPend.monedaOrigen = monIn;
+                objPend.montoOriginalBs = (monIn === 'VES') ? conv.bs : 0;
+                objPend.tasaTipo = tasaModo;
+                objPend.tasaUsada = conv.tasaUsada || 0;
+                objPend.tarjetaId = (trjId && trjId !== '__EFECTIVO__') ? trjId : null;
+                objPend.tarjetasDistribucion = (trjId && trjId !== '__EFECTIVO__') ? [{ tarjetaId: trjId, montoUsd: conv.usd }] : [];
+                objPend.cobrado = true;
+                objPend.fechaCobro = new Date().toISOString();
+                objPend.fechaActualizacion = nowMs;
+            }
+
+            if (aplicarAhora && trjId && trjId !== '__EFECTIVO__' && typeof aplicarTarjetasMovimientoFinanzas === 'function') {
+                aplicarTarjetasMovimientoFinanzas(
+                    objPend,
+                    !esGasto,
+                    [{ tarjetaId: trjId, montoUsd: conv.usd }],
+                    (esGasto ? 'Pago pendiente: ' : 'Cobro pendiente: ') + tituloLiq
+                );
+            }
+
+            // Si tenía un recordatorio vinculado en el calendario, marcarlo como completado
+            if (objPend && objPend.recordatorioId && Array.isArray(APP_STATE.calendario)) {
+                var recVinc = APP_STATE.calendario.find(function(r) { return r && r.id === objPend.recordatorioId; });
+                if (recVinc) {
+                    recVinc.completado = true;
+                    recVinc.fechaCompletada = new Date().toISOString();
+                }
+            }
+
+            _guardarPrefsAsistenteFinanza({ moneda: monIn, tasaTipo: tasaModo, tarjetaId: trjId });
+            MONARCA_ASISTENTE_PEND_SEL = null;
+            sumarExp(15);
+            MonarcaDB.save(APP_STATE);
+            if (inCon) inCon.value = "";
+            if (inMon) inMon.value = "";
+            cerrarAsistenteRapido();
+            if (typeof renderizarFinanzas === 'function') renderizarFinanzas(APP_STATE.finanzas);
+            if (typeof renderizarTarjetasFinanzas === 'function') renderizarTarjetasFinanzas();
+            if (typeof cargarFinanzas === 'function') cargarFinanzas();
+            if (typeof renderizarCalendario === 'function') renderizarCalendario();
+            if (typeof renderizarPulsoDiarioHome === 'function') renderizarPulsoDiarioHome();
+
+            var resLiq = monIn === 'VES'
+                ? (_formatearBsAsistente(conv.bs) + ' ($' + conv.usd.toFixed(2) + ')')
+                : ('$' + conv.usd.toFixed(2));
+            var msgLiq = (esGasto ? '✅ Pago liquidado: ' : '✅ Cobro recibido: ') + tituloLiq + ' · ' + resLiq + ' (+15 EXP)';
+            if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca(msgLiq, '✅');
+            else alert(msgLiq);
+            return;
+        }
+
         var itemCreado = null;
 
         if (esGasto) {
@@ -2580,7 +2986,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.17';
+var MONARCA_APP_VERSION = '12.18';
 var MONARCA_APP_VERSION_FECHA = '2026-12-14';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
