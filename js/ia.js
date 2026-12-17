@@ -2275,19 +2275,25 @@ function renderizarMensajesChatIA() {
             );
         }).join('');
 
+        var nombreUsrIA = (APP_STATE && APP_STATE.perfil && APP_STATE.perfil.nombre) ? APP_STATE.perfil.nombre : 'Gabriel Enrique';
+        var partesUsrIA = String(nombreUsrIA).trim().split(/\s+/);
+        var saludoIA = 'Comencemos, ' + escaparHtmlIA(partesUsrIA[0] || 'Gabriel') + (partesUsrIA.length > 1 ? ('<br>' + escaparHtmlIA(partesUsrIA.slice(1).join(' '))) : '');
+        var orbHtmlIA = (typeof window.crearSvgBurbujaAsistente === 'function')
+            ? window.crearSvgBurbujaAsistente({ id: 'perfil', color: '#38bdf8' }, 74)
+            : '<div class="ia-welcome-orb">✦</div>';
+
         feed.innerHTML =
-            '<div class="ia-welcome-screen">' +
-                '<div class="ia-welcome-orb">✦</div>' +
-                '<h3 class="ia-welcome-title">¿En qué te ayudo hoy?</h3>' +
-                '<p class="ia-welcome-sub">' +
+            '<div class="ia-welcome-screen ia-welcome-gem-neon">' +
+                '<div class="ia-welcome-orb-wrap">' + orbHtmlIA + '</div>' +
+                '<h3 class="ia-welcome-title ia-welcome-title-neon">' + saludoIA + '</h3>' +
+                '<div class="ia-welcome-pill-meta">' +
                     (apiKey
-                        ? ('Conectado con <strong>' + escaparHtmlIA(modInfo.nombre) + '</strong> y todo tu ecosistema Sistema Monarca (<strong>👑 Contexto 360°</strong>). Pregúntame o pídeme ejecutar acciones.')
-                        : 'Conecta tu llave gratuita de <strong>Google AI Studio (Gemini)</strong> en 30 segundos para empezar a conversar.') +
-                '</p>' +
+                        ? ('✦ Gemini 360° · ' + escaparHtmlIA(modInfo.nombre) + ' · 14 Asistentes')
+                        : '🔑 Conecta tu API Key gratuita de Gemini') +
+                '</div>' +
                 (!apiKey
                     ? '<button type="button" class="ia-btn-connect-hero" onclick="abrirModalConfigIA()">🔑 Conectar API Key de Gemini</button>'
                     : '') +
-                '<div class="ia-prompts-grid">' + promptsHtml + '</div>' +
             '</div>';
         return;
     }

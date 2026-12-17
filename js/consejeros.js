@@ -750,7 +750,7 @@
 
         var inp = document.getElementById('cons-uni-input');
         if (inp) {
-            inp.placeholder = 'Pregúntale a ' + def.nombre.replace(/^Asistente\s*/i, 'tu Asistente ') + '...';
+            inp.placeholder = 'Pregúntale a tu Asistente...';
             inp.style.height = 'auto';
         }
 
@@ -1035,6 +1035,7 @@
     }
 
     // Exportar globales (nuevos nombres + alias de compatibilidad)
+    window.crearSvgBurbujaAsistente = crearSvgBurbujaAsistente;
     window.ASISTENTES_CATALOGO = ASISTENTES_CATALOGO;
     window.CONSEJEROS_CATALOGO = ASISTENTES_CATALOGO;
     window.obtenerResumenRedAsistentesParaGemini = obtenerResumenRedAsistentesParaGemini;

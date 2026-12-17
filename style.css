@@ -38538,3 +38538,149 @@ button.ia-tool-chip.is-clickable:hover {
     background: rgba(20, 22, 28, 0.88) !important;
     border-color: rgba(255, 255, 255, 0.08) !important;
 }
+
+
+/* ==========================================================================
+   UNIFICACIÓN TOTAL FULL-SCREEN OLED GEMINI NEON PARA #vista-ia (v12.33)
+   ========================================================================== */
+#vista-ia.active {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9850 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: #000000 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+
+#vista-ia .ia-topbar-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: max(10px, env(safe-area-inset-top)) 12px 6px 12px !important;
+    margin: 0 !important;
+    background: #000000 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    gap: 8px !important;
+    flex-shrink: 0 !important;
+}
+
+#vista-ia .ia-topbar-row .btn-back-system {
+    margin: 0 !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+#vista-ia .ia-workspace-shell {
+    flex: 1 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+
+#vista-ia .ia-chat-main {
+    flex: 1 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: radial-gradient(ellipse at 50% 106%, rgba(56, 189, 248, 0.24) 0%, rgba(99, 102, 241, 0.12) 40%, #000000 72%) !important;
+}
+
+#vista-ia .ia-chat-header {
+    padding: 6px 12px !important;
+    background: rgba(0, 0, 0, 0.65) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+#vista-ia .ia-messages-feed {
+    flex: 1 !important;
+    min-height: 0 !important;
+    padding: 14px 16px 18px 16px !important;
+    background: transparent !important;
+}
+
+/* Welcome screen idéntica a los Asistentes ("Comencemos, Gabriel Enrique") */
+#vista-ia .ia-welcome-gem-neon {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 14px;
+    padding: 20px 16px 36px 16px;
+}
+
+#vista-ia .ia-welcome-orb-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#vista-ia .ia-welcome-title-neon {
+    margin: 0 !important;
+    font-size: 27px !important;
+    font-weight: 500 !important;
+    line-height: 1.22 !important;
+    letter-spacing: -0.4px !important;
+    color: #f8fafc !important;
+}
+
+#vista-ia .ia-welcome-pill-meta {
+    font-size: 12.5px;
+    color: #94a3b8;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+/* Mensajes limpios sin cajas pesadas (exacto al estilo Asistente / Gemini) */
+#vista-ia .ia-bubble.is-model {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2px 4px !important;
+}
+
+#vista-ia .ia-bubble.is-user {
+    background: #1c1f26 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 20px 20px 6px 20px !important;
+    box-shadow: none !important;
+}
+
+#vista-ia .ia-msg-actions {
+    opacity: 0.78;
+}
+
+#vista-ia .ia-msg-act-btn {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 999px !important;
+    font-size: 11px !important;
+    padding: 4px 9px !important;
+}
+
+#vista-ia .ia-composer-wrap {
+    padding: 6px 14px max(14px, env(safe-area-inset-bottom)) 14px !important;
+}
+
+#vista-ia .ia-composer-input {
+    min-height: 36px !important;
+    padding: 8px 4px !important;
+    line-height: 1.4 !important;
+}
