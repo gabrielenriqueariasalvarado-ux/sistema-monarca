@@ -38391,3 +38391,150 @@ button.ia-tool-chip.is-clickable:hover {
 
 .sp-np-credit-row strong { display: block; font-size: 13.5px; color: #ffffff; }
 .sp-np-credit-row small { display: block; font-size: 11.5px; color: #94a3b8; }
+
+
+/* ==========================================================================
+   BURBUJA HOLOGRÁFICA DE ASISTENTE + GEMINI NEON PARA #vista-ia (v12.32)
+   ========================================================================== */
+.asist-orb-svg {
+    display: block;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--asist-accent, #818cf8) 55%, transparent));
+}
+
+.cons-app-quick-btn {
+    padding: 3px 10px 3px 5px !important;
+    gap: 5px !important;
+    background: rgba(9, 11, 18, 0.92) !important;
+}
+
+.asist-gem-avatar {
+    background: transparent !important;
+    box-shadow: none !important;
+    width: 36px !important;
+    height: 36px !important;
+}
+
+.asist-gem-emblem {
+    width: 78px !important;
+    height: 78px !important;
+}
+
+.asist-gem-sparkle {
+    display: none !important;
+}
+
+.asist-gem-hero-ico {
+    position: static !important;
+    width: 76px !important;
+    height: 76px !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.asist-gem-comp-input {
+    min-height: 36px !important;
+    padding: 8px 4px !important;
+    line-height: 1.4 !important;
+}
+
+/* Upgrade OLED Gemini Neon para la app principal #vista-ia */
+#vista-ia {
+    background: #000000;
+    border-radius: 16px;
+}
+
+#vista-ia .ia-workspace-shell {
+    position: relative;
+    background: #000000 !important;
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+    border-radius: 20px !important;
+    overflow: hidden;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72) !important;
+}
+
+#vista-ia .ia-chat-main {
+    position: relative;
+    background: radial-gradient(ellipse at 50% 108%, rgba(56, 189, 248, 0.24) 0%, rgba(99, 102, 241, 0.12) 38%, #000000 72%) !important;
+}
+
+#vista-ia .ia-chat-header {
+    background: rgba(0, 0, 0, 0.72) !important;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+#vista-ia .ia-gemini-subtabs {
+    background: transparent !important;
+    border-bottom: none !important;
+    padding: 8px 12px 4px 12px !important;
+}
+
+#vista-ia .ia-gemini-subtab {
+    border-radius: 999px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #94a3b8 !important;
+}
+
+#vista-ia .ia-gemini-subtab.is-active {
+    background: rgba(255, 255, 255, 0.09) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+
+#vista-ia .ia-msg-row.is-assistant .ia-msg-bubble {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4px 2px !important;
+}
+
+#vista-ia .ia-msg-row.is-user .ia-msg-bubble {
+    background: #1c1f26 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 20px 20px 6px 20px !important;
+}
+
+#vista-ia .ia-composer-wrap {
+    background: transparent !important;
+    border-top: none !important;
+    padding: 8px 12px 12px 12px !important;
+}
+
+#vista-ia .ia-composer-bar {
+    background: #16181d !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 30px !important;
+    padding: 6px 8px 6px 10px !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6) !important;
+}
+
+#vista-ia .ia-composer-icon-btn {
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+#vista-ia .ia-btn-send {
+    border-radius: 50% !important;
+    width: 40px !important;
+    height: 40px !important;
+    background: linear-gradient(135deg, #38bdf8, #6366f1) !important;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45) !important;
+}
+
+#vista-ia .ia-sidebar {
+    background: #080a0f !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+#vista-ia .cons-hub-panel {
+    background: transparent !important;
+}
+
+#vista-ia .cons-hub-card {
+    background: rgba(20, 22, 28, 0.88) !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}

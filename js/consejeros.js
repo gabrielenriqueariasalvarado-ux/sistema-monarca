@@ -240,6 +240,90 @@
             .replace(/'/g, '&#39;');
     }
 
+    // Genera el personaje burbuja holográfica luminosa estilo orbe con ojos verticales
+    // y un rasgo único que diferencia a cada apartado (v12.32)
+    function crearSvgBurbujaAsistente(def, size) {
+        var sz = size || 30;
+        var c1 = (def && def.color) || '#818cf8';
+        var id = (def && def.id) || 'general';
+        var uid = 'orb_' + id + '_' + sz + '_' + Math.floor(Math.random() * 99999);
+        var trait = '';
+
+        if (id === 'finanzas') {
+            // Corona dorada minimalista arriba de la burbuja
+            trait = '<path d="M24 15 L27 9 L32 13 L37 9 L40 15 Z" fill="#fbbf24" stroke="#fef08a" stroke-width="1"/>';
+        } else if (id === 'planes') {
+            // Órbita planetaria luminosa alrededor
+            trait = '<ellipse cx="32" cy="34" rx="26" ry="9" fill="none" stroke="' + c1 + '" stroke-width="1.8" stroke-opacity="0.85" transform="rotate(-18 32 34)"/>';
+        } else if (id === 'labores') {
+            // Corbatín/acento ejecutivo abajo
+            trait = '<path d="M27 51 L32 54 L37 51 L32 48 Z" fill="' + c1 + '" stroke="#e0e7ff" stroke-width="0.9"/>';
+        } else if (id === 'ejercicios') {
+            // Rayo energético en la esquina superior
+            trait = '<path d="M44 10 L39 18 L43 18 L40 25 L48 16 L43.5 16 Z" fill="#fbbf24"/>';
+        } else if (id === 'progresion') {
+            // Dos cuernitos/crestas de disciplina
+            trait = '<path d="M21 17 L18 9 L26 14 Z M43 17 L46 9 L38 14 Z" fill="' + c1 + '" stroke="#f3e8ff" stroke-width="0.9"/>';
+        } else if (id === 'conocimiento') {
+            // Halo de sabiduría flotante arriba
+            trait = '<ellipse cx="32" cy="11" rx="11" ry="3.2" fill="none" stroke="#67e8f9" stroke-width="2"/>';
+        } else if (id === 'inventario') {
+            // Diamante/gema brillante arriba
+            trait = '<polygon points="32,7 37,13 32,18 27,13" fill="#f472b6" stroke="#fbcfe8" stroke-width="1"/>';
+        } else if (id === 'estado') {
+            // Corazón luminoso pequeño en la esquina superior derecha
+            trait = '<path d="M45 14 c-1.5-2.5-5-1.2-5 1.4 0 2.4 5 5.2 5 5.2 s5-2.8 5-5.2 c0-2.6-3.5-3.9-5-1.4z" fill="#fb7185"/>';
+        } else if (id === 'ideas') {
+            // Destellos de chispa creativa arriba
+            trait = '<path d="M32 6 V11 M23 9 L26 13 M41 9 L38 13" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>';
+        } else if (id === 'calendario') {
+            // Mini anillo reloj superior
+            trait = '<circle cx="46" cy="16" r="5" fill="#0f172a" stroke="#2dd4bf" stroke-width="1.6"/><path d="M46 13.5 V16 L48 17" stroke="#99f6e4" stroke-width="1.4" stroke-linecap="round" fill="none"/>';
+        } else if (id === 'perfil') {
+            // Estrella polar arriba
+            trait = '<path d="M32 6 L33.8 11 L39 12.5 L33.8 14 L32 19 L30.2 14 L25 12.5 L30.2 11 Z" fill="#93c5fd"/>';
+        } else if (id === 'personas') {
+            // Mini burbuja compañera al lado
+            trait = '<circle cx="51" cy="21" r="6" fill="rgba(139,92,246,0.35)" stroke="#c4b5fd" stroke-width="1.5"/><rect x="49" y="19" width="1.6" height="3.6" rx="0.8" fill="#fff"/><rect x="51.6" y="19" width="1.6" height="3.6" rx="0.8" fill="#fff"/>';
+        } else if (id === 'reproductor') {
+            // Audífonos sobre la burbuja
+            trait = '<path d="M13 33 A19 19 0 0 1 51 33" fill="none" stroke="#a3e635" stroke-width="2.6" stroke-linecap="round"/><rect x="10" y="29" width="5" height="10" rx="2.5" fill="#a3e635"/><rect x="49" y="29" width="5" height="10" rx="2.5" fill="#a3e635"/>';
+        } else if (id === 'curriculum') {
+            // Medalla estrella en esquina
+            trait = '<circle cx="46" cy="16" r="5.5" fill="#f97316" stroke="#ffedd5" stroke-width="1.2"/><circle cx="46" cy="16" r="2" fill="#fff"/>';
+        }
+
+        return '<svg class="asist-orb-svg" width="' + sz + '" height="' + sz + '" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+            '<defs>' +
+                '<radialGradient id="' + uid + '_g" cx="35%" cy="30%" r="72%">' +
+                    '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>' +
+                    '<stop offset="38%" stop-color="' + c1 + '" stop-opacity="0.35"/>' +
+                    '<stop offset="78%" stop-color="#1e1b4b" stop-opacity="0.86"/>' +
+                    '<stop offset="100%" stop-color="' + c1 + '" stop-opacity="0.72"/>' +
+                '</radialGradient>' +
+                '<linearGradient id="' + uid + '_rim" x1="0%" y1="0%" x2="100%" y2="100%">' +
+                    '<stop offset="0%" stop-color="#e0e7ff" stop-opacity="0.95"/>' +
+                    '<stop offset="55%" stop-color="' + c1 + '" stop-opacity="0.9"/>' +
+                    '<stop offset="100%" stop-color="#38bdf8" stop-opacity="0.9"/>' +
+                '</linearGradient>' +
+            '</defs>' +
+            // Halo exterior difuso
+            '<circle cx="32" cy="34" r="22" fill="' + c1 + '" fill-opacity="0.22"/>' +
+            // Burbuja translúcida principal
+            '<circle cx="32" cy="34" r="19" fill="url(#' + uid + '_g)" stroke="url(#' + uid + '_rim)" stroke-width="2.4"/>' +
+            // Brillo especular de cristal
+            '<path d="M20 26 A14 14 0 0 1 31 19" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round"/>' +
+            // Dos ojos verticales estilo burbuja (referencia exacta)
+            '<rect x="21.5" y="26.5" width="4.4" height="11.5" rx="2.2" fill="#e2e8f0"/>' +
+            '<rect x="29.5" y="26.5" width="4.4" height="11.5" rx="2.2" fill="#e2e8f0"/>' +
+            // Destellos/estrellas flotantes alrededor
+            '<circle cx="10" cy="44" r="1.4" fill="#93c5fd"/>' +
+            '<circle cx="53" cy="14" r="1.6" fill="' + c1 + '"/>' +
+            '<circle cx="49" cy="54" r="1.5" fill="#93c5fd"/>' +
+            trait +
+        '</svg>';
+    }
+
     function asegurarEstadoConsejeros() {
         if (typeof APP_STATE === 'undefined' || !APP_STATE) return;
         if (!APP_STATE.consejerosHistorial || typeof APP_STATE.consejerosHistorial !== 'object') {
@@ -486,7 +570,7 @@
                     return `
                         <article class="cons-hub-card" style="--cons-accent: ${c.color};" onclick="abrirConsejeroAppIA('${c.id}')">
                             <div class="cons-hub-card-top">
-                                <span class="cons-hub-ico">${c.icono}</span>
+                                <span class="cons-hub-ico">${crearSvgBurbujaAsistente(c, 36)}</span>
                                 <span class="cons-hub-pill" style="border-color: ${c.color}55; color: ${c.color};">${ultCount > 0 ? ('💬 ' + ultCount) : escC(c.etiqueta)}</span>
                             </div>
                             <div class="cons-hub-name">${escC(c.nombre)}</div>
@@ -556,7 +640,7 @@
                     var active = c.id === CONS_UI.activeId;
                     return '<button type="button" class="asist-gem-drawer-item' + (active ? ' is-current' : '') + '" style="--item-accent:' + c.color + ';" onclick="toggleDrawerSwitchAsistente(false); abrirConsejeroAppIA(\'' + c.id + '\')">' +
                         '<span class="asist-gem-drawer-dot"></span>' +
-                        '<span style="font-size:16px;">' + c.icono + '</span>' +
+                        crearSvgBurbujaAsistente(c, 24) +
                         '<span style="flex:1; min-width:0; font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escC(c.nombre) + '</span>' +
                         '</button>';
                 }).join('');
@@ -640,12 +724,12 @@
 
         var avatar = document.getElementById('cons-uni-avatar-badge');
         if (avatar) {
-            avatar.textContent = def.icono;
+            avatar.innerHTML = crearSvgBurbujaAsistente(def, 34);
             avatar.title = def.nombre + ' · Conectado a Gemini';
         }
 
         var heroIco = document.getElementById('cons-uni-hero-ico');
-        if (heroIco) heroIco.textContent = def.icono;
+        if (heroIco) heroIco.innerHTML = crearSvgBurbujaAsistente(def, 74);
 
         var nombreUsr = (APP_STATE && APP_STATE.perfil && APP_STATE.perfil.nombre) ? APP_STATE.perfil.nombre : 'Gabriel Enrique';
         var heroGreet = document.getElementById('cons-uni-hero-greeting');
@@ -862,8 +946,7 @@
         btn.style.setProperty('--asist-accent', def.color);
         btn.title = def.nombre + ' · ' + def.etiqueta + ' (Conectado a Gemini)';
         btn.innerHTML =
-            '<span class="asist-dot" aria-hidden="true"></span>' +
-            '<span class="asist-ico" aria-hidden="true">' + def.icono + '</span>' +
+            crearSvgBurbujaAsistente(def, 28) +
             '<span class="asist-lbl">Asistente</span>';
         btn.onclick = function(ev) {
             ev.stopPropagation();
