@@ -656,6 +656,14 @@
             cambiarVista('vista-ia');
         }
         cambiarSubTabVistaIA('chat');
+        setTimeout(function() {
+            var inp = document.getElementById('ia-composer-input');
+            if (inp) inp.focus();
+        }, 120);
+    }
+
+    function abrirGemini360Rapido() {
+        irAGeminiGeneralDesdeAsistente();
     }
 
     function enviarResumenEnVivoAsistente() {
@@ -1056,6 +1064,7 @@
     window.toggleSheetPlusAsistente = toggleSheetPlusAsistente;
     window.toggleDrawerSwitchAsistente = toggleDrawerSwitchAsistente;
     window.irAGeminiGeneralDesdeAsistente = irAGeminiGeneralDesdeAsistente;
+    window.abrirGemini360Rapido = abrirGemini360Rapido;
     window.enviarResumenEnVivoAsistente = enviarResumenEnVivoAsistente;
     window.toggleDictadoVozAsistente = toggleDictadoVozAsistente;
 })();
