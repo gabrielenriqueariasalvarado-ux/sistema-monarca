@@ -1,5 +1,5 @@
 {
-  "version": "12.24",
+  "version": "12.25",
   "fecha": "2026-12-17",
-  "resumen": "Trading Pro v12.24: fix de conexión Spot Live con rotación multi-exchange (Binance Vision, API1/2, OKX Live y Coinbase Live + refresco automático 15s), nuevo botón '? Guía' en la cabecera con manual paso a paso de uso eficiente, y Calculadora de Ganancia Neta en vivo dentro de P2P VES."
+  "resumen": "Hotfix crítico en vista Auto-PC · Antigravity (v12.25): corrige ReferenceError (tel -> telPc) en renderizarContenidoModoProgramacionAutoPCPerfil que dejaba el panel atascado en 'Cargando monitoreo en vivo de Auto-PC...' y blinda el renderizado de cada tarjeta."
 }

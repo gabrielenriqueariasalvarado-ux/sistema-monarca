@@ -1112,7 +1112,7 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
             </button>
         </div>
 
-        ${renderizarBloqueEnergiaAutoPCPerfil(tel)}
+        ${renderizarBloqueEnergiaAutoPCPerfil(telPc)}
     `;
 }
 
@@ -1892,15 +1892,22 @@ function renderizarVistaAutoPC() {
     var cont = document.getElementById('contenedor-vista-autopc');
     if (!cont) return;
 
+    var monitorHtml = '';
+    var resumenHtml = '';
+    var modoHtml = '';
+    try { monitorHtml = renderizarContenidoMonitorAutoPCPerfil(); } catch (e1) { console.error('[Auto-PC Monitor]', e1); }
+    try { resumenHtml = renderizarResumenDiarioAutoPC(); } catch (e2) { console.error('[Auto-PC Resumen]', e2); }
+    try { modoHtml = renderizarContenidoModoProgramacionAutoPCPerfil(); } catch (e3) { console.error('[Auto-PC Modo]', e3); }
+
     cont.innerHTML = `
     <div id="autopc-live-monitor-card" class="perfil-autopc-card">
-        ${renderizarContenidoMonitorAutoPCPerfil()}
+        ${monitorHtml}
     </div>
     <div id="autopc-resumen-diario-card" class="perfil-autopc-mode-card">
-        ${renderizarResumenDiarioAutoPC()}
+        ${resumenHtml}
     </div>
     <div id="autopc-modo-programacion-card" class="perfil-autopc-mode-card">
-        ${renderizarContenidoModoProgramacionAutoPCPerfil()}
+        ${modoHtml}
     </div>`;
     iniciarTimerMonitorAutoPCPerfil();
 }
