@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.29">
+    <link rel="stylesheet" href="style.css?v=12.30">
 </head>
 <body>
 
@@ -9285,28 +9285,111 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <!-- MODAL UNIVERSAL DE CONSEJERO POR APP (v12.23) -->
-    <div id="modal-consejero-universal-ia" class="modal-overlay" style="display: none;" onclick="if(event.target === this) cerrarConsejeroUniversalIA();">
-        <div class="modal-system-window pl-ai-modal-win" style="max-width: 580px;">
-            <div class="modal-system-header">
-                <div style="min-width: 0;">
-                    <div id="cons-uni-title" style="font-weight: 800; font-size: 14px; color: #7dd3fc;">✦ Asistente IA</div>
-                    <div id="cons-uni-sub" style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Conectado en tiempo real a tus datos y a Gemini.</div>
+    <!-- PANTALLA COMPLETA DE ASISTENTE IA ESTILO GEMINI NEON (v12.30) -->
+    <div id="modal-consejero-universal-ia" class="asist-gem-overlay" style="display: none;">
+        <div id="asist-gem-shell" class="asist-gem-shell" style="--asist-accent: #38bdf8;">
+            <div class="asist-gem-ambient-glow" aria-hidden="true"></div>
+
+            <!-- Barra superior minimalista estilo Gemini -->
+            <header class="asist-gem-topbar">
+                <div class="asist-gem-top-left">
+                    <button type="button" class="asist-gem-icon-btn" onclick="toggleDrawerSwitchAsistente()" title="Cambiar de Asistente o ir a Gemini General" aria-label="Menú de Asistentes">
+                        <span class="asist-gem-menu-lines" aria-hidden="true"><span></span><span></span></span>
+                    </button>
+                    <button type="button" class="asist-gem-brand-btn" onclick="toggleDrawerSwitchAsistente()" title="Cambiar de Asistente">
+                        <span class="asist-gem-brand-main">Asistente</span>
+                        <span id="cons-uni-brand-spec" class="asist-gem-brand-spec">Planes</span>
+                        <span class="asist-gem-caret">▾</span>
+                    </button>
                 </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <button type="button" class="pl-btn-link-xs" onclick="limpiarChatConsejeroUniversal()" title="Reiniciar chat">🧹</button>
-                    <button type="button" class="modal-close-btn" onclick="cerrarConsejeroUniversalIA()">&times;</button>
+                <div class="asist-gem-top-right">
+                    <button type="button" class="asist-gem-icon-btn" onclick="limpiarChatConsejeroUniversal()" title="Nueva conversación con este Asistente" aria-label="Nuevo chat">
+                        <span class="asist-gem-newchat-ico" aria-hidden="true">✎</span>
+                    </button>
+                    <div id="cons-uni-avatar-badge" class="asist-gem-avatar" title="Asistente conectado a Gemini">🗺️</div>
+                    <button type="button" class="asist-gem-icon-btn asist-gem-close-btn" onclick="cerrarConsejeroUniversalIA()" title="Cerrar Asistente" aria-label="Cerrar">&times;</button>
                 </div>
+            </header>
+
+            <!-- Área central: Hero estilo Gemini o Feed de mensajes -->
+            <main class="asist-gem-stage">
+                <div id="cons-uni-hero" class="asist-gem-hero">
+                    <div class="asist-gem-emblem">
+                        <span class="asist-gem-sparkle" aria-hidden="true">✦</span>
+                        <span id="cons-uni-hero-ico" class="asist-gem-hero-ico">🗺️</span>
+                    </div>
+                    <h2 id="cons-uni-hero-greeting" class="asist-gem-greeting">Comencemos, Gabriel<br>Enrique</h2>
+                    <div id="cons-uni-sub" class="asist-gem-hero-meta">Asistente especializado · Conectado en vivo</div>
+                </div>
+
+                <!-- Feed de chat (visible cuando hay mensajes) -->
+                <div id="cons-uni-chat-body" class="asist-gem-chat-feed" style="display: none;"></div>
+
+                <!-- Pestaña Acciones (tareas / consultas rápidas del apartado) -->
+                <div id="cons-uni-actions-pane" class="asist-gem-actions-pane" style="display: none;">
+                    <div class="asist-gem-actions-head">
+                        <span id="cons-uni-title" class="asist-gem-actions-title">Asistente Especializado</span>
+                        <span id="cons-uni-actions-live" class="asist-gem-actions-live">Conectado en vivo</span>
+                    </div>
+                    <div id="cons-uni-quick-chips" class="asist-gem-actions-list"></div>
+                </div>
+            </main>
+
+            <!-- Footer flotante estilo Gemini: Switch Chat | Acciones + Barra Píldora -->
+            <footer class="asist-gem-footer">
+                <div id="cons-uni-status" class="asist-gem-status"></div>
+
+                <div class="asist-gem-mode-pills" role="tablist" aria-label="Vista del Asistente">
+                    <button type="button" id="asist-gem-tab-chat" class="asist-gem-mode-pill is-active" onclick="cambiarTabAsistenteModal('chat')">Chat</button>
+                    <button type="button" id="asist-gem-tab-acciones" class="asist-gem-mode-pill" onclick="cambiarTabAsistenteModal('acciones')">Acciones</button>
+                </div>
+
+                <div class="asist-gem-pill-composer">
+                    <button type="button" class="asist-gem-comp-btn" onclick="toggleSheetPlusAsistente()" title="Herramientas del Asistente" aria-label="Abrir herramientas">＋</button>
+                    <textarea id="cons-uni-input" class="asist-gem-comp-input" rows="1" placeholder="Pregúntale a tu Asistente..." oninput="autoAjustarInputAsistente(this)" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeConsejeroUniversal(); }"></textarea>
+                    <button type="button" id="asist-gem-btn-mic" class="asist-gem-comp-btn" onclick="toggleDictadoVozAsistente()" title="Dictar por voz" aria-label="Dictar por voz">🎤</button>
+                    <button type="button" id="cons-uni-btn-send" class="asist-gem-send-circle" onclick="enviarMensajeConsejeroUniversal()" title="Enviar consulta" aria-label="Enviar">➤</button>
+                </div>
+            </footer>
+
+            <!-- Hoja inferior "+" estilo Gemini (herramientas del Asistente) -->
+            <div id="asist-gem-sheet-backdrop" class="asist-gem-sheet-backdrop" style="display: none;" onclick="toggleSheetPlusAsistente(false)"></div>
+            <div id="asist-gem-sheet" class="asist-gem-sheet" style="display: none;">
+                <div class="asist-gem-sheet-handle"></div>
+                <div class="asist-gem-sheet-tiles">
+                    <button type="button" class="asist-gem-sheet-tile" onclick="toggleSheetPlusAsistente(false); cambiarTabAsistenteModal('acciones');">
+                        <span>⚡</span><small>Acciones</small>
+                    </button>
+                    <button type="button" class="asist-gem-sheet-tile" onclick="toggleSheetPlusAsistente(false); enviarResumenEnVivoAsistente();">
+                        <span>📊</span><small>Diagnóstico</small>
+                    </button>
+                    <button type="button" class="asist-gem-sheet-tile" onclick="toggleSheetPlusAsistente(false); irAGeminiGeneralDesdeAsistente();">
+                        <span>✦</span><small>Gemini 360°</small>
+                    </button>
+                    <button type="button" class="asist-gem-sheet-tile" onclick="toggleSheetPlusAsistente(false); limpiarChatConsejeroUniversal();">
+                        <span>🧹</span><small>Limpiar</small>
+                    </button>
+                </div>
+                <div id="asist-gem-sheet-prompts" class="asist-gem-sheet-rows"></div>
             </div>
-            <div id="cons-uni-quick-chips" style="padding: 8px 14px; display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid rgba(148,163,184,0.14); scrollbar-width: none;"></div>
-            <div id="cons-uni-chat-body" class="pl-ai-chat-body"></div>
-            <div class="pl-ai-composer">
-                <textarea id="cons-uni-input" rows="2" placeholder="Pregúntale a tu asistente especializado..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeConsejeroUniversal(); }"></textarea>
-                <div class="pl-ai-composer-actions">
-                    <span id="cons-uni-status" class="pl-ai-status"></span>
-                    <button type="button" id="cons-uni-btn-send" class="pl-btn-ai" onclick="enviarMensajeConsejeroUniversal()">✦ Consultar</button>
+
+            <!-- Drawer lateral estilo Gemini ("=") para saltar entre los 14 Asistentes o Gemini General -->
+            <div id="asist-gem-drawer-backdrop" class="asist-gem-sheet-backdrop" style="display: none;" onclick="toggleDrawerSwitchAsistente(false)"></div>
+            <aside id="asist-gem-drawer" class="asist-gem-drawer" style="display: none;">
+                <div class="asist-gem-drawer-head">
+                    <span class="asist-gem-drawer-title">✦ Asistentes · Gemini</span>
+                    <button type="button" class="asist-gem-icon-btn" onclick="toggleDrawerSwitchAsistente(false)" aria-label="Cerrar menú">&times;</button>
                 </div>
-            </div>
+                <button type="button" class="asist-gem-drawer-master" onclick="toggleDrawerSwitchAsistente(false); irAGeminiGeneralDesdeAsistente();">
+                    <span>✦</span>
+                    <div>
+                        <strong>Gemini General (Vista 360°)</strong>
+                        <small>Información combinada de todas tus apps</small>
+                    </div>
+                </button>
+                <div class="asist-gem-drawer-label">Especializados por apartado</div>
+                <div id="asist-gem-drawer-list" class="asist-gem-drawer-list"></div>
+            </aside>
         </div>
     </div>
 
@@ -9377,36 +9460,36 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.29"></script>
-    <script src="js/permisos.js?v=12.29"></script>
-    <script src="js/perfil.js?v=12.29"></script>
-    <script src="js/progresion.js?v=12.29"></script>
-    <script src="js/estado-personal.js?v=12.29"></script>
-    <script src="js/finanzas.js?v=12.29"></script>
-    <script src="js/ideas.js?v=12.29"></script>
-    <script src="js/estudio.js?v=12.29"></script>
-    <script src="js/conocimiento-pro.js?v=12.29"></script>
-    <script src="js/mqtt-autopc.js?v=12.29"></script>
-    <script src="js/dinamicas.js?v=12.29"></script>
-    <script src="js/helados.js?v=12.29"></script>
-    <script src="js/trading.js?v=12.29"></script>
-    <script src="js/calendario.js?v=12.29"></script>
-    <script src="js/inventario.js?v=12.29"></script>
-    <script src="js/reproductor.js?v=12.29"></script>
-    <script src="js/ia-monarca-tools.js?v=12.29"></script>
-    <script src="js/ia.js?v=12.29"></script>
-    <script src="js/consejeros.js?v=12.29"></script>
-    <script src="js/planes.js?v=12.29"></script>
-    <script src="js/jarvis-voz.js?v=12.29"></script>
+    <script src="js/core.js?v=12.30"></script>
+    <script src="js/permisos.js?v=12.30"></script>
+    <script src="js/perfil.js?v=12.30"></script>
+    <script src="js/progresion.js?v=12.30"></script>
+    <script src="js/estado-personal.js?v=12.30"></script>
+    <script src="js/finanzas.js?v=12.30"></script>
+    <script src="js/ideas.js?v=12.30"></script>
+    <script src="js/estudio.js?v=12.30"></script>
+    <script src="js/conocimiento-pro.js?v=12.30"></script>
+    <script src="js/mqtt-autopc.js?v=12.30"></script>
+    <script src="js/dinamicas.js?v=12.30"></script>
+    <script src="js/helados.js?v=12.30"></script>
+    <script src="js/trading.js?v=12.30"></script>
+    <script src="js/calendario.js?v=12.30"></script>
+    <script src="js/inventario.js?v=12.30"></script>
+    <script src="js/reproductor.js?v=12.30"></script>
+    <script src="js/ia-monarca-tools.js?v=12.30"></script>
+    <script src="js/ia.js?v=12.30"></script>
+    <script src="js/consejeros.js?v=12.30"></script>
+    <script src="js/planes.js?v=12.30"></script>
+    <script src="js/jarvis-voz.js?v=12.30"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.29"></script>
+    <script type="module" src="js/firebase-config.js?v=12.30"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.29')
+                navigator.serviceWorker.register('sw.js?v=12.30')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

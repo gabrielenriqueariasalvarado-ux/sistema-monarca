@@ -226,7 +226,9 @@
     var CONS_UI = {
         activeId: null,
         loading: false,
-        iaSubTab: 'chat' // 'chat' | 'asistentes'
+        iaSubTab: 'chat', // 'chat' | 'asistentes'
+        modalTab: 'chat', // 'chat' | 'acciones'
+        recognition: null
     };
 
     function escC(s) {
@@ -515,16 +517,104 @@
     }
 
     // ==========================================================================
-    // 3. MODAL UNIVERSAL DE ASISTENTE ESPECIALIZADO POR APP
+    // 3. PANTALLA COMPLETA DE ASISTENTE ESPECIALIZADO ESTILO GEMINI NEON (v12.30)
     // ==========================================================================
 
-    function abrirConsejeroAppIA(asistenteId) {
-        // Si es Finanzas y existe el modal dedicado con contexto financiero completo, usarlo
-        if (asistenteId === 'finanzas' && typeof abrirConsejeroFinancieroIA === 'function') {
-            abrirConsejeroFinancieroIA();
+    function cambiarTabAsistenteModal(tab) {
+        CONS_UI.modalTab = (tab === 'acciones') ? 'acciones' : 'chat';
+        var bChat = document.getElementById('asist-gem-tab-chat');
+        var bAcc = document.getElementById('asist-gem-tab-acciones');
+        if (bChat) bChat.classList.toggle('is-active', CONS_UI.modalTab === 'chat');
+        if (bAcc) bAcc.classList.toggle('is-active', CONS_UI.modalTab === 'acciones');
+        renderizarChatConsejeroUniversal();
+    }
+
+    function autoAjustarInputAsistente(el) {
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = Math.min(110, el.scrollHeight) + 'px';
+    }
+
+    function toggleSheetPlusAsistente(forzar) {
+        var sheet = document.getElementById('asist-gem-sheet');
+        var back = document.getElementById('asist-gem-sheet-backdrop');
+        if (!sheet || !back) return;
+        var abrir = (typeof forzar === 'boolean') ? forzar : (sheet.style.display !== 'block');
+        sheet.style.display = abrir ? 'block' : 'none';
+        back.style.display = abrir ? 'block' : 'none';
+    }
+
+    function toggleDrawerSwitchAsistente(forzar) {
+        var drawer = document.getElementById('asist-gem-drawer');
+        var back = document.getElementById('asist-gem-drawer-backdrop');
+        if (!drawer || !back) return;
+        var abrir = (typeof forzar === 'boolean') ? forzar : (drawer.style.display !== 'flex');
+        if (abrir) {
+            var list = document.getElementById('asist-gem-drawer-list');
+            if (list) {
+                list.innerHTML = ASISTENTES_CATALOGO.map(function(c) {
+                    var active = c.id === CONS_UI.activeId;
+                    return '<button type="button" class="asist-gem-drawer-item' + (active ? ' is-current' : '') + '" style="--item-accent:' + c.color + ';" onclick="toggleDrawerSwitchAsistente(false); abrirConsejeroAppIA(\'' + c.id + '\')">' +
+                        '<span class="asist-gem-drawer-dot"></span>' +
+                        '<span style="font-size:16px;">' + c.icono + '</span>' +
+                        '<span style="flex:1; min-width:0; font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + escC(c.nombre) + '</span>' +
+                        '</button>';
+                }).join('');
+            }
+        }
+        drawer.style.display = abrir ? 'flex' : 'none';
+        back.style.display = abrir ? 'block' : 'none';
+    }
+
+    function irAGeminiGeneralDesdeAsistente() {
+        cerrarConsejeroUniversalIA();
+        if (typeof cambiarVista === 'function') {
+            cambiarVista('vista-ia');
+        }
+        cambiarSubTabVistaIA('chat');
+    }
+
+    function enviarResumenEnVivoAsistente() {
+        var def = ASISTENTES_CATALOGO.find(function(c) { return c.id === CONS_UI.activeId; }) || ASISTENTES_CATALOGO[0];
+        enviarConsultaRapidaConsejeroUniversal('Haz un diagnóstico en vivo de mi apartado "' + def.app + '" y dime las 3 acciones más urgentes o inteligentes para hoy.');
+    }
+
+    function toggleDictadoVozAsistente() {
+        var btn = document.getElementById('asist-gem-btn-mic');
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+            alert('Tu navegador no soporta dictado por voz.');
             return;
         }
-        // Si es Planes y estamos dentro de un plan activo, abrir su asistente en tiempo real
+        if (CONS_UI.recognition) {
+            try { CONS_UI.recognition.stop(); } catch (e) {}
+            CONS_UI.recognition = null;
+            if (btn) btn.classList.remove('is-listening');
+            return;
+        }
+        var rec = new SR();
+        rec.lang = 'es-VE';
+        rec.interimResults = false;
+        CONS_UI.recognition = rec;
+        if (btn) btn.classList.add('is-listening');
+        rec.onresult = function(ev) {
+            var txt = (ev.results && ev.results[0] && ev.results[0][0]) ? ev.results[0][0].transcript : '';
+            var inp = document.getElementById('cons-uni-input');
+            if (inp && txt) {
+                inp.value = (inp.value ? (inp.value + ' ') : '') + txt;
+                autoAjustarInputAsistente(inp);
+                inp.focus();
+            }
+        };
+        rec.onend = rec.onerror = function() {
+            CONS_UI.recognition = null;
+            if (btn) btn.classList.remove('is-listening');
+        };
+        try { rec.start(); } catch (e) {}
+    }
+
+    function abrirConsejeroAppIA(asistenteId) {
+        // Si es Planes y estamos dentro de un plan activo con el editor en vivo, usar el editor especializado
         if (asistenteId === 'planes' && document.getElementById('vista-planes') && document.getElementById('vista-planes').classList.contains('active') && typeof abrirAsistenteIAPlanes === 'function') {
             abrirAsistenteIAPlanes('edit');
             return;
@@ -534,38 +624,84 @@
         var def = ASISTENTES_CATALOGO.find(function(c) { return c.id === asistenteId; }) || ASISTENTES_CATALOGO[0];
         CONS_UI.activeId = def.id;
         CONS_UI.loading = false;
+        CONS_UI.modalTab = 'chat';
 
-        if (!Array.isArray(APP_STATE.consejerosHistorial[def.id]) || APP_STATE.consejerosHistorial[def.id].length === 0) {
-            APP_STATE.consejerosHistorial[def.id] = [{
-                role: 'assistant',
-                text: 'Hola Gabriel, soy tu **' + def.nombre + '** (' + def.icono + ' ' + def.app + ').\n\nEstoy capacitado específicamente en **' + def.app + '** (' + obtenerResumenCortoApp(def.id) + ') y sincronizado con tu Gemini general. Elige una consulta rápida arriba o dime qué necesitas optimizar.'
-            }];
+        if (!Array.isArray(APP_STATE.consejerosHistorial[def.id])) {
+            APP_STATE.consejerosHistorial[def.id] = [];
         }
 
         var modal = document.getElementById('modal-consejero-universal-ia');
         if (!modal) return;
-        var titleEl = document.getElementById('cons-uni-title');
-        if (titleEl) {
-            titleEl.textContent = def.icono + ' ' + def.nombre;
-            titleEl.style.color = def.color || '#7dd3fc';
-        }
-        var subEl = document.getElementById('cons-uni-sub');
-        if (subEl) {
-            subEl.textContent = def.rol + ' · ' + obtenerResumenCortoApp(def.id);
+        var shell = document.getElementById('asist-gem-shell');
+        if (shell) shell.style.setProperty('--asist-accent', def.color || '#38bdf8');
+
+        var brandSpec = document.getElementById('cons-uni-brand-spec');
+        if (brandSpec) brandSpec.textContent = def.etiqueta || def.app;
+
+        var avatar = document.getElementById('cons-uni-avatar-badge');
+        if (avatar) {
+            avatar.textContent = def.icono;
+            avatar.title = def.nombre + ' · Conectado a Gemini';
         }
 
+        var heroIco = document.getElementById('cons-uni-hero-ico');
+        if (heroIco) heroIco.textContent = def.icono;
+
+        var nombreUsr = (APP_STATE && APP_STATE.perfil && APP_STATE.perfil.nombre) ? APP_STATE.perfil.nombre : 'Gabriel Enrique';
+        var heroGreet = document.getElementById('cons-uni-hero-greeting');
+        if (heroGreet) {
+            var partes = String(nombreUsr).trim().split(/\s+/);
+            heroGreet.innerHTML = 'Comencemos, ' + escC(partes[0] || 'Gabriel') + (partes.length > 1 ? ('<br>' + escC(partes.slice(1).join(' '))) : '');
+        }
+
+        var resumenVivo = obtenerResumenCortoApp(def.id);
+        var titleEl = document.getElementById('cons-uni-title');
+        if (titleEl) titleEl.textContent = def.icono + ' ' + def.nombre;
+
+        var subEl = document.getElementById('cons-uni-sub');
+        if (subEl) subEl.textContent = def.icono + ' ' + def.nombre + ' · ' + resumenVivo;
+
+        var liveBadge = document.getElementById('cons-uni-actions-live');
+        if (liveBadge) liveBadge.textContent = resumenVivo;
+
+        var inp = document.getElementById('cons-uni-input');
+        if (inp) {
+            inp.placeholder = 'Pregúntale a ' + def.nombre.replace(/^Asistente\s*/i, 'tu Asistente ') + '...';
+            inp.style.height = 'auto';
+        }
+
+        // Poblar pestaña Acciones + Bottom Sheet "+"
         var chips = document.getElementById('cons-uni-quick-chips');
         if (chips) {
             chips.innerHTML = (def.prompts || []).map(function(pr) {
-                return '<button type="button" class="cp-filter-chip" onclick="enviarConsultaRapidaConsejeroUniversal(\'' + escC(pr).replace(/'/g, '&#39;') + '\')">' + escC(pr) + '</button>';
+                var safePr = escC(pr).replace(/'/g, '&#39;');
+                return '<button type="button" class="asist-gem-action-card" onclick="enviarConsultaRapidaConsejeroUniversal(\'' + safePr + '\')">' +
+                    '<span>' + escC(pr) + '</span>' +
+                    '<span class="asist-gem-action-arrow">→</span>' +
+                    '</button>';
             }).join('');
         }
 
-        renderizarChatConsejeroUniversal();
+        var sheetRows = document.getElementById('asist-gem-sheet-prompts');
+        if (sheetRows) {
+            sheetRows.innerHTML = (def.prompts || []).map(function(pr) {
+                var safePr = escC(pr).replace(/'/g, '&#39;');
+                return '<button type="button" class="asist-gem-sheet-row" onclick="toggleSheetPlusAsistente(false); enviarConsultaRapidaConsejeroUniversal(\'' + safePr + '\')">' +
+                    '<span>' + def.icono + '</span>' +
+                    '<div><strong>' + escC(pr) + '</strong><small>' + escC(def.nombre) + '</small></div>' +
+                    '</button>';
+            }).join('');
+        }
+
+        toggleSheetPlusAsistente(false);
+        toggleDrawerSwitchAsistente(false);
+        cambiarTabAsistenteModal('chat');
         modal.style.display = 'flex';
     }
 
     function cerrarConsejeroUniversalIA() {
+        toggleSheetPlusAsistente(false);
+        toggleDrawerSwitchAsistente(false);
         var modal = document.getElementById('modal-consejero-universal-ia');
         if (modal) modal.style.display = 'none';
         if (CONS_UI.iaSubTab === 'asistentes') renderizarHubConsejerosEnIA();
@@ -576,33 +712,60 @@
         asegurarEstadoConsejeros();
         APP_STATE.consejerosHistorial[CONS_UI.activeId] = [];
         guardarEstadoConsejeros();
-        abrirConsejeroAppIA(CONS_UI.activeId);
+        CONS_UI.modalTab = 'chat';
+        cambiarTabAsistenteModal('chat');
     }
 
     function renderizarChatConsejeroUniversal() {
+        var hero = document.getElementById('cons-uni-hero');
         var body = document.getElementById('cons-uni-chat-body');
+        var actionsPane = document.getElementById('cons-uni-actions-pane');
         var st = document.getElementById('cons-uni-status');
         var btn = document.getElementById('cons-uni-btn-send');
         var msgs = (CONS_UI.activeId && APP_STATE.consejerosHistorial[CONS_UI.activeId]) || [];
+        var tieneMensajes = msgs.length > 0 || CONS_UI.loading;
+
+        if (CONS_UI.modalTab === 'acciones') {
+            if (hero) hero.style.display = 'none';
+            if (body) body.style.display = 'none';
+            if (actionsPane) actionsPane.style.display = 'block';
+        } else {
+            if (actionsPane) actionsPane.style.display = 'none';
+            if (!tieneMensajes) {
+                if (hero) hero.style.display = 'flex';
+                if (body) body.style.display = 'none';
+            } else {
+                if (hero) hero.style.display = 'none';
+                if (body) body.style.display = 'flex';
+            }
+        }
 
         if (body) {
             var html = msgs.map(function(m) {
                 var safe = escC(m.text || '')
                     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
                     .replace(/\n/g, '<br>');
-                return '<div class="pl-ai-msg ' + (m.role === 'user' ? 'is-user' : 'is-ai') + '"><div class="pl-ai-bubble">' + safe + '</div></div>';
+                if (m.role === 'user') {
+                    return '<div class="asist-gem-msg is-user"><div class="asist-gem-bubble">' + safe + '</div></div>';
+                }
+                return '<div class="asist-gem-msg is-ai"><span class="asist-gem-msg-star">✦</span><div class="asist-gem-bubble">' + safe + '</div></div>';
             }).join('');
             if (CONS_UI.loading) {
-                html += '<div class="pl-ai-msg is-ai"><div class="pl-ai-bubble pl-ai-typing">✦ Analizando tus datos en vivo...</div></div>';
+                html += '<div class="asist-gem-msg is-ai"><span class="asist-gem-msg-star">✦</span><div class="asist-gem-bubble" style="color:#94a3b8;">Analizando tus datos en vivo...</div></div>';
             }
             body.innerHTML = html;
             body.scrollTop = body.scrollHeight;
         }
-        if (st) st.textContent = CONS_UI.loading ? 'Conectando con Gemini...' : '';
+        if (st) st.textContent = CONS_UI.loading ? '✦ Pensando con tus datos en vivo...' : '';
         if (btn) btn.disabled = CONS_UI.loading;
     }
 
     function enviarConsultaRapidaConsejeroUniversal(texto) {
+        CONS_UI.modalTab = 'chat';
+        var bChat = document.getElementById('asist-gem-tab-chat');
+        var bAcc = document.getElementById('asist-gem-tab-acciones');
+        if (bChat) bChat.classList.add('is-active');
+        if (bAcc) bAcc.classList.remove('is-active');
         var inp = document.getElementById('cons-uni-input');
         if (inp) inp.value = texto;
         enviarMensajeConsejeroUniversal();
@@ -625,15 +788,23 @@
         var msgs = APP_STATE.consejerosHistorial[def.id] || [];
         msgs.push({ role: 'user', text: txt });
         APP_STATE.consejerosHistorial[def.id] = msgs.slice(-30);
-        if (inp) inp.value = '';
+        if (inp) {
+            inp.value = '';
+            inp.style.height = 'auto';
+        }
+        CONS_UI.modalTab = 'chat';
         CONS_UI.loading = true;
         guardarEstadoConsejeros();
         renderizarChatConsejeroUniversal();
 
-        var sys = 'Eres el ' + def.nombre + ' de Sistema Monarca (Emily), un asistente de IA especializado exclusivamente en el apartado "' + def.app + '".\n' +
-            'Especialidad: ' + def.rol + '\n' +
-            'Tienes acceso en tiempo real a los datos vivos de "' + def.app + '" y además tu memoria se sincroniza con la app central de Gemini.\n' +
-            'Responde en español, con recomendaciones concretas, accionables y precisas (máximo 180 palabras, usando viñetas limpias).';
+        var sys = (def.id === 'finanzas')
+            ? ('Eres el Asistente Financiero IA de Sistema Monarca (contexto Venezuela: Bolívares a tasa BCV, Binance USDT, tarjetas bancarias y créditos Krece). ' +
+               'Analiza los números EXACTOS de las cuentas, cobros pendientes, pagos programados y deudas del usuario.\n' +
+               'Responde en español, con montos concretos, orden de prioridad claro (qué pagar primero, cuánto dejar en Bs. para liquidez inmediata y cuánto proteger en USDT/ahorro) en máximo 180 palabras usando viñetas limpias.')
+            : ('Eres el ' + def.nombre + ' de Sistema Monarca (Emily), un asistente de IA especializado exclusivamente en el apartado "' + def.app + '".\n' +
+               'Especialidad: ' + def.rol + '\n' +
+               'Tienes acceso en tiempo real a los datos vivos de "' + def.app + '" y además tu memoria se sincroniza con la app central de Gemini.\n' +
+               'Responde en español, con recomendaciones concretas, accionables y precisas (máximo 180 palabras, usando viñetas limpias).');
 
         var ctx = construirContextoEnVivoConsejero(def.id) + '\nCONVERSACIÓN:\n' +
             msgs.slice(-10).map(function(m) { return (m.role === 'user' ? 'USUARIO: ' : 'ASISTENTE: ') + m.text; }).join('\n');
@@ -795,4 +966,11 @@
     window.enviarConsultaRapidaConsejeroUniversal = enviarConsultaRapidaConsejeroUniversal;
     window.enviarMensajeConsejeroUniversal = enviarMensajeConsejeroUniversal;
     window.inyectarBotonesConsejeroEnApps = inyectarBotonesConsejeroEnApps;
+    window.cambiarTabAsistenteModal = cambiarTabAsistenteModal;
+    window.autoAjustarInputAsistente = autoAjustarInputAsistente;
+    window.toggleSheetPlusAsistente = toggleSheetPlusAsistente;
+    window.toggleDrawerSwitchAsistente = toggleDrawerSwitchAsistente;
+    window.irAGeminiGeneralDesdeAsistente = irAGeminiGeneralDesdeAsistente;
+    window.enviarResumenEnVivoAsistente = enviarResumenEnVivoAsistente;
+    window.toggleDictadoVozAsistente = toggleDictadoVozAsistente;
 })();

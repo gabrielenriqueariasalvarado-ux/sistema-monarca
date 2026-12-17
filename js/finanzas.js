@@ -14126,6 +14126,10 @@ function _renderChatConsejeroFinanzasIA() {
 }
 
 function abrirConsejeroFinancieroIA() {
+    if (typeof window.abrirAsistenteAppIA === 'function') {
+        window.abrirAsistenteAppIA('finanzas');
+        return;
+    }
     var modal = document.getElementById('modal-consejero-finanzas-ia');
     if (!modal) return;
     if (_FIN_IA_MSGS.length === 0) {
