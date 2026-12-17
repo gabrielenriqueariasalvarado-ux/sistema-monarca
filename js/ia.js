@@ -612,24 +612,35 @@ function toggleContextoMonarcaChatIA() {
 
 function construirContextoMonarcaParaIA() {
     if (typeof window.APP_STATE !== 'object' || !window.APP_STATE) return '';
+    var base = '';
     if (window.MonarcaIATools && typeof window.MonarcaIATools.construirContextoCompleto === 'function') {
-        return window.MonarcaIATools.construirContextoCompleto();
+        base = window.MonarcaIATools.construirContextoCompleto() || '';
+    } else {
+        try {
+            var jug = APP_STATE.jugador || {};
+            var hoyISO = typeof obtenerClaveFechaLocal === 'function' ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
+            var quests = Array.isArray(APP_STATE.questsDiarios) ? APP_STATE.questsDiarios : [];
+            var qPend = quests.filter(function(q) { return q && q.estado !== 'completada'; }).slice(0, 8);
+            base = 'Contexto Sistema Monarca (' + hoyISO + '): ' + (jug.titulo || 'Usuario') + ' Nivel ' + (jug.nivel || 1) + ', ' + qPend.length + ' quests pendientes.';
+        } catch (e) {
+            base = '';
+        }
     }
     try {
-        var jug = APP_STATE.jugador || {};
-        var hoyISO = typeof obtenerClaveFechaLocal === 'function' ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);
-        var quests = Array.isArray(APP_STATE.questsDiarios) ? APP_STATE.questsDiarios : [];
-        var qPend = quests.filter(function(q) { return q && q.estado !== 'completada'; }).slice(0, 8);
-        return 'Contexto Sistema Monarca (' + hoyISO + '): ' + (jug.titulo || 'Usuario') + ' Nivel ' + (jug.nivel || 1) + ', ' + qPend.length + ' quests pendientes.';
-    } catch (e) {
-        return '';
-    }
+        if (typeof window.obtenerResumenRedAsistentesParaGemini === 'function') {
+            var redAsist = window.obtenerResumenRedAsistentesParaGemini();
+            if (redAsist) {
+                base = (base ? (base + '\n\n') : '') + redAsist;
+            }
+        }
+    } catch (e2) {}
+    return base;
 }
 
 function construirSystemInstructionIA(conv) {
     asegurarEstadoIA();
     var partes = [
-        'Eres Emily, la asistente de IA integrada directamente dentro de Sistema Monarca. Responde siempre en español claro, directo, útil y bien estructurado usando Markdown cuando ayude a la lectura.',
+        'Eres Emily / Gemini, la asistente de IA central de Sistema Monarca. Concentras la información general 360° de todo el sistema y estás conectada con los 14 Asistentes especializados de cada apartado (Planes, Finanzas, Labores, Entrenamiento, Hábitos & Skills, Estudio, Almacén, Estado Personal, Ideas, Calendario, Perfil, Personas, Reproductor y Currículum). Responde siempre en español claro, directo, útil y bien estructurado usando Markdown cuando ayude a la lectura.',
         'Integración PC y WhatsApp Business (vía Auto-PC + OpenClaw + wacli):\n' +
         '- LECTURA Y AUDIOS: Cuando te pidan revisar o resumir una conversación de WhatsApp Business (o qué dice un audio), usa `monarca_consultar_whatsapp` con `accion: "leer_mensajes"` (`limite: 20` si quieres contexto completo). `leer_mensajes` trae los mensajes MÁS RECIENTES en orden cronológico (hora local Venezuela) y transcribe automáticamente en lote las notas de voz recientes (`[Nota de voz ...]: ...`), así que resume directamente texto y audios sin hacer llamadas extra redundantes. Usa `transcribir_audio` únicamente si el usuario pide un audio específico marcado con `audioSinTranscribir: true` o muy antiguo.\n' +
         '- REDACCIÓN "COMO SI FUERA GABRIEL" Y VARIOS MENSAJES: SÍ tienes la facultad de redactar respuestas imitando el estilo de Gabriel. Cuando te pida responder "como lo diría yo" o "en varios mensajes" (sin darte el texto literal), lee primero los mensajes recientes del chat (incluidos los suyos `fromMe: true`) para captar su tono real con esa persona (naturalidad, jerga venezolana, brevedad, emojis si los usa) y REDACTA tú misma el borrador exacto (usando una lista de 2 a 4 mensajes cortos cuando pida varios mensajes o quede más natural).\n' +

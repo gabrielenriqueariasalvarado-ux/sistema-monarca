@@ -124,7 +124,7 @@
                                         <div class="pl-today-item-task">${escPl(it.task)}</div>
                                     </div>
                                 </label>
-                                <button type="button" class="pl-today-adv-btn" onclick="abrirConsejeroPlanDirecto('${escPl(it.planId)}')" title="Hablar con el Consejero IA de este plan">✦</button>
+                                <button type="button" class="pl-today-adv-btn" onclick="abrirConsejeroPlanDirecto('${escPl(it.planId)}')" title="Hablar con el Asistente IA de este plan">✦</button>
                             </div>
                         `;
                     }).join('')}
@@ -1663,7 +1663,7 @@
             PLANES_UI.aiPuntosExpanded = true;
             PLANES_UI.aiAutoUpdate = true;
             PLANES_UI.aiPuntos = Array.isArray(planActual.puntosClave) ? planActual.puntosClave.slice() : [];
-            if (titleEl) titleEl.textContent = '✦ Consejero Estratégico IA';
+            if (titleEl) titleEl.textContent = '🗺️ Asistente de Planes IA';
             if (subEl) subEl.textContent = 'Plan activo: ' + planActual.title + ' · Cuéntame qué pasa y adaptaré tus acciones futuras en tiempo real.';
             if (inTit) inTit.value = planActual.title || '';
             if (selCat) selCat.value = planActual.category || 'general';
@@ -1676,7 +1676,7 @@
                 var stEdit = getPlanGlobalStats(planActual);
                 PLANES_UI.aiMessages = [{
                     role: 'assistant',
-                    text: 'Soy tu **Consejero Estratégico** para **"' + planActual.title + '"** (' + stEdit.doneDays + '/' + stEdit.totalDays + ' días · ' + (planActual.phases ? planActual.phases.length : 0) + ' fases).\n\nCuéntame qué está pasando, cualquier imprevisto o regla nueva (ej: *"no me dejó hacer videollamada, debo ir presencial un solo día"*):\n• Lo anotaré automáticamente en **📌 Puntos a tomar en cuenta**.\n• Reorganizaré tus **acciones y días futuros en tiempo real** sin borrar lo que ya completaste.'
+                    text: 'Soy tu **Asistente de Planes IA** para **"' + planActual.title + '"** (' + stEdit.doneDays + '/' + stEdit.totalDays + ' días · ' + (planActual.phases ? planActual.phases.length : 0) + ' fases).\n\nCuéntame qué está pasando, cualquier imprevisto o regla nueva (ej: *"no me dejó hacer videollamada, debo ir presencial un solo día"*):\n• Lo anotaré automáticamente en **📌 Puntos a tomar en cuenta**.\n• Reorganizaré tus **acciones y días futuros en tiempo real** sin borrar lo que ya completaste.'
                 }];
             }
         } else {
@@ -2288,7 +2288,7 @@
                 msgObj.planUpdated = true;
                 msgObj.planUpdateNote = (planActualizado.phases || []).length + ' fases · ' + totalDUp + ' días';
                 if (typeof mostrarToastMonarca === 'function') {
-                    mostrarToastMonarca('⚡ Plan actualizado en tiempo real por tu Consejero IA');
+                    mostrarToastMonarca('⚡ Plan actualizado en tiempo real por tu Asistente IA');
                 }
             }
             PLANES_UI.aiMessages.push(msgObj);

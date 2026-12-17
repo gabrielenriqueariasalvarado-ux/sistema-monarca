@@ -11977,8 +11977,8 @@ function renderizarPlanificacionFinanzas() {
             <span style="font-size:11px; font-weight:700; color:#7dd3fc;">
                 Mostrando: ${escaparHTML(ventanaRango.etiqueta)} (+ retrasados)
             </span>
-            <button type="button" onclick="abrirConsejeroFinancieroIA()" style="padding:6px 11px; border-radius:9px; border:1px solid rgba(56,189,248,0.45); background:linear-gradient(135deg, rgba(37,99,235,0.28), rgba(8,145,178,0.28)); color:#e0f2fe; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
-                <span>✦</span> Consejero Financiero IA
+            <button type="button" onclick="abrirConsejeroFinancieroIA()" style="padding:6px 11px; border-radius:9px; border:1px solid rgba(16,185,129,0.45); background:linear-gradient(135deg, rgba(16,185,129,0.22), rgba(15,23,42,0.88)); color:#d1fae5; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                <span>💰</span> Asistente Financiero IA
             </button>
         </div>`;
 
@@ -14131,7 +14131,7 @@ function abrirConsejeroFinancieroIA() {
     if (_FIN_IA_MSGS.length === 0) {
         _FIN_IA_MSGS = [{
             role: 'assistant',
-            text: 'Hola, soy tu **Consejero Financiero IA** conectado en vivo a tus tarjetas, tasa BCV, cobros y deudas.\n\nToca una consulta rápida arriba o pregúntame cómo mover tu dinero hoy de la forma más inteligente.'
+            text: 'Hola, soy tu **Asistente Financiero IA** conectado en vivo a tus tarjetas, tasa BCV, cobros, deudas y sincronizado con Gemini.\n\nToca una consulta rápida arriba o pregúntame cómo mover tu dinero hoy de la forma más inteligente.'
         }];
     }
     _renderChatConsejeroFinanzasIA();
@@ -14166,7 +14166,7 @@ async function enviarMensajeConsejeroFinanzasIA() {
     _FIN_IA_LOADING = true;
     _renderChatConsejeroFinanzasIA();
 
-    var sys = 'Eres el Consejero Financiero Personal de Sistema Monarca (contexto Venezuela: Bolívares a tasa BCV, Binance USDT, tarjetas bancarias y créditos Krece). ' +
+    var sys = 'Eres el Asistente Financiero IA de Sistema Monarca (contexto Venezuela: Bolívares a tasa BCV, Binance USDT, tarjetas bancarias y créditos Krece). ' +
         'Analiza los números EXACTOS de las cuentas, cobros pendientes, pagos programados y deudas del usuario.\n' +
         'Responde en español, con montos concretos, orden de prioridad claro (qué pagar primero, cuánto dejar en Bs. para liquidez inmediata y cuánto proteger en USDT/ahorro) en máximo 180 palabras usando viñetas limpias.';
     var promptCtx = _construirContextoRealFinanzasIA();

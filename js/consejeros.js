@@ -1,25 +1,25 @@
 // ==========================================================================
-// RED UNIFICADA DE CONSEJEROS IA + INTERFAZ ESTILO GEMINI (v12.23)
+// RED UNIFICADA DE ASISTENTES IA ESPECIALIZADOS + GEMINI CENTRAL (v12.28)
 // ==========================================================================
-// - 1 Consejero IA especializado por cada app de Sistema Monarca, conectado
-//   en tiempo real a los datos vivos de APP_STATE.
-// - Apartado "✦ Consejeros" integrado dentro de #vista-ia (Chat | Consejeros)
-//   + Hoja inferior "+" estilo Gemini para adjuntos y consejeros.
-// - Inyección automática del botón "✦ Consejero" en cada app principal.
-// - Memoria compartida (APP_STATE.consejerosHistorial) para trabajar en conjunto.
+// - 1 Asistente IA especializado por cada app de Sistema Monarca, con su
+//   propio color, icono, personalidad y conexión en vivo a APP_STATE.
+// - Inyección automática en la esquina SUPERIOR DERECHA de cada apartado.
+// - Todos los Asistentes se concentran y reportan a la app central de Gemini
+//   (#vista-ia), que cuenta con la información general 360° de todo el sistema.
 
 (function() {
     'use strict';
 
-    var CONSEJEROS_CATALOGO = [
+    var ASISTENTES_CATALOGO = [
         {
             id: 'planes',
-            nombre: 'Consejero de Planes',
+            nombre: 'Asistente de Planes',
             app: 'Planes',
+            etiqueta: 'Estrategia',
             icono: '🗺️',
             color: '#38bdf8',
             vista: 'vista-planes',
-            rol: 'Estratega de metas, fases y ejecución diaria.',
+            rol: 'Especialista en metas, fases, borradores y ejecución diaria.',
             prompts: [
                 '¿Qué es lo más importante que debo ejecutar hoy en mis planes?',
                 'Revisa si tengo tareas atrasadas en mis planes y cómo ponerme al día.',
@@ -28,12 +28,13 @@
         },
         {
             id: 'finanzas',
-            nombre: 'Consejero Financiero',
+            nombre: 'Asistente Financiero',
             app: 'Finanzas',
+            etiqueta: 'Capital',
             icono: '💰',
             color: '#10b981',
             vista: 'vista-finanzas',
-            rol: 'Estratega de flujo de caja, tasa BCV, Binance USDT, Krece y deudas.',
+            rol: 'Especialista en flujo de caja, tasa BCV, Binance USDT, Krece y deudas.',
             prompts: [
                 '¿Cómo debo mover y proteger mi dinero hoy entre Bs. y USDT?',
                 '¿Qué deudas o pagos programados debo priorizar esta quincena?',
@@ -42,12 +43,13 @@
         },
         {
             id: 'labores',
-            nombre: 'Consejero de Labores',
+            nombre: 'Asistente de Labores',
             app: 'Labores',
+            etiqueta: 'Ingresos',
             icono: '💼',
             color: '#6366f1',
             vista: 'vista-labores',
-            rol: 'Optimizador de trabajos, horarios, ingresos por hora y negocios (Boom, Barbería, Trainer, Helados, Trading).',
+            rol: 'Especialista en trabajos, horarios, ingresos por hora y negocios (Boom, Barbería, Trainer, Helados, Trading).',
             prompts: [
                 '¿En qué labor estoy generando mejor retorno por hora y cómo escalarla?',
                 'Ayúdame a organizar mis trabajos aleatorios y horarios sin quemarme.',
@@ -56,12 +58,13 @@
         },
         {
             id: 'ejercicios',
-            nombre: 'Consejero de Entrenamiento',
+            nombre: 'Asistente de Entrenamiento',
             app: 'Entrenamiento',
+            etiqueta: 'Físico',
             icono: '🏋️',
             color: '#f59e0b',
             vista: 'vista-ejercicios',
-            rol: 'Coach de hipertrofia, sobrecarga progresiva y recuperación muscular.',
+            rol: 'Especialista en hipertrofia, sobrecarga progresiva, cargas y recuperación muscular.',
             prompts: [
                 'Según mis rutinas y fatiga actual, ¿qué me conviene entrenar hoy?',
                 '¿Cómo aplico sobrecarga progresiva en mi próxima sesión sin lesionarme?',
@@ -70,12 +73,13 @@
         },
         {
             id: 'progresion',
-            nombre: 'Consejero de Hábitos & Skills',
+            nombre: 'Asistente de Hábitos & Skills',
             app: 'Acciones y Desarrollo',
+            etiqueta: 'Disciplina',
             icono: '⚔️',
             color: '#a855f7',
             vista: 'vista-acciones-progresion',
-            rol: 'Mentor de disciplina, hábitos diarios, checklists y evolución de habilidades.',
+            rol: 'Especialista en disciplina, hábitos diarios, checklists y evolución de habilidades.',
             prompts: [
                 '¿Qué hábitos o penitencias debo atacar primero hoy para no perder racha?',
                 '¿Cómo distribuir mi tiempo esta semana para subir de rango mis Skills?',
@@ -84,12 +88,13 @@
         },
         {
             id: 'conocimiento',
-            nombre: 'Consejero de Estudio',
+            nombre: 'Asistente de Estudio',
             app: 'Conocimiento & Estudio',
+            etiqueta: 'Estudio',
             icono: '📚',
             color: '#06b6d4',
             vista: 'vista-conocimiento',
-            rol: 'Tutor académico, técnicas de retención activa, Pomodoro, preguntas pendientes y libros.',
+            rol: 'Especialista académico, técnicas de retención activa, Pomodoro, preguntas pendientes y libros.',
             prompts: [
                 'Ayúdame a responder mis preguntas pendientes de estudio con claridad.',
                 'Diseña un bloque Pomodoro óptimo para estudiar mis temas actuales.',
@@ -98,12 +103,13 @@
         },
         {
             id: 'inventario',
-            nombre: 'Consejero de Almacén & Ventas',
+            nombre: 'Asistente de Almacén & Ventas',
             app: 'Almacén & Ventas',
+            etiqueta: 'Stock',
             icono: '📦',
             color: '#ec4899',
             vista: 'vista-inventario',
-            rol: 'Gestor de stock, cobranza de créditos vencidos y reinversión de ventas.',
+            rol: 'Especialista en stock, cobranza de créditos vencidos y reinversión de ventas.',
             prompts: [
                 '¿Qué cobros a crédito tengo pendientes o vencidos y cómo cobrarlos hoy?',
                 '¿Cómo reinvierto lo recaudado para rotar más rápido mi inventario?',
@@ -112,8 +118,9 @@
         },
         {
             id: 'estado',
-            nombre: 'Consejero de Energía & Salud',
+            nombre: 'Asistente de Energía & Salud',
             app: 'Estado Personal',
+            etiqueta: 'Vitalidad',
             icono: '🧠',
             color: '#f43f5e',
             vista: 'vista-estado-personal',
@@ -126,12 +133,13 @@
         },
         {
             id: 'ideas',
-            nombre: 'Consejero de Ideas & Proyectos',
+            nombre: 'Asistente de Ideas & Proyectos',
             app: 'Banco de Ideas',
+            etiqueta: 'Creativo',
             icono: '💡',
             color: '#eab308',
             vista: 'vista-ideas',
-            rol: 'Curador de ideas, priorización de proyectos y cola de desarrollo.',
+            rol: 'Especialista en curaduría de ideas, priorización de proyectos y cola de desarrollo.',
             prompts: [
                 '¿Cuáles de mis ideas pendientes tienen mayor impacto y debería priorizar?',
                 'Ayúdame a convertir mi mejor idea en un plan ejecutable.',
@@ -140,16 +148,77 @@
         },
         {
             id: 'calendario',
-            nombre: 'Consejero de Agenda',
+            nombre: 'Asistente de Agenda',
             app: 'Calendario',
+            etiqueta: 'Agenda',
             icono: '📅',
             color: '#14b8a6',
             vista: 'vista-calendario',
-            rol: 'Asistente ejecutivo de agenda, recordatorios y gestión del tiempo.',
+            rol: 'Especialista en agenda, recordatorios, horarios y gestión del tiempo.',
             prompts: [
                 'Resume mis recordatorios y compromisos próximos en orden de urgencia.',
                 '¿Cómo organizo mi bloque de hoy para cumplir todo sin retrasos?',
                 'Detecta si tengo pendientes vencidos que deba reprogramar.'
+            ]
+        },
+        {
+            id: 'perfil',
+            nombre: 'Asistente de Perfil & Sistema',
+            app: 'Perfil & Auto-PC',
+            etiqueta: 'Sistema',
+            icono: '👤',
+            color: '#3b82f6',
+            vista: 'vista-perfil',
+            rol: 'Especialista en progreso del perfil, documentos por vencer (Papeles), sincronización y Auto-PC.',
+            prompts: [
+                '¿Tengo documentos o papeles próximos a vencer que deba renovar?',
+                'Evalúa mis atributos actuales (STR, INT, VIT, MP) y qué área debo subir.',
+                'Resume el estado actual de mi sistema y sincronización.'
+            ]
+        },
+        {
+            id: 'personas',
+            nombre: 'Asistente de Personas',
+            app: 'Personas',
+            etiqueta: 'Contactos',
+            icono: '👥',
+            color: '#8b5cf6',
+            vista: 'vista-personas',
+            rol: 'Especialista en seguimiento de contactos, conversaciones pendientes y relaciones clave.',
+            prompts: [
+                '¿Con qué personas tengo temas pendientes por conversar pronto?',
+                'Ayúdame a redactar un mensaje claro para retomar un tema pendiente.',
+                'Organiza mis conversaciones pendientes por prioridad.'
+            ]
+        },
+        {
+            id: 'reproductor',
+            nombre: 'Asistente de Música & Enfoque',
+            app: 'Reproductor',
+            etiqueta: 'Audio',
+            icono: '🎵',
+            color: '#84cc16',
+            vista: 'vista-reproductor',
+            rol: 'Especialista en playlists de entrenamiento, concentración y gestión de tu biblioteca offline.',
+            prompts: [
+                'Sugiéreme cómo organizar mis listas para entrenar vs. estudiar.',
+                '¿Qué tipo de ritmo me ayuda a mantener enfoque profundo en Pomodoro?',
+                'Ideas para estructurar mis playlists offline.'
+            ]
+        },
+        {
+            id: 'curriculum',
+            nombre: 'Asistente de Currículum',
+            app: 'Currículum',
+            etiqueta: 'Carrera',
+            icono: '📄',
+            color: '#f97316',
+            vista: 'vista-curriculum',
+            rol: 'Especialista en marca profesional, redacción de logros, CV de alto impacto y entrevistas.',
+            prompts: [
+                'Ayúdame a redactar un resumen profesional potente basado en mis habilidades.',
+                '¿Cómo destaco mis proyectos y experiencia técnica en mi currículum?',
+                'Dame una estructura moderna para mi CV enfocada en resultados.'
             ]
         }
     ];
@@ -157,7 +226,7 @@
     var CONS_UI = {
         activeId: null,
         loading: false,
-        iaSubTab: 'chat' // 'chat' | 'consejeros'
+        iaSubTab: 'chat' // 'chat' | 'asistentes'
     };
 
     function escC(s) {
@@ -229,6 +298,22 @@
             var recP = (APP_STATE.calendario || []).filter(function(r) { return r && !r.completado; }).length;
             return recP + ' recordatorios';
         }
+        if (id === 'perfil') {
+            var lvl = (APP_STATE.jugador && APP_STATE.jugador.nivel) || 1;
+            var nPap = Array.isArray(APP_STATE.papeles) ? APP_STATE.papeles.length : 0;
+            return 'Nivel ' + lvl + ' · ' + nPap + ' documentos';
+        }
+        if (id === 'personas') {
+            var nPer = Array.isArray(APP_STATE.personas) ? APP_STATE.personas.length : 0;
+            return nPer + (nPer === 1 ? ' contacto' : ' contactos');
+        }
+        if (id === 'reproductor') {
+            var nLis = (APP_STATE.reproductor && Array.isArray(APP_STATE.reproductor.playlists)) ? APP_STATE.reproductor.playlists.length : 0;
+            return nLis > 0 ? (nLis + ' listas') : 'Audio offline';
+        }
+        if (id === 'curriculum') {
+            return 'Perfil profesional';
+        }
         return 'Conectado';
     }
 
@@ -290,17 +375,69 @@
         } else if (id === 'calendario') {
             var recs = (APP_STATE.calendario || []).filter(function(r) { return r && !r.completado; }).slice(0, 12);
             s += 'RECORDATORIOS PRÓXIMOS:\n' + (recs.length ? recs.map(function(r) { return '- ' + (r.fecha || '?') + ' ' + (r.hora || '') + ': ' + r.titulo; }).join('\n') : '- Ninguno') + '\n';
+        } else if (id === 'perfil') {
+            var jug = APP_STATE.jugador || {};
+            var stats = jug.stats || {};
+            var paps = Array.isArray(APP_STATE.papeles) ? APP_STATE.papeles : [];
+            s += 'PERFIL: Nivel ' + (jug.nivel || 1) + ' | STR:' + (stats.STR || 0) + ' INT:' + (stats.INT || 0) + ' VIT:' + (stats.VIT || 0) + ' MP:' + (stats.MP || 0) + '\n';
+            s += 'DOCUMENTOS / PAPELES:\n' + (paps.length ? paps.slice(0, 10).map(function(d) { return '- ' + (d.nombre || 'Doc') + ' (vence: ' + (d.fechaVencimiento || 'sin fecha') + ')'; }).join('\n') : '- Ninguno registrado') + '\n';
+        } else if (id === 'personas') {
+            var pers = Array.isArray(APP_STATE.personas) ? APP_STATE.personas : [];
+            s += 'PERSONAS Y TEMAS PENDIENTES:\n';
+            if (pers.length) {
+                pers.slice(0, 12).forEach(function(p) {
+                    if (!p) return;
+                    var temas = Array.isArray(p.temas) ? p.temas.filter(function(t) { return t && !t.hecho; }).map(function(t) { return t.texto || t; }).slice(0, 3) : [];
+                    s += '- ' + (p.nombre || 'Contacto') + (temas.length ? (' | Temas: ' + temas.join('; ')) : '') + '\n';
+                });
+            } else {
+                s += '- Ninguno registrado\n';
+            }
+        } else if (id === 'reproductor') {
+            s += 'MÓDULO: Reproductor MP3 offline de Sistema Monarca.\n';
+        } else if (id === 'curriculum') {
+            var skillsTxt = (APP_STATE.skills || []).map(function(sk) { return sk.nombre + ' (' + (Number(sk.horas) || 0).toFixed(1) + 'h)'; }).join(', ');
+            s += 'SKILLS REGISTRADAS: ' + (skillsTxt || 'ninguna') + '\n';
+            s += 'LABORES ACTUALES: Boom Solutions, Barbería, Personal Trainer, Helados, Trading.\n';
         }
 
         return s;
     }
 
     // ==========================================================================
-    // 2. HUB DE CONSEJEROS DENTRO DE #vista-ia (ESTILO GEMINI)
+    // 1B. PUENTE 360° HACIA GEMINI CENTRAL (#vista-ia)
+    // ==========================================================================
+
+    function obtenerResumenRedAsistentesParaGemini() {
+        if (typeof APP_STATE === 'undefined' || !APP_STATE) return '';
+        asegurarEstadoConsejeros();
+        var lineas = ['=== RED DE ASISTENTES ESPECIALIZADOS POR APP (CONECTADOS A GEMINI) ==='];
+        ASISTENTES_CATALOGO.forEach(function(a) {
+            var resumen = obtenerResumenCortoApp(a.id);
+            var hist = Array.isArray(APP_STATE.consejerosHistorial[a.id]) ? APP_STATE.consejerosHistorial[a.id] : [];
+            var ultUser = null;
+            var ultAi = null;
+            for (var i = hist.length - 1; i >= 0; i--) {
+                if (!ultAi && hist[i] && hist[i].role === 'assistant') ultAi = hist[i].text;
+                if (!ultUser && hist[i] && hist[i].role === 'user') ultUser = hist[i].text;
+                if (ultUser && ultAi) break;
+            }
+            var nota = '';
+            if (ultUser) {
+                nota = ' | Última consulta: "' + String(ultUser).replace(/\s+/g, ' ').slice(0, 70) + '"';
+            }
+            lineas.push('- ' + a.icono + ' ' + a.nombre + ' (' + a.app + '): ' + resumen + nota);
+        });
+        return lineas.join('\n');
+    }
+
+    // ==========================================================================
+    // 2. HUB DE ASISTENTES DENTRO DE #vista-ia (GEMINI CENTRAL)
     // ==========================================================================
 
     function cambiarSubTabVistaIA(tab) {
-        CONS_UI.iaSubTab = (tab === 'consejeros') ? 'consejeros' : 'chat';
+        var esAsist = (tab === 'asistentes' || tab === 'consejeros');
+        CONS_UI.iaSubTab = esAsist ? 'asistentes' : 'chat';
         var feed = document.getElementById('ia-messages-feed');
         var comp = document.querySelector('#vista-ia .ia-composer-wrap');
         var hub = document.getElementById('ia-consejeros-hub-panel');
@@ -308,9 +445,9 @@
         var bCons = document.getElementById('ia-subtab-btn-consejeros');
 
         if (bChat) bChat.classList.toggle('is-active', CONS_UI.iaSubTab === 'chat');
-        if (bCons) bCons.classList.toggle('is-active', CONS_UI.iaSubTab === 'consejeros');
+        if (bCons) bCons.classList.toggle('is-active', CONS_UI.iaSubTab === 'asistentes');
 
-        if (CONS_UI.iaSubTab === 'consejeros') {
+        if (CONS_UI.iaSubTab === 'asistentes') {
             if (feed) feed.style.display = 'none';
             if (comp) comp.style.display = 'none';
             if (hub) {
@@ -332,12 +469,15 @@
         host.innerHTML = `
             <div class="cons-hub-hero">
                 <div class="cons-gemini-star">✦</div>
-                <h2>Red de Consejeros IA</h2>
-                <p>Cada app tiene su propio consejero conectado a tus datos reales y sincronizado con Gemini.</p>
+                <h2>Red de Asistentes IA · Gemini</h2>
+                <p>Cada apartado tiene su propio Asistente especializado en la esquina superior derecha. Todos se concentran aquí en Gemini con visión general 360° de todo tu sistema.</p>
+                <button type="button" class="asist-gemini-master-btn" onclick="cambiarSubTabVistaIA('chat')">
+                    <span>✦</span> Abrir Chat General Gemini (Todo el Sistema)
+                </button>
             </div>
 
             <div class="cons-hub-grid">
-                ${CONSEJEROS_CATALOGO.map(function(c) {
+                ${ASISTENTES_CATALOGO.map(function(c) {
                     var hist = APP_STATE.consejerosHistorial[c.id] || [];
                     var ultCount = hist.filter(function(m) { return m.role === 'user'; }).length;
                     var resumenApp = obtenerResumenCortoApp(c.id);
@@ -345,7 +485,7 @@
                         <article class="cons-hub-card" style="--cons-accent: ${c.color};" onclick="abrirConsejeroAppIA('${c.id}')">
                             <div class="cons-hub-card-top">
                                 <span class="cons-hub-ico">${c.icono}</span>
-                                <span class="cons-hub-pill">${ultCount > 0 ? ('💬 ' + ultCount) : '✦ Activo'}</span>
+                                <span class="cons-hub-pill" style="border-color: ${c.color}55; color: ${c.color};">${ultCount > 0 ? ('💬 ' + ultCount) : escC(c.etiqueta)}</span>
                             </div>
                             <div class="cons-hub-name">${escC(c.nombre)}</div>
                             <div class="cons-hub-meta">${escC(resumenApp)}</div>
@@ -369,43 +509,50 @@
         back.style.display = abrir ? 'block' : 'none';
     }
 
-    function lanzarConsejeroDesdeSheetIA(consejeroId) {
+    function lanzarConsejeroDesdeSheetIA(asistenteId) {
         toggleSheetMasIA(false);
-        abrirConsejeroAppIA(consejeroId);
+        abrirConsejeroAppIA(asistenteId);
     }
 
     // ==========================================================================
-    // 3. MODAL UNIVERSAL DE CONSEJERO POR APP
+    // 3. MODAL UNIVERSAL DE ASISTENTE ESPECIALIZADO POR APP
     // ==========================================================================
 
-    function abrirConsejeroAppIA(consejeroId) {
-        // Si es Finanzas y ya existe el modal dedicado con contexto financiero completo, usarlo o el universal
-        if (consejeroId === 'finanzas' && typeof abrirConsejeroFinancieroIA === 'function') {
+    function abrirConsejeroAppIA(asistenteId) {
+        // Si es Finanzas y existe el modal dedicado con contexto financiero completo, usarlo
+        if (asistenteId === 'finanzas' && typeof abrirConsejeroFinancieroIA === 'function') {
             abrirConsejeroFinancieroIA();
             return;
         }
-        // Si es Planes y estamos dentro de un plan activo, abrir su consejero en tiempo real
-        if (consejeroId === 'planes' && document.getElementById('vista-planes') && document.getElementById('vista-planes').classList.contains('active') && typeof abrirAsistenteIAPlanes === 'function') {
+        // Si es Planes y estamos dentro de un plan activo, abrir su asistente en tiempo real
+        if (asistenteId === 'planes' && document.getElementById('vista-planes') && document.getElementById('vista-planes').classList.contains('active') && typeof abrirAsistenteIAPlanes === 'function') {
             abrirAsistenteIAPlanes('edit');
             return;
         }
 
         asegurarEstadoConsejeros();
-        var def = CONSEJEROS_CATALOGO.find(function(c) { return c.id === consejeroId; }) || CONSEJEROS_CATALOGO[0];
+        var def = ASISTENTES_CATALOGO.find(function(c) { return c.id === asistenteId; }) || ASISTENTES_CATALOGO[0];
         CONS_UI.activeId = def.id;
         CONS_UI.loading = false;
 
         if (!Array.isArray(APP_STATE.consejerosHistorial[def.id]) || APP_STATE.consejerosHistorial[def.id].length === 0) {
             APP_STATE.consejerosHistorial[def.id] = [{
                 role: 'assistant',
-                text: 'Hola Gabriel, soy tu **' + def.nombre + '** (' + def.icono + ' ' + def.app + ').\n\nEstoy conectado en vivo a tus datos de **' + def.app + '** (' + obtenerResumenCortoApp(def.id) + '). Elige una consulta rápida arriba o dime qué necesitas optimizar hoy.'
+                text: 'Hola Gabriel, soy tu **' + def.nombre + '** (' + def.icono + ' ' + def.app + ').\n\nEstoy capacitado específicamente en **' + def.app + '** (' + obtenerResumenCortoApp(def.id) + ') y sincronizado con tu Gemini general. Elige una consulta rápida arriba o dime qué necesitas optimizar.'
             }];
         }
 
         var modal = document.getElementById('modal-consejero-universal-ia');
         if (!modal) return;
-        document.getElementById('cons-uni-title').textContent = def.icono + ' ' + def.nombre;
-        document.getElementById('cons-uni-sub').textContent = def.rol + ' · ' + obtenerResumenCortoApp(def.id);
+        var titleEl = document.getElementById('cons-uni-title');
+        if (titleEl) {
+            titleEl.textContent = def.icono + ' ' + def.nombre;
+            titleEl.style.color = def.color || '#7dd3fc';
+        }
+        var subEl = document.getElementById('cons-uni-sub');
+        if (subEl) {
+            subEl.textContent = def.rol + ' · ' + obtenerResumenCortoApp(def.id);
+        }
 
         var chips = document.getElementById('cons-uni-quick-chips');
         if (chips) {
@@ -421,7 +568,7 @@
     function cerrarConsejeroUniversalIA() {
         var modal = document.getElementById('modal-consejero-universal-ia');
         if (modal) modal.style.display = 'none';
-        if (CONS_UI.iaSubTab === 'consejeros') renderizarHubConsejerosEnIA();
+        if (CONS_UI.iaSubTab === 'asistentes') renderizarHubConsejerosEnIA();
     }
 
     function limpiarChatConsejeroUniversal() {
@@ -474,7 +621,7 @@
         }
 
         asegurarEstadoConsejeros();
-        var def = CONSEJEROS_CATALOGO.find(function(c) { return c.id === CONS_UI.activeId; }) || CONSEJEROS_CATALOGO[0];
+        var def = ASISTENTES_CATALOGO.find(function(c) { return c.id === CONS_UI.activeId; }) || ASISTENTES_CATALOGO[0];
         var msgs = APP_STATE.consejerosHistorial[def.id] || [];
         msgs.push({ role: 'user', text: txt });
         APP_STATE.consejerosHistorial[def.id] = msgs.slice(-30);
@@ -483,12 +630,13 @@
         guardarEstadoConsejeros();
         renderizarChatConsejeroUniversal();
 
-        var sys = 'Eres el ' + def.nombre + ' de Sistema Monarca (Emily). Rol: ' + def.rol + '\n' +
-            'Tienes acceso en tiempo real a los datos de la app "' + def.app + '" del usuario.\n' +
+        var sys = 'Eres el ' + def.nombre + ' de Sistema Monarca (Emily), un asistente de IA especializado exclusivamente en el apartado "' + def.app + '".\n' +
+            'Especialidad: ' + def.rol + '\n' +
+            'Tienes acceso en tiempo real a los datos vivos de "' + def.app + '" y además tu memoria se sincroniza con la app central de Gemini.\n' +
             'Responde en español, con recomendaciones concretas, accionables y precisas (máximo 180 palabras, usando viñetas limpias).';
 
         var ctx = construirContextoEnVivoConsejero(def.id) + '\nCONVERSACIÓN:\n' +
-            msgs.slice(-10).map(function(m) { return (m.role === 'user' ? 'USUARIO: ' : 'CONSEJERO: ') + m.text; }).join('\n');
+            msgs.slice(-10).map(function(m) { return (m.role === 'user' ? 'USUARIO: ' : 'ASISTENTE: ') + m.text; }).join('\n');
 
         var modCfg = (APP_STATE && APP_STATE.iaConfig && APP_STATE.iaConfig.modelo) ? APP_STATE.iaConfig.modelo : 'gemini-2.5-flash';
         var modelos = [modCfg, 'gemini-2.5-flash', 'gemini-3.8-flash'].filter(function(v, i, a) { return v && a.indexOf(v) === i; });
@@ -530,65 +678,121 @@
     }
 
     // ==========================================================================
-    // 4. INYECCIÓN AUTOMÁTICA DEL BOTÓN "✦ Consejero" EN CADA APP
+    // 4. INYECCIÓN AUTOMÁTICA DEL BOTÓN "[icono] Asistente" EN LA ESQUINA
+    //    SUPERIOR DERECHA DE CADA APARTADO (CON ACENTO PROPIO POR APP)
     // ==========================================================================
 
+    function crearBotonAsistenteApp(asistenteId) {
+        var def = ASISTENTES_CATALOGO.find(function(c) { return c.id === asistenteId; }) || ASISTENTES_CATALOGO[0];
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cons-app-quick-btn';
+        btn.setAttribute('data-asistente-id', def.id);
+        btn.style.setProperty('--asist-accent', def.color);
+        btn.title = def.nombre + ' · ' + def.etiqueta + ' (Conectado a Gemini)';
+        btn.innerHTML =
+            '<span class="asist-dot" aria-hidden="true"></span>' +
+            '<span class="asist-ico" aria-hidden="true">' + def.icono + '</span>' +
+            '<span class="asist-lbl">Asistente</span>';
+        btn.onclick = function(ev) {
+            ev.stopPropagation();
+            abrirConsejeroAppIA(def.id);
+        };
+        return btn;
+    }
+
     function inyectarBotonesConsejeroEnApps() {
-        var mapa = [
-            { sel: '#vista-labores .btn-back-system', id: 'labores', wrap: true },
-            { sel: '#vista-ejercicios .cp-ctx-top-row, #vista-ejercicios .btn-back-system', id: 'ejercicios', wrap: false },
-            { sel: '#vista-acciones-progresion .ad-compact-header', id: 'progresion', wrap: false },
-            { sel: '#vista-conocimiento .ad-compact-header', id: 'conocimiento', wrap: false },
-            { sel: '#vista-estado-personal .btn-back-system', id: 'estado', wrap: true },
-            { sel: '#vista-inventario .btn-back-system', id: 'inventario', wrap: true },
-            { sel: '#vista-ideas .btn-back-system', id: 'ideas', wrap: true },
-            { sel: '#vista-calendario .btn-back-system', id: 'calendario', wrap: true }
+        var vistas = [
+            { view: 'vista-planes', id: 'planes', targetSel: '#vista-planes .pl-top-actions' },
+            { view: 'vista-finanzas', id: 'finanzas', targetSel: '#vista-finanzas .ad-compact-header' },
+            { view: 'vista-acciones-progresion', id: 'progresion', targetSel: '#vista-acciones-progresion .ad-compact-header' },
+            { view: 'vista-conocimiento', id: 'conocimiento', targetSel: '#vista-conocimiento .ad-compact-header' },
+            { view: 'vista-perfil', id: 'perfil', targetSel: '#vista-perfil .ad-compact-header' },
+            { view: 'vista-autopc', id: 'perfil' },
+            { view: 'vista-papeles', id: 'perfil' },
+            { view: 'vista-labores', id: 'labores' },
+            { view: 'vista-subapp-boom', id: 'labores' },
+            { view: 'vista-subapp-barberia', id: 'labores' },
+            { view: 'vista-subapp-trainer', id: 'labores' },
+            { view: 'vista-subapp-reposteria', id: 'labores' },
+            { view: 'vista-subapp-trading', id: 'labores' },
+            { view: 'vista-subapp-aleatorios', id: 'labores' },
+            { view: 'vista-ejercicios', id: 'ejercicios' },
+            { view: 'vista-estado-personal', id: 'estado' },
+            { view: 'vista-inventario', id: 'inventario' },
+            { view: 'vista-ideas', id: 'ideas' },
+            { view: 'vista-calendario', id: 'calendario' },
+            { view: 'vista-personas', id: 'personas' },
+            { view: 'vista-reproductor', id: 'reproductor' },
+            { view: 'vista-curriculum', id: 'curriculum' },
+            { view: 'vista-ruleta', id: 'progresion' },
+            { view: 'vista-yo', id: 'perfil' }
         ];
-        mapa.forEach(function(m) {
-            var el = document.querySelector(m.sel);
-            if (!el) return;
-            var hostCheck = m.wrap ? el.parentNode : el;
-            if (!hostCheck || hostCheck.querySelector('.cons-app-quick-btn')) return;
 
-            var btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'cons-app-quick-btn';
-            btn.textContent = '✦ Consejero';
-            btn.title = 'Abrir Consejero IA conectado a esta app';
-            btn.onclick = function(ev) {
-                ev.stopPropagation();
-                abrirConsejeroAppIA(m.id);
-            };
+        vistas.forEach(function(item) {
+            var viewEl = document.getElementById(item.view);
+            if (!viewEl) return;
+            if (viewEl.querySelector('.cons-app-quick-btn')) return;
 
-            if (m.wrap && el.parentNode) {
-                var row = document.createElement('div');
-                row.className = 'cp-ctx-top-row';
-                el.parentNode.insertBefore(row, el);
-                row.appendChild(el);
-                row.appendChild(btn);
-            } else {
-                el.appendChild(btn);
+            var btn = crearBotonAsistenteApp(item.id);
+
+            if (item.targetSel) {
+                var target = document.querySelector(item.targetSel);
+                if (target) {
+                    if (target.classList.contains('ad-compact-header')) {
+                        btn.classList.add('is-right-aligned');
+                    }
+                    target.appendChild(btn);
+                    return;
+                }
+            }
+
+            // Si ya existe una fila superior .cp-ctx-top-row o .ad-compact-header directa, anexar a la derecha
+            var existingRow = viewEl.querySelector(':scope > .cp-ctx-top-row, :scope > .ad-compact-header');
+            if (existingRow) {
+                btn.classList.add('is-right-aligned');
+                existingRow.appendChild(btn);
+                return;
+            }
+
+            // Si tiene .btn-back-system en la parte superior, envolver en .cp-ctx-top-row para alinear izquierda / derecha
+            var backBtn = viewEl.querySelector(':scope > .btn-back-system, .btn-back-system');
+            if (backBtn && backBtn.parentNode) {
+                if (backBtn.parentNode.classList && (backBtn.parentNode.classList.contains('cp-ctx-top-row') || backBtn.parentNode.classList.contains('ad-compact-header'))) {
+                    btn.classList.add('is-right-aligned');
+                    backBtn.parentNode.appendChild(btn);
+                } else {
+                    var row = document.createElement('div');
+                    row.className = 'cp-ctx-top-row';
+                    backBtn.parentNode.insertBefore(row, backBtn);
+                    row.appendChild(backBtn);
+                    row.appendChild(btn);
+                }
             }
         });
     }
 
     if (typeof document !== 'undefined') {
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', function() { setTimeout(inyectarBotonesConsejeroEnApps, 300); });
+            document.addEventListener('DOMContentLoaded', function() { setTimeout(inyectarBotonesConsejeroEnApps, 320); });
         } else {
-            setTimeout(inyectarBotonesConsejeroEnApps, 350);
+            setTimeout(inyectarBotonesConsejeroEnApps, 380);
         }
     }
 
-    // Exportar globales
-    window.CONSEJEROS_CATALOGO = CONSEJEROS_CATALOGO;
+    // Exportar globales (nuevos nombres + alias de compatibilidad)
+    window.ASISTENTES_CATALOGO = ASISTENTES_CATALOGO;
+    window.CONSEJEROS_CATALOGO = ASISTENTES_CATALOGO;
+    window.obtenerResumenRedAsistentesParaGemini = obtenerResumenRedAsistentesParaGemini;
     window.cambiarSubTabVistaIA = cambiarSubTabVistaIA;
     window.renderizarHubConsejerosEnIA = renderizarHubConsejerosEnIA;
     window.toggleSheetMasIA = toggleSheetMasIA;
     window.lanzarConsejeroDesdeSheetIA = lanzarConsejeroDesdeSheetIA;
+    window.abrirAsistenteAppIA = abrirConsejeroAppIA;
     window.abrirConsejeroAppIA = abrirConsejeroAppIA;
     window.cerrarConsejeroUniversalIA = cerrarConsejeroUniversalIA;
     window.limpiarChatConsejeroUniversal = limpiarChatConsejeroUniversal;
     window.enviarConsultaRapidaConsejeroUniversal = enviarConsultaRapidaConsejeroUniversal;
     window.enviarMensajeConsejeroUniversal = enviarMensajeConsejeroUniversal;
+    window.inyectarBotonesConsejeroEnApps = inyectarBotonesConsejeroEnApps;
 })();

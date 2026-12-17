@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.27">
+    <link rel="stylesheet" href="style.css?v=12.28">
 </head>
 <body>
 
@@ -5353,9 +5353,9 @@
                         <span>＋</span>
                         <span>Nueva conversación</span>
                     </button>
-                    <button type="button" class="ia-sidebar-cons-link" onclick="toggleDrawerConversacionesIA(false); cambiarSubTabVistaIA('consejeros');">
-                        <span>✦ Red de Consejeros</span>
-                        <span class="ia-conv-count-badge">10</span>
+                    <button type="button" class="ia-sidebar-cons-link" onclick="toggleDrawerConversacionesIA(false); cambiarSubTabVistaIA('asistentes');">
+                        <span>✦ Red de Asistentes</span>
+                        <span class="ia-conv-count-badge">14</span>
                     </button>
                     <input type="text" id="ia-conv-search-input" class="ia-conv-search" placeholder="Buscar conversaciones..." oninput="filtrarConversacionesIA(this.value)">
                 </div>
@@ -5384,10 +5384,10 @@
                     </div>
                 </div>
 
-                <!-- SWITCH ESTILO GEMINI: CHAT | CONSEJEROS -->
+                <!-- SWITCH ESTILO GEMINI: CHAT | ASISTENTES -->
                 <div class="ia-gemini-subtabs" role="tablist" aria-label="Modo de IA">
-                    <button type="button" id="ia-subtab-btn-chat" class="ia-gemini-subtab is-active" onclick="cambiarSubTabVistaIA('chat')">Chat</button>
-                    <button type="button" id="ia-subtab-btn-consejeros" class="ia-gemini-subtab" onclick="cambiarSubTabVistaIA('consejeros')">✦ Consejeros</button>
+                    <button type="button" id="ia-subtab-btn-chat" class="ia-gemini-subtab is-active" onclick="cambiarSubTabVistaIA('chat')">Chat General</button>
+                    <button type="button" id="ia-subtab-btn-consejeros" class="ia-gemini-subtab" onclick="cambiarSubTabVistaIA('asistentes')">✦ Asistentes</button>
                 </div>
 
                 <!-- BANNER RÁPIDO SI AÚN NO HAY API KEY -->
@@ -5407,7 +5407,7 @@
                     <div id="ia-attachment-preview" class="ia-attachment-preview"></div>
                     <div class="ia-composer-bar">
                         <input type="file" id="ia-file-imagen-input" accept="image/*" style="display: none;" onchange="manejarSeleccionImagenIA(this)">
-                        <button type="button" class="ia-composer-icon-btn ia-plus-btn" onclick="toggleSheetMasIA()" title="Adjuntar o abrir Consejeros">+</button>
+                        <button type="button" class="ia-composer-icon-btn ia-plus-btn" onclick="toggleSheetMasIA()" title="Adjuntar o abrir Asistentes">+</button>
                         <button type="button" id="ia-btn-mic" class="ia-composer-icon-btn" onclick="toggleDictadoVozIA()" title="Dictar pregunta por voz">🎤</button>
                         <textarea id="ia-composer-input" class="ia-composer-input" rows="1" placeholder="Pregúntale a Emily / Gemini..." oninput="autoAjustarAlturaComposerIA()"></textarea>
                         <button type="button" id="ia-btn-send" class="ia-btn-send" onclick="enviarMensajeIA()" title="Enviar mensaje">➤</button>
@@ -5423,8 +5423,8 @@
                         <button type="button" class="ia-plus-circle-btn" onclick="toggleSheetMasIA(false); document.getElementById('ia-file-imagen-input').click();">
                             <span>🖼️</span><small>Fotos</small>
                         </button>
-                        <button type="button" class="ia-plus-circle-btn" onclick="toggleSheetMasIA(false); cambiarSubTabVistaIA('consejeros');">
-                            <span>✦</span><small>Consejeros</small>
+                        <button type="button" class="ia-plus-circle-btn" onclick="toggleSheetMasIA(false); cambiarSubTabVistaIA('asistentes');">
+                            <span>✦</span><small>Asistentes</small>
                         </button>
                         <button type="button" class="ia-plus-circle-btn" onclick="toggleSheetMasIA(false); cambiarVista('vista-conocimiento'); cambiarTabConocimiento('libros');">
                             <span>📖</span><small>Libros</small>
@@ -5435,19 +5435,19 @@
                     </div>
                     <div class="ia-plus-action-list">
                         <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('finanzas')">
-                            <span>💰</span><div><strong>Consejero Financiero</strong><small>Tarjetas, tasa BCV, USDT y deudas</small></div>
+                            <span>💰</span><div><strong>Asistente Financiero</strong><small>Tarjetas, tasa BCV, USDT y deudas</small></div>
                         </button>
                         <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('planes')">
-                            <span>🗺️</span><div><strong>Consejero de Planes</strong><small>Metas activas, fases y enfoque de hoy</small></div>
+                            <span>🗺️</span><div><strong>Asistente de Planes</strong><small>Metas activas, fases y enfoque de hoy</small></div>
                         </button>
                         <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('labores')">
-                            <span>💼</span><div><strong>Consejero de Labores</strong><small>Boom, Barbería, Trainer, Helados y Trading</small></div>
+                            <span>💼</span><div><strong>Asistente de Labores</strong><small>Boom, Barbería, Trainer, Helados y Trading</small></div>
                         </button>
                         <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('conocimiento')">
-                            <span>📚</span><div><strong>Consejero de Estudio</strong><small>Preguntas pendientes, libros y Pomodoro</small></div>
+                            <span>📚</span><div><strong>Asistente de Estudio</strong><small>Preguntas pendientes, libros y Pomodoro</small></div>
                         </button>
                         <button type="button" class="ia-plus-action-row" onclick="lanzarConsejeroDesdeSheetIA('ejercicios')">
-                            <span>🏋️</span><div><strong>Consejero de Entrenamiento</strong><small>Rutinas, cargas y recuperación muscular</small></div>
+                            <span>🏋️</span><div><strong>Asistente de Entrenamiento</strong><small>Rutinas, cargas y recuperación muscular</small></div>
                         </button>
                     </div>
                 </div>
@@ -9290,8 +9290,8 @@
         <div class="modal-system-window pl-ai-modal-win" style="max-width: 580px;">
             <div class="modal-system-header">
                 <div style="min-width: 0;">
-                    <div id="cons-uni-title" style="font-weight: 800; font-size: 14px; color: #7dd3fc;">✦ Consejero IA</div>
-                    <div id="cons-uni-sub" style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Conectado en tiempo real a tus datos.</div>
+                    <div id="cons-uni-title" style="font-weight: 800; font-size: 14px; color: #7dd3fc;">✦ Asistente IA</div>
+                    <div id="cons-uni-sub" style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Conectado en tiempo real a tus datos y a Gemini.</div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px;">
                     <button type="button" class="pl-btn-link-xs" onclick="limpiarChatConsejeroUniversal()" title="Reiniciar chat">🧹</button>
@@ -9301,7 +9301,7 @@
             <div id="cons-uni-quick-chips" style="padding: 8px 14px; display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid rgba(148,163,184,0.14); scrollbar-width: none;"></div>
             <div id="cons-uni-chat-body" class="pl-ai-chat-body"></div>
             <div class="pl-ai-composer">
-                <textarea id="cons-uni-input" rows="2" placeholder="Pregúntale a tu consejero especializado..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeConsejeroUniversal(); }"></textarea>
+                <textarea id="cons-uni-input" rows="2" placeholder="Pregúntale a tu asistente especializado..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeConsejeroUniversal(); }"></textarea>
                 <div class="pl-ai-composer-actions">
                     <span id="cons-uni-status" class="pl-ai-status"></span>
                     <button type="button" id="cons-uni-btn-send" class="pl-btn-ai" onclick="enviarMensajeConsejeroUniversal()">✦ Consultar</button>
@@ -9315,8 +9315,8 @@
         <div class="modal-system-window pl-ai-modal-win" style="max-width: 580px;">
             <div class="modal-system-header">
                 <div>
-                    <div style="font-weight: 800; font-size: 14px; color: #7dd3fc;">✦ Consejero Financiero IA</div>
-                    <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Conectado en vivo a tus tarjetas, tasa BCV, cobros y deudas pendientes.</div>
+                    <div style="font-weight: 800; font-size: 14px; color: #10b981;">💰 Asistente Financiero IA</div>
+                    <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Conectado en vivo a tus tarjetas, tasa BCV, cobros, deudas y Gemini.</div>
                 </div>
                 <button type="button" class="modal-close-btn" onclick="cerrarConsejeroFinancieroIA()">&times;</button>
             </div>
@@ -9328,7 +9328,7 @@
             </div>
             <div id="fin-ia-chat-body" class="pl-ai-chat-body"></div>
             <div class="pl-ai-composer">
-                <textarea id="fin-ia-input" rows="2" placeholder="Pregúntale a tu consejero financiero (ej: ¿pago esta deuda ya o espero al 30?)..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeConsejeroFinanzasIA(); }"></textarea>
+                <textarea id="fin-ia-input" rows="2" placeholder="Pregúntale a tu asistente financiero (ej: ¿pago esta deuda ya o espero al 30?)..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); enviarMensajeConsejeroFinanzasIA(); }"></textarea>
                 <div class="pl-ai-composer-actions">
                     <span id="fin-ia-status" class="pl-ai-status"></span>
                     <button type="button" id="fin-ia-btn-send" class="pl-btn-ai" onclick="enviarMensajeConsejeroFinanzasIA()">✦ Consultar</button>
@@ -9377,36 +9377,36 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.27"></script>
-    <script src="js/permisos.js?v=12.27"></script>
-    <script src="js/perfil.js?v=12.27"></script>
-    <script src="js/progresion.js?v=12.27"></script>
-    <script src="js/estado-personal.js?v=12.27"></script>
-    <script src="js/finanzas.js?v=12.27"></script>
-    <script src="js/ideas.js?v=12.27"></script>
-    <script src="js/estudio.js?v=12.27"></script>
-    <script src="js/conocimiento-pro.js?v=12.27"></script>
-    <script src="js/mqtt-autopc.js?v=12.27"></script>
-    <script src="js/dinamicas.js?v=12.27"></script>
-    <script src="js/helados.js?v=12.27"></script>
-    <script src="js/trading.js?v=12.27"></script>
-    <script src="js/calendario.js?v=12.27"></script>
-    <script src="js/inventario.js?v=12.27"></script>
-    <script src="js/reproductor.js?v=12.27"></script>
-    <script src="js/ia-monarca-tools.js?v=12.27"></script>
-    <script src="js/ia.js?v=12.27"></script>
-    <script src="js/consejeros.js?v=12.27"></script>
-    <script src="js/planes.js?v=12.27"></script>
-    <script src="js/jarvis-voz.js?v=12.27"></script>
+    <script src="js/core.js?v=12.28"></script>
+    <script src="js/permisos.js?v=12.28"></script>
+    <script src="js/perfil.js?v=12.28"></script>
+    <script src="js/progresion.js?v=12.28"></script>
+    <script src="js/estado-personal.js?v=12.28"></script>
+    <script src="js/finanzas.js?v=12.28"></script>
+    <script src="js/ideas.js?v=12.28"></script>
+    <script src="js/estudio.js?v=12.28"></script>
+    <script src="js/conocimiento-pro.js?v=12.28"></script>
+    <script src="js/mqtt-autopc.js?v=12.28"></script>
+    <script src="js/dinamicas.js?v=12.28"></script>
+    <script src="js/helados.js?v=12.28"></script>
+    <script src="js/trading.js?v=12.28"></script>
+    <script src="js/calendario.js?v=12.28"></script>
+    <script src="js/inventario.js?v=12.28"></script>
+    <script src="js/reproductor.js?v=12.28"></script>
+    <script src="js/ia-monarca-tools.js?v=12.28"></script>
+    <script src="js/ia.js?v=12.28"></script>
+    <script src="js/consejeros.js?v=12.28"></script>
+    <script src="js/planes.js?v=12.28"></script>
+    <script src="js/jarvis-voz.js?v=12.28"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.27"></script>
+    <script type="module" src="js/firebase-config.js?v=12.28"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.27')
+                navigator.serviceWorker.register('sw.js?v=12.28')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
