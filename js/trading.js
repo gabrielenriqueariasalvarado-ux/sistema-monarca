@@ -12,6 +12,98 @@
     var TRADING_PARES = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'];
     var TRADING_INTERVALOS = ['1m', '5m', '15m', '1h', '4h'];
 
+    var TRADING_AYUDA = {
+        spot: {
+            titulo: '📊 ¿Qué es Mercado Spot (En Vivo)?',
+            texto: 'En Spot compras una criptomoneda (como Bitcoin o Ethereum) usando USDT cuando su precio está barato, y la vendes de vuelta a USDT cuando sube para quedarte con la ganancia. Esta pantalla lee precios reales de Binance gratis sin necesitar API Key.'
+        },
+        par_intervalo: {
+            titulo: '🪙 Par e Intervalo de Velas',
+            texto: '• Par (ej. BTC/USDT): Es la moneda que estás analizando contra dólares digitales (USDT).\n• Intervalo (1m, 15m, 1h, 4h): Es cuánto dura cada vela del gráfico. 1m/5m es para movimientos muy rápidos; 15m/1h es más estable y tiene menos falsas alarmas.'
+        },
+        ws_live: {
+            titulo: '📡 En vivo (WS) vs REST',
+            texto: '• ● En vivo (WS): Conexión WebSocket directa con Binance que actualiza el precio al instante sin saturar tu IP.\n• ○ REST: Consulta puntual de las últimas velas. Al salir de Trading el WebSocket se cierra solo para ahorrar batería.'
+        },
+        senal: {
+            titulo: '🚦 Señal: COMPRAR / VENDER / ESPERAR',
+            texto: 'Es el semáforo automático que combina RSI, Media Móvil y Bandas de Bollinger:\n• 🟢 COMPRAR: Varios indicadores coinciden en que el precio cayó demasiado (posible rebote).\n• 🔴 VENDER: El precio subió mucho y podría corregir.\n• 🟡 ESPERAR: Mercado normal, mejor no apresurarse.'
+        },
+        rsi: {
+            titulo: '📉 ¿Qué es el RSI (14)?',
+            texto: 'Índice de Fuerza Relativa (de 0 a 100) calculado con las últimas 14 velas:\n• Menor a 30 (Sobrevendido): Mucha gente vendió de golpe; suele ser zona barata para buscar compra.\n• Mayor a 70 (Sobrecomprado): Subió muy rápido; suele ser zona cara para tomar ganancias.'
+        },
+        sma: {
+            titulo: '📏 ¿Qué es SMA 20 y Desvío %?',
+            texto: 'SMA 20 es el precio promedio de las últimas 20 velas.\nEl Desvío % te dice qué tan lejos está el precio actual de ese promedio: si está en negativo (ej. -2%), está más barato que su promedio reciente; si está en positivo (+2%), está más caro.'
+        },
+        bollinger: {
+            titulo: '🎯 ¿Qué son las Bandas de Bollinger?',
+            texto: 'Miden la volatilidad del precio creando un "túnel":\n• Banda Inferior (verde): Cuando el precio la toca o la rompe hacia abajo, estadísticamente está muy bajo (posible compra).\n• Banda Superior (roja): Cuando la toca hacia arriba, está estirado (posible venta).'
+        },
+        diagnostico: {
+            titulo: '🧠 Diagnóstico del Motor Matemático',
+            texto: 'Te explica en palabras sencillas por qué el sistema dice COMPRAR, VENDER o ESPERAR en este momento, listando exactamente qué reglas se cumplieron.'
+        },
+        grafica: {
+            titulo: '📈 ¿Cómo leer la Gráfica?',
+            texto: '• Línea azul: Evolución del precio real de las últimas 45 velas.\n• Línea punteada roja arriba: Banda Superior de Bollinger (zona cara).\n• Línea punteada verde abajo: Banda Inferior de Bollinger (zona barata).'
+        },
+        p2p_general: {
+            titulo: '💱 ¿Qué es el Mercado P2P (USDT/VES)?',
+            texto: 'En Binance P2P compras y vendes USDT directamente contra Bolívares (pago móvil/bancos). Como Binance P2P no tiene gráficas de velas nativas, aquí anotas el mejor precio de compra y venta para ir creando tu propio historial y detectar oportunidades de arbitraje.'
+        },
+        p2p_spread: {
+            titulo: '💰 ¿Qué es el Spread Neto?',
+            texto: 'Es tu ganancia real en porcentaje al comprar USDT barato y venderlo más caro, ya descontando la comisión de Binance P2P. Si supera tu margen mínimo (ej. 1.5%), aparece en verde como rentable.'
+        },
+        p2p_media: {
+            titulo: '📊 ¿Qué es la Media Compra P2P?',
+            texto: 'Es el promedio de todos los precios de compra en Bs. que has registrado en tu historial. Si el precio actual está POR DEBAJO de tu media, es buen momento para comprar USDT barato.'
+        },
+        paper_general: {
+            titulo: '🧪 ¿Qué es Paper Trading?',
+            texto: 'Es un simulador con dinero virtual (ej. $100 USDT ficticios) usando precios REALES de Binance en vivo. Sirve para probar tus estrategias durante varios días y comprobar si realmente dan ganancia antes de arriesgar un solo dólar real.'
+        },
+        paper_posicion: {
+            titulo: '🛡️ Stop-Loss y Take-Profit',
+            texto: '• Entrada: Precio al que compraste.\n• Stop-Loss (rojo): Límite automático de pérdida; si el precio cae hasta ahí, se vende solo para proteger tu capital.\n• Take-Profit (verde): Meta automática de ganancia; si el precio sube hasta ahí, asegura tu profit.'
+        },
+        reglas: {
+            titulo: '⚙️ ¿Qué hace cada Regla del Bot?',
+            texto: '• RSI Compra/Venta: Umbrales de sobreventa (30) y sobrecompra (70).\n• Desvío SMA %: Qué tanto debe alejarse del promedio para activar señal.\n• Comisión Spot/P2P: Se descuenta en cada operación para calcular ganancia real.\n• Stop-Loss / Take-Profit: Protegen tus trades simulados.\n• Auto-Bot: Si lo activas, el simulador compra y vende solo cuando haya señal fuerte mientras esta pantalla esté abierta.'
+        }
+    };
+
+    function btnAyudaTr(clave) {
+        return '<button type="button" class="tr-help-btn" onclick="event.stopPropagation(); mostrarAyudaTrading(\'' + clave + '\')" title="¿Qué es esto?">?</button>';
+    }
+
+    function mostrarAyudaTrading(clave) {
+        var info = TRADING_AYUDA[clave];
+        if (!info) return;
+        var prev = document.getElementById('modal-tr-ayuda');
+        if (prev) prev.remove();
+        var wrap = document.createElement('div');
+        wrap.id = 'modal-tr-ayuda';
+        wrap.className = 'modal-overlay';
+        wrap.style.display = 'flex';
+        wrap.onclick = function(e) { if (e.target === wrap) wrap.remove(); };
+        wrap.innerHTML = `
+            <div class="modal-system-window" style="max-width:440px; width:92%;">
+                <div class="modal-system-header">
+                    <span style="font-weight:800; font-size:13.5px; color:#7dd3fc;">${escTr(info.titulo)}</span>
+                    <button type="button" class="modal-close-btn" onclick="document.getElementById('modal-tr-ayuda').remove()">&times;</button>
+                </div>
+                <div style="padding:16px 18px; font-size:13px; color:#e2e8f0; line-height:1.55; white-space:pre-line;">${escTr(info.texto)}</div>
+                <div class="modal-system-footer" style="display:flex; justify-content:flex-end;">
+                    <button type="button" class="est-btn-primary" style="flex:none; padding:8px 18px;" onclick="document.getElementById('modal-tr-ayuda').remove()">Entendido</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(wrap);
+    }
+
     var TRADING_RT = {
         tab: 'spot',          // 'spot' | 'p2p' | 'paper' | 'reglas'
         symbol: 'BTCUSDT',
@@ -583,54 +675,64 @@
                 <select class="modal-input" style="flex:1; background:#0b0e15;" onchange="cambiarParOIntervaloTrading(this.value, null)">${parOpts}</select>
                 <select class="modal-input" style="width:84px; background:#0b0e15;" onchange="cambiarParOIntervaloTrading(null, this.value)">${intOpts}</select>
                 <button type="button" class="hel-btn-ghost" onclick="cargarVelasBinanceSpot()">🔄</button>
+                ${btnAyudaTr('par_intervalo')}
             </div>
 
             ${TRADING_RT.spotError ? '<div class="tr-alert-err">' + escTr(TRADING_RT.spotError) + '</div>' : ''}
 
             <div class="tr-price-hero">
                 <div>
-                    <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         <span style="font-size:12px; font-weight:800; color:#94a3b8;">${escTr(TRADING_RT.symbol.replace('USDT', ' / USDT'))}</span>
+                        ${btnAyudaTr('spot')}
                         <span id="tr-ws-status" class="tr-ws-pill ${TRADING_RT.wsConnected ? 'is-live' : ''}">${TRADING_RT.wsConnected ? '● En vivo (WS)' : '○ REST'}</span>
+                        ${btnAyudaTr('ws_live')}
                     </div>
                     <div id="tr-live-price" class="tr-big-price">${TRADING_RT.lastPrice > 0 ? ('$' + formatPrecioTr(TRADING_RT.lastPrice)) : 'Cargando...'}</div>
                 </div>
-                <div class="tr-signal-badge ${accClass}">${accLabel}</div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <div class="tr-signal-badge ${accClass}">${accLabel}</div>
+                    ${btnAyudaTr('senal')}
+                </div>
             </div>
 
             ${sig ? `
                 <div class="lab-kpi-grid-2x2" style="gap:8px; margin-bottom:12px;">
                     <div class="tr-ind-card">
-                        <span>RSI (14)</span>
+                        <div class="tr-ind-head"><span>RSI (14)</span>${btnAyudaTr('rsi')}</div>
                         <strong style="color:${sig.rsi <= st.config.rsiBuy ? '#34d399' : (sig.rsi >= st.config.rsiSell ? '#f87171' : '#f8fafc')};">${sig.rsi !== null ? sig.rsi.toFixed(1) : '--'}</strong>
                         <small>${sig.rsi <= st.config.rsiBuy ? 'Sobrevendido' : (sig.rsi >= st.config.rsiSell ? 'Sobrecomprado' : 'Rango ' + st.config.rsiBuy + '-' + st.config.rsiSell)}</small>
                     </div>
                     <div class="tr-ind-card">
-                        <span>SMA 20 / Desvío</span>
+                        <div class="tr-ind-head"><span>SMA 20 / Desvío</span>${btnAyudaTr('sma')}</div>
                         <strong>$${sig.sma20 ? formatPrecioTr(sig.sma20) : '--'}</strong>
                         <small style="color:${sig.desvioPct >= 0 ? '#34d399' : '#f87171'};">${sig.desvioPct >= 0 ? '+' : ''}${sig.desvioPct.toFixed(2)}%</small>
                     </div>
                     <div class="tr-ind-card">
-                        <span>Bollinger Inf.</span>
+                        <div class="tr-ind-head"><span>Bollinger Inf.</span>${btnAyudaTr('bollinger')}</div>
                         <strong style="color:#6ee7b7;">$${sig.bb ? formatPrecioTr(sig.bb.lower) : '--'}</strong>
                         <small>Zona de compra</small>
                     </div>
                     <div class="tr-ind-card">
-                        <span>Bollinger Sup.</span>
+                        <div class="tr-ind-head"><span>Bollinger Sup.</span>${btnAyudaTr('bollinger')}</div>
                         <strong style="color:#fca5a5;">$${sig.bb ? formatPrecioTr(sig.bb.upper) : '--'}</strong>
                         <small>Zona de venta</small>
                     </div>
                 </div>
 
                 <div class="tr-reasons-box">
-                    <div style="font-size:11px; font-weight:800; color:#fcd34d; text-transform:uppercase; margin-bottom:4px;">🧠 Diagnóstico del Motor Matemático</div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                        <span style="font-size:11px; font-weight:800; color:#fcd34d; text-transform:uppercase;">🧠 Diagnóstico del Motor Matemático</span>
+                        ${btnAyudaTr('diagnostico')}
+                    </div>
                     <ul style="margin:0; padding-left:16px; font-size:12px; color:#cbd5e1; line-height:1.45;">
                         ${sig.razones.map(function(r) { return '<li>' + escTr(r) + '</li>'; }).join('')}
                     </ul>
                 </div>
             ` : ''}
 
-            <div class="tr-chart-box">
+            <div class="tr-chart-box" style="position:relative;">
+                <div style="position:absolute; top:8px; right:8px; z-index:2;">${btnAyudaTr('grafica')}</div>
                 <canvas id="tr-spot-canvas" height="170"></canvas>
             </div>
 
@@ -712,7 +814,10 @@
         return `
             <div class="hel-box-card" style="margin-bottom:12px; border-color:rgba(245,158,11,0.35);">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <strong style="font-size:13.5px; color:#fcd34d;">💱 Monitor P2P · USDT / VES</strong>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <strong style="font-size:13.5px; color:#fcd34d;">💱 Monitor P2P · USDT / VES</strong>
+                        ${btnAyudaTr('p2p_general')}
+                    </div>
                     <span style="font-size:11px; color:#94a3b8;">${escTr(bcvTxt)}</span>
                 </div>
                 <p style="font-size:12px; color:#94a3b8; margin:0 0 10px 0;">
@@ -734,12 +839,12 @@
             ${ult ? `
                 <div class="lab-kpi-grid-2x2" style="gap:8px; margin-bottom:12px;">
                     <div class="tr-ind-card">
-                        <span>Spread Neto</span>
+                        <div class="tr-ind-head"><span>Spread Neto</span>${btnAyudaTr('p2p_spread')}</div>
                         <strong style="color:${ult.netoPct >= st.config.p2pMinMarginPct ? '#34d399' : '#fca5a5'};">${ult.netoPct.toFixed(2)}%</strong>
                         <small>${ult.netoPct >= st.config.p2pMinMarginPct ? '🟢 Rentable operar' : '🔴 Debajo del mínimo'}</small>
                     </div>
                     <div class="tr-ind-card">
-                        <span>Media Compra (${hist.length})</span>
+                        <div class="tr-ind-head"><span>Media Compra (${hist.length})</span>${btnAyudaTr('p2p_media')}</div>
                         <strong>Bs. ${promCompra.toFixed(2)}</strong>
                         <small>${ult.compraBs <= promCompra ? '🟢 Bajo promedio (Comprar)' : '🟡 Encima del promedio'}</small>
                     </div>
@@ -771,12 +876,12 @@
         return `
             <div class="lab-kpi-grid-2x2" style="gap:8px; margin-bottom:12px;">
                 <div class="tr-ind-card">
-                    <span>Valor Simulador</span>
+                    <div class="tr-ind-head"><span>Valor Simulador</span>${btnAyudaTr('paper_general')}</div>
                     <strong style="color:#7dd3fc;">$${valorPaper.toFixed(2)}</strong>
                     <small>Inicial: $${(paper.capitalInicial || 100).toFixed(2)}</small>
                 </div>
                 <div class="tr-ind-card">
-                    <span>Ganancia / Pérdida</span>
+                    <div class="tr-ind-head"><span>Ganancia / Pérdida</span>${btnAyudaTr('paper_posicion')}</div>
                     <strong style="color:${pnlGlobal >= 0 ? '#34d399' : '#fca5a5'};">${pnlGlobal >= 0 ? '+' : ''}$${pnlGlobal.toFixed(2)}</strong>
                     <small>Comisión: ${st.config.feePct}% · SL: -${st.config.stopLossPct}%</small>
                 </div>
@@ -784,7 +889,10 @@
 
             <div class="hel-box-card" style="margin-bottom:12px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <strong style="font-size:13px; color:#f8fafc;">🧪 Posición Simulada Activa</strong>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                        <strong style="font-size:13px; color:#f8fafc;">🧪 Posición Simulada Activa</strong>
+                        ${btnAyudaTr('paper_posicion')}
+                    </div>
                     <button type="button" class="est-quick-btn" onclick="reiniciarPaperTrading()">🔄 Reiniciar</button>
                 </div>
                 ${pos ? `
@@ -822,7 +930,10 @@
         var c = st.config;
         return `
             <div class="hel-box-card" style="margin-bottom:12px;">
-                <h4 style="margin:0 0 10px 0; font-size:14px; color:#f8fafc;">⚙️ Reglas Matemáticas del Bot</h4>
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+                    <h4 style="margin:0; font-size:14px; color:#f8fafc;">⚙️ Reglas Matemáticas del Bot</h4>
+                    ${btnAyudaTr('reglas')}
+                </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
                     <div><label style="font-size:10.5px; color:#94a3b8;">RSI Compra (≤)</label><input type="number" id="tr-cfg-rsi-buy" class="modal-input" value="${c.rsiBuy}"></div>
                     <div><label style="font-size:10.5px; color:#94a3b8;">RSI Venta (≥)</label><input type="number" id="tr-cfg-rsi-sell" class="modal-input" value="${c.rsiSell}"></div>
@@ -862,4 +973,5 @@
     window.reiniciarPaperTrading = reiniciarPaperTrading;
     window.registrarMuestraP2P = registrarMuestraP2P;
     window.guardarConfigTrading = guardarConfigTrading;
+    window.mostrarAyudaTrading = mostrarAyudaTrading;
 })();

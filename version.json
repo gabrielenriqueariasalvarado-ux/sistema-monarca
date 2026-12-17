@@ -1,5 +1,5 @@
 {
-  "version": "12.08",
+  "version": "12.09",
   "fecha": "2026-12-16",
-  "resumen": "Nueva Labor: Trading (Binance Spot Live, P2P USDT/VES & Paper Trading · v12.08): 6to módulo en Labores con velas OHLCV y WebSocket en tiempo real desde Binance Spot, motor de indicadores (RSI 14, SMA 20, EMA 9, Bandas de Bollinger), monitor P2P USDT/VES con spread neto e historial propio, simulador Paper Trading con comisiones (0.1%), Stop-Loss y Auto-Bot configurable."
+  "resumen": "Botones de ayuda (?) explicativos en todo Trading + Escudo Anti-Duplicados en Auto-PC (v12.09): cada sección, indicador y regla de Trading ahora tiene su signo '?' desplegable explicado en español sencillo (Spot, RSI, SMA, Bollinger, WebSocket, P2P, Spread, Paper Trading, Stop-Loss y Auto-Bot), y Auto-PC ahora verifica el transcript antes de escribir y nunca devuelve a pendiente solicitudes ya enviadas al reiniciar."
 }

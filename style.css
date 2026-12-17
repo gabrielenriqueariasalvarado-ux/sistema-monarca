@@ -35537,3 +35537,34 @@ button.ia-tool-chip.is-clickable:hover {
     border-radius: 12px;
     padding: 10px;
 }
+
+
+.tr-ind-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+}
+
+.tr-help-btn {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    border: 1px solid rgba(125, 211, 252, 0.4);
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.tr-help-btn:hover {
+    background: rgba(56, 189, 248, 0.3);
+    color: #ffffff;
+}
