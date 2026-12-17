@@ -1,0 +1,865 @@
+// ==========================================================================
+// SUB-APP LABORES: TRADING · BINANCE SPOT, P2P USDT/VES & PAPER TRADING (v12.08)
+// ==========================================================================
+// - Spot en vivo: Binance Public REST (klines OHLCV) + WebSocket en tiempo real.
+// - Motor de Indicadores: RSI(14), SMA(20), EMA(9), Bandas de Bollinger(20, 2σ).
+// - P2P USDT/VES: Calculadora de Spread/Margen neto + Historial propio con SMA.
+// - Paper Trading: Simulador con comisiones (0.1%), Stop-Loss, Take-Profit y Auto-Bot.
+
+(function() {
+    'use strict';
+
+    var TRADING_PARES = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'];
+    var TRADING_INTERVALOS = ['1m', '5m', '15m', '1h', '4h'];
+
+    var TRADING_RT = {
+        tab: 'spot',          // 'spot' | 'p2p' | 'paper' | 'reglas'
+        symbol: 'BTCUSDT',
+        interval: '15m',
+        candles: [],          // [{ t, o, h, l, c, v }]
+        lastPrice: 0,
+        ws: null,
+        wsConnected: false,
+        loadingSpot: false,
+        spotError: '',
+        chartInstance: null,
+        lastSignal: null
+    };
+
+    function escTr(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function asegurarEstadoTrading() {
+        if (!window.APP_STATE) window.APP_STATE = {};
+        if (!APP_STATE.subappTrading || typeof APP_STATE.subappTrading !== 'object') {
+            APP_STATE.subappTrading = {};
+        }
+        var st = APP_STATE.subappTrading;
+        if (!st.config || typeof st.config !== 'object') {
+            st.config = {
+                rsiBuy: 30,
+                rsiSell: 70,
+                maDeviationPct: 1.5,
+                feePct: 0.1,
+                stopLossPct: 2.0,
+                takeProfitPct: 4.0,
+                p2pMinMarginPct: 1.5,
+                p2pFeePct: 0.2,
+                autoBotPaper: false
+            };
+        }
+        if (!st.paper || typeof st.paper !== 'object') {
+            st.paper = {
+                capitalInicial: 100,
+                usdtDisponible: 100,
+                posicion: null, // { symbol, qty, entryPrice, stopLossPrice, takeProfitPrice, openedAt }
+                historial: []   // [{ id, tipo, symbol, price, qty, feeUsd, pnlUsd, motivo, fecha }]
+            };
+        }
+        if (!Array.isArray(st.paper.historial)) st.paper.historial = [];
+        if (!Array.isArray(st.p2pHistorial)) st.p2pHistorial = [];
+        return st;
+    }
+
+    function guardarTrading() {
+        if (typeof MonarcaDB !== 'undefined' && typeof MonarcaDB.save === 'function') {
+            MonarcaDB.save(APP_STATE);
+        }
+    }
+
+    // ==========================================================================
+    // 1. INDICADORES MATEMÁTICOS (RSI 14, SMA 20, EMA 9, BOLLINGER 20/2)
+    // ==========================================================================
+
+    function calcularSMA(arr, periodo) {
+        if (!Array.isArray(arr) || arr.length < periodo) return null;
+        var sum = 0;
+        for (var i = arr.length - periodo; i < arr.length; i++) sum += arr[i];
+        return sum / periodo;
+    }
+
+    function calcularEMA(arr, periodo) {
+        if (!Array.isArray(arr) || arr.length < periodo) return null;
+        var k = 2 / (periodo + 1);
+        var ema = calcularSMA(arr.slice(0, periodo), periodo);
+        for (var i = periodo; i < arr.length; i++) {
+            ema = arr[i] * k + ema * (1 - k);
+        }
+        return ema;
+    }
+
+    function calcularRSI(closes, periodo) {
+        periodo = periodo || 14;
+        if (!Array.isArray(closes) || closes.length <= periodo) return null;
+        var gains = 0;
+        var losses = 0;
+        for (var i = 1; i <= periodo; i++) {
+            var diff = closes[i] - closes[i - 1];
+            if (diff >= 0) gains += diff;
+            else losses += Math.abs(diff);
+        }
+        var avgGain = gains / periodo;
+        var avgLoss = losses / periodo;
+        for (var j = periodo + 1; j < closes.length; j++) {
+            var d = closes[j] - closes[j - 1];
+            var g = d > 0 ? d : 0;
+            var l = d < 0 ? Math.abs(d) : 0;
+            avgGain = ((avgGain * (periodo - 1)) + g) / periodo;
+            avgLoss = ((avgLoss * (periodo - 1)) + l) / periodo;
+        }
+        if (avgLoss === 0) return 100;
+        var rs = avgGain / avgLoss;
+        return 100 - (100 / (1 + rs));
+    }
+
+    function calcularBollinger(closes, periodo, mult) {
+        periodo = periodo || 20;
+        mult = mult || 2;
+        if (!Array.isArray(closes) || closes.length < periodo) return null;
+        var slice = closes.slice(closes.length - periodo);
+        var mean = calcularSMA(slice, periodo);
+        var sqSum = 0;
+        for (var i = 0; i < slice.length; i++) {
+            var d = slice[i] - mean;
+            sqSum += d * d;
+        }
+        var std = Math.sqrt(sqSum / periodo);
+        return {
+            upper: mean + mult * std,
+            middle: mean,
+            lower: mean - mult * std,
+            std: std
+        };
+    }
+
+    function evaluarSenalSpot(candles, cfg) {
+        if (!Array.isArray(candles) || candles.length < 21) return null;
+        var closes = candles.map(function(c) { return c.c; });
+        var price = closes[closes.length - 1];
+        var rsi = calcularRSI(closes, 14);
+        var sma20 = calcularSMA(closes, 20);
+        var ema9 = calcularEMA(closes, 9);
+        var bb = calcularBollinger(closes, 20, 2);
+
+        var puntosCompra = 0;
+        var puntosVenta = 0;
+        var razones = [];
+
+        if (rsi !== null) {
+            if (rsi <= cfg.rsiBuy) {
+                puntosCompra += 2;
+                razones.push('RSI (' + rsi.toFixed(1) + ') en zona de sobreventa (≤' + cfg.rsiBuy + ')');
+            } else if (rsi >= cfg.rsiSell) {
+                puntosVenta += 2;
+                razones.push('RSI (' + rsi.toFixed(1) + ') en zona de sobrecompra (≥' + cfg.rsiSell + ')');
+            }
+        }
+
+        if (bb) {
+            if (price <= bb.lower) {
+                puntosCompra += 2;
+                razones.push('Precio tocó/rompió Banda Inferior de Bollinger ($' + bb.lower.toFixed(2) + ')');
+            } else if (price >= bb.upper) {
+                puntosVenta += 2;
+                razones.push('Precio tocó/rompió Banda Superior de Bollinger ($' + bb.upper.toFixed(2) + ')');
+            }
+        }
+
+        var desvioPct = sma20 ? (((price - sma20) / sma20) * 100) : 0;
+        if (desvioPct <= -Math.abs(cfg.maDeviationPct)) {
+            puntosCompra += 1;
+            razones.push('Precio ' + desvioPct.toFixed(2) + '% debajo de SMA20');
+        } else if (desvioPct >= Math.abs(cfg.maDeviationPct)) {
+            puntosVenta += 1;
+            razones.push('Precio +' + desvioPct.toFixed(2) + '% encima de SMA20');
+        }
+
+        var accion = 'NEUTRAL';
+        if (puntosCompra >= 2 && puntosCompra > puntosVenta) accion = 'COMPRAR';
+        else if (puntosVenta >= 2 && puntosVenta > puntosCompra) accion = 'VENDER';
+
+        return {
+            price: price,
+            rsi: rsi,
+            sma20: sma20,
+            ema9: ema9,
+            bb: bb,
+            desvioPct: desvioPct,
+            accion: accion,
+            razones: razones.length > 0 ? razones : ['Mercado en rango estable — esperar señal clara (RSI / Bollinger).']
+        };
+    }
+
+    // ==========================================================================
+    // 2. CONEXIÓN REAL A BINANCE SPOT (REST + WEBSOCKET)
+    // ==========================================================================
+
+    function cerrarWebSocketTrading() {
+        if (TRADING_RT.ws) {
+            try { TRADING_RT.ws.close(); } catch (e) {}
+            TRADING_RT.ws = null;
+        }
+        TRADING_RT.wsConnected = false;
+    }
+
+    async function cargarVelasBinanceSpot(symbol, interval) {
+        TRADING_RT.loadingSpot = true;
+        TRADING_RT.spotError = '';
+        renderizarSubAppTrading();
+
+        var sym = String(symbol || TRADING_RT.symbol).toUpperCase();
+        var intv = String(interval || TRADING_RT.interval);
+        var urls = [
+            'https://data-api.binance.vision/api/v3/klines?symbol=' + sym + '&interval=' + intv + '&limit=80',
+            'https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=' + intv + '&limit=80'
+        ];
+
+        var data = null;
+        for (var i = 0; i < urls.length; i++) {
+            try {
+                var r = await fetch(urls[i]);
+                if (r.ok) {
+                    data = await r.json();
+                    if (Array.isArray(data) && data.length > 0) break;
+                }
+            } catch (e) {}
+        }
+
+        TRADING_RT.loadingSpot = false;
+        if (!Array.isArray(data) || data.length === 0) {
+            TRADING_RT.spotError = 'No se pudo conectar con la API pública de Binance. Verifica tu conexión a internet o prueba otro par.';
+            renderizarSubAppTrading();
+            return;
+        }
+
+        TRADING_RT.candles = data.map(function(k) {
+            return {
+                t: Number(k[0]),
+                o: parseFloat(k[1]),
+                h: parseFloat(k[2]),
+                l: parseFloat(k[3]),
+                c: parseFloat(k[4]),
+                v: parseFloat(k[5])
+            };
+        });
+        TRADING_RT.lastPrice = TRADING_RT.candles[TRADING_RT.candles.length - 1].c;
+        TRADING_RT.lastSignal = evaluarSenalSpot(TRADING_RT.candles, asegurarEstadoTrading().config);
+
+        conectarWebSocketBinanceSpot(sym, intv);
+        renderizarSubAppTrading();
+    }
+
+    function conectarWebSocketBinanceSpot(symbol, interval) {
+        cerrarWebSocketTrading();
+        var vista = document.getElementById('vista-subapp-trading');
+        if (!vista || !vista.classList.contains('active')) return;
+
+        var stream = symbol.toLowerCase() + '@kline_' + interval;
+        try {
+            var ws = new WebSocket('wss://stream.binance.com:9443/ws/' + stream);
+            TRADING_RT.ws = ws;
+
+            ws.onopen = function() {
+                TRADING_RT.wsConnected = true;
+                var badge = document.getElementById('tr-ws-status');
+                if (badge) {
+                    badge.textContent = '● En vivo (WS)';
+                    badge.className = 'tr-ws-pill is-live';
+                }
+            };
+
+            ws.onmessage = function(ev) {
+                var vistaAct = document.getElementById('vista-subapp-trading');
+                if (!vistaAct || !vistaAct.classList.contains('active')) {
+                    cerrarWebSocketTrading();
+                    return;
+                }
+                try {
+                    var msg = JSON.parse(ev.data);
+                    if (!msg || !msg.k) return;
+                    var k = msg.k;
+                    var candle = {
+                        t: Number(k.t),
+                        o: parseFloat(k.o),
+                        h: parseFloat(k.h),
+                        l: parseFloat(k.l),
+                        c: parseFloat(k.c),
+                        v: parseFloat(k.v)
+                    };
+                    if (TRADING_RT.candles.length > 0) {
+                        var last = TRADING_RT.candles[TRADING_RT.candles.length - 1];
+                        if (last.t === candle.t) TRADING_RT.candles[TRADING_RT.candles.length - 1] = candle;
+                        else {
+                            TRADING_RT.candles.push(candle);
+                            if (TRADING_RT.candles.length > 100) TRADING_RT.candles.shift();
+                        }
+                    }
+                    TRADING_RT.lastPrice = candle.c;
+                    var st = asegurarEstadoTrading();
+                    TRADING_RT.lastSignal = evaluarSenalSpot(TRADING_RT.candles, st.config);
+
+                    // Actualizar precio en vivo sin destruir inputs
+                    var elPrice = document.getElementById('tr-live-price');
+                    if (elPrice) elPrice.textContent = '$' + formatPrecioTr(candle.c);
+
+                    verificarStopLossYAutoBotPaper(candle.c, TRADING_RT.lastSignal);
+                } catch (e) {}
+            };
+
+            ws.onclose = function() {
+                TRADING_RT.wsConnected = false;
+                var badge = document.getElementById('tr-ws-status');
+                if (badge) {
+                    badge.textContent = '○ Desconectado';
+                    badge.className = 'tr-ws-pill';
+                }
+            };
+        } catch (e) {}
+    }
+
+    function formatPrecioTr(p) {
+        var n = Number(p) || 0;
+        if (n >= 1000) return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (n >= 1) return n.toFixed(3);
+        return n.toFixed(5);
+    }
+
+    // ==========================================================================
+    // 3. PAPER TRADING (SIMULADOR CON COMISIONES, STOP-LOSS Y AUTO-BOT)
+    // ==========================================================================
+
+    function ejecutarCompraPaper(motivoOpt) {
+        var st = asegurarEstadoTrading();
+        var price = TRADING_RT.lastPrice;
+        if (!(price > 0)) {
+            alert('Espera a que cargue el precio en vivo de Binance.');
+            return;
+        }
+        if (st.paper.posicion) {
+            alert('Ya tienes una posición abierta en ' + st.paper.posicion.symbol + '. Ciérrala antes de abrir otra.');
+            return;
+        }
+        var usdt = Math.max(0, Number(st.paper.usdtDisponible) || 0);
+        if (usdt < 5) {
+            alert('Capital virtual insuficiente ($' + usdt.toFixed(2) + '). Puedes recargar/reiniciar tu simulador.');
+            return;
+        }
+
+        var feePct = Math.max(0, Number(st.config.feePct) || 0.1) / 100;
+        var feeUsd = Math.round(usdt * feePct * 10000) / 10000;
+        var neto = usdt - feeUsd;
+        var qty = neto / price;
+        var slPrice = price * (1 - (Math.max(0.2, Number(st.config.stopLossPct) || 2) / 100));
+        var tpPrice = price * (1 + (Math.max(0.2, Number(st.config.takeProfitPct) || 4) / 100));
+
+        st.paper.usdtDisponible = 0;
+        st.paper.posicion = {
+            symbol: TRADING_RT.symbol,
+            qty: qty,
+            entryPrice: price,
+            invertidoUsd: usdt,
+            stopLossPrice: slPrice,
+            takeProfitPrice: tpPrice,
+            openedAt: new Date().toISOString()
+        };
+        st.paper.historial.unshift({
+            id: 'TRD-' + Date.now(),
+            tipo: 'COMPRA',
+            symbol: TRADING_RT.symbol,
+            price: price,
+            qty: qty,
+            feeUsd: feeUsd,
+            pnlUsd: 0,
+            motivo: motivoOpt || 'Manual',
+            fecha: new Date().toLocaleString('es-VE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+        });
+        guardarTrading();
+        renderizarSubAppTrading();
+        if (typeof renderizarLabores === 'function') renderizarLabores();
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('🟢 Paper Compra ' + TRADING_RT.symbol + ' a $' + formatPrecioTr(price));
+        }
+    }
+
+    function ejecutarVentaPaper(motivoOpt) {
+        var st = asegurarEstadoTrading();
+        var pos = st.paper.posicion;
+        if (!pos) return;
+        var price = TRADING_RT.lastPrice || pos.entryPrice;
+        var bruto = pos.qty * price;
+        var feePct = Math.max(0, Number(st.config.feePct) || 0.1) / 100;
+        var feeUsd = Math.round(bruto * feePct * 10000) / 10000;
+        var neto = Math.round((bruto - feeUsd) * 100) / 100;
+        var pnl = Math.round((neto - (pos.invertidoUsd || 0)) * 100) / 100;
+
+        st.paper.usdtDisponible = neto;
+        st.paper.posicion = null;
+        st.paper.historial.unshift({
+            id: 'TRD-' + Date.now(),
+            tipo: 'VENTA',
+            symbol: pos.symbol,
+            price: price,
+            qty: pos.qty,
+            feeUsd: feeUsd,
+            pnlUsd: pnl,
+            motivo: motivoOpt || 'Manual',
+            fecha: new Date().toLocaleString('es-VE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+        });
+        if (st.paper.historial.length > 50) st.paper.historial = st.paper.historial.slice(0, 50);
+        guardarTrading();
+        renderizarSubAppTrading();
+        if (typeof renderizarLabores === 'function') renderizarLabores();
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca((pnl >= 0 ? '💰 Venta +' : '🛡️ Venta ') + '$' + pnl.toFixed(2) + ' (' + (motivoOpt || 'Manual') + ')');
+        }
+    }
+
+    function verificarStopLossYAutoBotPaper(price, signal) {
+        var st = asegurarEstadoTrading();
+        var pos = st.paper.posicion;
+
+        if (pos && pos.symbol === TRADING_RT.symbol) {
+            if (price <= pos.stopLossPrice) {
+                ejecutarVentaPaper('Stop-Loss automático');
+                return;
+            }
+            if (price >= pos.takeProfitPrice) {
+                ejecutarVentaPaper('Take-Profit automático');
+                return;
+            }
+        }
+
+        if (st.config.autoBotPaper && signal) {
+            if (!pos && signal.accion === 'COMPRAR') {
+                ejecutarCompraPaper('Auto-Bot (' + signal.razones[0] + ')');
+            } else if (pos && pos.symbol === TRADING_RT.symbol && signal.accion === 'VENDER') {
+                ejecutarVentaPaper('Auto-Bot (' + signal.razones[0] + ')');
+            }
+        }
+    }
+
+    function reiniciarPaperTrading() {
+        var capStr = prompt('¿Con cuánto capital virtual (USDT) quieres iniciar el simulador?', '100');
+        if (capStr === null) return;
+        var cap = Math.max(10, parseFloat(capStr) || 100);
+        var st = asegurarEstadoTrading();
+        st.paper = { capitalInicial: cap, usdtDisponible: cap, posicion: null, historial: [] };
+        guardarTrading();
+        renderizarSubAppTrading();
+    }
+
+    // ==========================================================================
+    // 4. P2P USDT/VES (SPREAD, MARGEN E HISTORIAL PROPIO)
+    // ==========================================================================
+
+    function registrarMuestraP2P() {
+        var st = asegurarEstadoTrading();
+        var inComp = document.getElementById('tr-p2p-compra');
+        var inVent = document.getElementById('tr-p2p-venta');
+        var compra = parseFloat(inComp ? inComp.value : '0') || 0;
+        var venta = parseFloat(inVent ? inVent.value : '0') || 0;
+        if (compra <= 0 || venta <= 0) {
+            alert('Ingresa ambos precios P2P en Bs./USDT (Compra y Venta).');
+            return;
+        }
+        var spreadBs = Math.round((venta - compra) * 100) / 100;
+        var spreadPct = Math.round(((venta - compra) / compra) * 10000) / 100;
+        var netoPct = Math.round((spreadPct - (Number(st.config.p2pFeePct) || 0.2)) * 100) / 100;
+
+        st.p2pHistorial.unshift({
+            id: 'P2P-' + Date.now(),
+            compraBs: compra,
+            ventaBs: venta,
+            spreadBs: spreadBs,
+            spreadPct: spreadPct,
+            netoPct: netoPct,
+            fecha: new Date().toLocaleString('es-VE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+            timestamp: Date.now()
+        });
+        if (st.p2pHistorial.length > 60) st.p2pHistorial = st.p2pHistorial.slice(0, 60);
+        guardarTrading();
+        renderizarSubAppTrading();
+        if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('💱 Muestra P2P guardada (Spread neto: ' + netoPct.toFixed(2) + '%)');
+    }
+
+    // ==========================================================================
+    // 5. RENDER PRINCIPAL DE #vista-subapp-trading
+    // ==========================================================================
+
+    function cargarSubAppTrading() {
+        asegurarEstadoTrading();
+        renderizarSubAppTrading();
+        if (TRADING_RT.candles.length === 0) {
+            cargarVelasBinanceSpot(TRADING_RT.symbol, TRADING_RT.interval);
+        } else if (!TRADING_RT.wsConnected) {
+            conectarWebSocketBinanceSpot(TRADING_RT.symbol, TRADING_RT.interval);
+        }
+    }
+
+    function cambiarTabTrading(tab) {
+        TRADING_RT.tab = tab || 'spot';
+        renderizarSubAppTrading();
+    }
+
+    function cambiarParOIntervaloTrading(symbol, interval) {
+        if (symbol) TRADING_RT.symbol = symbol;
+        if (interval) TRADING_RT.interval = interval;
+        cargarVelasBinanceSpot(TRADING_RT.symbol, TRADING_RT.interval);
+    }
+
+    function guardarConfigTrading() {
+        var st = asegurarEstadoTrading();
+        st.config.rsiBuy = Math.max(5, Math.min(49, parseFloat(document.getElementById('tr-cfg-rsi-buy').value) || 30));
+        st.config.rsiSell = Math.max(51, Math.min(95, parseFloat(document.getElementById('tr-cfg-rsi-sell').value) || 70));
+        st.config.maDeviationPct = Math.max(0.2, parseFloat(document.getElementById('tr-cfg-ma-dev').value) || 1.5);
+        st.config.feePct = Math.max(0, parseFloat(document.getElementById('tr-cfg-fee').value) || 0.1);
+        st.config.stopLossPct = Math.max(0.2, parseFloat(document.getElementById('tr-cfg-sl').value) || 2.0);
+        st.config.takeProfitPct = Math.max(0.2, parseFloat(document.getElementById('tr-cfg-tp').value) || 4.0);
+        st.config.p2pMinMarginPct = Math.max(0.1, parseFloat(document.getElementById('tr-cfg-p2p-min').value) || 1.5);
+        st.config.p2pFeePct = Math.max(0, parseFloat(document.getElementById('tr-cfg-p2p-fee').value) || 0.2);
+        var chkAuto = document.getElementById('tr-cfg-autobot');
+        if (chkAuto) st.config.autoBotPaper = !!chkAuto.checked;
+
+        TRADING_RT.lastSignal = evaluarSenalSpot(TRADING_RT.candles, st.config);
+        guardarTrading();
+        renderizarSubAppTrading();
+        if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('⚙️ Reglas de Trading guardadas');
+    }
+
+    function renderizarSubAppTrading() {
+        var st = asegurarEstadoTrading();
+        var cont = document.getElementById('subapp-trading-content');
+        if (!cont) return;
+
+        var tab = TRADING_RT.tab;
+        var sig = TRADING_RT.lastSignal;
+        var paper = st.paper;
+        var valorPaper = paper.posicion
+            ? (paper.posicion.qty * (TRADING_RT.lastPrice || paper.posicion.entryPrice))
+            : paper.usdtDisponible;
+        var pnlGlobal = valorPaper - (paper.capitalInicial || 100);
+
+        var bodyHtml = '';
+        if (tab === 'spot') bodyHtml = renderTabSpotHTML(st, sig);
+        else if (tab === 'p2p') bodyHtml = renderTabP2PHTML(st);
+        else if (tab === 'paper') bodyHtml = renderTabPaperHTML(st, valorPaper, pnlGlobal);
+        else bodyHtml = renderTabReglasHTML(st);
+
+        cont.innerHTML = `
+            <div class="hel-tabs-bar" style="margin-bottom:14px;">
+                <button type="button" class="hel-tab-btn ${tab === 'spot' ? 'active' : ''}" onclick="cambiarTabTrading('spot')">📊 Spot Live</button>
+                <button type="button" class="hel-tab-btn ${tab === 'p2p' ? 'active' : ''}" onclick="cambiarTabTrading('p2p')">💱 P2P VES</button>
+                <button type="button" class="hel-tab-btn ${tab === 'paper' ? 'active' : ''}" onclick="cambiarTabTrading('paper')">🧪 Paper</button>
+                <button type="button" class="hel-tab-btn ${tab === 'reglas' ? 'active' : ''}" onclick="cambiarTabTrading('reglas')">⚙️ Reglas</button>
+            </div>
+            ${bodyHtml}
+        `;
+
+        if (tab === 'spot' && TRADING_RT.candles.length > 0) {
+            setTimeout(renderGraficaSpotTrading, 30);
+        }
+    }
+
+    function renderTabSpotHTML(st, sig) {
+        var parOpts = TRADING_PARES.map(function(p) {
+            return '<option value="' + p + '"' + (p === TRADING_RT.symbol ? ' selected' : '') + '>' + p.replace('USDT', '/USDT') + '</option>';
+        }).join('');
+        var intOpts = TRADING_INTERVALOS.map(function(iv) {
+            return '<option value="' + iv + '"' + (iv === TRADING_RT.interval ? ' selected' : '') + '>' + iv + '</option>';
+        }).join('');
+
+        var accClass = sig ? (sig.accion === 'COMPRAR' ? 'is-buy' : (sig.accion === 'VENDER' ? 'is-sell' : 'is-wait')) : 'is-wait';
+        var accLabel = sig ? (sig.accion === 'COMPRAR' ? '🟢 SEÑAL: COMPRAR' : (sig.accion === 'VENDER' ? '🔴 SEÑAL: VENDER' : '🟡 ESPERAR / NEUTRAL')) : '⏳ Analizando...';
+
+        return `
+            <div class="tr-controls-row">
+                <select class="modal-input" style="flex:1; background:#0b0e15;" onchange="cambiarParOIntervaloTrading(this.value, null)">${parOpts}</select>
+                <select class="modal-input" style="width:84px; background:#0b0e15;" onchange="cambiarParOIntervaloTrading(null, this.value)">${intOpts}</select>
+                <button type="button" class="hel-btn-ghost" onclick="cargarVelasBinanceSpot()">🔄</button>
+            </div>
+
+            ${TRADING_RT.spotError ? '<div class="tr-alert-err">' + escTr(TRADING_RT.spotError) + '</div>' : ''}
+
+            <div class="tr-price-hero">
+                <div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="font-size:12px; font-weight:800; color:#94a3b8;">${escTr(TRADING_RT.symbol.replace('USDT', ' / USDT'))}</span>
+                        <span id="tr-ws-status" class="tr-ws-pill ${TRADING_RT.wsConnected ? 'is-live' : ''}">${TRADING_RT.wsConnected ? '● En vivo (WS)' : '○ REST'}</span>
+                    </div>
+                    <div id="tr-live-price" class="tr-big-price">${TRADING_RT.lastPrice > 0 ? ('$' + formatPrecioTr(TRADING_RT.lastPrice)) : 'Cargando...'}</div>
+                </div>
+                <div class="tr-signal-badge ${accClass}">${accLabel}</div>
+            </div>
+
+            ${sig ? `
+                <div class="lab-kpi-grid-2x2" style="gap:8px; margin-bottom:12px;">
+                    <div class="tr-ind-card">
+                        <span>RSI (14)</span>
+                        <strong style="color:${sig.rsi <= st.config.rsiBuy ? '#34d399' : (sig.rsi >= st.config.rsiSell ? '#f87171' : '#f8fafc')};">${sig.rsi !== null ? sig.rsi.toFixed(1) : '--'}</strong>
+                        <small>${sig.rsi <= st.config.rsiBuy ? 'Sobrevendido' : (sig.rsi >= st.config.rsiSell ? 'Sobrecomprado' : 'Rango ' + st.config.rsiBuy + '-' + st.config.rsiSell)}</small>
+                    </div>
+                    <div class="tr-ind-card">
+                        <span>SMA 20 / Desvío</span>
+                        <strong>$${sig.sma20 ? formatPrecioTr(sig.sma20) : '--'}</strong>
+                        <small style="color:${sig.desvioPct >= 0 ? '#34d399' : '#f87171'};">${sig.desvioPct >= 0 ? '+' : ''}${sig.desvioPct.toFixed(2)}%</small>
+                    </div>
+                    <div class="tr-ind-card">
+                        <span>Bollinger Inf.</span>
+                        <strong style="color:#6ee7b7;">$${sig.bb ? formatPrecioTr(sig.bb.lower) : '--'}</strong>
+                        <small>Zona de compra</small>
+                    </div>
+                    <div class="tr-ind-card">
+                        <span>Bollinger Sup.</span>
+                        <strong style="color:#fca5a5;">$${sig.bb ? formatPrecioTr(sig.bb.upper) : '--'}</strong>
+                        <small>Zona de venta</small>
+                    </div>
+                </div>
+
+                <div class="tr-reasons-box">
+                    <div style="font-size:11px; font-weight:800; color:#fcd34d; text-transform:uppercase; margin-bottom:4px;">🧠 Diagnóstico del Motor Matemático</div>
+                    <ul style="margin:0; padding-left:16px; font-size:12px; color:#cbd5e1; line-height:1.45;">
+                        ${sig.razones.map(function(r) { return '<li>' + escTr(r) + '</li>'; }).join('')}
+                    </ul>
+                </div>
+            ` : ''}
+
+            <div class="tr-chart-box">
+                <canvas id="tr-spot-canvas" height="170"></canvas>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:10px;">
+                <button type="button" class="est-btn-success" onclick="ejecutarCompraPaper('Compra desde Spot Live')">🟢 Simular Compra</button>
+                <button type="button" class="est-btn-danger" style="flex:1;" onclick="ejecutarVentaPaper('Venta desde Spot Live')">🔴 Simular Venta</button>
+            </div>
+        `;
+    }
+
+    function renderGraficaSpotTrading() {
+        var canvas = document.getElementById('tr-spot-canvas');
+        if (!canvas || typeof Chart === 'undefined' || TRADING_RT.candles.length < 5) return;
+        if (TRADING_RT.chartInstance) {
+            try { TRADING_RT.chartInstance.destroy(); } catch (e) {}
+        }
+
+        var candles = TRADING_RT.candles.slice(-45);
+        var labels = candles.map(function(c) {
+            var d = new Date(c.t);
+            return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        });
+        var closes = candles.map(function(c) { return c.c; });
+
+        var bb = TRADING_RT.lastSignal ? TRADING_RT.lastSignal.bb : null;
+        var datasets = [{
+            label: TRADING_RT.symbol,
+            data: closes,
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.12)',
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: true,
+            tension: 0.2
+        }];
+        if (bb) {
+            datasets.push({
+                label: 'BB Sup',
+                data: closes.map(function() { return bb.upper; }),
+                borderColor: 'rgba(248, 113, 113, 0.45)',
+                borderDash: [4, 4],
+                borderWidth: 1,
+                pointRadius: 0
+            });
+            datasets.push({
+                label: 'BB Inf',
+                data: closes.map(function() { return bb.lower; }),
+                borderColor: 'rgba(52, 211, 153, 0.45)',
+                borderDash: [4, 4],
+                borderWidth: 1,
+                pointRadius: 0
+            });
+        }
+
+        TRADING_RT.chartInstance = new Chart(canvas.getContext('2d'), {
+            type: 'line',
+            data: { labels: labels, datasets: datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
+                    y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+    }
+
+    function renderTabP2PHTML(st) {
+        var hist = st.p2pHistorial || [];
+        var ult = hist[0] || null;
+        var promCompra = hist.length > 0 ? (hist.reduce(function(a, x) { return a + (Number(x.compraBs) || 0); }, 0) / hist.length) : 0;
+        var promVenta = hist.length > 0 ? (hist.reduce(function(a, x) { return a + (Number(x.ventaBs) || 0); }, 0) / hist.length) : 0;
+
+        var tasaRef = (typeof leerCacheTasasBCV === 'function') ? leerCacheTasasBCV() : null;
+        var bcvTxt = (tasaRef && tasaRef.bcv) ? ('BCV Ref: Bs. ' + Number(tasaRef.bcv).toFixed(2)) : '';
+
+        return `
+            <div class="hel-box-card" style="margin-bottom:12px; border-color:rgba(245,158,11,0.35);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <strong style="font-size:13.5px; color:#fcd34d;">💱 Monitor P2P · USDT / VES</strong>
+                    <span style="font-size:11px; color:#94a3b8;">${escTr(bcvTxt)}</span>
+                </div>
+                <p style="font-size:12px; color:#94a3b8; margin:0 0 10px 0;">
+                    Registra el mejor precio de Compra y Venta de Binance P2P para construir tu historial propio, calcular la media móvil y saber si el spread cubre comisiones (${st.config.p2pFeePct}%) y tu margen mínimo (${st.config.p2pMinMarginPct}%).
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                    <div>
+                        <label style="font-size:10.5px; color:#94a3b8; display:block; margin-bottom:3px;">Mejor Compra (Bs/USDT)</label>
+                        <input type="number" step="0.01" id="tr-p2p-compra" class="modal-input" placeholder="Ej: 980.00" value="${ult ? ult.compraBs : ''}">
+                    </div>
+                    <div>
+                        <label style="font-size:10.5px; color:#94a3b8; display:block; margin-bottom:3px;">Mejor Venta (Bs/USDT)</label>
+                        <input type="number" step="0.01" id="tr-p2p-venta" class="modal-input" placeholder="Ej: 1005.00" value="${ult ? ult.ventaBs : ''}">
+                    </div>
+                </div>
+                <button type="button" class="est-btn-primary" style="width:100%;" onclick="registrarMuestraP2P()">💾 Guardar Muestra y Evaluar Spread</button>
+            </div>
+
+            ${ult ? `
+                <div class="lab-kpi-grid-2x2" style="gap:8px; margin-bottom:12px;">
+                    <div class="tr-ind-card">
+                        <span>Spread Neto</span>
+                        <strong style="color:${ult.netoPct >= st.config.p2pMinMarginPct ? '#34d399' : '#fca5a5'};">${ult.netoPct.toFixed(2)}%</strong>
+                        <small>${ult.netoPct >= st.config.p2pMinMarginPct ? '🟢 Rentable operar' : '🔴 Debajo del mínimo'}</small>
+                    </div>
+                    <div class="tr-ind-card">
+                        <span>Media Compra (${hist.length})</span>
+                        <strong>Bs. ${promCompra.toFixed(2)}</strong>
+                        <small>${ult.compraBs <= promCompra ? '🟢 Bajo promedio (Comprar)' : '🟡 Encima del promedio'}</small>
+                    </div>
+                </div>
+            ` : ''}
+
+            <div class="hel-box-card">
+                <div style="font-size:12.5px; font-weight:800; color:#f8fafc; margin-bottom:8px;">📊 Tu Historial Local P2P (${hist.length} muestras)</div>
+                ${hist.length === 0 ? '<div style="font-size:12px; color:#94a3b8;">Aún no hay muestras registradas. Guarda precios cada 10–30 min o al revisar Binance P2P.</div>' : `
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        ${hist.slice(0, 12).map(function(h) {
+                            return `<div class="est-log-row">
+                                <div style="font-size:12px;">
+                                    <strong style="color:#f8fafc;">C: ${h.compraBs.toFixed(2)} · V: ${h.ventaBs.toFixed(2)}</strong>
+                                    <span style="color:#64748b; display:block; font-size:10.5px;">${escTr(h.fecha)}</span>
+                                </div>
+                                <span class="hel-calc-badge ${h.netoPct >= st.config.p2pMinMarginPct ? 'is-ok' : 'is-missing'}">${h.netoPct >= 0 ? '+' : ''}${h.netoPct.toFixed(2)}% neto</span>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                `}
+            </div>
+        `;
+    }
+
+    function renderTabPaperHTML(st, valorPaper, pnlGlobal) {
+        var paper = st.paper;
+        var pos = paper.posicion;
+        return `
+            <div class="lab-kpi-grid-2x2" style="gap:8px; margin-bottom:12px;">
+                <div class="tr-ind-card">
+                    <span>Valor Simulador</span>
+                    <strong style="color:#7dd3fc;">$${valorPaper.toFixed(2)}</strong>
+                    <small>Inicial: $${(paper.capitalInicial || 100).toFixed(2)}</small>
+                </div>
+                <div class="tr-ind-card">
+                    <span>Ganancia / Pérdida</span>
+                    <strong style="color:${pnlGlobal >= 0 ? '#34d399' : '#fca5a5'};">${pnlGlobal >= 0 ? '+' : ''}$${pnlGlobal.toFixed(2)}</strong>
+                    <small>Comisión: ${st.config.feePct}% · SL: -${st.config.stopLossPct}%</small>
+                </div>
+            </div>
+
+            <div class="hel-box-card" style="margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <strong style="font-size:13px; color:#f8fafc;">🧪 Posición Simulada Activa</strong>
+                    <button type="button" class="est-quick-btn" onclick="reiniciarPaperTrading()">🔄 Reiniciar</button>
+                </div>
+                ${pos ? `
+                    <div style="font-size:12.5px; color:#cbd5e1; line-height:1.5; margin-bottom:10px;">
+                        <strong>${escTr(pos.symbol)}</strong> · Entrada: <strong>$${formatPrecioTr(pos.entryPrice)}</strong><br>
+                        🛡️ Stop-Loss: <strong style="color:#fca5a5;">$${formatPrecioTr(pos.stopLossPrice)}</strong> · 🎯 Take-Profit: <strong style="color:#6ee7b7;">$${formatPrecioTr(pos.takeProfitPrice)}</strong>
+                    </div>
+                    <button type="button" class="est-btn-danger" style="width:100%;" onclick="ejecutarVentaPaper('Cierre manual')">🔴 Cerrar Posición al Precio Actual ($${formatPrecioTr(TRADING_RT.lastPrice || pos.entryPrice)})</button>
+                ` : `
+                    <div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">Sin posición abierta · Disponible: <strong>$${paper.usdtDisponible.toFixed(2)} USDT</strong></div>
+                    <button type="button" class="est-btn-success" style="width:100%;" onclick="ejecutarCompraPaper('Entrada manual')">🟢 Abrir Compra Simulada en ${escTr(TRADING_RT.symbol)}</button>
+                `}
+            </div>
+
+            <div class="hel-box-card">
+                <div style="font-size:12.5px; font-weight:800; color:#f8fafc; margin-bottom:8px;">📜 Historial Paper Trading (${paper.historial.length})</div>
+                ${paper.historial.length === 0 ? '<div style="font-size:12px; color:#94a3b8;">Aún no hay operaciones simuladas.</div>' : `
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        ${paper.historial.slice(0, 15).map(function(h) {
+                            return `<div class="est-log-row">
+                                <div style="font-size:12px;">
+                                    <strong style="color:${h.tipo === 'COMPRA' ? '#6ee7b7' : '#fca5a5'};">${h.tipo} ${escTr(h.symbol)}</strong> @ $${formatPrecioTr(h.price)}
+                                    <span style="color:#64748b; display:block; font-size:10.5px;">${escTr(h.motivo)} · ${escTr(h.fecha)}</span>
+                                </div>
+                                ${h.tipo === 'VENTA' ? '<span class="hel-calc-badge ' + (h.pnlUsd >= 0 ? 'is-ok' : 'is-missing') + '">' + (h.pnlUsd >= 0 ? '+' : '') + '$' + h.pnlUsd.toFixed(2) + '</span>' : '<span style="font-size:11px; color:#94a3b8;">Fee $' + h.feeUsd.toFixed(2) + '</span>'}
+                            </div>`;
+                        }).join('')}
+                    </div>
+                `}
+            </div>
+        `;
+    }
+
+    function renderTabReglasHTML(st) {
+        var c = st.config;
+        return `
+            <div class="hel-box-card" style="margin-bottom:12px;">
+                <h4 style="margin:0 0 10px 0; font-size:14px; color:#f8fafc;">⚙️ Reglas Matemáticas del Bot</h4>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+                    <div><label style="font-size:10.5px; color:#94a3b8;">RSI Compra (≤)</label><input type="number" id="tr-cfg-rsi-buy" class="modal-input" value="${c.rsiBuy}"></div>
+                    <div><label style="font-size:10.5px; color:#94a3b8;">RSI Venta (≥)</label><input type="number" id="tr-cfg-rsi-sell" class="modal-input" value="${c.rsiSell}"></div>
+                    <div><label style="font-size:10.5px; color:#94a3b8;">Desvío SMA (%)</label><input type="number" step="0.1" id="tr-cfg-ma-dev" class="modal-input" value="${c.maDeviationPct}"></div>
+                    <div><label style="font-size:10.5px; color:#94a3b8;">Comisión Spot (%)</label><input type="number" step="0.05" id="tr-cfg-fee" class="modal-input" value="${c.feePct}"></div>
+                    <div><label style="font-size:10.5px; color:#94a3b8;">Stop-Loss (%)</label><input type="number" step="0.1" id="tr-cfg-sl" class="modal-input" value="${c.stopLossPct}"></div>
+                    <div><label style="font-size:10.5px; color:#94a3b8;">Take-Profit (%)</label><input type="number" step="0.1" id="tr-cfg-tp" class="modal-input" value="${c.takeProfitPct}"></div>
+                    <div><label style="font-size:10.5px; color:#94a3b8;">Margen mín. P2P (%)</label><input type="number" step="0.1" id="tr-cfg-p2p-min" class="modal-input" value="${c.p2pMinMarginPct}"></div>
+                    <div><label style="font-size:10.5px; color:#94a3b8;">Comisión P2P (%)</label><input type="number" step="0.05" id="tr-cfg-p2p-fee" class="modal-input" value="${c.p2pFeePct}"></div>
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1; margin-bottom:10px; cursor:pointer;">
+                    <input type="checkbox" id="tr-cfg-autobot" ${c.autoBotPaper ? 'checked' : ''} style="accent-color:#10b981;">
+                    <span>Activar Auto-Bot en Paper Trading (ejecuta simulaciones automáticas con señales en vivo)</span>
+                </label>
+                <button type="button" class="est-btn-primary" style="width:100%;" onclick="guardarConfigTrading()">💾 Guardar Reglas</button>
+            </div>
+
+            <div class="hel-box-card" style="font-size:12px; color:#cbd5e1; line-height:1.5;">
+                <strong style="color:#fcd34d; display:block; margin-bottom:6px;">📘 Guía Rápida de Estrategias Integrada</strong>
+                • <strong>Spot (REST + WebSocket):</strong> Velas OHLCV + stream en vivo sin consumir límites de IP.<br>
+                • <strong>RSI (14):</strong> &lt;30 sobrevendido (comprar) · &gt;70 sobrecomprado (vender).<br>
+                • <strong>Bollinger (20, 2σ):</strong> Compra en banda inferior · Vende en banda superior.<br>
+                • <strong>P2P (USDT/VES):</strong> Historial propio + media móvil + spread neto descontando comisiones.<br>
+                • <strong>Seguridad:</strong> Valida siempre en <em>Paper Trading</em> con Stop-Loss antes de usar capital real.
+            </div>
+        `;
+    }
+
+    window.cargarSubAppTrading = cargarSubAppTrading;
+    window.cerrarWebSocketTrading = cerrarWebSocketTrading;
+    window.renderizarSubAppTrading = renderizarSubAppTrading;
+    window.cambiarTabTrading = cambiarTabTrading;
+    window.cambiarParOIntervaloTrading = cambiarParOIntervaloTrading;
+    window.cargarVelasBinanceSpot = cargarVelasBinanceSpot;
+    window.ejecutarCompraPaper = ejecutarCompraPaper;
+    window.ejecutarVentaPaper = ejecutarVentaPaper;
+    window.reiniciarPaperTrading = reiniciarPaperTrading;
+    window.registrarMuestraP2P = registrarMuestraP2P;
+    window.guardarConfigTrading = guardarConfigTrading;
+})();

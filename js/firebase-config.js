@@ -942,6 +942,17 @@ function fusionarEstadosInteligente(local, remoto) {
             []
         ).slice(0, 60);
     }
+    // 6.10 SUB-APP TRADING (v12.08)
+    if (local.subappTrading || remoto.subappTrading) {
+        var trL = local.subappTrading || {};
+        var trR = remoto.subappTrading || {};
+        fusion.subappTrading = Object.assign({}, trR, trL);
+        fusion.subappTrading.p2pHistorial = fusionarColeccionPorId(
+            trL.p2pHistorial || [],
+            trR.p2pHistorial || [],
+            []
+        ).slice(0, 60);
+    }
     if (local.iaConfig || remoto.iaConfig) {
         var iaCfgL = (local.iaConfig && typeof local.iaConfig === 'object') ? local.iaConfig : {};
         var iaCfgR = (remoto.iaConfig && typeof remoto.iaConfig === 'object') ? remoto.iaConfig : {};

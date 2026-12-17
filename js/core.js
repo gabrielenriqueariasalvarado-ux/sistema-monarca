@@ -889,6 +889,9 @@ function cambiarVista(vistaId, noPushState, opts) {
         case 'vista-subapp-aleatorios':
             if (typeof cargarSubAppTrabajosAleatorios === 'function') cargarSubAppTrabajosAleatorios();
             break;
+        case 'vista-subapp-trading':
+            if (typeof cargarSubAppTrading === 'function') cargarSubAppTrading();
+            break;
         case 'vista-personas':
             if (typeof cargarAgendaPersonas === 'function') cargarAgendaPersonas();
             break;
@@ -1000,7 +1003,8 @@ function retrocederNavegacionMonarca() {
         return true;
     }
 
-    if (vistaActual === 'vista-subapp-reposteria' || vistaActual === 'vista-subapp-aleatorios') {
+    if (vistaActual === 'vista-subapp-reposteria' || vistaActual === 'vista-subapp-aleatorios' || vistaActual === 'vista-subapp-trading') {
+        if (typeof cerrarWebSocketTrading === 'function') cerrarWebSocketTrading();
         cambiarVista('vista-labores');
         return true;
     }
@@ -2576,7 +2580,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.07';
+var MONARCA_APP_VERSION = '12.08';
 var MONARCA_APP_VERSION_FECHA = '2026-12-14';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';

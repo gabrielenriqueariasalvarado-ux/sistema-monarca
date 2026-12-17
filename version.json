@@ -1,5 +1,5 @@
 {
-  "version": "12.07",
+  "version": "12.08",
   "fecha": "2026-12-16",
-  "resumen": "Pago con Monto Real Final en Finanzas / Planificación (v12.07): nueva opción 'Monto real final (marcar como pagado)' en el modal de pago de gastos programados y compras planificadas; permite ingresar el monto real pagado en Bs. o USD (menor o mayor al estimado), calcula su equivalente en $, descuenta el monto exacto de la tarjeta seleccionada y marca el pago como 100% hecho sin dejar saldo pendiente."
+  "resumen": "Nueva Labor: Trading (Binance Spot Live, P2P USDT/VES & Paper Trading · v12.08): 6to módulo en Labores con velas OHLCV y WebSocket en tiempo real desde Binance Spot, motor de indicadores (RSI 14, SMA 20, EMA 9, Bandas de Bollinger), monitor P2P USDT/VES con spread neto e historial propio, simulador Paper Trading con comisiones (0.1%), Stop-Loss y Auto-Bot configurable."
 }

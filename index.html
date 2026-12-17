@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.07">
+    <link rel="stylesheet" href="style.css?v=12.08">
 </head>
 <body>
 
@@ -4525,7 +4525,7 @@
             <div id="labores-panel-subapps" class="labores-subpanel">
                 <div class="labores-section-head">
                     <h3 style="font-size: 14px; font-weight: 800; color: #f8fafc; margin: 0;">Sub-Apps de Labores</h3>
-                    <span class="labores-section-pill">5 módulos</span>
+                    <span class="labores-section-pill">6 módulos</span>
                 </div>
                 <div id="contenedor-categorias-labores"></div>
             </div>
@@ -4689,6 +4689,23 @@
         <div class="card" style="margin-bottom: 20px; border-top: 3px solid #ec4899;">
             <div id="subapp-reposteria-content">
                 <!-- Se inyecta dinámicamente desde js/helados.js -->
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA: SUB-APP TRADING (BINANCE SPOT LIVE, P2P USDT/VES & PAPER TRADING) -->
+    <div id="vista-subapp-trading" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header" style="margin-bottom: 12px;">
+            <div class="ad-compact-left">
+                <button type="button" class="ad-compact-back" onclick="if(typeof cerrarWebSocketTrading==='function') cerrarWebSocketTrading(); cambiarVista('vista-labores')" aria-label="Volver a Labores">◀</button>
+                <span class="ad-compact-title">📈 Trading</span>
+            </div>
+            <span style="font-size:11px; font-weight:800; color:#7dd3fc; background:rgba(6,182,212,0.14); border:1px solid rgba(6,182,212,0.35); padding:4px 10px; border-radius:999px;">Binance · Paper</span>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px; border-top: 3px solid #06b6d4;">
+            <div id="subapp-trading-content">
+                <!-- Se inyecta dinámicamente desde js/trading.js -->
             </div>
         </div>
     </div>
@@ -5734,6 +5751,7 @@
                             <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
                             <option value="LAB-REPOSTERIA">🍨 Helados</option>
                             <option value="LAB-ALEATORIOS">⚡ Trabajos Aleatorios</option>
+                            <option value="LAB-TRADING">📈 Trading</option>
                         </select>
                     </div>
                     <div class="modal-form-group" style="margin-bottom: 0;">
@@ -5856,6 +5874,7 @@
                                 <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
                             <option value="LAB-REPOSTERIA">🍨 Helados</option>
                             <option value="LAB-ALEATORIOS">⚡ Trabajos Aleatorios</option>
+                            <option value="LAB-TRADING">📈 Trading</option>
                             </select>
                         </div>
 
@@ -6065,6 +6084,7 @@
                                 <option value="LAB-TRAINER">🏋️ Personal Trainer</option>
                             <option value="LAB-REPOSTERIA">🍨 Helados</option>
                             <option value="LAB-ALEATORIOS">⚡ Trabajos Aleatorios</option>
+                            <option value="LAB-TRADING">📈 Trading</option>
                             </select>
                         </div>
 
@@ -9113,33 +9133,34 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <script src="js/core.js?v=12.07"></script>
-    <script src="js/permisos.js?v=12.07"></script>
-    <script src="js/perfil.js?v=12.07"></script>
-    <script src="js/progresion.js?v=12.07"></script>
-    <script src="js/estado-personal.js?v=12.07"></script>
-    <script src="js/finanzas.js?v=12.07"></script>
-    <script src="js/ideas.js?v=12.07"></script>
-    <script src="js/estudio.js?v=12.07"></script>
-    <script src="js/mqtt-autopc.js?v=12.07"></script>
-    <script src="js/dinamicas.js?v=12.07"></script>
-    <script src="js/helados.js?v=12.07"></script>
-    <script src="js/calendario.js?v=12.07"></script>
-    <script src="js/inventario.js?v=12.07"></script>
-    <script src="js/reproductor.js?v=12.07"></script>
-    <script src="js/ia-monarca-tools.js?v=12.07"></script>
-    <script src="js/ia.js?v=12.07"></script>
-    <script src="js/planes.js?v=12.07"></script>
-    <script src="js/jarvis-voz.js?v=12.07"></script>
+    <script src="js/core.js?v=12.08"></script>
+    <script src="js/permisos.js?v=12.08"></script>
+    <script src="js/perfil.js?v=12.08"></script>
+    <script src="js/progresion.js?v=12.08"></script>
+    <script src="js/estado-personal.js?v=12.08"></script>
+    <script src="js/finanzas.js?v=12.08"></script>
+    <script src="js/ideas.js?v=12.08"></script>
+    <script src="js/estudio.js?v=12.08"></script>
+    <script src="js/mqtt-autopc.js?v=12.08"></script>
+    <script src="js/dinamicas.js?v=12.08"></script>
+    <script src="js/helados.js?v=12.08"></script>
+    <script src="js/trading.js?v=12.08"></script>
+    <script src="js/calendario.js?v=12.08"></script>
+    <script src="js/inventario.js?v=12.08"></script>
+    <script src="js/reproductor.js?v=12.08"></script>
+    <script src="js/ia-monarca-tools.js?v=12.08"></script>
+    <script src="js/ia.js?v=12.08"></script>
+    <script src="js/planes.js?v=12.08"></script>
+    <script src="js/jarvis-voz.js?v=12.08"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.07"></script>
+    <script type="module" src="js/firebase-config.js?v=12.08"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.07')
+                navigator.serviceWorker.register('sw.js?v=12.08')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

@@ -49,6 +49,14 @@ const LABORES_OFICIALES = [
         descripcion: "Trabajos eventuales y encargos puntuales con pago, horas diarias y días de la semana o mes.",
         color: "#f59e0b",
         tagline: "Eventuales · Día o Mes"
+    },
+    {
+        id: "LAB-TRADING",
+        nombre: "Trading",
+        icono: "📈",
+        descripcion: "Binance Spot en vivo (RSI, SMA/EMA, Bollinger), monitor P2P USDT/VES y simulador Paper Trading.",
+        color: "#06b6d4",
+        tagline: "Spot · P2P · Paper"
     }
 ];
 
@@ -373,6 +381,11 @@ function renderizarLabores() {
                     ? APP_STATE.subappReposteria.materiales.length
                     : 0;
                 statPillTxt = `${recHel} rec · ${repSnap.totalStock} uds${matHel > 0 ? ' · ' + matHel + ' ins.' : ''}`;
+            } else if (lab.id === 'LAB-TRADING') {
+                var trObj = (APP_STATE.subappTrading && APP_STATE.subappTrading.paper) ? APP_STATE.subappTrading.paper : null;
+                var trOps = (trObj && Array.isArray(trObj.historial)) ? trObj.historial.length : 0;
+                var trCap = trObj ? (Number(trObj.usdtDisponible) || 0) : 100;
+                statPillTxt = trOps > 0 ? `${trOps} ops · $${trCap.toFixed(0)}` : 'Spot · P2P · Paper';
             } else if (lab.id === 'LAB-ALEATORIOS') {
                 var listaAleat = (APP_STATE.trabajosAleatorios && Array.isArray(APP_STATE.trabajosAleatorios))
                     ? APP_STATE.trabajosAleatorios
@@ -437,6 +450,8 @@ function abrirSubAppLabor(laborId) {
         cambiarVista('vista-subapp-reposteria');
     } else if (laborId === 'LAB-ALEATORIOS') {
         cambiarVista('vista-subapp-aleatorios');
+    } else if (laborId === 'LAB-TRADING') {
+        cambiarVista('vista-subapp-trading');
     }
 }
 
