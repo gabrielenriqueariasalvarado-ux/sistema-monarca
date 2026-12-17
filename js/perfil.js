@@ -1430,9 +1430,16 @@ function _fechaISOLocalOffsetDias(offsetDias) {
 }
 
 function _tsAFechaISOLocal(ts) {
-    var n = Number(ts || 0);
-    if (!n || n <= 0) return '';
-    var d = new Date(n);
+    if (!ts) return '';
+    var d;
+    if (typeof ts === 'string' && isNaN(Number(ts))) {
+        d = new Date(ts);
+    } else {
+        var n = Number(ts || 0);
+        if (!n || n <= 0) return '';
+        if (n < 1e12) n = n * 1000;
+        d = new Date(n);
+    }
     if (isNaN(d.getTime())) return '';
     return d.getFullYear() + '-' +
         String(d.getMonth() + 1).padStart(2, '0') + '-' +
@@ -1502,14 +1509,39 @@ function _sincronizarArchivoResumenDiarioAutoPC() {
         if (!Array.isArray(store[iso].items)) store[iso].items = [];
     });
 
-    // Fusionar con las solicitudes completadas ('listas') de Auto-PC / Antigravity
+    // Fusionar con las solicitudes completadas ('listasLista') de Auto-PC / Antigravity
     var resumen = _obtenerResumenAutoPCSeguro();
-    var listas = (resumen && Array.isArray(resumen.listas)) ? resumen.listas : [];
+    var listas = (resumen && Array.isArray(resumen.listasLista))
+        ? resumen.listasLista.slice()
+        : ((resumen && Array.isArray(resumen.listas)) ? resumen.listas.slice() : []);
+
+    // Respaldo adicional desde APP_STATE.ideas por si alguna completada aún no está en listasLista
+    if (typeof APP_STATE !== 'undefined' && APP_STATE && Array.isArray(APP_STATE.ideas)) {
+        var idsYa = {};
+        listas.forEach(function(x) { if (x && x.id) idsYa[String(x.id)] = true; });
+        APP_STATE.ideas.forEach(function(idea) {
+            if (!idea || !idea.id || idsYa[String(idea.id)]) return;
+            if (idea.completadaPorAutoPC || idea.autopcStatus === 'done') {
+                listas.push({
+                    id: String(idea.id),
+                    texto: idea.textoPrompt || idea.texto || 'Solicitud Antigravity',
+                    subcategoria: idea.subcategoria || 'General',
+                    resumenAntigravity: idea.resumenAntigravity || '',
+                    resumenArchivos: Array.isArray(idea.resumenArchivos) ? idea.resumenArchivos : [],
+                    resumenVersion: idea.resumenVersion || '',
+                    updatedAt: idea.fechaCompletado || idea.timestampHecha || idea.fechaActualizacion || idea.timestamp || 0,
+                    createdAt: idea.timestamp || 0
+                });
+            }
+        });
+    }
 
     listas.forEach(function(it) {
         if (!it || !it.id) return;
-        var ts = Number(it.updatedAt || it.createdAt || 0);
-        var iso = _tsAFechaISOLocal(ts);
+        var rawTs = it.updatedAt || it.fechaCompletado || it.timestampHecha || it.createdAt || 0;
+        var tsNum = (typeof rawTs === 'string' && isNaN(Number(rawTs))) ? Date.parse(rawTs) : Number(rawTs || 0);
+        if (tsNum > 0 && tsNum < 1e12) tsNum = tsNum * 1000;
+        var iso = _tsAFechaISOLocal(tsNum);
         if (!iso || !validos[iso]) return;
 
         var bucket = store[iso].items;
@@ -1520,7 +1552,7 @@ function _sincronizarArchivoResumenDiarioAutoPC() {
             resumenAntigravity: String(it.resumenAntigravity || '').trim(),
             resumenArchivos: Array.isArray(it.resumenArchivos) ? it.resumenArchivos.slice(0, 12) : [],
             resumenVersion: String(it.resumenVersion || '').trim(),
-            ts: ts
+            ts: tsNum
         };
         var idx = bucket.findIndex(function(x) { return x && x.id === entry.id; });
         if (idx !== -1) {
@@ -1576,7 +1608,9 @@ function calibrarTokensAntigravityManual() {
         return;
     }
     var res = _obtenerResumenAutoPCSeguro();
-    var doneNow = (res && Array.isArray(res.listas)) ? res.listas.length : 0;
+    var doneNow = (res && Array.isArray(res.listasLista))
+        ? res.listasLista.length
+        : ((res && res.cola && Number(res.cola.done)) || 0);
     try {
         localStorage.setItem(AUTOPC_QUOTA_LOCAL_KEY, JSON.stringify({
             percent: val,
