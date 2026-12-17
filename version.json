@@ -1,5 +1,5 @@
 {
-  "version": "12.11",
+  "version": "12.12",
   "fecha": "2026-12-17",
-  "resumen": "Energía Remota, Protección sin Internet (5 min) y Modo Eco en Auto-PC + Emily (v12.11): nuevos botones remotos 'Apagar PC' (30s gracia), 'Suspender' y 'Cancelar Apagado' en Emily > Auto-PC, lectura de batería y corriente en vivo, apagado automático limpio si la laptop queda 5 min sin internet o al 20% de batería sin corriente, y Modo Eco automático en reposo para reducir CPU y desgaste."
+  "resumen": "Detector Certificado de Corte de Luz / Internet y Alerta al Teléfono (v12.12): Auto-PC monitorea cada 15s la corriente AC y la conectividad, emite evento instantáneo 'power_lost'/'power_restored' por MQTT si la laptop pasa a batería, y Emily en el teléfono notifica con vibración si se confirma corte de luz o si la PC enchufada deja de responder súbitamente (>95s sin apagado voluntario), mientras Auto-PC apaga la laptop sola tras 5 min sin internet."
 }

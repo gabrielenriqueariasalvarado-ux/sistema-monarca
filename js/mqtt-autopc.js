@@ -510,6 +510,9 @@
                 });
                 return;
             }
+            if ((data.type === 'power_lost' || data.type === 'power_restored' || data.type === 'auto_shutdown_started') && typeof global.manejarEventoEnergiaAutoPC === 'function') {
+                global.manejarEventoEnergiaAutoPC(data);
+            }
             if (typeof global.procesarEventoMqttAutoPC === 'function') {
                 global.procesarEventoMqttAutoPC(data);
             }

@@ -1115,15 +1115,24 @@ function renderizarBloqueEnergiaAutoPCPerfil(tel) {
     if (bat && bat.supported) {
         batTxt = (bat.onAc ? '🔌 Enchufada' : '🔋 En batería') + (bat.hasBattery ? (' · ' + bat.percent + '%') : '');
     }
+    var alertTelOn = localStorage.getItem('monarca_autopc_outage_alert') !== 'off';
+    var estadoLuzBadge = '';
+    if (bat && bat.supported && !bat.onAc) {
+        estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#fecaca; font-size:12px; font-weight:800;">⚡ ¡CORTE DE LUZ DETECTADO! Tu laptop pasó a batería (' + bat.percent + '%).</div>';
+    } else if (window._AUTOPC_OUTAGE_STATE && window._AUTOPC_OUTAGE_STATE.alertedSilence) {
+        estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.45); color:#fde68a; font-size:12px; font-weight:800;">⚠️ Auto-PC perdió conexión súbitamente estando enchufada (posible corte de luz o internet). Si no vuelve en ' + offMin + ' min, se apagará sola.</div>';
+    }
 
     return `
         <div class="perfil-autopc-mode-head" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.09);">
             <div>
                 <h3 style="margin: 0; font-size: 14px; color: #f8fafc; font-weight: 800;">🔌 Energía y Protección de Laptop</h3>
-                <p class="perfil-autopc-mode-sub">Apaga o suspende tu laptop a distancia y protégela si se va la luz o el internet.</p>
+                <p class="perfil-autopc-mode-sub">Apaga o suspende tu laptop a distancia y recibe alerta si se va la luz o el internet.</p>
             </div>
             <span class="perfil-autopc-mode-badge is-auto">${batTxt}</span>
         </div>
+
+        ${estadoLuzBadge}
 
         <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 10px 0;">
             <button type="button" onclick="apagarPCRemotoAutoPC()" style="padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.16); color: #fca5a5; font-size: 11.5px; font-weight: 800; cursor: pointer;">
@@ -1140,7 +1149,7 @@ function renderizarBloqueEnergiaAutoPCPerfil(tel) {
         <div style="background: rgba(9, 13, 22, 0.65); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 11px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
             <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #e2e8f0; font-weight: 700; cursor: pointer;">
                 <input type="checkbox" ${pgEnabled ? 'checked' : ''} onchange="configurarProteccionEnergiaAutoPC(this.checked, null)" style="width: 16px; height: 16px; accent-color: #10b981;">
-                <span>📡 Apagar si se queda sin internet</span>
+                <span>📡 Apagar PC si pierde internet</span>
             </label>
             <select onchange="configurarProteccionEnergiaAutoPC(null, this.value)" style="background: #0f172a; border: 1px solid rgba(148,163,184,0.28); color: #f8fafc; border-radius: 8px; padding: 5px 8px; font-size: 11.5px; font-weight: 700;">
                 <option value="3" ${offMin === 3 ? 'selected' : ''}>3 min</option>
@@ -1148,11 +1157,134 @@ function renderizarBloqueEnergiaAutoPCPerfil(tel) {
                 <option value="10" ${offMin === 10 ? 'selected' : ''}>10 min</option>
                 <option value="15" ${offMin === 15 ? 'selected' : ''}>15 min</option>
             </select>
+            <label style="width: 100%; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #fde68a; font-weight: 700; cursor: pointer; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
+                <input type="checkbox" ${alertTelOn ? 'checked' : ''} onchange="toggleAlertaCorteLuzTelefono(this.checked)" style="width: 16px; height: 16px; accent-color: #f59e0b;">
+                <span>🔔 Notificarme en mi teléfono si se va la luz / internet en casa</span>
+            </label>
             <div style="width: 100%; font-size: 11px; color: #94a3b8; line-height: 1.4;">
-                🍃 <strong>Modo Eco automático activo:</strong> cuando no hay tareas en cola, Auto-PC baja su prioridad de CPU y escaneo para cuidar tu laptop. Si se va la luz y la batería baja al 20%, también la apaga limpia.
+                🍃 <strong>Modo Eco automático:</strong> baja CPU en reposo. Si tu laptop pasa a batería o pierde señal súbitamente estando enchufada, te avisará al teléfono y se apagará sola tras ${offMin} min sin internet (o al 20% de batería).
             </div>
         </div>
     `;
+}
+
+function toggleAlertaCorteLuzTelefono(enabled) {
+    try { localStorage.setItem('monarca_autopc_outage_alert', enabled ? 'on' : 'off'); } catch (e) {}
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca(enabled ? '🔔 Alerta de corte de luz activada en este teléfono' : '🔕 Alerta de corte de luz desactivada', enabled ? '⚡' : '🔕');
+    }
+}
+
+window._AUTOPC_OUTAGE_STATE = {
+    wasOnlineEnchufada: false,
+    lastOnlineMs: 0,
+    lastBatteryPct: 100,
+    plannedAction: false,
+    alertedPowerLost: false,
+    alertedSilence: false
+};
+
+function _notificarAlertaLuzTelefono(titulo, cuerpo) {
+    try {
+        if (navigator.vibrate) navigator.vibrate([260, 120, 260, 120, 320]);
+    } catch (e) {}
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca(titulo + ' · ' + cuerpo, '⚡');
+    }
+    try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+            if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+                navigator.serviceWorker.ready.then(function(reg) {
+                    if (reg && reg.showNotification) {
+                        reg.showNotification(titulo, { body: cuerpo, icon: 'icons/icon-192.png', tag: 'monarca-corte-luz', renotify: true });
+                    }
+                }).catch(function() {});
+            } else {
+                new Notification(titulo, { body: cuerpo, icon: 'icons/icon-192.png' });
+            }
+        }
+    } catch (e) {}
+}
+
+function manejarEventoEnergiaAutoPC(ev) {
+    if (!ev || localStorage.getItem('monarca_autopc_outage_alert') === 'off') return;
+    var st = window._AUTOPC_OUTAGE_STATE;
+    if (ev.type === 'power_lost') {
+        if (!st.alertedPowerLost) {
+            st.alertedPowerLost = true;
+            var pct = ev.batteryPercent != null ? ev.batteryPercent : st.lastBatteryPct;
+            var lim = ev.offlineMinutesLimit || 5;
+            _notificarAlertaLuzTelefono(
+                '⚡ ¡SE FUE LA LUZ EN CASA!',
+                'Tu laptop pasó a batería (' + pct + '%). Si también cayó el internet, Auto-PC la apagará sola en ' + lim + ' min.'
+            );
+        }
+    } else if (ev.type === 'power_restored') {
+        if (st.alertedPowerLost || st.alertedSilence) {
+            st.alertedPowerLost = false;
+            st.alertedSilence = false;
+            _notificarAlertaLuzTelefono(
+                '✅ ¡Volvió la luz en casa!',
+                'Tu laptop está enchufada nuevamente (' + (ev.batteryPercent || 100) + '%).'
+            );
+        }
+    }
+}
+window.manejarEventoEnergiaAutoPC = manejarEventoEnergiaAutoPC;
+
+function vigilarCorteLuzAutoPC() {
+    if (localStorage.getItem('monarca_autopc_outage_alert') === 'off') return;
+    var tel = (window.MonarcaMqttAutoPC && typeof window.MonarcaMqttAutoPC.obtenerTelemetria === 'function')
+        ? window.MonarcaMqttAutoPC.obtenerTelemetria()
+        : (window.AUTOPC_TELEMETRIA || null);
+    if (!tel) return;
+
+    var st = window._AUTOPC_OUTAGE_STATE;
+    var now = Date.now();
+    var tsTel = Number(tel.timestamp || tel.updatedAt || tel.lastHeartbeatMs || 0);
+    var edadSeg = tsTel > 0 ? Math.floor((now - tsTel) / 1000) : 9999;
+    var online = Boolean(tel.online !== false && edadSeg < 90);
+    var pg = (tel.powerGuard && typeof tel.powerGuard === 'object') ? tel.powerGuard : {};
+    var bat = (pg.battery && typeof pg.battery === 'object') ? pg.battery : null;
+    var offMin = Number(pg.offlineMinutesLimit) || Number(localStorage.getItem('monarca_autopc_pg_min')) || 5;
+
+    if (tel.plannedPowerAction) {
+        st.plannedAction = true;
+        st.wasOnlineEnchufada = false;
+        return;
+    }
+
+    if (online) {
+        st.lastOnlineMs = now;
+        st.plannedAction = false;
+        if (bat && bat.supported) {
+            st.lastBatteryPct = Number(bat.percent) || 100;
+            if (bat.onAc) {
+                if (st.alertedPowerLost || st.alertedSilence) {
+                    st.alertedPowerLost = false;
+                    st.alertedSilence = false;
+                    _notificarAlertaLuzTelefono('✅ ¡Volvió la luz / internet en casa!', 'Tu laptop está enchufada y conectada nuevamente.');
+                }
+                st.wasOnlineEnchufada = true;
+            } else if (!st.alertedPowerLost) {
+                st.alertedPowerLost = true;
+                _notificarAlertaLuzTelefono(
+                    '⚡ ¡CORTE DE LUZ CONFIRMADO EN CASA!',
+                    'Tu laptop pasó a batería (' + st.lastBatteryPct + '%). Auto-PC la apagará limpia si baja al 20% o queda ' + offMin + ' min sin internet.'
+                );
+            }
+        }
+    } else if (st.wasOnlineEnchufada && !st.plannedAction && !st.alertedSilence && edadSeg >= 95 && edadSeg < 900) {
+        st.alertedSilence = true;
+        _notificarAlertaLuzTelefono(
+            '⚡ ¡Posible corte de luz o internet en casa!',
+            'Auto-PC dejó de responder hace ' + Math.round(edadSeg / 60) + ' min (estaba enchufada al ' + st.lastBatteryPct + '%). Si sigue sin internet, se apagará sola a los ' + offMin + ' min.'
+        );
+    }
+}
+
+if (!window._AUTOPC_OUTAGE_INTERVAL) {
+    window._AUTOPC_OUTAGE_INTERVAL = setInterval(vigilarCorteLuzAutoPC, 20000);
 }
 
 function apagarPCRemotoAutoPC() {
