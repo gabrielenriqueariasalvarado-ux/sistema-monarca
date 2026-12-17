@@ -1101,7 +1101,106 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
                 <small>Silencio total en tu PC (y apaga cualquier alarma que esté sonando). Ideal para programar a distancia.</small>
             </button>
         </div>
+
+        ${renderizarBloqueEnergiaAutoPCPerfil(tel)}
     `;
+}
+
+function renderizarBloqueEnergiaAutoPCPerfil(tel) {
+    var pg = (tel && tel.powerGuard && typeof tel.powerGuard === 'object') ? tel.powerGuard : {};
+    var pgEnabled = (typeof pg.enabled === 'boolean') ? pg.enabled : (localStorage.getItem('monarca_autopc_pg_on') !== 'off');
+    var offMin = Number(pg.offlineMinutesLimit) || Number(localStorage.getItem('monarca_autopc_pg_min')) || 5;
+    var bat = (pg.battery && typeof pg.battery === 'object') ? pg.battery : null;
+    var batTxt = 'Sin lectura aún';
+    if (bat && bat.supported) {
+        batTxt = (bat.onAc ? '🔌 Enchufada' : '🔋 En batería') + (bat.hasBattery ? (' · ' + bat.percent + '%') : '');
+    }
+
+    return `
+        <div class="perfil-autopc-mode-head" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.09);">
+            <div>
+                <h3 style="margin: 0; font-size: 14px; color: #f8fafc; font-weight: 800;">🔌 Energía y Protección de Laptop</h3>
+                <p class="perfil-autopc-mode-sub">Apaga o suspende tu laptop a distancia y protégela si se va la luz o el internet.</p>
+            </div>
+            <span class="perfil-autopc-mode-badge is-auto">${batTxt}</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 10px 0;">
+            <button type="button" onclick="apagarPCRemotoAutoPC()" style="padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.16); color: #fca5a5; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+                ⏻ Apagar PC
+            </button>
+            <button type="button" onclick="suspenderPCRemotoAutoPC()" style="padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.14); color: #7dd3fc; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+                🌙 Suspender
+            </button>
+            <button type="button" onclick="cancelarApagadoPCRemotoAutoPC()" style="padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); color: #fcd34d; font-size: 11.5px; font-weight: 800; cursor: pointer;">
+                🛑 Cancelar
+            </button>
+        </div>
+
+        <div style="background: rgba(9, 13, 22, 0.65); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 11px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #e2e8f0; font-weight: 700; cursor: pointer;">
+                <input type="checkbox" ${pgEnabled ? 'checked' : ''} onchange="configurarProteccionEnergiaAutoPC(this.checked, null)" style="width: 16px; height: 16px; accent-color: #10b981;">
+                <span>📡 Apagar si se queda sin internet</span>
+            </label>
+            <select onchange="configurarProteccionEnergiaAutoPC(null, this.value)" style="background: #0f172a; border: 1px solid rgba(148,163,184,0.28); color: #f8fafc; border-radius: 8px; padding: 5px 8px; font-size: 11.5px; font-weight: 700;">
+                <option value="3" ${offMin === 3 ? 'selected' : ''}>3 min</option>
+                <option value="5" ${offMin === 5 ? 'selected' : ''}>5 min</option>
+                <option value="10" ${offMin === 10 ? 'selected' : ''}>10 min</option>
+                <option value="15" ${offMin === 15 ? 'selected' : ''}>15 min</option>
+            </select>
+            <div style="width: 100%; font-size: 11px; color: #94a3b8; line-height: 1.4;">
+                🍃 <strong>Modo Eco automático activo:</strong> cuando no hay tareas en cola, Auto-PC baja su prioridad de CPU y escaneo para cuidar tu laptop. Si se va la luz y la batería baja al 20%, también la apaga limpia.
+            </div>
+        </div>
+    `;
+}
+
+function apagarPCRemotoAutoPC() {
+    if (!confirm('⏻ ¿Apagar tu laptop remotamente ahora?\n\nAuto-PC guardará todo y dará 30 segundos de gracia (puedes pulsar "🛑 Cancelar" si cambias de opinión).')) return;
+    if (window.MonarcaMqttAutoPC && typeof window.MonarcaMqttAutoPC.enviarComandoPC === 'function') {
+        window.MonarcaMqttAutoPC.enviarComandoPC('pc_shutdown', { delaySec: 30 });
+    }
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('⏻ Orden de apagado enviada a tu laptop (30s de gracia)', '⏻');
+    }
+}
+
+function suspenderPCRemotoAutoPC() {
+    if (!confirm('🌙 ¿Poner tu laptop en modo Suspender ahora para ahorrar batería y desgaste?')) return;
+    if (window.MonarcaMqttAutoPC && typeof window.MonarcaMqttAutoPC.enviarComandoPC === 'function') {
+        window.MonarcaMqttAutoPC.enviarComandoPC('pc_sleep', {});
+    }
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('🌙 Orden de suspensión enviada a tu laptop', '🌙');
+    }
+}
+
+function cancelarApagadoPCRemotoAutoPC() {
+    if (window.MonarcaMqttAutoPC && typeof window.MonarcaMqttAutoPC.enviarComandoPC === 'function') {
+        window.MonarcaMqttAutoPC.enviarComandoPC('pc_cancel_shutdown', {});
+    }
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('🛑 Señal de cancelación de apagado enviada', '🛑');
+    }
+}
+
+function configurarProteccionEnergiaAutoPC(enabledOpt, minutesOpt) {
+    var payload = {};
+    if (typeof enabledOpt === 'boolean') {
+        payload.enabled = enabledOpt;
+        try { localStorage.setItem('monarca_autopc_pg_on', enabledOpt ? 'on' : 'off'); } catch (e) {}
+    }
+    if (minutesOpt !== null && minutesOpt !== undefined) {
+        var mins = Math.max(1, parseInt(minutesOpt, 10) || 5);
+        payload.offlineMinutes = mins;
+        try { localStorage.setItem('monarca_autopc_pg_min', String(mins)); } catch (e) {}
+    }
+    if (window.MonarcaMqttAutoPC && typeof window.MonarcaMqttAutoPC.enviarComandoPC === 'function') {
+        window.MonarcaMqttAutoPC.enviarComandoPC('set_power_guard', payload);
+    }
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca('🔌 Protección de energía actualizada en Auto-PC', '🔌');
+    }
 }
 
 function seleccionarModoAlarmaAutoPCPerfil(enabled) {

@@ -1,5 +1,5 @@
 {
-  "version": "12.10",
-  "fecha": "2026-12-16",
-  "resumen": "Fecha de Cobro y Confirmación Automática en Trabajos Aleatorios (v12.10): nuevo campo de fecha y hora de cobro al crear/editar un trabajo aleatorio; cuando llega el día pregunta automáticamente si el dinero ya está en tus cuentas, permite elegir la tarjeta/cuenta destino, acredita el saldo, registra el ingreso en Finanzas y marca el trabajo como cobrado."
+  "version": "12.11",
+  "fecha": "2026-12-17",
+  "resumen": "Energía Remota, Protección sin Internet (5 min) y Modo Eco en Auto-PC + Emily (v12.11): nuevos botones remotos 'Apagar PC' (30s gracia), 'Suspender' y 'Cancelar Apagado' en Emily > Auto-PC, lectura de batería y corriente en vivo, apagado automático limpio si la laptop queda 5 min sin internet o al 20% de batería sin corriente, y Modo Eco automático en reposo para reducir CPU y desgaste."
 }
