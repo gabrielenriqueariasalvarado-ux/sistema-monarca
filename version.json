@@ -1,5 +1,5 @@
 {
-  "version": "12.13",
+  "version": "12.14",
   "fecha": "2026-12-17",
-  "resumen": "Consejero Estratégico IA en Tiempo Real en Planes (v12.13): corrige el error Failed to fetch en Gemini (Interactions sin campos inválidos + fallback automático a generateContent), corrige el espacio vacío al colapsar Puntos en móvil, persiste Puntos Clave e historial del Consejero en cada plan activo, y actualiza automáticamente fases y acciones futuras mientras conversas conservando todo tu progreso completado."
+  "resumen": "Protección Inteligente de Corte de Luz al 80% vs Uso Manual en Batería (v12.14): Auto-PC distingue mediante actividad real de teclado/mouse (GetLastInputInfo) + conectividad si estás trabajando manualmente sin cargador en casa o si se fue la luz estando ausente. Si estás lejos y la batería baja de 80%, apaga la laptop limpia (y cancela al instante si tocas mouse/teclado o vuelve la corriente)."
 }

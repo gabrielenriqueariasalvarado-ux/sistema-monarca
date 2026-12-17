@@ -1116,9 +1116,15 @@ function renderizarBloqueEnergiaAutoPCPerfil(tel) {
         batTxt = (bat.onAc ? '🔌 Enchufada' : '🔋 En batería') + (bat.hasBattery ? (' · ' + bat.percent + '%') : '');
     }
     var alertTelOn = localStorage.getItem('monarca_autopc_outage_alert') !== 'off';
+    var manualBatWork = Boolean(pg.manualBatteryWork);
+    var unattPct = Number(pg.unattendedBatteryPct) || 80;
     var estadoLuzBadge = '';
     if (bat && bat.supported && !bat.onAc) {
-        estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#fecaca; font-size:12px; font-weight:800;">⚡ ¡CORTE DE LUZ DETECTADO! Tu laptop pasó a batería (' + bat.percent + '%).</div>';
+        if (manualBatWork) {
+            estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.38); color:#bae6fd; font-size:12px; font-weight:700;">💻 Trabajando manualmente en batería (' + bat.percent + '%). Protección corte de luz (≤' + unattPct + '%) en pausa mientras sigas activo.</div>';
+        } else {
+            estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#fecaca; font-size:12px; font-weight:800;">⚡ ¡CORTE DE LUZ DETECTADO! Sin usuario en la PC · Batería ' + bat.percent + '% (se apagará sola si baja de ' + unattPct + '% o tras ' + offMin + ' min sin internet).</div>';
+        }
     } else if (window._AUTOPC_OUTAGE_STATE && window._AUTOPC_OUTAGE_STATE.alertedSilence) {
         estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.45); color:#fde68a; font-size:12px; font-weight:800;">⚠️ Auto-PC perdió conexión súbitamente estando enchufada (posible corte de luz o internet). Si no vuelve en ' + offMin + ' min, se apagará sola.</div>';
     }
@@ -1162,7 +1168,7 @@ function renderizarBloqueEnergiaAutoPCPerfil(tel) {
                 <span>🔔 Notificarme en mi teléfono si se va la luz / internet en casa</span>
             </label>
             <div style="width: 100%; font-size: 11px; color: #94a3b8; line-height: 1.4;">
-                🍃 <strong>Modo Eco automático:</strong> baja CPU en reposo. Si tu laptop pasa a batería o pierde señal súbitamente estando enchufada, te avisará al teléfono y se apagará sola tras ${offMin} min sin internet (o al 20% de batería).
+                🍃 <strong>Protección inteligente activa:</strong> si se va la luz estando lejos (sin actividad manual), Auto-PC apaga tu laptop limpia al bajar de <strong>${unattPct}%</strong> o tras <strong>${offMin} min</strong> sin internet. Si la desconectas en casa para trabajar tú manualmente, detecta tu teclado/mouse y <strong>no</strong> la apaga al ${unattPct}%.
             </div>
         </div>
     `;
@@ -1210,13 +1216,15 @@ function manejarEventoEnergiaAutoPC(ev) {
     if (!ev || localStorage.getItem('monarca_autopc_outage_alert') === 'off') return;
     var st = window._AUTOPC_OUTAGE_STATE;
     if (ev.type === 'power_lost') {
+        if (ev.manualBatteryWork) return;
         if (!st.alertedPowerLost) {
             st.alertedPowerLost = true;
             var pct = ev.batteryPercent != null ? ev.batteryPercent : st.lastBatteryPct;
             var lim = ev.offlineMinutesLimit || 5;
+            var unatt = ev.unattendedBatteryPct || 80;
             _notificarAlertaLuzTelefono(
                 '⚡ ¡SE FUE LA LUZ EN CASA!',
-                'Tu laptop pasó a batería (' + pct + '%). Si también cayó el internet, Auto-PC la apagará sola en ' + lim + ' min.'
+                'Tu laptop pasó a batería (' + pct + '%) sin usuario activo. Auto-PC la apagará limpia si baja de ' + unatt + '% o tras ' + lim + ' min sin internet.'
             );
         }
     } else if (ev.type === 'power_restored') {
@@ -1266,11 +1274,15 @@ function vigilarCorteLuzAutoPC() {
                     _notificarAlertaLuzTelefono('✅ ¡Volvió la luz / internet en casa!', 'Tu laptop está enchufada y conectada nuevamente.');
                 }
                 st.wasOnlineEnchufada = true;
+            } else if (pg.manualBatteryWork) {
+                // El usuario está trabajando manualmente en batería en casa: no disparar falsa alarma de corte de luz
+                st.wasOnlineEnchufada = false;
             } else if (!st.alertedPowerLost) {
                 st.alertedPowerLost = true;
+                var unattLim = Number(pg.unattendedBatteryPct) || 80;
                 _notificarAlertaLuzTelefono(
                     '⚡ ¡CORTE DE LUZ CONFIRMADO EN CASA!',
-                    'Tu laptop pasó a batería (' + st.lastBatteryPct + '%). Auto-PC la apagará limpia si baja al 20% o queda ' + offMin + ' min sin internet.'
+                    'Tu laptop pasó a batería (' + st.lastBatteryPct + '%) sin usuario activo. Auto-PC la apagará limpia si baja de ' + unattLim + '% o queda ' + offMin + ' min sin internet.'
                 );
             }
         }
