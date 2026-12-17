@@ -893,6 +893,7 @@
             { view: 'vista-perfil', targetSel: '#vista-perfil .ad-compact-header', tipo: 'perfil', nombre: 'Perfil y Sistema' },
             { view: 'vista-autopc', tipo: 'sistema', nombre: 'Auto-PC y Antigravity' },
             { view: 'vista-papeles', tipo: 'perfil', nombre: 'Papeles y Documentos' },
+            { view: 'vista-puente-archivos', tipo: 'perfil', nombre: 'Puente PC y Teléfono' },
             { view: 'vista-ejercicios', tipo: 'rutina', nombre: 'Entrenamiento y Rutinas' },
             { view: 'vista-labores', tipo: 'labor', nombre: 'Labores' },
             { view: 'vista-subapp-boom', tipo: 'labor', nombre: 'Boom Solutions' },

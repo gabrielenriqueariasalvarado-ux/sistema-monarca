@@ -2111,6 +2111,7 @@ function renderizarPerfil(perfil) {
 
         <!-- PAPELES Y DOCUMENTOS (TARJETA COMPLETA TOCABLE CON CHEVRON ›) -->
         ${renderizarTarjetaResumenPapelesEnPerfil()}
+        ${renderizarTarjetaPuenteArchivosEnPerfil()}
     </div>
 
     <!-- ================= PESTAÑA 2: SISTEMA ================= -->
@@ -2325,6 +2326,25 @@ function renderizarTarjetaResumenPapelesEnPerfil() {
                     <span class="perfil-permisos-badge" style="${badgeStyle}">${badgeTxt}</span>
                 </div>
                 <p class="perfil-permisos-desc">${_escHtmlPapel(descTxt)}</p>
+            </div>
+        </div>
+        <span class="perfil-row-chevron" aria-hidden="true">›</span>
+    </div>`;
+}
+
+function renderizarTarjetaPuenteArchivosEnPerfil() {
+    var cnt = (typeof window.obtenerConteoPuenteArchivos === 'function') ? window.obtenerConteoPuenteArchivos() : 0;
+    var badgeTxt = cnt > 0 ? (cnt + (cnt === 1 ? ' elemento' : ' elementos')) : 'Listo · PC ↔ Móvil';
+    return `
+    <div id="perfil-puente-archivos-card" class="perfil-permisos-card" style="border-color: rgba(99,102,241,0.34); cursor: pointer;" onclick="if(typeof abrirVistaPuenteArchivos === 'function') abrirVistaPuenteArchivos();">
+        <div class="perfil-permisos-left">
+            <div class="perfil-permisos-icon" style="background: rgba(99,102,241,0.16); border-color: rgba(129,140,248,0.36);">📡</div>
+            <div style="min-width: 0; flex: 1;">
+                <div class="perfil-permisos-title-row">
+                    <h3 class="perfil-permisos-title">Puente PC ↔ Teléfono</h3>
+                    <span id="perfil-puente-badge-count" class="perfil-permisos-badge" style="background: rgba(99,102,241,0.18); color: #c7d2fe; border: 1px solid rgba(129,140,248,0.4);">${badgeTxt}</span>
+                </div>
+                <p class="perfil-permisos-desc">Envía o guarda mensajes, fotos, audios, videos y documentos entre tu PC y tu teléfono en tiempo real.</p>
             </div>
         </div>
         <span class="perfil-row-chevron" aria-hidden="true">›</span>

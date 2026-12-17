@@ -1516,6 +1516,72 @@ window.MonarcaCloud = {
     },
 
     /**
+     * Puente de Archivos PC <-> Teléfono: sube archivo a Storage (si hay blob) y registra en Firestore `puente_archivos`
+     */
+    subirItemPuenteArchivos: async function(itemMeta, blob) {
+        if (!db) {
+            throw new Error("La nube aún no está conectada. Revisa tu conexión a internet.");
+        }
+        var itemId = (itemMeta && itemMeta.id) || ('p_' + Date.now());
+        var urlDescarga = '';
+        var rutaStorage = '';
+
+        if (blob) {
+            if (!storage) throw new Error("Firebase Storage no está inicializado.");
+            var cleanName = String((itemMeta && itemMeta.nombreArchivo) || 'archivo').replace(/[^a-zA-Z0-9_\-\. ]/g, '_');
+            rutaStorage = 'puente_archivos/' + itemId + '_' + cleanName;
+            var refArchivo = storageRef(storage, rutaStorage);
+            var snap = await uploadBytes(refArchivo, blob);
+            urlDescarga = await getDownloadURL(snap.ref);
+        }
+
+        var docRef = doc(db, 'puente_archivos', itemId);
+        await setDoc(docRef, {
+            id: itemId,
+            tipo: (itemMeta && itemMeta.tipo) || (blob ? 'documento' : 'mensaje'),
+            texto: String((itemMeta && itemMeta.texto) || ''),
+            nombreArchivo: String((itemMeta && itemMeta.nombreArchivo) || ''),
+            mimeType: String((itemMeta && itemMeta.mimeType) || ''),
+            tamano: Number((itemMeta && itemMeta.tamano) || (blob ? blob.size : 0)) || 0,
+            urlDescarga: urlDescarga,
+            rutaStorage: rutaStorage,
+            origen: (itemMeta && itemMeta.origen) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'Móvil' : 'PC'),
+            fecha: Number(itemMeta && itemMeta.fecha) || Date.now()
+        });
+        return { id: itemId, urlDescarga: urlDescarga };
+    },
+
+    eliminarItemPuenteArchivos: async function(itemId, rutaStorage) {
+        if (!db || !itemId) return;
+        try {
+            await deleteDoc(doc(db, 'puente_archivos', itemId));
+        } catch (e) {
+            console.warn('[PuenteArchivos] Error borrando doc:', e);
+        }
+        if (storage && rutaStorage) {
+            try {
+                await deleteObject(storageRef(storage, rutaStorage));
+            } catch (e2) {
+                console.warn('[PuenteArchivos] Error borrando archivo de Storage:', e2);
+            }
+        }
+    },
+
+    escucharPuenteArchivos: function(callback) {
+        if (!db) return function() {};
+        var colRef = collection(db, 'puente_archivos');
+        return onSnapshot(colRef, function(snap) {
+            var lista = [];
+            snap.forEach(function(d) {
+                lista.push(d.data());
+            });
+            if (typeof callback === 'function') callback(lista);
+        }, function(err) {
+            console.warn('[PuenteArchivos Snapshot]', err);
+        });
+    },
+
+    /**
      * Sube o actualiza la imagen/captura comprimida de una idea en la colección dedicada `ideas_imagenes`
      */
     subirImagenIdea: async function(registro) {

@@ -38746,3 +38746,310 @@ button.ia-tool-chip.is-clickable:hover {
 .cp-ctx-top-row .cp-ctx-quick-btn + .cons-app-quick-btn.is-right-aligned {
     margin-left: 0 !important;
 }
+
+
+/* ==========================================================================
+   PUENTE DE ARCHIVOS & MENSAJES PC <-> TELÉFONO (v12.35)
+   ========================================================================== */
+.puente-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.puente-hero-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 27, 75, 0.55));
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.puente-live-dot {
+    font-size: 11px;
+    font-weight: 800;
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.puente-filters-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+}
+
+.puente-filter-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(15, 23, 42, 0.88);
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.puente-filter-pill.is-active {
+    background: rgba(99, 102, 241, 0.28);
+    border-color: #818cf8;
+    color: #ffffff;
+}
+
+.puente-search-box input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(10, 14, 24, 0.9);
+    color: #f8fafc;
+    font-size: 13px;
+    outline: none;
+}
+
+.puente-upload-status {
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.puente-composer {
+    background: #12151d;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 16px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.puente-composer-tools {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.puente-tool-btn {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(30, 41, 59, 0.72);
+    color: #e2e8f0;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.puente-tool-btn.is-recording {
+    background: rgba(239, 68, 68, 0.25);
+    border-color: #ef4444;
+    color: #fca5a5;
+}
+
+.puente-composer-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.puente-composer-row textarea {
+    flex: 1;
+    min-width: 0;
+    background: #090c14;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 14px;
+    padding: 9px 12px;
+    color: #f8fafc;
+    font-size: 13.5px;
+    font-family: inherit;
+    resize: none;
+    outline: none;
+}
+
+.puente-send-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: linear-gradient(135deg, #38bdf8, #6366f1);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.puente-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.puente-empty {
+    text-align: center;
+    padding: 28px 16px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px dashed rgba(148, 163, 184, 0.25);
+    color: #94a3b8;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.puente-empty strong {
+    display: block;
+    color: #f8fafc;
+    font-size: 14.5px;
+    margin-bottom: 4px;
+}
+
+.puente-item-card {
+    background: #0e131f;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 15px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.puente-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.puente-origin-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+}
+
+.puente-origin-badge.is-pc {
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+}
+
+.puente-origin-badge.is-mob {
+    background: rgba(168, 85, 247, 0.18);
+    color: #d8b4fe;
+}
+
+.puente-item-time {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.puente-img-wrap {
+    display: block;
+    border-radius: 11px;
+    overflow: hidden;
+    background: #020617;
+    max-height: 320px;
+}
+
+.puente-img-wrap img {
+    width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+    display: block;
+}
+
+.puente-media-box {
+    padding: 8px 10px;
+    border-radius: 11px;
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.puente-video-el {
+    width: 100%;
+    max-height: 280px;
+    border-radius: 8px;
+    background: #000;
+}
+
+.puente-file-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #e2e8f0;
+    word-break: break-word;
+}
+
+.puente-doc-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 11px;
+    background: rgba(2, 6, 23, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.puente-doc-ico { font-size: 24px; flex-shrink: 0; }
+.puente-doc-meta { flex: 1; min-width: 0; }
+.puente-doc-meta strong { display: block; font-size: 13px; color: #f8fafc; word-break: break-word; }
+.puente-doc-meta small { display: block; font-size: 11px; color: #94a3b8; }
+
+.puente-dl-pill {
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #7dd3fc;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.puente-msg-text {
+    font-size: 13.5px;
+    color: #f1f5f9;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.puente-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding-top: 2px;
+}
+
+.puente-act-btn {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(255, 255, 255, 0.04);
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.puente-act-btn.is-del {
+    margin-left: auto;
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.25);
+}

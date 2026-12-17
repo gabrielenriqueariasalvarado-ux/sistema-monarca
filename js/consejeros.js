@@ -964,6 +964,7 @@
             { view: 'vista-perfil', id: 'perfil', targetSel: '#vista-perfil .ad-compact-header' },
             { view: 'vista-autopc', id: 'perfil' },
             { view: 'vista-papeles', id: 'perfil' },
+            { view: 'vista-puente-archivos', id: 'perfil' },
             { view: 'vista-labores', id: 'labores' },
             { view: 'vista-subapp-boom', id: 'labores' },
             { view: 'vista-subapp-barberia', id: 'labores' },
