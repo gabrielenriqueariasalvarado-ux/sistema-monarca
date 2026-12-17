@@ -901,6 +901,7 @@
             { view: 'vista-subapp-trainer', tipo: 'labor', nombre: 'Personal Trainer' },
             { view: 'vista-subapp-reposteria', targetSel: '#vista-subapp-reposteria .ad-compact-header', tipo: 'labor', nombre: 'Helados' },
             { view: 'vista-subapp-trading', targetSel: '#vista-subapp-trading .ad-compact-header', tipo: 'labor', nombre: 'Trading' },
+            { view: 'vista-subapp-influencer', targetSel: '#vista-subapp-influencer .ad-compact-header', tipo: 'labor', nombre: 'Influencer' },
             { view: 'vista-subapp-aleatorios', tipo: 'labor', nombre: 'Trabajos Aleatorios' },
             { view: 'vista-inventario', tipo: 'inventario', nombre: 'Almacén y Ventas' },
             { view: 'vista-ideas', tipo: 'ideas', nombre: 'Banco de Ideas' },

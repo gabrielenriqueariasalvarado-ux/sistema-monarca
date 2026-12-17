@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.37">
+    <link rel="stylesheet" href="style.css?v=12.38">
 </head>
 <body>
 
@@ -1050,7 +1050,7 @@
         </div>
     </div>
 
-    <!-- VISTA: PUENTE DE ARCHIVOS & MENSAJES PC <-> TELÉFONO (v12.37) -->
+    <!-- VISTA: PUENTE DE ARCHIVOS & MENSAJES PC <-> TELÉFONO (v12.38) -->
     <div id="vista-puente-archivos" class="tab-content" style="padding-bottom: 110px;">
         <button type="button" class="btn-back-system" onclick="cambiarVista('vista-perfil')">
             <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
@@ -3240,7 +3240,7 @@
                         </div>
                         <div class="modal-form-group" style="margin-bottom: 0;">
                             <label for="modal-tarjeta-cedula" style="font-size: 11px; color: #cbd5e1;">🆔 Cédula:</label>
-                            <input type="text" id="modal-tarjeta-cedula" class="modal-input" maxlength="32" placeholder="Ej: V-12.375.678" style="margin-bottom: 0; font-size: 12.5px;">
+                            <input type="text" id="modal-tarjeta-cedula" class="modal-input" maxlength="32" placeholder="Ej: V-12.385.678" style="margin-bottom: 0; font-size: 12.5px;">
                         </div>
                         <div class="modal-form-group" style="margin-bottom: 0;">
                             <label for="modal-tarjeta-telefono" style="font-size: 11px; color: #cbd5e1;">📞 Teléfono (Pago Móvil):</label>
@@ -4571,7 +4571,7 @@
             <div id="labores-panel-subapps" class="labores-subpanel">
                 <div class="labores-section-head">
                     <h3 style="font-size: 14px; font-weight: 800; color: #f8fafc; margin: 0;">Sub-Apps de Labores</h3>
-                    <span class="labores-section-pill">6 módulos</span>
+                    <span class="labores-section-pill">7 módulos</span>
                 </div>
                 <div id="contenedor-categorias-labores"></div>
             </div>
@@ -4755,6 +4755,51 @@
         <div class="card" style="margin-bottom: 20px; border-top: 3px solid #06b6d4;">
             <div id="subapp-trading-content">
                 <!-- Se inyecta dinámicamente desde js/trading.js -->
+            </div>
+        </div>
+    </div>
+
+    <!-- VISTA: SUB-APP INFLUENCER (CONTENIDO, YOUTUBE, TIKTOK & MONETIZACIÓN · v12.38) -->
+    <div id="vista-subapp-influencer" class="tab-content" style="padding-bottom: 100px;">
+        <div class="ad-compact-header" style="margin-bottom: 12px;">
+            <div class="ad-compact-left">
+                <button type="button" class="ad-compact-back" onclick="cambiarVista('vista-labores')" aria-label="Volver a Labores">◀</button>
+                <span class="ad-compact-title">🎬 Influencer</span>
+            </div>
+        </div>
+
+        <div class="yo-dev-shell">
+            <section class="yo-dev-hero" style="border-color: rgba(244, 63, 94, 0.35);">
+                <div class="yo-dev-status-pill" style="background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.4); color: #fda4af;">
+                    <span class="yo-dev-dot" style="background: #f43f5e; box-shadow: 0 0 10px rgba(244, 63, 94, 0.8);" aria-hidden="true"></span>
+                    <span>Nueva Labor · Estudio de Creador</span>
+                </div>
+                <h2 class="yo-dev-title">Influencer</h2>
+                <p class="yo-dev-subtitle">
+                    Tu centro de mando para crear contenido en YouTube, TikTok e Instagram: guiones, calendario de videos, métricas de canales y ruta de monetización.
+                </p>
+            </section>
+
+            <div class="yo-roadmap-grid">
+                <article class="yo-roadmap-card">
+                    <div class="yo-roadmap-ico">📺</div>
+                    <h3>Canales &amp; Metas</h3>
+                    <p>Seguimiento de suscriptores, horas de reproducción, CTR, retención y metas de monetización por canal.</p>
+                </article>
+                <article class="yo-roadmap-card">
+                    <div class="yo-roadmap-ico">🎥</div>
+                    <h3>Guiones &amp; Producción</h3>
+                    <p>Flujo modular 1 a 3 (video largo + Shorts/TikToks), ganchos, miniaturas y calendario editorial.</p>
+                </article>
+                <article class="yo-roadmap-card">
+                    <div class="yo-roadmap-ico">💸</div>
+                    <h3>Ingresos &amp; Patrocinios</h3>
+                    <p>Registro de ingresos por AdSense, afiliados, micro-apps promocionadas y colaboraciones.</p>
+                </article>
+            </div>
+
+            <div class="yo-dev-footnote">
+                🎬 <strong>Listo para construir:</strong> Apartado creado dentro de Labores con su botón <strong>📚 Saber</strong> y <strong>Asistente</strong> conectados. Cuando quieras, empezamos a desarrollar sus herramientas.
             </div>
         </div>
     </div>
@@ -5109,7 +5154,7 @@
         <input type="file" id="input-file-mp3-monarca" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" multiple style="display: none;">
         <input type="file" id="input-folder-mp3-monarca" webkitdirectory directory multiple style="display: none;">
 
-        <!-- VISTA INICIO SPOTIFY PRO (v12.37) -->
+        <!-- VISTA INICIO SPOTIFY PRO (v12.38) -->
         <div id="sp-pane-inicio" class="sp-pane-inicio"></div>
 
         <!-- TARJETA HERO DEL REPRODUCTOR (ESTILO EXECUTIVE NOIR B&N) -->
@@ -5455,7 +5500,7 @@
     </div>
 
     <!-- ========================================================================== -->
-    <!-- VISTA 14: ASISTENTE 360° · APP DE IA CENTRAL (ESTILO GEMINI NEON OLED · v12.37) -->
+    <!-- VISTA 14: ASISTENTE 360° · APP DE IA CENTRAL (ESTILO GEMINI NEON OLED · v12.38) -->
     <div id="vista-ia" class="tab-content">
         <div id="ia-workspace-shell" class="ia-workspace-shell">
             <div id="ia-drawer-backdrop" class="ia-drawer-backdrop" onclick="toggleDrawerConversacionesIA(false)"></div>
@@ -9286,7 +9331,7 @@
             <span class="hud-active-dot"></span>
         </button>
 
-        <!-- 5. VOZ DIRECTA CON ASISTENTE 360° (v12.37) -->
+        <!-- 5. VOZ DIRECTA CON ASISTENTE 360° (v12.38) -->
         <button id="btn-jarvis-voz-flotante" class="bottom-hud-item" data-hud="voz" onclick="abrirModalJarvisVoz(true)" title="Asistente 360° por Voz" aria-label="Asistente 360° por Voz">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
@@ -9421,7 +9466,7 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <!-- PANTALLA COMPLETA DE ASISTENTE IA ESTILO GEMINI NEON (v12.37) -->
+    <!-- PANTALLA COMPLETA DE ASISTENTE IA ESTILO GEMINI NEON (v12.38) -->
     <div id="modal-consejero-universal-ia" class="asist-gem-overlay" style="display: none;">
         <div id="asist-gem-shell" class="asist-gem-shell" style="--asist-accent: #38bdf8;">
             <div class="asist-gem-ambient-glow" aria-hidden="true"></div>
@@ -9596,38 +9641,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.37"></script>
-    <script src="js/permisos.js?v=12.37"></script>
-    <script src="js/perfil.js?v=12.37"></script>
-    <script src="js/puente-archivos.js?v=12.37"></script>
-    <script src="js/progresion.js?v=12.37"></script>
-    <script src="js/estado-personal.js?v=12.37"></script>
-    <script src="js/finanzas.js?v=12.37"></script>
-    <script src="js/ideas.js?v=12.37"></script>
-    <script src="js/estudio.js?v=12.37"></script>
-    <script src="js/conocimiento-pro.js?v=12.37"></script>
-    <script src="js/mqtt-autopc.js?v=12.37"></script>
-    <script src="js/dinamicas.js?v=12.37"></script>
-    <script src="js/helados.js?v=12.37"></script>
-    <script src="js/trading.js?v=12.37"></script>
-    <script src="js/calendario.js?v=12.37"></script>
-    <script src="js/inventario.js?v=12.37"></script>
-    <script src="js/reproductor.js?v=12.37"></script>
-    <script src="js/reproductor-pro.js?v=12.37"></script>
-    <script src="js/ia-monarca-tools.js?v=12.37"></script>
-    <script src="js/ia.js?v=12.37"></script>
-    <script src="js/consejeros.js?v=12.37"></script>
-    <script src="js/planes.js?v=12.37"></script>
-    <script src="js/jarvis-voz.js?v=12.37"></script>
+    <script src="js/core.js?v=12.38"></script>
+    <script src="js/permisos.js?v=12.38"></script>
+    <script src="js/perfil.js?v=12.38"></script>
+    <script src="js/puente-archivos.js?v=12.38"></script>
+    <script src="js/progresion.js?v=12.38"></script>
+    <script src="js/estado-personal.js?v=12.38"></script>
+    <script src="js/finanzas.js?v=12.38"></script>
+    <script src="js/ideas.js?v=12.38"></script>
+    <script src="js/estudio.js?v=12.38"></script>
+    <script src="js/conocimiento-pro.js?v=12.38"></script>
+    <script src="js/mqtt-autopc.js?v=12.38"></script>
+    <script src="js/dinamicas.js?v=12.38"></script>
+    <script src="js/helados.js?v=12.38"></script>
+    <script src="js/trading.js?v=12.38"></script>
+    <script src="js/calendario.js?v=12.38"></script>
+    <script src="js/inventario.js?v=12.38"></script>
+    <script src="js/reproductor.js?v=12.38"></script>
+    <script src="js/reproductor-pro.js?v=12.38"></script>
+    <script src="js/ia-monarca-tools.js?v=12.38"></script>
+    <script src="js/ia.js?v=12.38"></script>
+    <script src="js/consejeros.js?v=12.38"></script>
+    <script src="js/planes.js?v=12.38"></script>
+    <script src="js/jarvis-voz.js?v=12.38"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.37"></script>
+    <script type="module" src="js/firebase-config.js?v=12.38"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.37')
+                navigator.serviceWorker.register('sw.js?v=12.38')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

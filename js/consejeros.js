@@ -979,6 +979,7 @@
             { view: 'vista-subapp-trainer', id: 'labores' },
             { view: 'vista-subapp-reposteria', id: 'labores' },
             { view: 'vista-subapp-trading', id: 'labores' },
+            { view: 'vista-subapp-influencer', id: 'labores' },
             { view: 'vista-subapp-aleatorios', id: 'labores' },
             { view: 'vista-ejercicios', id: 'ejercicios' },
             { view: 'vista-estado-personal', id: 'estado' },

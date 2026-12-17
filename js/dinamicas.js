@@ -57,6 +57,14 @@ const LABORES_OFICIALES = [
         descripcion: "Binance Spot en vivo (RSI, SMA/EMA, Bollinger), monitor P2P USDT/VES y simulador Paper Trading.",
         color: "#06b6d4",
         tagline: "Spot · P2P · Paper"
+    },
+    {
+        id: "LAB-INFLUENCER",
+        nombre: "Influencer",
+        icono: "🎬",
+        descripcion: "Creación de contenido, canales de YouTube y TikTok, guiones, métricas y monetización.",
+        color: "#f43f5e",
+        tagline: "YouTube · TikTok · Contenido"
     }
 ];
 
@@ -386,6 +394,8 @@ function renderizarLabores() {
                 var trOps = (trObj && Array.isArray(trObj.historial)) ? trObj.historial.length : 0;
                 var trCap = trObj ? (Number(trObj.usdtDisponible) || 0) : 100;
                 statPillTxt = trOps > 0 ? `${trOps} ops · $${trCap.toFixed(0)}` : 'Spot · P2P · Paper';
+            } else if (lab.id === 'LAB-INFLUENCER') {
+                statPillTxt = 'Contenido · En desarrollo';
             } else if (lab.id === 'LAB-ALEATORIOS') {
                 var listaAleat = (APP_STATE.trabajosAleatorios && Array.isArray(APP_STATE.trabajosAleatorios))
                     ? APP_STATE.trabajosAleatorios
@@ -452,6 +462,8 @@ function abrirSubAppLabor(laborId) {
         cambiarVista('vista-subapp-aleatorios');
     } else if (laborId === 'LAB-TRADING') {
         cambiarVista('vista-subapp-trading');
+    } else if (laborId === 'LAB-INFLUENCER') {
+        cambiarVista('vista-subapp-influencer');
     }
 }
 
