@@ -886,7 +886,7 @@
     // Inyectar botón compacto "📚 Saber" en TODAS las apps de Sistema Monarca (v12.34)
     function inyectarBotonesContextualesSaber() {
         var destinos = [
-            { view: 'vista-planes', targetSel: '#vista-planes .pl-top-actions', tipo: 'plan', nombre: 'Planes Estratégicos' },
+            { view: 'vista-planes', targetSel: '#vista-planes .pl-top-actions', tipo: 'plan', nombre: 'Foco' },
             { view: 'vista-finanzas', targetSel: '#vista-finanzas .ad-compact-header', tipo: 'finanzas', nombre: 'Finanzas' },
             { view: 'vista-acciones-progresion', targetSel: '#vista-acciones-progresion .ad-compact-header', tipo: 'habito', nombre: 'Hábitos y Disciplina' },
             { view: 'vista-estado-personal', targetSel: '#vista-estado-personal .ad-compact-header', tipo: 'salud', nombre: 'Estado Personal' },

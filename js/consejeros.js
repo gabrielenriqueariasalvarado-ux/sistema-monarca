@@ -13,10 +13,10 @@
     var ASISTENTES_CATALOGO = [
         {
             id: 'planes',
-            nombre: 'Asistente de Planes',
-            app: 'Planes',
-            etiqueta: 'Estrategia',
-            icono: '🗺️',
+            nombre: 'Asistente de Foco',
+            app: 'Foco',
+            etiqueta: 'Foco',
+            icono: '🎯',
             color: '#38bdf8',
             vista: 'vista-planes',
             rol: 'Especialista en metas, fases, borradores y ejecución diaria.',
