@@ -242,8 +242,8 @@ function obtenerEstiloFatigaGris(val) {
     var v = Math.min(100, Math.max(0, Number(val) || 0));
     if (v <= 15) {
         return {
-            fill: '#151b2a',
-            stroke: '#2d3748',
+            fill: '#1e293b',
+            stroke: '#475569',
             label: '0-15% · Óptimo',
             levelText: 'Completamente fresco y listo para rendir',
             cardBg: '#0b0e15',

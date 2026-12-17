@@ -38684,3 +38684,65 @@ button.ia-tool-chip.is-clickable:hover {
     padding: 8px 4px !important;
     line-height: 1.4 !important;
 }
+
+
+/* ==========================================================================
+   FIX SILUETA ESTADO PERSONAL (GRID MINMAX 0) + BOTÓN SABER EN TODAS LAS APPS (v12.34)
+   ========================================================================== */
+.heatmap-layout,
+.heatmap-layout--dual {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+
+.heatmap-layout > *,
+.heatmap-layout--dual > *,
+.body-diagram-box,
+.heatmap-hud-panel,
+.body-diagram-svg-container {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 820px) {
+    .heatmap-layout,
+    .heatmap-layout--dual {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+.body-silhouette-svg {
+    width: 100% !important;
+    height: auto !important;
+    max-width: 340px !important;
+    margin: 0 auto !important;
+    display: block !important;
+}
+
+@media (max-width: 768px) {
+    .body-silhouette-svg {
+        max-width: 240px !important;
+    }
+}
+
+.cp-ctx-quick-btn.is-right-aligned {
+    margin-left: auto;
+}
+
+.cp-ctx-quick-btn {
+    padding: 5px 9px !important;
+    border-radius: 999px !important;
+    font-size: 11px !important;
+    flex-shrink: 0;
+}
+
+.cp-ctx-top-row {
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ad-compact-header .cp-ctx-quick-btn + .cons-app-quick-btn.is-right-aligned,
+.cp-ctx-top-row .cp-ctx-quick-btn + .cons-app-quick-btn.is-right-aligned {
+    margin-left: 0 !important;
+}

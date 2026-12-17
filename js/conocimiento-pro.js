@@ -883,42 +883,88 @@
         }
     }
 
-    // Inyectar botón compacto "📚 +Saber" en cabeceras de Labores, Rutinas y Acciones
+    // Inyectar botón compacto "📚 Saber" en TODAS las apps de Sistema Monarca (v12.34)
     function inyectarBotonesContextualesSaber() {
         var destinos = [
-            { sel: '#vista-acciones-progresion .ad-compact-header', tipo: 'habito', nombre: 'Hábitos y Disciplina' },
-            { sel: '#vista-ejercicios .btn-back-system', tipo: 'rutina', nombre: 'Entrenamiento y Rutinas', inlineWrap: true },
-            { sel: '#vista-subapp-boom .btn-back-system', tipo: 'labor', nombre: 'Boom Solutions', inlineWrap: true },
-            { sel: '#vista-subapp-barberia .btn-back-system', tipo: 'labor', nombre: 'Barbería', inlineWrap: true },
-            { sel: '#vista-subapp-trainer .btn-back-system', tipo: 'labor', nombre: 'Personal Trainer', inlineWrap: true },
-            { sel: '#vista-subapp-reposteria .ad-compact-header', tipo: 'labor', nombre: 'Helados' },
-            { sel: '#vista-subapp-trading .ad-compact-header', tipo: 'labor', nombre: 'Trading' },
-            { sel: '#vista-subapp-aleatorios .btn-back-system', tipo: 'labor', nombre: 'Trabajos Aleatorios', inlineWrap: true }
+            { view: 'vista-planes', targetSel: '#vista-planes .pl-top-actions', tipo: 'plan', nombre: 'Planes Estratégicos' },
+            { view: 'vista-finanzas', targetSel: '#vista-finanzas .ad-compact-header', tipo: 'finanzas', nombre: 'Finanzas' },
+            { view: 'vista-acciones-progresion', targetSel: '#vista-acciones-progresion .ad-compact-header', tipo: 'habito', nombre: 'Hábitos y Disciplina' },
+            { view: 'vista-estado-personal', targetSel: '#vista-estado-personal .ad-compact-header', tipo: 'salud', nombre: 'Estado Personal' },
+            { view: 'vista-perfil', targetSel: '#vista-perfil .ad-compact-header', tipo: 'perfil', nombre: 'Perfil y Sistema' },
+            { view: 'vista-autopc', tipo: 'sistema', nombre: 'Auto-PC y Antigravity' },
+            { view: 'vista-papeles', tipo: 'perfil', nombre: 'Papeles y Documentos' },
+            { view: 'vista-ejercicios', tipo: 'rutina', nombre: 'Entrenamiento y Rutinas' },
+            { view: 'vista-labores', tipo: 'labor', nombre: 'Labores' },
+            { view: 'vista-subapp-boom', tipo: 'labor', nombre: 'Boom Solutions' },
+            { view: 'vista-subapp-barberia', tipo: 'labor', nombre: 'Barbería' },
+            { view: 'vista-subapp-trainer', tipo: 'labor', nombre: 'Personal Trainer' },
+            { view: 'vista-subapp-reposteria', targetSel: '#vista-subapp-reposteria .ad-compact-header', tipo: 'labor', nombre: 'Helados' },
+            { view: 'vista-subapp-trading', targetSel: '#vista-subapp-trading .ad-compact-header', tipo: 'labor', nombre: 'Trading' },
+            { view: 'vista-subapp-aleatorios', tipo: 'labor', nombre: 'Trabajos Aleatorios' },
+            { view: 'vista-inventario', tipo: 'inventario', nombre: 'Almacén y Ventas' },
+            { view: 'vista-ideas', tipo: 'ideas', nombre: 'Banco de Ideas' },
+            { view: 'vista-calendario', tipo: 'agenda', nombre: 'Calendario y Agenda' },
+            { view: 'vista-personas', tipo: 'personas', nombre: 'Personas' },
+            { view: 'vista-reproductor', tipo: 'musica', nombre: 'Reproductor y Música' },
+            { view: 'vista-curriculum', tipo: 'carrera', nombre: 'Currículum' }
         ];
+
         destinos.forEach(function(d) {
-            var el = document.querySelector(d.sel);
-            if (!el) return;
-            var hostCheck = d.inlineWrap ? el.parentNode : el;
-            if (!hostCheck || hostCheck.querySelector('.cp-ctx-quick-btn')) return;
+            var viewEl = document.getElementById(d.view);
+            if (!viewEl) return;
+            if (viewEl.querySelector('.cp-ctx-quick-btn')) return;
 
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'cp-ctx-quick-btn';
-            btn.textContent = '📚 +Saber';
+            btn.textContent = '📚 Saber';
             btn.title = 'Guardar pregunta o conocimiento enlazado a ' + d.nombre;
             btn.onclick = function(ev) {
                 ev.stopPropagation();
                 abrirModalConocimientoContextual(d.tipo, d.nombre, 'pregunta');
             };
 
-            if (d.inlineWrap && el.parentNode) {
+            // Si tiene targetSel explícito (.ad-compact-header o .pl-top-actions), insertarlo antes del Asistente si ya existe
+            if (d.targetSel) {
+                var target = document.querySelector(d.targetSel);
+                if (target) {
+                    var asistBtn = target.querySelector('.cons-app-quick-btn');
+                    if (asistBtn) {
+                        asistBtn.classList.remove('is-right-aligned');
+                        btn.classList.add('is-right-aligned');
+                        target.insertBefore(btn, asistBtn);
+                    } else {
+                        if (target.classList.contains('ad-compact-header')) btn.classList.add('is-right-aligned');
+                        target.appendChild(btn);
+                    }
+                    return;
+                }
+            }
+
+            // Si ya existe .cp-ctx-top-row o .ad-compact-header directa
+            var existingRow = viewEl.querySelector(':scope > .cp-ctx-top-row, :scope > .ad-compact-header');
+            if (existingRow) {
+                var asistInRow = existingRow.querySelector('.cons-app-quick-btn');
+                if (asistInRow) {
+                    asistInRow.classList.remove('is-right-aligned');
+                    btn.classList.add('is-right-aligned');
+                    existingRow.insertBefore(btn, asistInRow);
+                } else {
+                    btn.classList.add('is-right-aligned');
+                    existingRow.appendChild(btn);
+                }
+                return;
+            }
+
+            // Si tiene .btn-back-system, envolver en .cp-ctx-top-row
+            var backBtn = viewEl.querySelector(':scope > .btn-back-system, .btn-back-system');
+            if (backBtn && backBtn.parentNode) {
                 var row = document.createElement('div');
                 row.className = 'cp-ctx-top-row';
-                el.parentNode.insertBefore(row, el);
-                row.appendChild(el);
+                backBtn.parentNode.insertBefore(row, backBtn);
+                row.appendChild(backBtn);
+                btn.classList.add('is-right-aligned');
                 row.appendChild(btn);
-            } else {
-                el.appendChild(btn);
             }
         });
     }
