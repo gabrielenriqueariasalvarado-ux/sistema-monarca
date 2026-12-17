@@ -8,7 +8,7 @@
 var _JARVIS_ACTIVO = false;
 var _JARVIS_ESCUCHANDO = false;
 var _JARVIS_VOZ_HABILITADA = localStorage.getItem('monarca_jarvis_tts') !== 'false';
-var _JARVIS_MODO = localStorage.getItem('monarca_jarvis_modo') === 'ia' ? 'ia' : 'hibrido';
+var _JARVIS_MODO = localStorage.getItem('monarca_jarvis_modo') === 'hibrido' ? 'hibrido' : 'ia';
 var _JARVIS_RECOGNIZER = null;
 var _JARVIS_AUTO_RESTART = false;
 var _JARVIS_NATIVE_BOUND = false;
@@ -158,6 +158,11 @@ function abrirModalJarvisVoz(autoStart) {
     var modal = document.getElementById('modal-jarvis-voz');
     if (!modal) return;
 
+    // Al abrir desde el micrófono, dirigir directo al Asistente 360° con respuesta por voz
+    _JARVIS_MODO = 'ia';
+    if (typeof _JARVIS_AUDIO_ACTIVO !== 'undefined') _JARVIS_AUDIO_ACTIVO = true;
+    try { localStorage.setItem('monarca_jarvis_modo', 'ia'); } catch (e) {}
+
     modal.style.display = 'flex';
     _JARVIS_ACTIVO = true;
 
@@ -165,7 +170,7 @@ function abrirModalJarvisVoz(autoStart) {
     actualizarModoJarvisUI();
     actualizarEstadoIaEnJarvisUI();
 
-    setJarvisEstado('listo', 'Toca el micrófono o pregúntale a tu IA');
+    setJarvisEstado('listo', 'Habla directo con tu Asistente 360°');
     var inTexto = document.getElementById('jarvis-input-manual');
     if (inTexto) inTexto.value = '';
 

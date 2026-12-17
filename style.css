@@ -39053,3 +39053,41 @@ button.ia-tool-chip.is-clickable:hover {
     color: #fca5a5;
     border-color: rgba(239, 68, 68, 0.25);
 }
+
+
+/* ==========================================================================
+   ASISTENTE 360° (#vista-ia) IDÉNTICO A LOS ASISTENTES ESPECIALIZADOS (v12.37)
+   ========================================================================== */
+#vista-ia .ia-gem-unified-topbar {
+    background: #000000 !important;
+    border-bottom: none !important;
+    flex-shrink: 0;
+}
+
+#vista-ia .ia-gem-bottom-pills {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 4px 12px 2px 12px !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+#vista-ia .ia-bot-head {
+    margin-bottom: 4px !important;
+}
+
+#vista-ia .ia-bot-name {
+    color: #7dd3fc !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+#vista-ia .ia-avatar-bot {
+    width: 26px !important;
+    height: 26px !important;
+    background: rgba(56, 189, 248, 0.14) !important;
+    border: 1px solid rgba(56, 189, 248, 0.45) !important;
+    color: #38bdf8 !important;
+}

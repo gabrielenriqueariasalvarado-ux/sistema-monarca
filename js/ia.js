@@ -1962,6 +1962,21 @@ function cargarVistaIA() {
     } else if (!obtenerConversacionActivaIA()) {
         IA_RUNTIME.convActivaId = APP_STATE.iaConversaciones.length > 0 ? APP_STATE.iaConversaciones[0].id : null;
     }
+
+    // Si pasaron >= 20 minutos desde la última actividad del chat actual (y ya tiene mensajes),
+    // abrir automáticamente un chat nuevo limpio con el saludo profesional "Comencemos, Gabriel Enrique"
+    var convActualCheck = obtenerConversacionActivaIA();
+    if (convActualCheck && Array.isArray(convActualCheck.mensajes) && convActualCheck.mensajes.length > 0) {
+        var ultMsg = convActualCheck.mensajes[convActualCheck.mensajes.length - 1];
+        var ultTs = Number((ultMsg && ultMsg.ts) || convActualCheck.actualizadoEn || 0);
+        if (!ultTs || (Date.now() - ultTs) >= (20 * 60 * 1000)) {
+            crearNuevaConversacionIA({ forzarNueva: true });
+        }
+    }
+
+    if (typeof window.cambiarSubTabVistaIA === 'function') {
+        window.cambiarSubTabVistaIA('chat');
+    }
     _vincularEventosComposerIA();
     renderizarVistaIA();
     _scrollChatAlFinalIA(true);
@@ -2056,9 +2071,14 @@ function renderizarCabeceraChatIA() {
     }
     if (elModeloPill) {
         elModeloPill.innerHTML =
-            '<span class="ia-status-dot ' + (apiKey ? 'is-online' : 'is-offline') + '"></span>' +
-            '<span>' + escaparHtmlIA(apiKey ? modInfo.nombre : 'Sin API Key') + '</span>' +
-            '<span class="ia-model-caret" aria-hidden="true">▾</span>';
+            '<span class="asist-gem-brand-main">Asistente</span>' +
+            '<span class="asist-gem-brand-spec" style="color:#38bdf8;">360°</span>' +
+            '<span class="asist-gem-caret" aria-hidden="true">▾</span>';
+        elModeloPill.title = apiKey ? 'Asistente 360° conectado · Toca para opciones' : 'Toca para conectar tu API Key';
+    }
+    var orbTop = document.getElementById('ia-orb-top-avatar');
+    if (orbTop && typeof window.crearSvgBurbujaAsistente === 'function') {
+        orbTop.innerHTML = window.crearSvgBurbujaAsistente({ id: 'perfil', color: '#38bdf8' }, 34);
     }
     if (btnCtx) {
         btnCtx.classList.toggle('active', ctxOn);
@@ -2288,8 +2308,8 @@ function renderizarMensajesChatIA() {
                 '<h3 class="ia-welcome-title ia-welcome-title-neon">' + saludoIA + '</h3>' +
                 '<div class="ia-welcome-pill-meta">' +
                     (apiKey
-                        ? ('✦ Gemini 360° · ' + escaparHtmlIA(modInfo.nombre) + ' · 14 Asistentes')
-                        : '🔑 Conecta tu API Key gratuita de Gemini') +
+                        ? '✦ Asistente 360° · 14 Asistentes conectados'
+                        : '🔑 Conecta tu API Key gratuita para activar') +
                 '</div>' +
                 (!apiKey
                     ? '<button type="button" class="ia-btn-connect-hero" onclick="abrirModalConfigIA()">🔑 Conectar API Key de Gemini</button>'
@@ -2330,8 +2350,8 @@ function renderizarMensajesChatIA() {
                 '<div class="ia-avatar-bot">✦</div>' +
                 '<div class="ia-bubble is-model' + (m.error ? ' is-error' : '') + '">' +
                     '<div class="ia-bot-head">' +
-                        '<span class="ia-bot-name">' + escaparHtmlIA(obtenerInfoModeloIA(m.modelo).nombre) + '</span>' +
-                        '<span class="ia-bot-time">' + formatearHoraMensajeIA(m.ts) + (m.tokens ? (' · ' + m.tokens + ' tok') : '') + '</span>' +
+                        '<span class="ia-bot-name">Asistente 360°</span>' +
+                        '<span class="ia-bot-time">' + formatearHoraMensajeIA(m.ts) + '</span>' +
                     '</div>' +
                     '<div class="ia-md-body" id="ia-msg-body-' + midEsc + '">' + bodyHtml + '</div>' +
                     (!m.streaming
