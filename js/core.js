@@ -2988,7 +2988,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.26';
+var MONARCA_APP_VERSION = '12.27';
 var MONARCA_APP_VERSION_FECHA = '2026-12-14';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
@@ -4289,26 +4289,170 @@ function obtenerAlertasSistemaMonarca() {
     });
 }
 
+var TAB_CENTRO_NOTIFS_ACTIVO = 'bandeja'; // 'bandeja' | 'recordatorios'
+
+function obtenerRecordatoriosPendientesMonarca() {
+    var cal = (window.APP_STATE && Array.isArray(APP_STATE.calendario)) ? APP_STATE.calendario : [];
+    return cal.filter(function(r) {
+        return r && r.tipo === 'recordatorio' && !r.completado;
+    }).sort(function(a, b) {
+        var fa = String(a.fecha || '9999-99-99') + ' ' + String(a.hora || '23:59');
+        var fb = String(b.fecha || '9999-99-99') + ' ' + String(b.hora || '23:59');
+        return fa.localeCompare(fb);
+    });
+}
+
+function cambiarTabCentroNotificaciones(tab) {
+    TAB_CENTRO_NOTIFS_ACTIVO = (tab === 'recordatorios') ? 'recordatorios' : 'bandeja';
+    renderizarCentroNotificaciones();
+}
+
+function completarRecordatorioDesdeCentro(recId) {
+    if (!window.APP_STATE || !Array.isArray(APP_STATE.calendario)) return;
+    var r = APP_STATE.calendario.find(function(x) { return x && String(x.id) === String(recId); });
+    if (!r) return;
+    r.completado = true;
+    r.fechaCompletada = new Date().toISOString();
+    r.fechaActualizacion = Date.now();
+    if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
+    if (typeof renderizarCalendario === 'function') renderizarCalendario();
+    renderizarCentroNotificaciones();
+    actualizarBadgeNotificaciones();
+    if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('✅ Recordatorio completado: ' + r.titulo, '✅');
+}
+
+function posponerRecordatorioUnaHoraDesdeCentro(recId) {
+    if (!window.APP_STATE || !Array.isArray(APP_STATE.calendario)) return;
+    var r = APP_STATE.calendario.find(function(x) { return x && String(x.id) === String(recId); });
+    if (!r) return;
+    r.pospuestoHasta = Date.now() + 3600000;
+    r.notificadoEn = Date.now();
+    r.fechaActualizacion = Date.now();
+    if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
+    renderizarCentroNotificaciones();
+    actualizarBadgeNotificaciones();
+    if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('⏰ Pospuesto 1 hora: ' + r.titulo, '⏰');
+}
+
+function eliminarRecordatorioDesdeCentro(recId) {
+    if (!window.APP_STATE || !Array.isArray(APP_STATE.calendario)) return;
+    if (!confirm('¿Eliminar este recordatorio permanentemente?')) return;
+    if (typeof registrarEliminado === 'function') registrarEliminado('calendario', recId);
+    APP_STATE.calendario = APP_STATE.calendario.filter(function(x) { return !(x && String(x.id) === String(recId)); });
+    if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
+    if (typeof renderizarCalendario === 'function') renderizarCalendario();
+    renderizarCentroNotificaciones();
+    actualizarBadgeNotificaciones();
+}
+
+function limpiarBandejaNotificacionesTotal() {
+    try {
+        if (typeof descartarTodasNotificacionesAutoPC === 'function') descartarTodasNotificacionesAutoPC();
+    } catch (e1) {}
+    try {
+        if (typeof confirmarTodasAlertasOkeySistema === 'function') confirmarTodasAlertasOkeySistema();
+    } catch (e2) {}
+    try {
+        if (window.APP_STATE && Array.isArray(APP_STATE.alertasGenerales)) {
+            APP_STATE.alertasGenerales = [];
+            if (typeof MonarcaDB !== 'undefined') MonarcaDB.save(APP_STATE);
+        }
+    } catch (e3) {}
+    renderizarCentroNotificaciones();
+    actualizarBadgeNotificaciones();
+    if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('🧹 Bandeja de notificaciones limpia', '✨');
+}
+
+function abrirNuevoRecordatorioDesdeCentro() {
+    cerrarCentroNotificaciones();
+    TAB_ASISTENTE_ACTIVO = 'recordatorio';
+    if (typeof abrirAsistenteRapido === 'function') abrirAsistenteRapido();
+}
+
+window.cambiarTabCentroNotificaciones = cambiarTabCentroNotificaciones;
+window.completarRecordatorioDesdeCentro = completarRecordatorioDesdeCentro;
+window.posponerRecordatorioUnaHoraDesdeCentro = posponerRecordatorioUnaHoraDesdeCentro;
+window.eliminarRecordatorioDesdeCentro = eliminarRecordatorioDesdeCentro;
+window.limpiarBandejaNotificacionesTotal = limpiarBandejaNotificacionesTotal;
+window.abrirNuevoRecordatorioDesdeCentro = abrirNuevoRecordatorioDesdeCentro;
+
 function renderizarCentroNotificaciones() {
     var cont = document.getElementById('contenedor-alertas-notificaciones');
     var txtResumen = document.getElementById('texto-resumen-alertas');
-    var btnLimpiarAutoPC = document.getElementById('btn-limpiar-notifs-autopc');
-    var btnOkeyTodas = document.getElementById('btn-okey-todas-notifs');
+    var btnLimpiarTotal = document.getElementById('btn-limpiar-bandeja-total');
+    var badgeCamp = document.getElementById('badge-notif-campana-rec');
+    var cBan = document.getElementById('count-tab-notif-bandeja');
+    var cRec = document.getElementById('count-tab-notif-recordatorios');
+    var tBan = document.getElementById('tab-centro-notif-bandeja');
+    var tRec = document.getElementById('tab-centro-notif-recordatorios');
     if (!cont) return;
 
     var alertas = obtenerAlertasSistemaMonarca();
-    var countAutoPC = alertas.filter(function(a) { return a && a.tipo === 'autopc'; }).length;
-    if (btnOkeyTodas) {
-        btnOkeyTodas.style.display = alertas.length >= 2 ? 'inline-flex' : 'none';
-        if (btnLimpiarAutoPC) {
-            btnLimpiarAutoPC.style.display = (alertas.length < 2 && countAutoPC >= 2) ? 'inline-flex' : 'none';
+    var recsPend = obtenerRecordatoriosPendientesMonarca();
+
+    if (badgeCamp) badgeCamp.textContent = String(recsPend.length);
+    if (cBan) cBan.textContent = String(alertas.length);
+    if (cRec) cRec.textContent = String(recsPend.length);
+
+    var esRecTab = TAB_CENTRO_NOTIFS_ACTIVO === 'recordatorios';
+    if (tBan) {
+        tBan.style.borderColor = !esRecTab ? 'rgba(56,189,248,0.55)' : 'rgba(148,163,184,0.2)';
+        tBan.style.background = !esRecTab ? 'rgba(56,189,248,0.18)' : 'rgba(15,23,42,0.7)';
+        tBan.style.color = !esRecTab ? '#e0f2fe' : '#94a3b8';
+    }
+    if (tRec) {
+        tRec.style.borderColor = esRecTab ? 'rgba(245,158,11,0.55)' : 'rgba(148,163,184,0.2)';
+        tRec.style.background = esRecTab ? 'rgba(245,158,11,0.18)' : 'rgba(15,23,42,0.7)';
+        tRec.style.color = esRecTab ? '#fef3c7' : '#94a3b8';
+    }
+    if (btnLimpiarTotal) {
+        btnLimpiarTotal.style.display = (!esRecTab && alertas.length > 0) ? 'inline-flex' : 'none';
+    }
+
+    if (esRecTab) {
+        if (txtResumen) {
+            txtResumen.textContent = recsPend.length + (recsPend.length === 1 ? ' recordatorio pendiente · aviso c/1h' : ' recordatorios pendientes · aviso c/1h');
         }
-    } else if (btnLimpiarAutoPC) {
-        btnLimpiarAutoPC.style.display = countAutoPC >= 2 ? 'inline-flex' : 'none';
+        var nowMs = Date.now();
+        var recHtml = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">' +
+            '<span style="font-size:11px; color:#94a3b8;">Los recordatorios vencidos te avisan cada <strong>1 hora</strong> hasta completarlos.</span>' +
+            '<button type="button" onclick="abrirNuevoRecordatorioDesdeCentro()" style="padding:5px 10px; border-radius:8px; border:1px solid rgba(56,189,248,0.4); background:rgba(56,189,248,0.16); color:#e0f2fe; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">+ Nuevo</button>' +
+        '</div>';
+
+        if (recsPend.length === 0) {
+            recHtml += '<div style="text-align:center; padding:28px 16px; color:#94a3b8;">' +
+                '<div style="font-size:32px; margin-bottom:8px;">🔔</div>' +
+                '<div style="font-weight:700; font-size:14px; color:#f8fafc; margin-bottom:4px;">Sin recordatorios pendientes</div>' +
+                '<div style="font-size:12px;">Todo lo que programes con alarma aparecerá aquí.</div>' +
+            '</div>';
+        } else {
+            recsPend.forEach(function(r) {
+                var targetMs = (typeof obtenerFechaHoraMs === 'function' && r.fecha && r.hora) ? obtenerFechaHoraMs(r.fecha, r.hora) : NaN;
+                var vencido = !isNaN(targetMs) && nowMs >= targetMs;
+                var pospuesto = r.pospuestoHasta && r.pospuestoHasta > nowMs;
+                var badgeTxt = pospuesto ? '⏰ Pospuesto' : (vencido ? '🔴 EN HORA · AVISO c/1h' : '📅 Programado');
+                var borderCol = vencido ? '#ef4444' : '#f59e0b';
+                recHtml += '<div style="background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.09); border-left:3px solid ' + borderCol + '; border-radius:12px; padding:11px 13px; display:flex; flex-direction:column; gap:7px;">' +
+                    '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">' +
+                        '<span style="font-size:11px; font-weight:700; color:#cbd5e1;">🕒 ' + monarcaEscHtml(r.hora || '--:--') + ' · ' + monarcaEscHtml(r.fecha || '') + '</span>' +
+                        '<span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:' + (vencido ? 'rgba(239,68,68,0.18)' : 'rgba(245,158,11,0.16)') + '; color:' + (vencido ? '#fca5a5' : '#fde68a') + ';">' + badgeTxt + '</span>' +
+                    '</div>' +
+                    '<div style="font-size:13.5px; font-weight:800; color:#f8fafc;">' + monarcaEscHtml(r.titulo || 'Recordatorio') + '</div>' +
+                    (r.descripcion ? '<div style="font-size:11.5px; color:#94a3b8;">' + monarcaEscHtml(r.descripcion) + '</div>' : '') +
+                    '<div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">' +
+                        '<button type="button" onclick="completarRecordatorioDesdeCentro(\'' + monarcaEscHtml(r.id) + '\')" style="padding:6px 11px; border-radius:8px; border:1px solid rgba(16,185,129,0.45); background:rgba(16,185,129,0.18); color:#6ee7b7; font-size:11.5px; font-weight:800; cursor:pointer;">✓ Completar</button>' +
+                        '<button type="button" onclick="posponerRecordatorioUnaHoraDesdeCentro(\'' + monarcaEscHtml(r.id) + '\')" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(245,158,11,0.38); background:rgba(245,158,11,0.12); color:#fcd34d; font-size:11.5px; font-weight:700; cursor:pointer;">⏰ +1h</button>' +
+                        '<button type="button" onclick="eliminarRecordatorioDesdeCentro(\'' + monarcaEscHtml(r.id) + '\')" style="padding:6px 9px; border-radius:8px; border:1px solid rgba(239,68,68,0.35); background:rgba(239,68,68,0.12); color:#fca5a5; font-size:11.5px; font-weight:700; cursor:pointer;" title="Eliminar">🗑️</button>' +
+                    '</div>' +
+                '</div>';
+            });
+        }
+        cont.innerHTML = recHtml;
+        return;
     }
 
     if (txtResumen) {
-        txtResumen.textContent = alertas.length + (alertas.length === 1 ? ' notificación activa' : ' notificaciones activas');
+        txtResumen.textContent = alertas.length + (alertas.length === 1 ? ' notificación en bandeja' : ' notificaciones en bandeja');
     }
 
     var hoyClaveNotif = (typeof obtenerClaveFechaLocal === 'function') ? obtenerClaveFechaLocal() : new Date().toISOString().slice(0, 10);

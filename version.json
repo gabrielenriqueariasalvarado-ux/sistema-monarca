@@ -1,5 +1,5 @@
 {
-  "version": "12.26",
+  "version": "12.27",
   "fecha": "2026-12-17",
-  "resumen": "Krece Oro ($70 · Hasta 3+ cuotas cada 15 días) (v12.26): selector rápido de cuotas (1, 2, ⭐ 3 o personalizado), campo editable 'Total a pagar ($)' que divide automáticamente el monto exacto entre las cuotas separadas cada 15 días con comisión por defecto de $1/cuota y vista previa del calendario de cuotas."
+  "resumen": "Centro de Alertas & Notificaciones Pro (v12.27): pestañas '📥 Bandeja' y '🔔 Recordatorios (N)' con campanita de acceso directo en cabecera, botón '🗑️ Limpiar bandeja' para vaciar todas las alertas generales de 1 toque sin perder recordatorios, y re-notificación automática cada 1 hora para recordatorios pendientes hasta completarlos."
 }

@@ -5504,13 +5504,15 @@ function verificarDisparadoresCalendario() {
     APP_STATE.calendario.forEach(function(item) {
         if (!item) return;
 
-        // 1. Disparo exacto de Recordatorios
+        // 1. Disparo exacto de Recordatorios + Re-notificación automática cada 1 hora si sigue pendiente
         if (item.tipo === 'recordatorio' && !item.completado && item.fecha && item.hora) {
             var targetMs = obtenerFechaHoraMs(item.fecha, item.hora);
             if (!isNaN(targetMs)) {
                 var dueMs = (item.pospuestoHasta && item.pospuestoHasta > targetMs) ? item.pospuestoHasta : targetMs;
-                var yaOkey = item.avisoOkeyDueMs && Number(item.avisoOkeyDueMs) >= dueMs;
-                if (ahora >= dueMs && !yaOkey && (!item.notificadoParaTs || item.notificadoParaTs < dueMs)) {
+                var primerDisparo = (!item.notificadoParaTs || item.notificadoParaTs < dueMs);
+                var ultimaNotif = Number(item.notificadoEn) || 0;
+                var tocaReAviso1h = (!primerDisparo && ultimaNotif > 0 && (ahora - ultimaNotif) >= 3600000);
+                if (ahora >= dueMs && (primerDisparo || tocaReAviso1h)) {
                     item.notificadoParaTs = dueMs;
                     item.notificadoEn = ahora;
                     item.fechaActualizacion = ahora;
