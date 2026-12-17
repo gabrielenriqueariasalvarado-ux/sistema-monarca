@@ -859,6 +859,7 @@ function renderizarContenidoMonitorAutoPCPerfil() {
                     <div id="autopc-en-cola-list" class="perfil-autopc-list">${enColaHtml}</div>
                 </section>
                 <section id="autopc-panel-en_curso" class="autopc-subtab-panel" role="tabpanel" aria-labelledby="autopc-tab-btn-en_curso" ${curTab === 'en_curso' ? '' : 'hidden'}>
+                    ${enCursoLista.length > 0 ? '<div style="display:flex; justify-content:flex-end; margin-bottom:8px;"><button type="button" onclick="limpiarSolicitudesPegadasAutoPC()" style="padding:5px 10px; border-radius:999px; border:1px solid rgba(245,158,11,0.4); background:rgba(245,158,11,0.14); color:#fde68a; font-size:11px; font-weight:800; cursor:pointer;">🧹 Limpiar pegadas</button></div>' : ''}
                     <div class="perfil-autopc-list">${enCursoHtml}</div>
                 </section>
                 <section id="autopc-panel-listas" class="autopc-subtab-panel" role="tabpanel" aria-labelledby="autopc-tab-btn-listas" ${curTab === 'listas' ? '' : 'hidden'}>

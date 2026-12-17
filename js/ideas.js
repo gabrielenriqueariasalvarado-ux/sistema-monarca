@@ -4378,6 +4378,10 @@ function obtenerResumenMonitoreoAutoPC() {
     var vistos = {};
     var offlinePending = 0;
 
+    var _ZOMBI_CLEANED_IDS = window._AUTOPC_ZOMBI_CLEANED_IDS || (window._AUTOPC_ZOMBI_CLEANED_IDS = {});
+    var activeSrcTel = String((tel && tel.activeSourceId) || '').trim();
+    var ZOMBI_MAX_AGE_MS = 6 * 60 * 60 * 1000; // 6 horas
+
     Object.keys(AUTOPC_SOLICITUDES_MAP || {}).forEach(function(key) {
         var docRemoto = AUTOPC_SOLICITUDES_MAP[key];
         if (!docRemoto) return;
@@ -4386,6 +4390,22 @@ function obtenerResumenMonitoreoAutoPC() {
         var texto = String(docRemoto.text || (ideaLocal && (ideaLocal.textoPrompt || ideaLocal.texto)) || '').trim() || 'Solicitud Auto-PC';
         var tsUpdated = Number(docRemoto.updatedAt || docRemoto.createdAt) || 0;
         var tsCreated = Number(docRemoto.createdAt || docRemoto.updatedAt) || tsUpdated;
+
+        // Auto-curación de solicitudes "running" zombi (ya marcadas hechas o pegadas > 6 horas)
+        if (st === 'running') {
+            var yaHechaLocal = Boolean(ideaLocal && (ideaLocal.hecha || ideaLocal.completadaPorAutoPC || ideaLocal.autopcStatus === 'done'));
+            var muyVieja = (tsUpdated > 0 && (now - tsUpdated) > ZOMBI_MAX_AGE_MS && key !== activeSrcTel);
+            if (yaHechaLocal || muyVieja) {
+                st = 'done';
+                docRemoto.status = 'done';
+                if (!_ZOMBI_CLEANED_IDS[key]) {
+                    _ZOMBI_CLEANED_IDS[key] = true;
+                    if (window.MonarcaCloud && typeof window.MonarcaCloud.marcarSolicitudAutoPCLista === 'function') {
+                        window.MonarcaCloud.marcarSolicitudAutoPCLista(key).catch(function() {});
+                    }
+                }
+            }
+        }
         var resumenAg = String(docRemoto.resumenAntigravity || (ideaLocal && ideaLocal.resumenAntigravity) || '').trim();
         var archivosAg = Array.isArray(docRemoto.resumenArchivos) && docRemoto.resumenArchivos.length > 0
             ? docRemoto.resumenArchivos
@@ -5414,6 +5434,41 @@ if (typeof window !== 'undefined') {
     window.procesarEventoMqttAutoPC = procesarEventoMqttAutoPC;
     window.obtenerEstadoTelemetryAutoPC = obtenerEstadoTelemetryAutoPC;
     window.obtenerResumenMonitoreoAutoPC = obtenerResumenMonitoreoAutoPC;
+
+window.limpiarSolicitudesPegadasAutoPC = async function() {
+    var tel = (typeof _obtenerTelemetriaAutoPC === 'function') ? _obtenerTelemetriaAutoPC() : null;
+    var activeId = String((tel && tel.activeSourceId) || '').trim();
+    var limpiadas = 0;
+    var ids = Object.keys(AUTOPC_SOLICITUDES_MAP || {});
+    for (var i = 0; i < ids.length; i++) {
+        var key = ids[i];
+        var d = AUTOPC_SOLICITUDES_MAP[key];
+        if (!d) continue;
+        var st = String(d.status || '').toLowerCase();
+        if (st === 'running' && key !== activeId) {
+            d.status = 'done';
+            limpiadas++;
+            if (window.MonarcaCloud && typeof window.MonarcaCloud.marcarSolicitudAutoPCLista === 'function') {
+                try { await window.MonarcaCloud.marcarSolicitudAutoPCLista(key); } catch (e) {}
+            }
+        }
+    }
+    var ideas = (APP_STATE && Array.isArray(APP_STATE.ideas)) ? APP_STATE.ideas : [];
+    ideas.forEach(function(it) {
+        if (!it || !it.id) return;
+        if (String(it.autopcStatus || '').toLowerCase() === 'running' && String(it.id) !== activeId) {
+            it.autopcStatus = 'done';
+            it.hecha = true;
+            it.completadaPorAutoPC = true;
+            limpiadas++;
+        }
+    });
+    if (typeof MonarcaDB !== 'undefined' && typeof APP_STATE !== 'undefined') MonarcaDB.save(APP_STATE);
+    if (typeof window.actualizarTarjetaMonitorAutoPCPerfil === 'function') window.actualizarTarjetaMonitorAutoPCPerfil();
+    if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca(limpiadas > 0 ? ('🧹 ' + limpiadas + ' solicitud(es) pegadas limpiadas de la cola') : '✓ No hay solicitudes pegadas en la cola', '🧹');
+    }
+};
     window.obtenerPlanPendienteAutoPC = obtenerPlanPendienteAutoPC;
     window.enviarDecisionPlanDesdePerfil = enviarDecisionPlanDesdePerfil;
     window.reintentarDecisionPlanDesdePerfil = reintentarDecisionPlanDesdePerfil;

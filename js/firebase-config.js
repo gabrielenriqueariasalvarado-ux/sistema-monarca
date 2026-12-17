@@ -1768,6 +1768,13 @@ window.MonarcaCloud = {
         return true;
     },
 
+    marcarSolicitudAutoPCLista: async function(ideaId) {
+        if (!db || !ideaId) return false;
+        var refSolicitud = doc(db, FIRESTORE_COL_AUTOPC, String(ideaId));
+        await setDoc(refSolicitud, { status: 'done', updatedAt: Date.now() }, { merge: true });
+        return true;
+    },
+
     /**
      * Persiste en Firestore el nuevo orden de solicitudes pendientes (1-based)
      * para sincronizar Emily <-> Auto-PC incluso cuando MQTT/LAN no esta conectado.
