@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v12.57)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v12.58)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.57
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.58
             Esta versión nativa incluye:
+            - **Rediseño Onyx OLED Executive de Detalle de Rutina en vivo (v12.58)**:
+              - Contenedor obsidiana OLED, botones de navegación/edición/calentamiento con íconos SVG Onyx y selector de descanso (`30s–3m`) en contraste blanco puro.
+              - Cronómetro de sesión tabular con pulso verde quirúrgico, barra de progreso blanca y telemetría de fatiga muscular limpia sin emojis.
             - **Rediseño Onyx OLED Executive de Finanzas (v12.57)**:
               - Estética Fintech OLED monocromática en cabecera, selector de mes/tasas, Saldo Real, 4 pestañas (`Resumen | Movimientos | Planificación | Tarjetas`) y barra de período.
               - Cero emojis comunes (100% íconos SVG Onyx), selectores de gráfico y cortes en blanco puro, y color quirúrgico reservado únicamente a ingresos, gastos, déficit y deuda activa.

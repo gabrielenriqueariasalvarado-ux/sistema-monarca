@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.57">
+    <link rel="stylesheet" href="style.css?v=12.58">
 </head>
 <body>
 
@@ -1333,42 +1333,46 @@
         </div>
     </div>
 
-    <!-- VISTA: DETALLE DE RUTINA DINÁMICA (DISEÑO MINIMALISTA & SERIO) -->
+    <!-- VISTA: DETALLE DE RUTINA DINÁMICA (ONYX OLED EXECUTIVE v12.58) -->
     <div id="vista-detalle-rutina-dinamica" class="tab-content">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-            <button class="btn-back-system" style="margin-bottom: 0;" onclick="if (typeof intentarSalirDeRutinaActiva === 'function') { intentarSalirDeRutinaActiva('vista-ejercicios'); } else { if (typeof limpiarTodosLosTimersSeries === 'function') limpiarTodosLosTimersSeries(); cambiarVista('vista-ejercicios'); }">
-                <span style="font-size: 16px;">◀</span> VOLVER A EJERCICIOS
+        <div class="onyx-rutina-topbar">
+            <button class="btn-back-system onyx-back-pill" style="margin-bottom: 0;" onclick="if (typeof intentarSalirDeRutinaActiva === 'function') { intentarSalirDeRutinaActiva('vista-ejercicios'); } else { if (typeof limpiarTodosLosTimersSeries === 'function') limpiarTodosLosTimersSeries(); cambiarVista('vista-ejercicios'); }">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span>VOLVER A EJERCICIOS</span>
             </button>
-            <button type="button" class="btn-subfiltro-ej" onclick="if (RUTINA_ACTIVA && RUTINA_ACTIVA.rutina) abrirModalEditarRutina(RUTINA_ACTIVA.rutina.id || RUTINA_ACTIVA.idx);" style="padding: 7px 14px; font-size: 12.5px; font-weight: 700; color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.1);" title="Editar configuración de esta rutina">
-                ✏️ Editar Rutina
+            <button type="button" class="btn-subfiltro-ej onyx-rutina-edit-btn" onclick="if (RUTINA_ACTIVA && RUTINA_ACTIVA.rutina) abrirModalEditarRutina(RUTINA_ACTIVA.rutina.id || RUTINA_ACTIVA.idx);" title="Editar configuración de esta rutina">
+                <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                <span>Editar Rutina</span>
             </button>
         </div>
-        <div class="card">
+        <div class="card onyx-rutina-shell">
             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                <h2 id="detalle-rutina-titulo" style="margin: 0; font-size: 18px; color: #f8fafc; font-weight: 800;">Cargando rutina...</h2>
+                <h2 id="detalle-rutina-titulo" style="margin: 0; font-size: 19px; color: #ffffff; font-weight: 800; letter-spacing: -0.025em;">Cargando rutina...</h2>
                 <span id="detalle-rutina-badge" class="quest-badge-rank">SESIÓN ACTIVA</span>
             </div>
-            <p style="color: #6b7280; font-size: 12.5px; margin-bottom: 14px;">Marca cada casilla al completar tu serie o toca un ejercicio para consultar su técnica detallada.</p>
+            <p style="color: #71717a; font-size: 12px; margin: 0 0 14px 0;">Marca cada casilla al completar tu serie o toca un ejercicio para consultar su técnica detallada.</p>
 
             <!-- BARRA DE ACTIVACIÓN & CALENTAMIENTO -->
             <div style="display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;">
-                <button type="button" class="btn-subfiltro-ej" onclick="iniciarCalentamientoAutomatico()" style="flex: 1; padding: 7px 12px; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 6px;">
-                    <span>⏱</span> Iniciar Calentamiento Guiado
+                <button type="button" class="btn-subfiltro-ej onyx-rutina-warmup-btn" onclick="iniciarCalentamientoAutomatico()">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+                    <span>Iniciar Calentamiento Guiado</span>
                 </button>
-                <button type="button" class="btn-subfiltro-ej" onclick="abrirGestorCalentamiento()" style="padding: 7px 12px; font-size: 12px;" title="Editar calentamiento">
-                    <span>⚙</span> Configurar
+                <button type="button" class="btn-subfiltro-ej onyx-rutina-cfg-btn" onclick="abrirGestorCalentamiento()" title="Editar calentamiento">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    <span>Configurar</span>
                 </button>
             </div>
 
-            <!-- PLAYLIST DE RUTINA (SIN BOTONES REDUNDANTES DEL REPRODUCTOR) -->
+            <!-- PLAYLIST DE RUTINA -->
             <div id="rutina-musica-live-bar" class="rutina-musica-live-bar">
                 <div class="rutina-musica-live-left">
                     <span id="rutina-musica-live-icon" class="rutina-musica-live-icon" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
                     </span>
                     <div class="rutina-musica-live-copy">
                         <div class="rutina-musica-eyebrow-row">
-                            <span id="rutina-musica-live-status" class="rutina-musica-status-badge">○ Lista</span>
+                            <span id="rutina-musica-live-status" class="rutina-musica-status-badge">Lista</span>
                             <span class="rutina-musica-eyebrow-txt">Playlist por defecto en rutinas</span>
                         </div>
                         <div id="rutina-musica-live-playlist" class="rutina-musica-live-playlist-title">
@@ -1378,20 +1382,20 @@
                 </div>
                 <div class="rutina-musica-live-actions">
                     <select id="select-playlist-rutina-activa" class="finanzas-input-clean rutina-playlist-select-compact" onchange="alCambiarPlaylistEnRutinaActiva(this.value)" title="Cambiar playlist y guardarla por defecto">
-                        <option value="">🔇 Sin música</option>
+                        <option value="">Sin música</option>
                     </select>
                 </div>
             </div>
 
-            <!-- ASISTENTE DE GIMNASIO: PREFERENCIA DE DESCANSO (EL CONTADOR EMERGE ENTRE SERIES) -->
-            <div class="gym-assistant-card gym-assistant-card--compact" style="background: #111827; color: #ffffff; border-radius: 12px; padding: 10px 13px; margin-bottom: 14px;">
+            <!-- ASISTENTE DE GIMNASIO: PREFERENCIA DE DESCANSO -->
+            <div class="gym-assistant-card gym-assistant-card--compact onyx-rutina-subcard">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                     <div style="display: flex; flex-direction: column; gap: 2px;">
                         <div style="display: flex; align-items: center; gap: 6px;">
-                            <span style="font-size: 13.5px;">⏱</span>
-                            <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;">Descanso Entre Series</span>
+                            <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>
+                            <span style="font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff;">Descanso Entre Series</span>
                         </div>
-                        <span style="font-size: 10.5px; color: #94a3b8;">Aparecerá automáticamente entre cada serie al marcarla hecha</span>
+                        <span style="font-size: 10.5px; color: #71717a;">Aparecerá automáticamente entre cada serie al marcarla hecha</span>
                     </div>
                     <div style="display: flex; gap: 5px; flex-wrap: wrap;">
                         <button type="button" class="btn-rest-quick" id="btn-rest-30" onclick="seleccionarTiempoDescanso(30)">30s</button>
@@ -1403,7 +1407,7 @@
                 </div>
             </div>
 
-            <!-- CRONÓMETRO TOTAL DE DURACIÓN DE RUTINA & TENDENCIA (v11.25) -->
+            <!-- CRONÓMETRO TOTAL DE DURACIÓN DE RUTINA & TENDENCIA -->
             <div id="panel-cronometro-rutina-sesion" class="rutina-duracion-hud" role="region" aria-label="Cronómetro de duración total de la rutina">
                 <div class="rutina-duracion-top">
                     <div class="rutina-duracion-left">
@@ -1419,26 +1423,26 @@
                     </div>
                     <div class="rutina-duracion-actions">
                         <button type="button" id="btn-rutina-crono-toggle" class="btn-rutina-crono" onclick="togglePausaCronometroRutina()" title="Pausar o reanudar cronómetro">
-                            ⏸ Pausar
+                            Pausar
                         </button>
-                        <button type="button" id="btn-rutina-crono-reset" class="btn-rutina-crono is-subtle" onclick="reiniciarCronometroRutina()" title="Reiniciar cronómetro a 00:00">
-                            ↺
+                        <button type="button" id="btn-rutina-crono-reset" class="btn-rutina-crono is-subtle" onclick="reiniciarCronometroRutina()" title="Reiniciar cronómetro a 00:00" aria-label="Reiniciar cronómetro">
+                            <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
                         </button>
                     </div>
                 </div>
 
                 <div id="rutina-duracion-pace-row" class="rutina-duracion-pace-row">
                     <span id="rutina-duracion-pace-badge" class="rutina-duracion-pace-badge is-baseline">
-                        ⏱️ Primera medición · Se guardará como referencia base al finalizar
+                        Primera medición · Se guardará como referencia base al finalizar
                     </span>
                 </div>
 
                 <div id="rutina-duracion-refs-row" class="rutina-duracion-refs-row" style="display: none;">
                     <span class="rutina-duracion-ref-chip" id="rutina-duracion-ref-ultima">Última: --:--</span>
-                    <span class="rutina-duracion-ref-chip is-best" id="rutina-duracion-ref-mejor">🏆 Mejor: --:--</span>
+                    <span class="rutina-duracion-ref-chip is-best" id="rutina-duracion-ref-mejor">Mejor: --:--</span>
                     <span class="rutina-duracion-ref-chip" id="rutina-duracion-ref-promedio">Prom: --:--</span>
                     <button type="button" id="btn-rutina-duracion-hist-toggle" class="btn-rutina-duracion-hist" onclick="toggleHistorialDuracionRutina()">
-                        📊 Registros (0) ▾
+                        Registros (0) ▾
                     </button>
                 </div>
 
@@ -1448,27 +1452,26 @@
             <!-- Barra de Progreso en Vivo -->
             <div id="progreso-rutina-dinamica-cont" class="routine-progress-container" style="display: none; margin-bottom: 14px;">
                 <div class="routine-progress-info">
-                    <span style="font-weight: 700; color: #f8fafc; font-size: 12px; text-transform: uppercase;">PROGRESO DE LA SESIÓN</span>
-                    <strong id="progreso-texto-rutina-dinamica">0 / 0 (0%)</strong>
+                    <span style="font-weight: 700; color: #ffffff; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em;">PROGRESO DE LA SESIÓN</span>
+                    <strong id="progreso-texto-rutina-dinamica" style="color: #ffffff; font-variant-numeric: tabular-nums;">0 / 0 (0%)</strong>
                 </div>
                 <div class="timer-bar-bg" style="margin-top: 0;">
                     <div id="progreso-barra-rutina-dinamica" class="timer-bar-fill" style="width: 0%;"></div>
                 </div>
             </div>
 
-            <!-- Lista de ejercicios: Solo muestra casillas de verificación directas -->
-            <!-- MONITOR DE FATIGA MUSCULAR & IMPACTO EN TIEMPO REAL (CHART.JS v10.9) -->
+            <!-- MONITOR DE FATIGA MUSCULAR & IMPACTO EN TIEMPO REAL -->
             <div id="panel-grafica-rutina-cont" class="card-hud-grafica-rutina" style="margin-bottom: 14px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 15px;">📊</span>
-                        <span style="font-size: 12px; font-weight: 800; color: #f8fafc; text-transform: uppercase; letter-spacing: 0.5px;">Fatiga Muscular & Carga</span>
+                    <div style="display: flex; align-items: center; gap: 7px;">
+                        <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                        <span style="font-size: 11.5px; font-weight: 800; color: #ffffff; text-transform: uppercase; letter-spacing: 0.08em;">Fatiga Muscular &amp; Carga</span>
                     </div>
                     <div style="display: flex; gap: 6px; font-size: 11px; flex-wrap: wrap; align-items: center;">
                         <span class="badge-stat-pill" id="hud-rutina-volumen">Volumen: 0 kg</span>
                         <span class="badge-stat-pill" id="hud-rutina-series-count">Series: 0/0</span>
-                        <span class="badge-stat-pill" id="hud-rutina-fatiga-media" style="color: #38bdf8;">Fatiga: 0%</span>
-                        <button type="button" id="btn-toggle-telemetria-rutina" onclick="toggleTelemetriaRutinaSesion()" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); color: #94a3b8; border-radius: 6px; padding: 3px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer;">
+                        <span class="badge-stat-pill" id="hud-rutina-fatiga-media">Fatiga: 0%</span>
+                        <button type="button" id="btn-toggle-telemetria-rutina" class="onyx-rutina-toggle-btn" onclick="toggleTelemetriaRutinaSesion()">
                             ▲ Ocultar
                         </button>
                     </div>
@@ -1478,21 +1481,21 @@
                 </div>
             </div>
 
-            <!-- Lista de ejercicios: Solo muestra casillas de verificación directas -->
+            <!-- Lista de ejercicios -->
             <div id="contenedor-detalle-rutina-dinamica">
                 <!-- Los ejercicios se renderizan aquí -->
             </div>
 
-            <button id="btn-registrar-rutina-dinamica" class="btn-system" disabled
+            <button id="btn-registrar-rutina-dinamica" class="btn-system onyx-rutina-finish-btn" disabled
                 style="width: 100%; padding: 13px; margin-top: 14px; display: none;"
                 onclick="ejecutarRutinaDinamica()">
                 Completar y Registrar Rutina
             </button>
 
-            <!-- PENITENCIA EXP POR SERIES NO REALIZADAS (v11.08) -->
+            <!-- PENITENCIA EXP POR SERIES NO REALIZADAS -->
             <div id="panel-penitencia-rutina-incompleta" class="rutina-penitencia-live-panel" style="display: none;">
                 <div class="rutina-penitencia-live-top">
-                    <span id="penitencia-rutina-badge-live" class="rutina-penitencia-badge">💀 PENITENCIA · -20 EXP / SERIE</span>
+                    <span id="penitencia-rutina-badge-live" class="rutina-penitencia-badge">PENITENCIA · -20 EXP / SERIE</span>
                     <span id="penitencia-rutina-total-live" class="rutina-penitencia-formula">-0 EXP</span>
                 </div>
                 <div id="penitencia-rutina-detalle-live" class="rutina-penitencia-detalle">
@@ -9760,38 +9763,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.57"></script>
-    <script src="js/permisos.js?v=12.57"></script>
-    <script src="js/perfil.js?v=12.57"></script>
-    <script src="js/puente-archivos.js?v=12.57"></script>
-    <script src="js/progresion.js?v=12.57"></script>
-    <script src="js/estado-personal.js?v=12.57"></script>
-    <script src="js/finanzas.js?v=12.57"></script>
-    <script src="js/ideas.js?v=12.57"></script>
-    <script src="js/estudio.js?v=12.57"></script>
-    <script src="js/conocimiento-pro.js?v=12.57"></script>
-    <script src="js/mqtt-autopc.js?v=12.57"></script>
-    <script src="js/dinamicas.js?v=12.57"></script>
-    <script src="js/helados.js?v=12.57"></script>
-    <script src="js/trading.js?v=12.57"></script>
-    <script src="js/calendario.js?v=12.57"></script>
-    <script src="js/inventario.js?v=12.57"></script>
-    <script src="js/reproductor.js?v=12.57"></script>
-    <script src="js/reproductor-pro.js?v=12.57"></script>
-    <script src="js/ia-monarca-tools.js?v=12.57"></script>
-    <script src="js/ia.js?v=12.57"></script>
-    <script src="js/consejeros.js?v=12.57"></script>
-    <script src="js/planes.js?v=12.57"></script>
-    <script src="js/jarvis-voz.js?v=12.57"></script>
+    <script src="js/core.js?v=12.58"></script>
+    <script src="js/permisos.js?v=12.58"></script>
+    <script src="js/perfil.js?v=12.58"></script>
+    <script src="js/puente-archivos.js?v=12.58"></script>
+    <script src="js/progresion.js?v=12.58"></script>
+    <script src="js/estado-personal.js?v=12.58"></script>
+    <script src="js/finanzas.js?v=12.58"></script>
+    <script src="js/ideas.js?v=12.58"></script>
+    <script src="js/estudio.js?v=12.58"></script>
+    <script src="js/conocimiento-pro.js?v=12.58"></script>
+    <script src="js/mqtt-autopc.js?v=12.58"></script>
+    <script src="js/dinamicas.js?v=12.58"></script>
+    <script src="js/helados.js?v=12.58"></script>
+    <script src="js/trading.js?v=12.58"></script>
+    <script src="js/calendario.js?v=12.58"></script>
+    <script src="js/inventario.js?v=12.58"></script>
+    <script src="js/reproductor.js?v=12.58"></script>
+    <script src="js/reproductor-pro.js?v=12.58"></script>
+    <script src="js/ia-monarca-tools.js?v=12.58"></script>
+    <script src="js/ia.js?v=12.58"></script>
+    <script src="js/consejeros.js?v=12.58"></script>
+    <script src="js/planes.js?v=12.58"></script>
+    <script src="js/jarvis-voz.js?v=12.58"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.57"></script>
+    <script type="module" src="js/firebase-config.js?v=12.58"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.57')
+                navigator.serviceWorker.register('sw.js?v=12.58')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
