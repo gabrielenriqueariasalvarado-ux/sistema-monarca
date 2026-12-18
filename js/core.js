@@ -2993,7 +2993,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.51';
+var MONARCA_APP_VERSION = '12.52';
 var MONARCA_APP_VERSION_FECHA = '2026-12-17';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
@@ -4391,35 +4391,64 @@ window.eliminarRecordatorioDesdeCentro = eliminarRecordatorioDesdeCentro;
 window.limpiarBandejaNotificacionesTotal = limpiarBandejaNotificacionesTotal;
 window.abrirNuevoRecordatorioDesdeCentro = abrirNuevoRecordatorioDesdeCentro;
 
+function _limpiarEmojisNotifOnyx(txt) {
+    return String(txt || '')
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+}
+
+function _obtenerIconoOnyxAlerta(a) {
+    var id = String((a && a.id) || '').toLowerCase();
+    var badge = String((a && a.badge) || '').toLowerCase();
+    var titulo = String((a && a.titulo) || '').toLowerCase();
+    if (id.indexOf('autopc') !== -1 || badge.indexOf('auto-pc') !== -1) {
+        return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>';
+    }
+    if (id.indexOf('sueno') !== -1 || titulo.indexOf('dormir') !== -1 || titulo.indexOf('sueño') !== -1) {
+        return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+    }
+    if (id.indexOf('fin') !== -1 || badge.indexOf('pago') !== -1 || badge.indexOf('cobro') !== -1 || badge.indexOf('finanza') !== -1) {
+        return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>';
+    }
+    if (id.indexOf('cal') !== -1 || badge.indexOf('agenda') !== -1 || badge.indexOf('hora') !== -1) {
+        return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
+    }
+    return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>';
+}
+
 function renderizarCentroNotificaciones() {
     var cont = document.getElementById('contenedor-alertas-notificaciones');
     var txtResumen = document.getElementById('texto-resumen-alertas');
     var btnLimpiarTotal = document.getElementById('btn-limpiar-bandeja-total');
     var badgeCamp = document.getElementById('badge-notif-campana-rec');
+    var btnCamp = document.getElementById('btn-notif-campana-rec');
     var cBan = document.getElementById('count-tab-notif-bandeja');
     var cRec = document.getElementById('count-tab-notif-recordatorios');
     var tBan = document.getElementById('tab-centro-notif-bandeja');
     var tRec = document.getElementById('tab-centro-notif-recordatorios');
     if (!cont) return;
 
+    var icoClock = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>';
+    var icoCheck = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    var icoTrash = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>';
+    var icoPlay = '<svg class="onyx-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+    var icoPause = '<svg class="onyx-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+    var icoMute = '<svg class="onyx-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
+    var icoBellLg = '<svg class="onyx-ico" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>';
+    var icoCheckLg = '<svg class="onyx-ico" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>';
+
     var alertas = obtenerAlertasSistemaMonarca();
     var recsPend = obtenerRecordatoriosPendientesMonarca();
 
     if (badgeCamp) badgeCamp.textContent = String(recsPend.length);
+    if (btnCamp) btnCamp.classList.toggle('has-pending', recsPend.length > 0);
     if (cBan) cBan.textContent = String(alertas.length);
     if (cRec) cRec.textContent = String(recsPend.length);
 
     var esRecTab = TAB_CENTRO_NOTIFS_ACTIVO === 'recordatorios';
-    if (tBan) {
-        tBan.style.borderColor = !esRecTab ? 'rgba(56,189,248,0.55)' : 'rgba(148,163,184,0.2)';
-        tBan.style.background = !esRecTab ? 'rgba(56,189,248,0.18)' : 'rgba(15,23,42,0.7)';
-        tBan.style.color = !esRecTab ? '#e0f2fe' : '#94a3b8';
-    }
-    if (tRec) {
-        tRec.style.borderColor = esRecTab ? 'rgba(245,158,11,0.55)' : 'rgba(148,163,184,0.2)';
-        tRec.style.background = esRecTab ? 'rgba(245,158,11,0.18)' : 'rgba(15,23,42,0.7)';
-        tRec.style.color = esRecTab ? '#fef3c7' : '#94a3b8';
-    }
+    if (tBan) tBan.classList.toggle('is-active', !esRecTab);
+    if (tRec) tRec.classList.toggle('is-active', esRecTab);
     if (btnLimpiarTotal) {
         btnLimpiarTotal.style.display = (!esRecTab && alertas.length > 0) ? 'inline-flex' : 'none';
     }
@@ -4429,35 +4458,35 @@ function renderizarCentroNotificaciones() {
             txtResumen.textContent = recsPend.length + (recsPend.length === 1 ? ' recordatorio pendiente · aviso c/1h' : ' recordatorios pendientes · aviso c/1h');
         }
         var nowMs = Date.now();
-        var recHtml = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">' +
-            '<span style="font-size:11px; color:#94a3b8;">Los recordatorios vencidos te avisan cada <strong>1 hora</strong> hasta completarlos.</span>' +
-            '<button type="button" onclick="abrirNuevoRecordatorioDesdeCentro()" style="padding:5px 10px; border-radius:8px; border:1px solid rgba(56,189,248,0.4); background:rgba(56,189,248,0.16); color:#e0f2fe; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">+ Nuevo</button>' +
+        var recHtml = '<div class="onyx-notif-rec-topbar">' +
+            '<span class="onyx-notif-rec-hint">Los recordatorios vencidos te avisan cada <strong>1 hora</strong> hasta completarlos.</span>' +
+            '<button type="button" class="onyx-notif-new-btn" onclick="abrirNuevoRecordatorioDesdeCentro()">+ Nuevo</button>' +
         '</div>';
 
         if (recsPend.length === 0) {
-            recHtml += '<div style="text-align:center; padding:28px 16px; color:#94a3b8;">' +
-                '<div style="font-size:32px; margin-bottom:8px;">🔔</div>' +
-                '<div style="font-weight:700; font-size:14px; color:#f8fafc; margin-bottom:4px;">Sin recordatorios pendientes</div>' +
-                '<div style="font-size:12px;">Todo lo que programes con alarma aparecerá aquí.</div>' +
+            recHtml += '<div class="onyx-notif-empty">' +
+                '<div class="onyx-notif-empty-ico">' + icoBellLg + '</div>' +
+                '<div class="onyx-notif-empty-title">Sin recordatorios pendientes</div>' +
+                '<div class="onyx-notif-empty-sub">Todo lo que programes con alarma aparecerá aquí.</div>' +
             '</div>';
         } else {
             recsPend.forEach(function(r) {
                 var targetMs = (typeof obtenerFechaHoraMs === 'function' && r.fecha && r.hora) ? obtenerFechaHoraMs(r.fecha, r.hora) : NaN;
                 var vencido = !isNaN(targetMs) && nowMs >= targetMs;
                 var pospuesto = r.pospuestoHasta && r.pospuestoHasta > nowMs;
-                var badgeTxt = pospuesto ? '⏰ Pospuesto' : (vencido ? '🔴 EN HORA · AVISO c/1h' : '📅 Programado');
-                var borderCol = vencido ? '#ef4444' : '#f59e0b';
-                recHtml += '<div style="background:rgba(255,255,255,0.035); border:1px solid rgba(255,255,255,0.09); border-left:3px solid ' + borderCol + '; border-radius:12px; padding:11px 13px; display:flex; flex-direction:column; gap:7px;">' +
-                    '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">' +
-                        '<span style="font-size:11px; font-weight:700; color:#cbd5e1;">🕒 ' + monarcaEscHtml(r.hora || '--:--') + ' · ' + monarcaEscHtml(r.fecha || '') + '</span>' +
-                        '<span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; background:' + (vencido ? 'rgba(239,68,68,0.18)' : 'rgba(245,158,11,0.16)') + '; color:' + (vencido ? '#fca5a5' : '#fde68a') + ';">' + badgeTxt + '</span>' +
+                var badgeTxt = pospuesto ? 'Pospuesto' : (vencido ? 'EN HORA · c/1h' : 'Programado');
+                var estadoCls = vencido ? 'is-overdue' : (pospuesto ? 'is-snoozed' : 'is-scheduled');
+                recHtml += '<div class="onyx-notif-card ' + estadoCls + '">' +
+                    '<div class="onyx-notif-card-top">' +
+                        '<span class="onyx-notif-card-time">' + icoClock + '<span>' + monarcaEscHtml(r.hora || '--:--') + ' · ' + monarcaEscHtml(r.fecha || '') + '</span></span>' +
+                        '<span class="onyx-notif-status-pill ' + estadoCls + '">' + (vencido ? '<span class="onyx-notif-dot"></span>' : '') + badgeTxt + '</span>' +
                     '</div>' +
-                    '<div style="font-size:13.5px; font-weight:800; color:#f8fafc;">' + monarcaEscHtml(r.titulo || 'Recordatorio') + '</div>' +
-                    (r.descripcion ? '<div style="font-size:11.5px; color:#94a3b8;">' + monarcaEscHtml(r.descripcion) + '</div>' : '') +
-                    '<div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">' +
-                        '<button type="button" onclick="completarRecordatorioDesdeCentro(\'' + monarcaEscHtml(r.id) + '\')" style="padding:6px 11px; border-radius:8px; border:1px solid rgba(16,185,129,0.45); background:rgba(16,185,129,0.18); color:#6ee7b7; font-size:11.5px; font-weight:800; cursor:pointer;">✓ Completar</button>' +
-                        '<button type="button" onclick="posponerRecordatorioUnaHoraDesdeCentro(\'' + monarcaEscHtml(r.id) + '\')" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(245,158,11,0.38); background:rgba(245,158,11,0.12); color:#fcd34d; font-size:11.5px; font-weight:700; cursor:pointer;">⏰ +1h</button>' +
-                        '<button type="button" onclick="eliminarRecordatorioDesdeCentro(\'' + monarcaEscHtml(r.id) + '\')" style="padding:6px 9px; border-radius:8px; border:1px solid rgba(239,68,68,0.35); background:rgba(239,68,68,0.12); color:#fca5a5; font-size:11.5px; font-weight:700; cursor:pointer;" title="Eliminar">🗑️</button>' +
+                    '<div class="onyx-notif-card-title">' + monarcaEscHtml(_limpiarEmojisNotifOnyx(r.titulo || 'Recordatorio')) + '</div>' +
+                    (r.descripcion ? '<div class="onyx-notif-card-desc">' + monarcaEscHtml(_limpiarEmojisNotifOnyx(r.descripcion)) + '</div>' : '') +
+                    '<div class="onyx-notif-card-actions">' +
+                        '<button type="button" class="onyx-notif-act-btn is-primary" onclick="completarRecordatorioDesdeCentro(\'' + monarcaEscHtml(r.id) + '\')">' + icoCheck + '<span>Completar</span></button>' +
+                        '<button type="button" class="onyx-notif-act-btn" onclick="posponerRecordatorioUnaHoraDesdeCentro(\'' + monarcaEscHtml(r.id) + '\')">' + icoClock + '<span>+1h</span></button>' +
+                        '<button type="button" class="onyx-notif-act-btn is-danger" onclick="eliminarRecordatorioDesdeCentro(\'' + monarcaEscHtml(r.id) + '\')" title="Eliminar" aria-label="Eliminar recordatorio">' + icoTrash + '</button>' +
                     '</div>' +
                 '</div>';
             });
@@ -4478,53 +4507,57 @@ function renderizarCentroNotificaciones() {
 
     var html = '';
     if (boomVacActivaNotif || tieneCalNotifs || (window.APP_STATE && APP_STATE.subappBoom)) {
-        html += '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding:10px 12px; margin-bottom:10px; border-radius:12px; background:' + (boomVacActivaNotif ? 'rgba(245,158,11,0.14)' : 'rgba(255,255,255,0.035)') + '; border:1px solid ' + (boomVacActivaNotif ? 'rgba(245,158,11,0.42)' : 'rgba(255,255,255,0.1)') + ';">' +
-            '<div style="font-size:11.5px; color:' + (boomVacActivaNotif ? '#fde68a' : '#cbd5e1') + '; font-weight:700;">' +
-                (boomVacActivaNotif ? '🏖️ Vacaciones Boom activas · Avisos y turnos pausados' : 'Control rápido de avisos y voz Boom') +
+        html += '<div class="onyx-notif-boom-bar' + (boomVacActivaNotif ? ' is-paused' : '') + '">' +
+            '<div class="onyx-notif-boom-txt">' +
+                (boomVacActivaNotif ? '<span class="onyx-notif-dot is-amber"></span><span>Vacaciones Boom activas · Avisos y turnos pausados</span>' : '<span>Control rápido de avisos y voz Boom</span>') +
             '</div>' +
-            '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
-                '<button type="button" onclick="if(typeof toggleVacacionesBoomCalendario===\'function\') toggleVacacionesBoomCalendario()" style="background:' + (boomVacActivaNotif ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)') + '; border:1px solid ' + (boomVacActivaNotif ? 'rgba(16,185,129,0.45)' : 'rgba(245,158,11,0.45)') + '; color:' + (boomVacActivaNotif ? '#6ee7b7' : '#fcd34d') + '; padding:5px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">' + (boomVacActivaNotif ? '▶️ Reanudar Boom' : '🏖️ Estoy de vacaciones') + '</button>' +
-                '<button type="button" onclick="if(typeof detenerVozYAlertasCalendario===\'function\') detenerVozYAlertasCalendario(true)" style="background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.38); color:#fca5a5; padding:5px 10px; border-radius:8px; font-size:11px; font-weight:700; cursor:pointer;">⏹️ Silenciar voz</button>' +
+            '<div class="onyx-notif-boom-btns">' +
+                '<button type="button" class="onyx-notif-act-btn' + (boomVacActivaNotif ? ' is-emerald' : '') + '" onclick="if(typeof toggleVacacionesBoomCalendario===\'function\') toggleVacacionesBoomCalendario()">' + (boomVacActivaNotif ? (icoPlay + '<span>Reanudar Boom</span>') : (icoPause + '<span>Vacaciones</span>')) + '</button>' +
+                '<button type="button" class="onyx-notif-act-btn is-danger" onclick="if(typeof detenerVozYAlertasCalendario===\'function\') detenerVozYAlertasCalendario(true)">' + icoMute + '<span>Silenciar voz</span></button>' +
             '</div>' +
         '</div>';
     }
 
     if (alertas.length === 0) {
-        html += '<div style="text-align: center; padding: 28px 16px; color: #94a3b8;">' +
-            '<div style="font-size: 32px; margin-bottom: 8px;">✨</div>' +
-            '<div style="font-weight: 700; font-size: 14px; color: #f8fafc; margin-bottom: 4px;">Todo al día</div>' +
-            '<div style="font-size: 12px;">No tienes recordatorios pendientes ni avisos activos.</div>' +
-            '</div>';
+        html += '<div class="onyx-notif-empty">' +
+            '<div class="onyx-notif-empty-ico">' + icoCheckLg + '</div>' +
+            '<div class="onyx-notif-empty-title">Todo al día</div>' +
+            '<div class="onyx-notif-empty-sub">No tienes recordatorios pendientes ni avisos activos.</div>' +
+        '</div>';
     } else {
         alertas.forEach(function(a) {
             var accionesHtml = '';
             if (Array.isArray(a.acciones) && a.acciones.length > 0) {
                 a.acciones.forEach(function(ac) {
                     var esPrimaria = ac.tipo === 'primary';
-                    var btnBg = esPrimaria ? 'rgba(16, 185, 129, 0.18)' : 'rgba(255,255,255,0.07)';
-                    var btnBorder = esPrimaria ? 'rgba(16, 185, 129, 0.45)' : 'rgba(255,255,255,0.12)';
-                    var btnColor = esPrimaria ? '#34d399' : '#f8fafc';
-                    accionesHtml += '<button onclick="' + ac.fn + '" style="background: ' + btnBg + '; border: 1px solid ' + btnBorder + '; color: ' + btnColor + '; padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; transition: all 0.2s;">' +
-                        monarcaEscHtml(ac.texto) +
+                    var txtLimpio = _limpiarEmojisNotifOnyx(ac.texto);
+                    accionesHtml += '<button type="button" class="onyx-notif-act-btn' + (esPrimaria ? ' is-primary' : '') + '" onclick="' + ac.fn + '">' +
+                        (esPrimaria ? icoCheck : '') + '<span>' + monarcaEscHtml(txtLimpio || ac.texto) + '</span>' +
                     '</button>';
                 });
             } else if (a.accionTexto && a.accionFn) {
-                accionesHtml = '<button onclick="' + a.accionFn + '" style="background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: #f8fafc; padding: 6px 12px; border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;">' +
-                    monarcaEscHtml(a.accionTexto) + ' →' +
+                accionesHtml = '<button type="button" class="onyx-notif-act-btn" onclick="' + a.accionFn + '">' +
+                    '<span>' + monarcaEscHtml(_limpiarEmojisNotifOnyx(a.accionTexto)) + ' →</span>' +
                 '</button>';
             }
 
-            html += '<div data-alerta-id="' + monarcaEscHtml(a.id) + '" style="background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.09); border-left: 3px solid ' + (a.color || '#f59e0b') + '; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;">' +
-                '<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">' +
-                    '<div style="display: flex; align-items: center; gap: 8px; min-width: 0;">' +
-                        '<span style="font-size: 16px;">' + (a.icono || '🔔') + '</span>' +
-                        '<span style="font-size: 13.5px; font-weight: 700; color: #f8fafc; word-break: break-word;">' + monarcaEscHtml(a.titulo) + '</span>' +
+            var accentColor = a.color || '#a1a1aa';
+            var metaLimpia = a.metaLinea ? _limpiarEmojisNotifOnyx(a.metaLinea) : '';
+            var descLimpia = a.descripcion ? _limpiarEmojisNotifOnyx(a.descripcion) : '';
+            var titLimpio = _limpiarEmojisNotifOnyx(a.titulo);
+            var badgeLimpio = _limpiarEmojisNotifOnyx(a.badge || 'Aviso');
+
+            html += '<div class="onyx-notif-card" data-alerta-id="' + monarcaEscHtml(a.id) + '" style="--notif-accent:' + monarcaEscHtml(accentColor) + ';">' +
+                '<div class="onyx-notif-card-head">' +
+                    '<div class="onyx-notif-card-head-left">' +
+                        '<span class="onyx-notif-card-ico">' + _obtenerIconoOnyxAlerta(a) + '</span>' +
+                        '<span class="onyx-notif-card-title">' + monarcaEscHtml(titLimpio || a.titulo) + '</span>' +
                     '</div>' +
-                    '<span style="font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; background: rgba(255,255,255,0.06); color: ' + (a.color || '#f59e0b') + '; white-space: nowrap;">' + monarcaEscHtml(a.badge || 'Aviso') + '</span>' +
+                    '<span class="onyx-notif-badge">' + monarcaEscHtml(badgeLimpio || 'Aviso') + '</span>' +
                 '</div>' +
-                (a.metaLinea ? '<div style="font-size: 11.5px; color: #cbd5e1; font-weight: 600;">' + monarcaEscHtml(a.metaLinea) + '</div>' : '') +
-                (a.descripcion ? '<p style="margin: 0; font-size: 11.5px; color: #94a3b8; line-height: 1.45;">' + monarcaEscHtml(a.descripcion) + '</p>' : '') +
-                '<div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 2px;">' + accionesHtml + '</div>' +
+                (metaLimpia ? '<div class="onyx-notif-card-meta">' + icoClock + '<span>' + monarcaEscHtml(metaLimpia) + '</span></div>' : '') +
+                (descLimpia ? '<p class="onyx-notif-card-desc">' + monarcaEscHtml(descLimpia) + '</p>' : '') +
+                (accionesHtml ? '<div class="onyx-notif-card-actions">' + accionesHtml + '</div>' : '') +
             '</div>';
         });
     }
@@ -4534,21 +4567,17 @@ function renderizarCentroNotificaciones() {
         try {
             var proximos = window.obtenerProximosRecordatoriosHoy() || [];
             if (proximos.length > 0) {
-                html += '<div style="margin-top: 8px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.1);">' +
-                    '<div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #94a3b8; margin-bottom: 8px;">Próximos hoy · Horario y Eventos (aviso 30 min antes)</div>';
+                html += '<div class="onyx-notif-upcoming">' +
+                    '<div class="onyx-notif-upcoming-lbl">Próximos hoy · Horario y Eventos (aviso 30 min antes)</div>';
                 proximos.forEach(function(p) {
-                    var ico = p.icono || '🔔';
                     var badgeAviso = p.etiquetaAviso || 'Pendiente';
                     var esAvisoPrevio = badgeAviso.indexOf('Aviso') !== -1;
-                    var badgeStyle = esAvisoPrevio
-                        ? 'font-size: 10px; font-weight: 700; color: #7dd3fc; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25); padding: 2px 7px; border-radius: 9999px; white-space: nowrap;'
-                        : 'font-size: 10px; color: #94a3b8; white-space: nowrap;';
-                    html += '<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); margin-bottom: 6px;">' +
-                        '<div style="min-width: 0; flex: 1;">' +
-                            '<div style="font-size: 12px; font-weight: 600; color: #e2e8f0; word-break: break-word;">' + ico + ' ' + monarcaEscHtml(p.hora || '--:--') + ' · ' + monarcaEscHtml(p.titulo) + '</div>' +
-                            (p.personaNombre ? '<div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">' + monarcaEscHtml(p.personaNombre) + '</div>' : '') +
+                    html += '<div class="onyx-notif-upcoming-row">' +
+                        '<div class="onyx-notif-upcoming-copy">' +
+                            '<div class="onyx-notif-upcoming-title">' + icoClock + '<span>' + monarcaEscHtml(p.hora || '--:--') + ' · ' + monarcaEscHtml(_limpiarEmojisNotifOnyx(p.titulo)) + '</span></div>' +
+                            (p.personaNombre ? '<div class="onyx-notif-upcoming-sub">' + monarcaEscHtml(p.personaNombre) + '</div>' : '') +
                         '</div>' +
-                        '<span style="' + badgeStyle + '">' + monarcaEscHtml(badgeAviso) + '</span>' +
+                        '<span class="onyx-notif-upcoming-pill' + (esAvisoPrevio ? ' is-soon' : '') + '">' + monarcaEscHtml(_limpiarEmojisNotifOnyx(badgeAviso)) + '</span>' +
                     '</div>';
                 });
                 html += '</div>';

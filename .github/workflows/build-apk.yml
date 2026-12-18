@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v12.51)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v12.52)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.51
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.52
             Esta versión nativa incluye:
+            - **Rediseño Onyx OLED Executive del Centro de Alertas (v12.52)**:
+              - Ventana obsidiana con scrollbar oscuro fino, pestañas segmentadas `Bandeja | Recordatorios` en blanco puro y cero emojis comunes (100% íconos SVG Onyx).
+              - Acentos quirúrgicos solo para recordatorios vencidos, alertas de estado y pausas activas, con acciones limpias en píldora.
             - **Rediseño Onyx OLED Executive de Captura Rápida (`+` · v12.51)**:
               - Ventana obsidiana con animación suave, pestañas segmentadas `Finanza | Idea | Recordatorio` en blanco puro y cero emojis comunes (100% íconos SVG Onyx).
               - Acentos quirúrgicos solo para Gasto/Ingreso y estado Automático/Asistido de Auto-PC, con botón principal en alto contraste blanco.

@@ -41158,3 +41158,631 @@ body {
 #modal-asistente-rapido .asistente-footer-submit:active {
     transform: scale(0.97);
 }
+
+/* ==========================================================================
+   v12.52: ONYX OLED EXECUTIVE — CENTRO DE ALERTAS (#modal-centro-notificaciones)
+   Ventana obsidiana, scroll oscuro fino, pestañas blancas y cero emojis
+   ========================================================================== */
+
+#modal-centro-notificaciones.onyx-notif-overlay {
+    background: rgba(0, 0, 0, 0.78) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+.onyx-notif-window {
+    max-width: 500px;
+    width: 93%;
+    max-height: 86vh;
+    max-height: 86dvh;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: linear-gradient(155deg, #131316 0%, #0a0a0c 68%, #08080a 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 28px 64px -12px rgba(0, 0, 0, 0.96);
+    animation: onyxModalIn 0.28s var(--onyx-ease) both;
+}
+
+.onyx-notif-header {
+    padding: 15px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.onyx-notif-title-group {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+}
+
+.onyx-notif-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.onyx-notif-title-text {
+    min-width: 0;
+}
+
+.onyx-notif-title {
+    margin: 0;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+}
+
+.onyx-notif-subtitle {
+    margin: 2px 0 0 0;
+    font-size: 11px;
+    color: #71717a;
+}
+
+.onyx-notif-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+}
+
+.onyx-notif-bell-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.045);
+    color: #a1a1aa;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.onyx-notif-bell-pill.has-pending {
+    border-color: rgba(245, 158, 11, 0.42);
+    background: rgba(245, 158, 11, 0.12);
+    color: #fcd34d;
+}
+
+.onyx-notif-bell-pill:hover {
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+.onyx-notif-close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #a1a1aa;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.onyx-notif-close-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+/* Segmented Tabs (Bandeja | Recordatorios) */
+.onyx-notif-tabs-wrap {
+    padding: 12px 16px 4px 16px;
+}
+
+.onyx-notif-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: #09090b;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.onyx-notif-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #71717a;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s var(--onyx-ease), color 0.2s var(--onyx-ease);
+}
+
+.onyx-notif-tab:hover:not(.is-active) {
+    color: #d4d4d8;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.onyx-notif-tab.is-active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16);
+}
+
+.onyx-notif-tab-count {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.onyx-notif-tab.is-active .onyx-notif-tab-count {
+    background: rgba(9, 9, 11, 0.12);
+    color: #09090b;
+}
+
+/* Lista con scrollbar oscuro fino */
+.onyx-notif-list {
+    padding: 12px 16px 14px 16px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 58vh;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.onyx-notif-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.onyx-notif-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.onyx-notif-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 9999px;
+}
+
+.onyx-notif-list::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+/* Banner Vacaciones Boom */
+.onyx-notif-boom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 11px 13px;
+    border-radius: 15px;
+    background: #0e0e11;
+    border: 1px solid rgba(255, 255, 255, 0.085);
+}
+
+.onyx-notif-boom-bar.is-paused {
+    border-color: rgba(245, 158, 11, 0.34);
+    box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+.onyx-notif-boom-txt {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #d4d4d8;
+}
+
+.onyx-notif-boom-bar.is-paused .onyx-notif-boom-txt {
+    color: #fde68a;
+}
+
+.onyx-notif-boom-btns {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.onyx-notif-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 8px currentColor;
+    flex-shrink: 0;
+}
+
+.onyx-notif-dot.is-amber {
+    background: #f59e0b;
+}
+
+/* Tarjetas de Notificación y Recordatorio */
+.onyx-notif-card {
+    background: linear-gradient(155deg, #121215 0%, #0b0b0d 100%);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 16px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: inset 3px 0 0 var(--notif-accent, rgba(255, 255, 255, 0.18));
+    transition: border-color 0.2s ease, transform 0.18s var(--onyx-ease);
+}
+
+.onyx-notif-card:hover {
+    border-color: rgba(255, 255, 255, 0.17);
+}
+
+.onyx-notif-card.is-overdue {
+    --notif-accent: #ef4444;
+    border-color: rgba(239, 68, 68, 0.28);
+}
+
+.onyx-notif-card.is-scheduled,
+.onyx-notif-card.is-snoozed {
+    --notif-accent: #f59e0b;
+}
+
+.onyx-notif-card-head,
+.onyx-notif-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.onyx-notif-card-head-left {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+}
+
+.onyx-notif-card-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #e4e4e7;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.onyx-notif-card-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.onyx-notif-card-time,
+.onyx-notif-card-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #a1a1aa;
+    font-variant-numeric: tabular-nums;
+}
+
+.onyx-notif-badge,
+.onyx-notif-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #d4d4d8;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.onyx-notif-status-pill.is-overdue {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+}
+
+.onyx-notif-status-pill.is-scheduled,
+.onyx-notif-status-pill.is-snoozed {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.32);
+    color: #fde68a;
+}
+
+.onyx-notif-card-desc {
+    margin: 0;
+    font-size: 11.5px;
+    color: #71717a;
+    line-height: 1.48;
+}
+
+.onyx-notif-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+}
+
+.onyx-notif-act-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.045);
+    color: #e4e4e7;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s var(--onyx-ease);
+}
+
+.onyx-notif-act-btn:hover {
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.onyx-notif-act-btn.is-primary {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+    font-weight: 700;
+}
+
+.onyx-notif-act-btn.is-primary:hover {
+    background: #e4e4e7;
+    border-color: #e4e4e7;
+    color: #09090b;
+}
+
+.onyx-notif-act-btn.is-emerald {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.36);
+    color: #6ee7b7;
+}
+
+.onyx-notif-act-btn.is-danger {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #fca5a5;
+}
+
+.onyx-notif-act-btn.is-danger:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fecaca;
+}
+
+/* Barra superior de Recordatorios + Estado Vacío + Próximos hoy */
+.onyx-notif-rec-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.onyx-notif-rec-hint {
+    font-size: 11px;
+    color: #71717a;
+}
+
+.onyx-notif-rec-hint strong {
+    color: #d4d4d8;
+}
+
+.onyx-notif-new-btn {
+    padding: 6px 12px;
+    border-radius: 9999px;
+    border: 1px solid #ffffff;
+    background: #ffffff;
+    color: #09090b;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.onyx-notif-new-btn:hover {
+    background: #e4e4e7;
+}
+
+.onyx-notif-empty {
+    text-align: center;
+    padding: 32px 16px;
+    color: #71717a;
+}
+
+.onyx-notif-empty-ico {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    margin: 0 auto 10px auto;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #a1a1aa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.onyx-notif-empty-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: #ffffff;
+    margin-bottom: 4px;
+}
+
+.onyx-notif-empty-sub {
+    font-size: 12px;
+}
+
+.onyx-notif-upcoming {
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.09);
+}
+
+.onyx-notif-upcoming-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #71717a;
+    margin-bottom: 8px;
+}
+
+.onyx-notif-upcoming-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.065);
+    margin-bottom: 6px;
+}
+
+.onyx-notif-upcoming-copy {
+    min-width: 0;
+    flex: 1;
+}
+
+.onyx-notif-upcoming-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #e4e4e7;
+    word-break: break-word;
+}
+
+.onyx-notif-upcoming-sub {
+    font-size: 11px;
+    color: #71717a;
+    margin-top: 2px;
+}
+
+.onyx-notif-upcoming-pill {
+    font-size: 10px;
+    font-weight: 600;
+    color: #71717a;
+    white-space: nowrap;
+}
+
+.onyx-notif-upcoming-pill.is-soon {
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 2px 8px;
+    border-radius: 9999px;
+}
+
+/* Footer del Centro de Alertas */
+.onyx-notif-footer {
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #0a0a0c;
+}
+
+.onyx-notif-summary {
+    font-size: 11px;
+    color: #71717a;
+}
+
+.onyx-notif-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.onyx-notif-clear-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 7px 12px;
+    background: rgba(239, 68, 68, 0.1);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.32);
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.onyx-notif-clear-btn:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fecaca;
+}
+
+.onyx-notif-close-footer {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 16px;
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: #ffffff !important;
+    border-radius: 9999px !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    cursor: pointer;
+}
+
+.onyx-notif-close-footer:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}

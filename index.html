@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.51">
+    <link rel="stylesheet" href="style.css?v=12.52">
 </head>
 <body>
 
@@ -9251,48 +9251,60 @@
         </div>
     </div>
 
-    <!-- MODAL CENTRO DE NOTIFICACIONES & ALERTAS -->
-    <div id="modal-centro-notificaciones" class="modal-overlay" style="display: none; z-index: 10000;" onclick="if(event.target === this) cerrarCentroNotificaciones()">
-        <div class="modal-card" style="max-width: 490px; width: 93%; max-height: 86vh; display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 20px; border: 1px solid rgba(255,255,255,0.12); background: #0f131f; box-shadow: 0 24px 60px rgba(0,0,0,0.85);">
-            <div style="padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; gap: 10px; background: rgba(255,255,255,0.02);">
-                <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
-                    <div style="width: 36px; height: 36px; border-radius: 11px; background: rgba(99, 102, 241, 0.16); border: 1px solid rgba(99, 102, 241, 0.32); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;">
-                        🔔
+    <!-- MODAL CENTRO DE NOTIFICACIONES & ALERTAS (ONYX OLED EXECUTIVE v12.52) -->
+    <div id="modal-centro-notificaciones" class="modal-overlay onyx-notif-overlay" style="display: none; z-index: 10000;" onclick="if(event.target === this) cerrarCentroNotificaciones()">
+        <div class="modal-card onyx-notif-window" role="dialog" aria-modal="true" aria-label="Centro de Alertas">
+            <div class="onyx-notif-header">
+                <div class="onyx-notif-title-group">
+                    <div class="onyx-notif-icon" aria-hidden="true">
+                        <svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
                     </div>
-                    <div style="min-width: 0;">
-                        <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc; letter-spacing: -0.2px;">Centro de Alertas</h3>
-                        <p style="margin: 0; font-size: 11px; color: #94a3b8;">Bandeja limpia + Recordatorios cada 1h</p>
+                    <div class="onyx-notif-title-text">
+                        <h3 class="onyx-notif-title">Centro de Alertas</h3>
+                        <p class="onyx-notif-subtitle">Bandeja limpia · Recordatorios cada 1h</p>
                     </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <button type="button" id="btn-notif-campana-rec" onclick="cambiarTabCentroNotificaciones('recordatorios')" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(245, 158, 11, 0.42); background: rgba(245, 158, 11, 0.14); color: #fde68a; font-size: 11.5px; font-weight: 800; cursor: pointer;" title="Ver todos tus recordatorios pendientes">
-                        🔔 <span id="badge-notif-campana-rec">0</span>
+                <div class="onyx-notif-header-actions">
+                    <button type="button" id="btn-notif-campana-rec" class="onyx-notif-bell-pill" onclick="cambiarTabCentroNotificaciones('recordatorios')" title="Ver todos tus recordatorios pendientes">
+                        <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                        <span id="badge-notif-campana-rec">0</span>
                     </button>
-                    <button onclick="cerrarCentroNotificaciones()" class="btn-icon" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: #cbd5e1; cursor: pointer;">✕</button>
+                    <button type="button" onclick="cerrarCentroNotificaciones()" class="btn-icon onyx-notif-close-btn" aria-label="Cerrar centro de alertas" title="Cerrar">
+                        <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
                 </div>
             </div>
 
-            <!-- Pestañas: Bandeja General vs Recordatorios Pendientes -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px 16px 0 16px; background: rgba(2,6,23,0.4);">
-                <button type="button" id="tab-centro-notif-bandeja" onclick="cambiarTabCentroNotificaciones('bandeja')" style="padding: 8px 6px; border-radius: 10px; border: 1px solid rgba(56,189,248,0.5); background: rgba(56,189,248,0.18); color: #e0f2fe; font-size: 12px; font-weight: 800; cursor: pointer;">
-                    📥 Bandeja (<span id="count-tab-notif-bandeja">0</span>)
-                </button>
-                <button type="button" id="tab-centro-notif-recordatorios" onclick="cambiarTabCentroNotificaciones('recordatorios')" style="padding: 8px 6px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.2); background: rgba(15,23,42,0.7); color: #94a3b8; font-size: 12px; font-weight: 800; cursor: pointer;">
-                    🔔 Recordatorios (<span id="count-tab-notif-recordatorios">0</span>)
-                </button>
+            <!-- Pestañas segmentadas: Bandeja vs Recordatorios -->
+            <div class="onyx-notif-tabs-wrap">
+                <div class="onyx-notif-tabs" role="tablist" aria-label="Secciones de notificaciones">
+                    <button type="button" id="tab-centro-notif-bandeja" class="onyx-notif-tab is-active" onclick="cambiarTabCentroNotificaciones('bandeja')">
+                        <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+                        <span>Bandeja</span>
+                        <span id="count-tab-notif-bandeja" class="onyx-notif-tab-count">0</span>
+                    </button>
+                    <button type="button" id="tab-centro-notif-recordatorios" class="onyx-notif-tab" onclick="cambiarTabCentroNotificaciones('recordatorios')">
+                        <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                        <span>Recordatorios</span>
+                        <span id="count-tab-notif-recordatorios" class="onyx-notif-tab-count">0</span>
+                    </button>
+                </div>
             </div>
-            
-            <div id="contenedor-alertas-notificaciones" style="padding: 14px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; max-height: 56vh;">
+
+            <div id="contenedor-alertas-notificaciones" class="onyx-notif-list">
                 <!-- Cargado dinámicamente -->
             </div>
 
-            <div style="padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; background: rgba(255,255,255,0.02);">
-                <span id="texto-resumen-alertas" style="font-size: 11px; color: #94a3b8;">Actualizado al momento</span>
-                <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
-                    <button id="btn-limpiar-bandeja-total" onclick="limpiarBandejaNotificacionesTotal()" style="display: none; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800; padding: 7px 11px; background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.42); border-radius: 8px; cursor: pointer;">🗑️ Limpiar bandeja</button>
-                    <button id="btn-okey-todas-notifs" onclick="confirmarTodasAlertasOkeySistema()" style="display: none;"></button>
-                    <button id="btn-limpiar-notifs-autopc" onclick="descartarTodasNotificacionesAutoPC()" style="display: none;"></button>
-                    <button onclick="cerrarCentroNotificaciones()" class="btn-system" style="font-size: 12px; padding: 7px 16px; background: #1e293b; color: #ffffff; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); cursor: pointer;">Cerrar</button>
+            <div class="onyx-notif-footer">
+                <span id="texto-resumen-alertas" class="onyx-notif-summary">Actualizado al momento</span>
+                <div class="onyx-notif-footer-actions">
+                    <button type="button" id="btn-limpiar-bandeja-total" class="onyx-notif-clear-btn" onclick="limpiarBandejaNotificacionesTotal()" style="display: none;">
+                        <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+                        <span>Limpiar bandeja</span>
+                    </button>
+                    <button type="button" id="btn-okey-todas-notifs" onclick="confirmarTodasAlertasOkeySistema()" style="display: none;"></button>
+                    <button type="button" id="btn-limpiar-notifs-autopc" onclick="descartarTodasNotificacionesAutoPC()" style="display: none;"></button>
+                    <button type="button" onclick="cerrarCentroNotificaciones()" class="btn-system onyx-notif-close-footer">Cerrar</button>
                 </div>
             </div>
         </div>
@@ -9708,38 +9720,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.51"></script>
-    <script src="js/permisos.js?v=12.51"></script>
-    <script src="js/perfil.js?v=12.51"></script>
-    <script src="js/puente-archivos.js?v=12.51"></script>
-    <script src="js/progresion.js?v=12.51"></script>
-    <script src="js/estado-personal.js?v=12.51"></script>
-    <script src="js/finanzas.js?v=12.51"></script>
-    <script src="js/ideas.js?v=12.51"></script>
-    <script src="js/estudio.js?v=12.51"></script>
-    <script src="js/conocimiento-pro.js?v=12.51"></script>
-    <script src="js/mqtt-autopc.js?v=12.51"></script>
-    <script src="js/dinamicas.js?v=12.51"></script>
-    <script src="js/helados.js?v=12.51"></script>
-    <script src="js/trading.js?v=12.51"></script>
-    <script src="js/calendario.js?v=12.51"></script>
-    <script src="js/inventario.js?v=12.51"></script>
-    <script src="js/reproductor.js?v=12.51"></script>
-    <script src="js/reproductor-pro.js?v=12.51"></script>
-    <script src="js/ia-monarca-tools.js?v=12.51"></script>
-    <script src="js/ia.js?v=12.51"></script>
-    <script src="js/consejeros.js?v=12.51"></script>
-    <script src="js/planes.js?v=12.51"></script>
-    <script src="js/jarvis-voz.js?v=12.51"></script>
+    <script src="js/core.js?v=12.52"></script>
+    <script src="js/permisos.js?v=12.52"></script>
+    <script src="js/perfil.js?v=12.52"></script>
+    <script src="js/puente-archivos.js?v=12.52"></script>
+    <script src="js/progresion.js?v=12.52"></script>
+    <script src="js/estado-personal.js?v=12.52"></script>
+    <script src="js/finanzas.js?v=12.52"></script>
+    <script src="js/ideas.js?v=12.52"></script>
+    <script src="js/estudio.js?v=12.52"></script>
+    <script src="js/conocimiento-pro.js?v=12.52"></script>
+    <script src="js/mqtt-autopc.js?v=12.52"></script>
+    <script src="js/dinamicas.js?v=12.52"></script>
+    <script src="js/helados.js?v=12.52"></script>
+    <script src="js/trading.js?v=12.52"></script>
+    <script src="js/calendario.js?v=12.52"></script>
+    <script src="js/inventario.js?v=12.52"></script>
+    <script src="js/reproductor.js?v=12.52"></script>
+    <script src="js/reproductor-pro.js?v=12.52"></script>
+    <script src="js/ia-monarca-tools.js?v=12.52"></script>
+    <script src="js/ia.js?v=12.52"></script>
+    <script src="js/consejeros.js?v=12.52"></script>
+    <script src="js/planes.js?v=12.52"></script>
+    <script src="js/jarvis-voz.js?v=12.52"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.51"></script>
+    <script type="module" src="js/firebase-config.js?v=12.52"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.51')
+                navigator.serviceWorker.register('sw.js?v=12.52')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
