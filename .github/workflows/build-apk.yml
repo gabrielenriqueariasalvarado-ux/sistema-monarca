@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v12.58)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v12.59)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.58
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.59
             Esta versión nativa incluye:
+            - **Rediseño Onyx OLED Executive de Estado Personal (v12.59)**:
+              - Pestañas maestras (`Desgaste | Nutrición | Sueño`), tira de desgaste diario, Mapa Muscular y selector `Cuerpo | Mente` en obsidiana OLED con activos en blanco puro y cero emojis comunes.
+              - Chips de selección rápida de zona en contraste blanco y color quirúrgico únicamente en estados de fatiga muscular.
             - **Rediseño Onyx OLED Executive de Detalle de Rutina en vivo (v12.58)**:
               - Contenedor obsidiana OLED, botones de navegación/edición/calentamiento con íconos SVG Onyx y selector de descanso (`30s–3m`) en contraste blanco puro.
               - Cronómetro de sesión tabular con pulso verde quirúrgico, barra de progreso blanca y telemetría de fatiga muscular limpia sin emojis.

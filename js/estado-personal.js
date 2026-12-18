@@ -783,24 +783,24 @@ function actualizarHudMusculo(key, subclave) {
 
     var valFmt = Math.round((Number(val) || 0) * 10) / 10;
     hudCont.innerHTML = `
-    <div class="hud-muscle-card" style="border-left: 4px solid ${estiloInfo.stroke || '#38bdf8'}; background: #121725; border-radius: 12px; padding: 14px; border-top: 1px solid rgba(255, 255, 255, 0.08); border-right: 1px solid rgba(255, 255, 255, 0.08); border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+    <div class="hud-muscle-card onyx-muscle-card">
         <div class="hud-muscle-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
-            <span class="hud-muscle-region" style="font-size: 11px; font-weight: 800; color: #94a3b8; letter-spacing: 0.5px; text-transform: uppercase;">${meta.region}</span>
-            <span class="subpart-card-status" style="font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; background: ${estiloInfo.bg || '#0b0e15'}; color: ${estiloInfo.color || '#38bdf8'}; padding: 3px 8px; border-radius: 6px; border: 1px solid ${estiloInfo.border || 'rgba(56, 189, 248, 0.3)'};">${estiloInfo.label}</span>
+            <span class="hud-muscle-region" style="font-size: 10.5px; font-weight: 700; color: #71717a; letter-spacing: 0.08em; text-transform: uppercase;">${meta.region}</span>
+            <span class="subpart-card-status" style="font-size: 10.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0; background: ${estiloInfo.bg || '#0b0b0d'}; color: ${estiloInfo.color || '#e4e4e7'}; padding: 3px 9px; border-radius: 9999px; border: 1px solid ${estiloInfo.border || 'rgba(255, 255, 255, 0.12)'};">${estiloInfo.label}</span>
         </div>
-        <h3 class="hud-muscle-title" style="margin: 6px 0 8px 0; font-size: 18px; font-weight: 800; color: #f8fafc;">${meta.icono} ${meta.nombre}</h3>
-        <div class="hud-fatigue-big" style="font-size: 28px; font-weight: 800; color: #f8fafc; margin-bottom: 8px;">
-            ${valFmt}% <span style="font-size: 13px; font-weight: 600; color: #94a3b8;">Nivel de Desgaste</span>
+        <h3 class="hud-muscle-title" style="margin: 8px 0 8px 0; font-size: 18px; font-weight: 800; color: #ffffff; letter-spacing: -0.02em;">${meta.nombre}</h3>
+        <div class="hud-fatigue-big" style="font-size: 28px; font-weight: 800; color: #ffffff; margin-bottom: 10px; font-variant-numeric: tabular-nums;">
+            ${valFmt}% <span style="font-size: 12.5px; font-weight: 600; color: #71717a;">Nivel de Desgaste</span>
         </div>
-        <div class="hud-progress-track" style="width: 100%; height: 8px; background: #0b0e15; border-radius: 9999px; overflow: hidden; margin-bottom: 12px; border: 1px solid rgba(255, 255, 255, 0.06);">
-            <div class="hud-progress-fill" style="width: ${Math.min(100, Math.max(0, valFmt))}%; height: 100%; background: ${estiloInfo.stroke || '#38bdf8'}; border-radius: 9999px; transition: width 0.3s ease;"></div>
+        <div class="hud-progress-track" style="width: 100%; height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 9999px; overflow: hidden; margin-bottom: 12px;">
+            <div class="hud-progress-fill" style="width: ${Math.min(100, Math.max(0, valFmt))}%; height: 100%; background: ${valFmt >= 71 ? '#ef4444' : (valFmt >= 41 ? '#f59e0b' : '#ffffff')}; border-radius: 9999px; transition: width 0.35s ease;"></div>
         </div>
-        <div class="hud-recovery-tip" style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: #cbd5e1; line-height: 1.45;">
-            <strong style="color: #f8fafc;">Consejo de Recuperación:</strong> ${meta.descanso}
+        <div class="hud-recovery-tip" style="background: #0b0b0e; border: 1px solid rgba(255, 255, 255, 0.075); border-radius: 12px; padding: 10px 12px; font-size: 12px; color: #a1a1aa; line-height: 1.48;">
+            <strong style="color: #ffffff;">Consejo de Recuperación:</strong> ${meta.descanso}
         </div>
     </div>
     <div style="margin-top: 14px;">
-        <div class="hud-quick-chips-title" style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 6px;">Selección Rápida de Zona:</div>
+        <div class="hud-quick-chips-title" style="font-size: 10px; font-weight: 700; color: #71717a; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">Selección Rápida de Zona</div>
         <div class="hud-quick-chips-grid">${chipsHtml}</div>
     </div>`;
 }
@@ -868,19 +868,24 @@ function renderizarGraficoGeneralAvatar() {
         ? (relSt.vecesHoy + (relSt.vecesHoy === 1 ? ' vez hoy' : ' vec. hoy') + ' · ' + relSt.recuperacionPct + '% rec.')
         : ('0 hoy · ' + relSt.recuperacionPct + '% rec.');
 
+    var icoZapEp = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>';
+    var icoActEp = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>';
+    var icoCpuEp = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></svg>';
+    var icoMapEp = '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
+
     var html = `
     <!-- 1. TIRA COMPACTA DE DESGASTE GENERAL DIARIO DEL AVATAR -->
     <div class="ep-wear-strip">
         <span class="ep-wear-strip-item" title="Desgaste General Diario">
-            <span>⚡</span><strong id="circle-general-wear" style="color:#a5b4fc;">${metricas.general}%</strong>
+            ${icoZapEp}<strong id="circle-general-wear" style="color:#ffffff;">${metricas.general}%</strong>
         </span>
         <span class="ep-wear-sep">·</span>
         <span class="ep-wear-strip-item" title="Cuerpo: ${estadoCuerpo.label}">
-            <span>💪</span><strong style="color:#10b981;">${metricas.cuerpo}%</strong>
+            ${icoActEp}<strong style="color:#ffffff;">${metricas.cuerpo}%</strong>
         </span>
         <span class="ep-wear-sep">·</span>
         <span class="ep-wear-strip-item" title="Mente: ${estadoMente.label}">
-            <span>🧠</span><strong style="color:#38bdf8;">${metricas.mente}%</strong>
+            ${icoCpuEp}<strong style="color:#ffffff;">${metricas.mente}%</strong>
         </span>
     </div>
 
@@ -890,7 +895,7 @@ function renderizarGraficoGeneralAvatar() {
     <div id="avatar-vista-desgaste" class="card heatmap-dashboard-card" style="margin-bottom: 14px;">
         <div class="heatmap-header-row" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
             <div style="min-width: 0;">
-                <h3 style="margin: 0; font-size: 14.5px; font-weight: 800; color: #f8fafc;">📊 Mapa Muscular</h3>
+                <h3 class="onyx-inline-title" style="margin: 0; font-size: 14.5px; font-weight: 800; color: #ffffff;">${icoMapEp}<span>Mapa Muscular</span></h3>
             </div>
             <div class="ep-side-switch" role="group" aria-label="Lado del cuerpo">
                 <button type="button" class="ep-side-switch-btn active" id="btn-ep-lado-frente" onclick="epCambiarLadoSilueta('frente')">Frente</button>

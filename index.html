@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.58">
+    <link rel="stylesheet" href="style.css?v=12.59">
 </head>
 <body>
 
@@ -830,9 +830,9 @@
 
     <!-- VISTA PRINCIPAL DE ESTADO PERSONAL (MONITOREO MILIMÉTRICO 100% PASIVO) -->
     <div id="vista-estado-personal" class="tab-content" style="padding-bottom: 96px;">
-        <div class="ad-compact-header" style="margin-bottom: 10px;">
+        <div class="ad-compact-header onyx-view-header" style="margin-bottom: 10px;">
             <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
-                <span aria-hidden="true">◀</span>
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
                 <span class="ad-back-txt">Menú</span>
             </button>
             <div class="ad-compact-title-wrap">
@@ -843,15 +843,21 @@
         <!-- BARRA MAESTRA DE LOS 3 APARTADOS EN 1 FILA -->
         <div class="ep-master-tabs-bar ep-master-tabs-3">
             <button type="button" class="ep-master-tab active" id="tab-ep-btn-desgaste" onclick="cambiarSeccionEstadoPersonal('desgaste')">
-                <span class="ep-tab-ico">⚡</span>
+                <span class="ep-tab-ico" aria-hidden="true">
+                    <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                </span>
                 <span class="ep-tab-short">Desgaste</span>
             </button>
             <button type="button" class="ep-master-tab" id="tab-ep-btn-nutricion" onclick="cambiarSeccionEstadoPersonal('nutricion')">
-                <span class="ep-tab-ico">🥗</span>
+                <span class="ep-tab-ico" aria-hidden="true">
+                    <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                </span>
                 <span class="ep-tab-short">Nutrición</span>
             </button>
             <button type="button" class="ep-master-tab" id="tab-ep-btn-descanso" onclick="cambiarSeccionEstadoPersonal('descanso')">
-                <span class="ep-tab-ico">🌙</span>
+                <span class="ep-tab-ico" aria-hidden="true">
+                    <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </span>
                 <span class="ep-tab-short">Sueño</span>
             </button>
         </div>
@@ -866,10 +872,12 @@
             <!-- SELECTOR ÚNICO DE RADAR: CUERPO | MENTE -->
             <div class="ep-radar-switch-bar">
                 <button type="button" class="ep-radar-switch-btn active" id="btn-ep-radar-cuerpo" onclick="cambiarRadarEstadoPersonal('cuerpo')">
-                    🦾 Cuerpo
+                    <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                    <span>Cuerpo</span>
                 </button>
                 <button type="button" class="ep-radar-switch-btn" id="btn-ep-radar-mente" onclick="cambiarRadarEstadoPersonal('mente')">
-                    🧠 Mente
+                    <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line></svg>
+                    <span>Mente</span>
                 </button>
             </div>
 
@@ -879,13 +887,15 @@
                 <div id="ep-radar-box-cuerpo" class="telemetry-chart-box">
                     <div class="telemetry-chart-header">
                         <div class="telemetry-chart-title-wrap">
-                            <div class="telemetry-chart-icon-box" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.3); color: #10b981;">🦾</div>
+                            <div class="telemetry-chart-icon-box" aria-hidden="true">
+                                <svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                            </div>
                             <div class="telemetry-chart-title-text">
                                 <h3>Biometría Muscular · Cuerpo</h3>
                                 <p>Balance de desgaste por zonas corporales</p>
                             </div>
                         </div>
-                        <div id="badge-radar-cuerpo" class="telemetry-chart-pill" style="border-color: rgba(16, 185, 129, 0.3); color: #10b981; background: rgba(16, 185, 129, 0.12);">0% Promedio</div>
+                        <div id="badge-radar-cuerpo" class="telemetry-chart-pill">0% Promedio</div>
                     </div>
                     <div class="telemetry-chart-canvas-wrap ep-radar-single-wrap">
                         <canvas id="chart-radar-cuerpo"></canvas>
@@ -893,7 +903,7 @@
                     <div class="telemetry-chart-footer" id="resumen-ejes-cuerpo" style="display:none;"></div>
                     <details class="ep-history-details" style="margin-top: 10px;">
                         <summary class="ep-history-summary">
-                            <span>📋 Detalle por músculo</span>
+                            <span>Detalle por músculo</span>
                             <span id="badge-resumen-cuerpo"></span>
                         </summary>
                         <div id="contenedor-desglose-cuerpo" style="margin-top: 10px;"></div>
@@ -904,13 +914,15 @@
                 <div id="ep-radar-box-mente" class="telemetry-chart-box" style="display: none;">
                     <div class="telemetry-chart-header">
                         <div class="telemetry-chart-title-wrap">
-                            <div class="telemetry-chart-icon-box" style="background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.3); color: #38bdf8;">🧠</div>
+                            <div class="telemetry-chart-icon-box" aria-hidden="true">
+                                <svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect></svg>
+                            </div>
                             <div class="telemetry-chart-title-text">
                                 <h3>Telemetría Neural · Mente</h3>
                                 <p>Carga cognitiva y fatiga neural</p>
                             </div>
                         </div>
-                        <div id="badge-radar-mente" class="telemetry-chart-pill" style="border-color: rgba(56, 189, 248, 0.3); color: #38bdf8; background: rgba(56, 189, 248, 0.12);">0% Promedio</div>
+                        <div id="badge-radar-mente" class="telemetry-chart-pill">0% Promedio</div>
                     </div>
                     <div class="telemetry-chart-canvas-wrap ep-radar-single-wrap">
                         <canvas id="chart-radar-mente"></canvas>
@@ -918,7 +930,7 @@
                     <div class="telemetry-chart-footer" id="resumen-ejes-mente" style="display:none;"></div>
                     <details class="ep-history-details" style="margin-top: 10px;">
                         <summary class="ep-history-summary">
-                            <span>📋 Detalle por facultad cognitiva</span>
+                            <span>Detalle por facultad cognitiva</span>
                             <span id="badge-resumen-mente"></span>
                         </summary>
                         <div id="contenedor-desglose-mente" style="margin-top: 10px;"></div>
@@ -9763,38 +9775,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.58"></script>
-    <script src="js/permisos.js?v=12.58"></script>
-    <script src="js/perfil.js?v=12.58"></script>
-    <script src="js/puente-archivos.js?v=12.58"></script>
-    <script src="js/progresion.js?v=12.58"></script>
-    <script src="js/estado-personal.js?v=12.58"></script>
-    <script src="js/finanzas.js?v=12.58"></script>
-    <script src="js/ideas.js?v=12.58"></script>
-    <script src="js/estudio.js?v=12.58"></script>
-    <script src="js/conocimiento-pro.js?v=12.58"></script>
-    <script src="js/mqtt-autopc.js?v=12.58"></script>
-    <script src="js/dinamicas.js?v=12.58"></script>
-    <script src="js/helados.js?v=12.58"></script>
-    <script src="js/trading.js?v=12.58"></script>
-    <script src="js/calendario.js?v=12.58"></script>
-    <script src="js/inventario.js?v=12.58"></script>
-    <script src="js/reproductor.js?v=12.58"></script>
-    <script src="js/reproductor-pro.js?v=12.58"></script>
-    <script src="js/ia-monarca-tools.js?v=12.58"></script>
-    <script src="js/ia.js?v=12.58"></script>
-    <script src="js/consejeros.js?v=12.58"></script>
-    <script src="js/planes.js?v=12.58"></script>
-    <script src="js/jarvis-voz.js?v=12.58"></script>
+    <script src="js/core.js?v=12.59"></script>
+    <script src="js/permisos.js?v=12.59"></script>
+    <script src="js/perfil.js?v=12.59"></script>
+    <script src="js/puente-archivos.js?v=12.59"></script>
+    <script src="js/progresion.js?v=12.59"></script>
+    <script src="js/estado-personal.js?v=12.59"></script>
+    <script src="js/finanzas.js?v=12.59"></script>
+    <script src="js/ideas.js?v=12.59"></script>
+    <script src="js/estudio.js?v=12.59"></script>
+    <script src="js/conocimiento-pro.js?v=12.59"></script>
+    <script src="js/mqtt-autopc.js?v=12.59"></script>
+    <script src="js/dinamicas.js?v=12.59"></script>
+    <script src="js/helados.js?v=12.59"></script>
+    <script src="js/trading.js?v=12.59"></script>
+    <script src="js/calendario.js?v=12.59"></script>
+    <script src="js/inventario.js?v=12.59"></script>
+    <script src="js/reproductor.js?v=12.59"></script>
+    <script src="js/reproductor-pro.js?v=12.59"></script>
+    <script src="js/ia-monarca-tools.js?v=12.59"></script>
+    <script src="js/ia.js?v=12.59"></script>
+    <script src="js/consejeros.js?v=12.59"></script>
+    <script src="js/planes.js?v=12.59"></script>
+    <script src="js/jarvis-voz.js?v=12.59"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.58"></script>
+    <script type="module" src="js/firebase-config.js?v=12.59"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.58')
+                navigator.serviceWorker.register('sw.js?v=12.59')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

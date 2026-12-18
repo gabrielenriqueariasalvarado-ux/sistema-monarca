@@ -43646,3 +43646,187 @@ body {
 #vista-detalle-rutina-dinamica.active .onyx-rutina-shell {
     animation: onyxRevealUp 0.38s var(--onyx-ease) both;
 }
+
+/* ==========================================================================
+   v12.59: ONYX OLED EXECUTIVE — ESTADO PERSONAL (#vista-estado-personal)
+   Obsidiana monocromática, mapa muscular limpio, tabs blancos y cero emojis
+   ========================================================================== */
+
+#vista-estado-personal .ad-compact-header.onyx-view-header {
+    background: linear-gradient(155deg, #121215 0%, #0b0b0d 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    padding: 10px 14px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 28px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+#vista-estado-personal .ad-compact-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+#vista-estado-personal .ad-compact-back:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-estado-personal .ad-compact-title {
+    color: #ffffff !important;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+/* 3 Pestañas Maestras (Desgaste | Nutrición | Sueño) */
+#vista-estado-personal .ep-master-tabs-bar {
+    background: #09090b !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 16px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#vista-estado-personal .ep-master-tab {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    transition: background 0.2s var(--onyx-ease), color 0.2s var(--onyx-ease) !important;
+}
+
+#vista-estado-personal .ep-master-tab:hover:not(.active) {
+    color: #d4d4d8 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+#vista-estado-personal .ep-master-tab.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Tira de Desgaste Diario */
+#vista-estado-personal .ep-wear-strip {
+    background: linear-gradient(155deg, #121215 0%, #0b0b0d 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 16px !important;
+    color: #a1a1aa !important;
+}
+
+#vista-estado-personal .ep-wear-strip-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #a1a1aa;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Mapa Muscular & Tarjeta de Zona */
+#vista-estado-personal .heatmap-dashboard-card,
+#vista-estado-personal .telemetry-chart-box {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 24px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -14px rgba(0, 0, 0, 0.9) !important;
+}
+
+#vista-estado-personal .body-diagram-box {
+    background: #0a0a0d !important;
+    border: 1px solid rgba(255, 255, 255, 0.075) !important;
+    border-radius: 18px !important;
+}
+
+#vista-estado-personal .onyx-muscle-card {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 18px !important;
+    padding: 15px 16px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045) !important;
+}
+
+#vista-estado-personal .hud-chip {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+    transition: all 0.18s var(--onyx-ease) !important;
+}
+
+#vista-estado-personal .hud-chip:hover {
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+#vista-estado-personal .hud-chip.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Switch Cuerpo | Mente */
+#vista-estado-personal .ep-radar-switch-bar {
+    background: #09090b !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 15px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#vista-estado-personal .ep-radar-switch-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 11px !important;
+    box-shadow: none !important;
+}
+
+#vista-estado-personal .ep-radar-switch-btn.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16) !important;
+}
+
+#vista-estado-personal .telemetry-chart-icon-box {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    border-radius: 12px !important;
+}
+
+#vista-estado-personal .telemetry-chart-pill {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-estado-personal .ep-history-details {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
+}
+
+/* Entrada escalonada */
+#vista-estado-personal.active .ep-master-tabs-bar { animation: onyxRevealUp 0.36s var(--onyx-ease) both; }
+#vista-estado-personal.active .heatmap-dashboard-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.06s both; }
