@@ -40411,8 +40411,334 @@ body {
     .sueno-banner-dot,
     #vista-home .home-live-dot,
     .cloud-sync-badge.status-synced .cloud-sync-dot,
-    .top-autopc-dot {
+    .top-autopc-dot,
+    #vista-menu.active .user-header-card,
+    #vista-menu.active .menu-card,
+    .onyx-menu-live-dot {
         animation: none !important;
         transition: none !important;
     }
 }
+
+/* ==========================================================================
+   v12.50: ONYX OLED EXECUTIVE — MENÚ DE APPS (#vista-menu)
+   Monocromático OLED de precisión + última app "I" en dorado exclusivo
+   ========================================================================== */
+
+#vista-menu {
+    padding-bottom: 100px;
+}
+
+/* Cabecera Ejecutiva del Menú */
+#vista-menu .user-header-card.onyx-menu-header {
+    background: linear-gradient(155deg, #131316 0%, #0b0b0d 62%, #08080a 100%);
+    border: 1px solid var(--onyx-border);
+    border-radius: 24px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 40px -12px rgba(0, 0, 0, 0.88);
+    position: relative;
+    overflow: hidden;
+}
+
+#vista-menu .user-header-card.onyx-menu-header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.055) 0%, transparent 55%);
+    pointer-events: none;
+}
+
+.onyx-menu-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+}
+
+.onyx-menu-identity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.onyx-menu-avatar {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 15px;
+    background: linear-gradient(155deg, #1c1c21 0%, #0e0e11 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px rgba(0, 0, 0, 0.65);
+}
+
+.onyx-menu-identity-text {
+    min-width: 0;
+}
+
+.onyx-menu-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.onyx-menu-player-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #ffffff;
+}
+
+.onyx-menu-role-pill {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #d4d4d8;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.onyx-menu-player-level {
+    margin: 4px 0 0 0;
+    color: #71717a;
+    font-size: 12.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.onyx-menu-status-tiles {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.onyx-menu-stat-tile {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 7px 14px;
+    text-align: left;
+    min-width: 92px;
+}
+
+.onyx-menu-stat-lbl {
+    font-size: 9px;
+    color: #63636e;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    margin-bottom: 2px;
+}
+
+.onyx-menu-stat-val {
+    font-size: 12.5px;
+    color: #ffffff;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.onyx-menu-stat-val.is-live {
+    color: #e4e4e7;
+}
+
+.onyx-menu-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+    animation: onyxPulseDot 2.4s ease-in-out infinite;
+}
+
+/* Cuadrícula de Apps Onyx */
+#vista-menu .grid-menu {
+    gap: 12px;
+}
+
+#vista-menu .menu-card,
+#vista-menu .menu-card.menu-card-ia {
+    background: linear-gradient(155deg, #131316 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 22px !important;
+    padding: 18px 18px 16px 18px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 12px 28px -12px rgba(0, 0, 0, 0.88) !important;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.24s var(--onyx-ease), border-color 0.24s var(--onyx-ease), background 0.24s ease, box-shadow 0.24s var(--onyx-ease) !important;
+}
+
+#vista-menu .menu-card::before {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, transparent 55%) !important;
+    opacity: 0;
+    transition: opacity 0.28s var(--onyx-ease) !important;
+}
+
+#vista-menu .menu-card:hover {
+    transform: translateY(-3px) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    background: linear-gradient(155deg, #18181c 0%, #0e0e11 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 18px 36px -12px rgba(0, 0, 0, 0.95) !important;
+}
+
+#vista-menu .menu-card:hover::before {
+    opacity: 1 !important;
+}
+
+#vista-menu .menu-card:active {
+    transform: scale(0.98) !important;
+}
+
+#vista-menu .menu-card .menu-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #e4e4e7 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.22s var(--onyx-ease), color 0.22s var(--onyx-ease), border-color 0.22s var(--onyx-ease), transform 0.22s var(--onyx-ease) !important;
+}
+
+#vista-menu .menu-card .menu-icon svg {
+    width: 19px;
+    height: 19px;
+    stroke-width: 1.65;
+}
+
+#vista-menu .menu-card:hover .menu-icon {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    transform: scale(1.05);
+}
+
+#vista-menu .menu-card .menu-badge {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #71717a !important;
+    border-radius: 9999px !important;
+    padding: 4px 10px !important;
+    font-size: 9.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.1em !important;
+    transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
+}
+
+#vista-menu .menu-card:hover .menu-badge {
+    color: #e4e4e7 !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    background: rgba(255, 255, 255, 0.07) !important;
+}
+
+#vista-menu .menu-card h3 {
+    color: #ffffff !important;
+    font-size: 15.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em !important;
+    margin: 12px 0 4px 0 !important;
+}
+
+#vista-menu .menu-card p {
+    color: #71717a !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    margin: 0 !important;
+}
+
+#vista-menu .menu-card .menu-card-footer {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+#vista-menu .menu-card .menu-card-arrow {
+    color: #71717a !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    transition: color 0.2s ease, transform 0.22s var(--onyx-ease) !important;
+}
+
+#vista-menu .menu-card:hover .menu-card-arrow {
+    color: #ffffff !important;
+    transform: translateX(3px);
+}
+
+/* ÚLTIMA APP "I" — DORADO EXCLUSIVO ONYX */
+#vista-menu .menu-card.menu-card-yo {
+    background: linear-gradient(155deg, rgba(36, 28, 12, 0.92) 0%, #0d0b07 100%) !important;
+    border: 1px solid rgba(251, 191, 36, 0.34) !important;
+    box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.16), 0 14px 32px -12px rgba(0, 0, 0, 0.9) !important;
+}
+
+#vista-menu .menu-card.menu-card-yo:hover {
+    border-color: rgba(251, 191, 36, 0.62) !important;
+    background: linear-gradient(155deg, rgba(46, 35, 14, 0.96) 0%, #120f09 100%) !important;
+}
+
+#vista-menu .menu-card.menu-card-yo .menu-icon {
+    background: rgba(251, 191, 36, 0.12) !important;
+    border-color: rgba(251, 191, 36, 0.38) !important;
+    color: #fbbf24 !important;
+}
+
+#vista-menu .menu-card.menu-card-yo:hover .menu-icon {
+    background: #fbbf24 !important;
+    border-color: #fbbf24 !important;
+    color: #09090b !important;
+}
+
+#vista-menu .menu-card.menu-card-yo .yo-dev-badge {
+    background: rgba(251, 191, 36, 0.12) !important;
+    border-color: rgba(251, 191, 36, 0.36) !important;
+    color: #fcd34d !important;
+}
+
+#vista-menu .menu-card.menu-card-yo .menu-card-arrow {
+    color: #fbbf24 !important;
+}
+
+#vista-menu .menu-card.menu-card-yo:hover .menu-card-arrow {
+    color: #fde68a !important;
+}
+
+/* Animación escalonada al abrir Menú de Apps */
+#vista-menu.active .user-header-card {
+    animation: onyxRevealUp 0.38s var(--onyx-ease) both;
+}
+
+#vista-menu.active .menu-card {
+    animation: onyxRevealUp 0.4s var(--onyx-ease) both;
+}
+
+#vista-menu.active .menu-card:nth-child(1)  { animation-delay: 0.03s; }
+#vista-menu.active .menu-card:nth-child(2)  { animation-delay: 0.055s; }
+#vista-menu.active .menu-card:nth-child(3)  { animation-delay: 0.08s; }
+#vista-menu.active .menu-card:nth-child(4)  { animation-delay: 0.105s; }
+#vista-menu.active .menu-card:nth-child(5)  { animation-delay: 0.13s; }
+#vista-menu.active .menu-card:nth-child(6)  { animation-delay: 0.155s; }
+#vista-menu.active .menu-card:nth-child(7)  { animation-delay: 0.18s; }
+#vista-menu.active .menu-card:nth-child(8)  { animation-delay: 0.205s; }
+#vista-menu.active .menu-card:nth-child(9)  { animation-delay: 0.23s; }
+#vista-menu.active .menu-card:nth-child(n+10) { animation-delay: 0.255s; }
