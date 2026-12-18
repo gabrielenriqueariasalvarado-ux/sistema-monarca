@@ -195,9 +195,9 @@ function actualizarBannerModoProgramacionAutoPCUI() {
     var esAuto = modo === AUTOPC_MODO_AUTOMATIC;
     var nextModo = esAuto ? AUTOPC_MODO_ASSISTED : AUTOPC_MODO_AUTOMATIC;
     var html = esAuto
-        ? '<span class="ideas-autopc-mode-text is-auto">⚡ Modo <strong>Automático</strong> activo · añade instrucción de no hacer plan</span>' +
+        ? '<span class="ideas-autopc-mode-text is-auto"><span class="onyx-mode-dot is-auto"></span>Modo <strong>Automático</strong> activo · añade instrucción de no hacer plan</span>' +
           '<button type="button" class="ideas-autopc-mode-switch" onclick="cambiarModoProgramacionAutoPC(\'' + nextModo + '\', { origen: \'ideas\' })">Cambiar a Asistido</button>'
-        : '<span class="ideas-autopc-mode-text is-assisted">📋 Modo <strong>Asistido</strong> activo · pausa y notifica en Implementation Plan</span>' +
+        : '<span class="ideas-autopc-mode-text is-assisted"><span class="onyx-mode-dot is-assisted"></span>Modo <strong>Asistido</strong> activo · pausa y notifica en Implementation Plan</span>' +
           '<button type="button" class="ideas-autopc-mode-switch" onclick="cambiarModoProgramacionAutoPC(\'' + nextModo + '\', { origen: \'ideas\' })">Cambiar a Automático</button>';
 
     ['ideas-autopc-mode-banner', 'asistente-autopc-mode-banner'].forEach(function(id) {

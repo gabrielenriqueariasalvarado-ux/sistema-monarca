@@ -1,5 +1,5 @@
 ﻿{
-  "version": "12.50",
+  "version": "12.51",
   "fecha": "2026-12-17",
-  "resumen": "Rediseño Onyx OLED Executive del Menú Principal de Apps (v12.50): cabecera ejecutiva monocromática con avatar GA y telemetría viva, tarjetas de apps en grafito OLED con íconos Onyx que invierten a blanco puro al pasar el cursor, animación escalonada y acento dorado exclusivo reservado a la última app I."
+  "resumen": "Rediseño Onyx OLED Executive de Captura Rápida (botón + del dock · v12.51): modal obsidiana con pestañas segmentadas en blanco puro (Finanza, Idea y Recordatorio), cero emojis comunes con íconos SVG Onyx, acentos quirúrgicos únicamente en dirección financiera (Gasto/Ingreso) y modo Auto-PC, y botón principal de alto contraste."
 }

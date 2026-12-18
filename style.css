@@ -40742,3 +40742,419 @@ body {
 #vista-menu.active .menu-card:nth-child(8)  { animation-delay: 0.205s; }
 #vista-menu.active .menu-card:nth-child(9)  { animation-delay: 0.23s; }
 #vista-menu.active .menu-card:nth-child(n+10) { animation-delay: 0.255s; }
+
+/* ==========================================================================
+   v12.51: ONYX OLED EXECUTIVE — CAPTURA RÁPIDA (#modal-asistente-rapido)
+   Modal obsidiana con tabs segmentados en blanco puro, cero emojis y color quirúrgico
+   ========================================================================== */
+
+@keyframes onyxModalIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.975);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+#modal-asistente-rapido.modal-overlay {
+    background: rgba(0, 0, 0, 0.78) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+#modal-asistente-rapido .asistente-rapido-window {
+    background: linear-gradient(155deg, #131316 0%, #0a0a0c 68%, #08080a 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    border-radius: 24px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 28px 64px -12px rgba(0, 0, 0, 0.96) !important;
+    animation: onyxModalIn 0.28s var(--onyx-ease) both;
+    overflow: hidden;
+}
+
+#modal-asistente-rapido .asistente-modal-header {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+    padding: 16px 18px !important;
+}
+
+#modal-asistente-rapido .asistente-header-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.055) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#modal-asistente-rapido .asistente-header-title {
+    color: #ffffff !important;
+    font-size: 15.5px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+#modal-asistente-rapido .asistente-header-subtitle {
+    color: #71717a !important;
+    font-size: 10px;
+    letter-spacing: 0.11em;
+}
+
+#modal-asistente-rapido .asistente-close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+#modal-asistente-rapido .asistente-close-btn:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+/* Segmented Tabs (Finanza | Idea | Recordatorio) */
+#modal-asistente-rapido .asistente-tabs-container {
+    background: #09090b !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 15px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#modal-asistente-rapido .btn-tab-asistente {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 11px !important;
+    padding: 8px 10px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    transition: background 0.2s var(--onyx-ease), color 0.2s var(--onyx-ease), transform 0.15s ease !important;
+}
+
+#modal-asistente-rapido .btn-tab-asistente:hover:not(.active) {
+    color: #d4d4d8 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+#modal-asistente-rapido .btn-tab-asistente.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Inputs, Selects, Labels unificados en Onyx */
+#modal-asistente-rapido .onyx-field-block {
+    margin-bottom: 12px;
+}
+
+#modal-asistente-rapido .onyx-field-label,
+#modal-asistente-rapido .asistente-field-lbl,
+#modal-asistente-rapido .asistente-mini-lbl {
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    color: #71717a !important;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+    display: block;
+}
+
+#modal-asistente-rapido .onyx-input,
+#modal-asistente-rapido .onyx-select,
+#modal-asistente-rapido .onyx-textarea,
+#modal-asistente-rapido .finanzas-input-clean {
+    background: #0c0c0f !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    border-radius: 12px !important;
+    padding: 10px 13px !important;
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 13px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#modal-asistente-rapido .onyx-input:focus,
+#modal-asistente-rapido .onyx-select:focus,
+#modal-asistente-rapido .onyx-textarea:focus,
+#modal-asistente-rapido .finanzas-input-clean:focus {
+    outline: none !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06) !important;
+}
+
+#modal-asistente-rapido .onyx-textarea {
+    resize: vertical;
+}
+
+/* Tab Finanza — Gasto/Ingreso quirúrgicos + Moneda + Submodos */
+#modal-asistente-rapido .asistente-tipo-radios,
+#modal-asistente-rapido .asistente-moneda-pills,
+#modal-asistente-rapido .asistente-fin-submode-bar {
+    background: #09090b !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 12px !important;
+    padding: 3px !important;
+}
+
+#modal-asistente-rapido .asistente-tipo-radio-lbl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 9px !important;
+    color: #71717a !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.onyx-fin-dir-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.onyx-fin-dir-dot.is-gasto {
+    background: #ef4444;
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+}
+
+.onyx-fin-dir-dot.is-ingreso {
+    background: #10b981;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.7);
+}
+
+#modal-asistente-rapido .asistente-tipo-radio-lbl.is-gasto.is-active {
+    background: rgba(239, 68, 68, 0.14) !important;
+    border-color: rgba(239, 68, 68, 0.38) !important;
+    color: #fca5a5 !important;
+}
+
+#modal-asistente-rapido .asistente-tipo-radio-lbl.is-ingreso.is-active {
+    background: rgba(16, 185, 129, 0.14) !important;
+    border-color: rgba(16, 185, 129, 0.38) !important;
+    color: #6ee7b7 !important;
+}
+
+#modal-asistente-rapido .asistente-mon-pill {
+    background: transparent !important;
+    border: none !important;
+    color: #71717a !important;
+    border-radius: 9px !important;
+    font-weight: 700;
+}
+
+#modal-asistente-rapido .asistente-mon-pill.is-active {
+    background: #ffffff !important;
+    color: #09090b !important;
+}
+
+#modal-asistente-rapido .asistente-submode-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 9px !important;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+#modal-asistente-rapido .asistente-submode-btn.is-active {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+}
+
+#modal-asistente-rapido .asistente-hero-card,
+#modal-asistente-rapido .asistente-fin-card-box,
+#modal-asistente-rapido .asistente-pendientes-panel {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+#modal-asistente-rapido .asistente-quick-chip {
+    background: #0f0f12 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+#modal-asistente-rapido .asistente-quick-chip:hover,
+#modal-asistente-rapido .asistente-quick-chip.is-active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+/* Tab Idea — Imágenes & Auto-PC */
+#modal-asistente-rapido .idea-attach-box {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+    margin-bottom: 12px;
+}
+
+#modal-asistente-rapido .idea-attach-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #d4d4d8 !important;
+}
+
+#modal-asistente-rapido .btn-idea-attach {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 11px !important;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+#modal-asistente-rapido .btn-idea-attach:hover {
+    background: rgba(255, 255, 255, 0.11) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    color: #ffffff !important;
+}
+
+#modal-asistente-rapido .ideas-autopc-toggle-row {
+    margin-bottom: 6px;
+}
+
+#modal-asistente-rapido .ideas-autopc-check-label {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 14px !important;
+}
+
+#modal-asistente-rapido .ideas-autopc-check-text small {
+    color: #71717a !important;
+}
+
+#modal-asistente-rapido .ideas-autopc-mode-pill {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 14px !important;
+}
+
+#modal-asistente-rapido .ideas-autopc-mode-pill.is-auto {
+    border-color: rgba(16, 185, 129, 0.3) !important;
+    box-shadow: inset 3px 0 0 #10b981;
+}
+
+#modal-asistente-rapido .ideas-autopc-mode-pill.is-assisted {
+    border-color: rgba(245, 158, 11, 0.32) !important;
+    box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+.onyx-mode-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 7px;
+    vertical-align: middle;
+}
+
+.onyx-mode-dot.is-auto {
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+}
+
+.onyx-mode-dot.is-assisted {
+    background: #f59e0b;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
+}
+
+#modal-asistente-rapido .ideas-autopc-mode-switch {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #f4f4f5 !important;
+    border-radius: 9999px !important;
+    padding: 5px 11px !important;
+}
+
+#modal-asistente-rapido .ideas-autopc-mode-switch:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+/* Footer del Modal (Cancelar mate + Guardar blanco puro) */
+#modal-asistente-rapido .asistente-modal-footer {
+    background: #0a0a0c !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+    padding: 14px 18px !important;
+}
+
+#modal-asistente-rapido .asistente-footer-cancel {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+}
+
+#modal-asistente-rapido .asistente-footer-cancel:hover {
+    background: rgba(255, 255, 255, 0.09) !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    color: #ffffff !important;
+}
+
+#modal-asistente-rapido .asistente-footer-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 6px 20px rgba(255, 255, 255, 0.16) !important;
+    transition: transform 0.18s var(--onyx-ease), background 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+#modal-asistente-rapido .asistente-footer-submit:hover {
+    background: #e4e4e7 !important;
+    border-color: #e4e4e7 !important;
+    transform: translateY(-1px);
+}
+
+#modal-asistente-rapido .asistente-footer-submit:active {
+    transform: scale(0.97);
+}

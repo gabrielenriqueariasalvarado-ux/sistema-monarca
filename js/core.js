@@ -1597,14 +1597,19 @@ function seleccionarModoOperacionAsistenteFinanza(modo) {
     var bP = document.getElementById('btn-asist-modo-programar');
     var bL = document.getElementById('btn-asist-modo-pendientes');
     if (bA) bA.classList.toggle('is-active', m === 'ahora');
+    var icoCal = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
+    var icoDoc = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>';
+    var icoBolt = '<svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>';
+    var icoCheck = '<svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
     if (bP) {
         bP.classList.toggle('is-active', m === 'programar');
-        bP.textContent = esGasto ? '📅 Por pagar' : '📅 Por cobrar';
+        bP.innerHTML = icoCal + '<span>' + (esGasto ? 'Por pagar' : 'Por cobrar') + '</span>';
     }
     if (bL) {
         bL.classList.toggle('is-active', m === 'pendientes');
         var cnt = _obtenerListaPendientesAsistenteFinanza(esGasto).length;
-        bL.innerHTML = (esGasto ? '🧾 Pendientes ' : '💰 Pendientes ') + '<span id="asist-pend-count-badge" class="asist-pend-badge">' + cnt + '</span>';
+        bL.innerHTML = icoDoc + '<span>Pendientes</span><span id="asist-pend-count-badge" class="asist-pend-badge">' + cnt + '</span>';
     }
 
     var pendPanel = document.getElementById('asistente-fin-pendientes-panel');
@@ -1627,7 +1632,7 @@ function seleccionarModoOperacionAsistenteFinanza(modo) {
             : (m === 'programar' ? 'Monto Estimado' : 'Monto');
     }
     if (lblProgTit) {
-        lblProgTit.textContent = esGasto ? '📅 Cuándo pagar y recordar' : '📅 Cuándo cobrar y recordar';
+        lblProgTit.textContent = esGasto ? 'Cuándo pagar y recordar' : 'Cuándo cobrar y recordar';
     }
     if (m === 'programar') {
         var inF = document.getElementById('asistente-fin-prog-fecha');
@@ -1643,11 +1648,11 @@ function seleccionarModoOperacionAsistenteFinanza(modo) {
     }
     if (btnSubmit && TAB_ASISTENTE_ACTIVO === 'finanza') {
         if (m === 'programar') {
-            btnSubmit.innerHTML = esGasto ? '📅 Programar Pago' : '📅 Programar Cobro';
+            btnSubmit.innerHTML = icoCal + '<span>' + (esGasto ? 'Programar Pago' : 'Programar Cobro') + '</span>';
         } else if (m === 'pendientes') {
-            btnSubmit.innerHTML = esGasto ? '✓ Confirmar Pago Real' : '✓ Confirmar Cobro Real';
+            btnSubmit.innerHTML = icoCheck + '<span>' + (esGasto ? 'Confirmar Pago Real' : 'Confirmar Cobro Real') + '</span>';
         } else {
-            btnSubmit.innerHTML = '⚡ Guardar al Instante';
+            btnSubmit.innerHTML = icoBolt + '<span>Guardar al Instante</span>';
         }
     }
 }
@@ -1676,7 +1681,7 @@ function alCambiarTipoAsistenteFinanza() {
     if (extraGasto) extraGasto.style.display = (esGasto && MONARCA_ASISTENTE_FIN_MODO_OP !== 'pendientes') ? 'block' : 'none';
     if (quickCon) quickCon.style.display = esGasto ? 'flex' : 'none';
     if (lblTrj) {
-        lblTrj.textContent = esGasto ? '💳 Descontar de Tarjeta / Cuenta' : '💳 Acreditar en Tarjeta / Cuenta';
+        lblTrj.textContent = esGasto ? 'Descontar de Tarjeta / Cuenta' : 'Acreditar en Tarjeta / Cuenta';
         lblTrj.style.color = esGasto ? '#f87171' : '#34d399';
     }
     if (txtChk) {
@@ -2073,7 +2078,7 @@ function cambiarTabAsistenteRapido(tab) {
         seleccionarModoOperacionAsistenteFinanza(MONARCA_ASISTENTE_FIN_MODO_OP);
     } else {
         var btnSubTab = document.querySelector('#modal-asistente-rapido .btn-guardar-asistente');
-        if (btnSubTab) btnSubTab.innerHTML = '⚡ Guardar al Instante';
+        if (btnSubTab) btnSubTab.innerHTML = '<svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg><span>Guardar al Instante</span>';
     }
 
     if (tab === 'idea') {
@@ -2095,7 +2100,7 @@ function guardarCapturaRapida() {
         seleccionarModoOperacionAsistenteFinanza(MONARCA_ASISTENTE_FIN_MODO_OP);
     } else {
         var btnSubTab = document.querySelector('#modal-asistente-rapido .btn-guardar-asistente');
-        if (btnSubTab) btnSubTab.innerHTML = '⚡ Guardar al Instante';
+        if (btnSubTab) btnSubTab.innerHTML = '<svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg><span>Guardar al Instante</span>';
     }
 
     if (tab === 'idea') {
@@ -2988,7 +2993,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.50';
+var MONARCA_APP_VERSION = '12.51';
 var MONARCA_APP_VERSION_FECHA = '2026-12-17';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
