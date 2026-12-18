@@ -390,6 +390,7 @@
                                 <div class="cp-item-head">
                                     <span class="cp-status-pill ${ok ? 'is-ok' : 'is-pend'}">${ok ? '✅ Respondida' : '⏳ Pendiente'}</span>
                                     <div style="display:flex; gap:6px;">
+                                        ${!ok ? `<button type="button" class="cp-btn-xs" style="border-color:rgba(56,189,248,0.45); color:#7dd3fc; background:rgba(56,189,248,0.12);" onclick="responderPreguntaConIA('${escCP(pr.id)}')" title="Generar respuesta clara con IA">✦ IA</button>` : ''}
                                         <button type="button" class="cp-btn-xs" onclick="responderPreguntaArea('${escCP(pr.id)}')">${ok ? '✏️ Editar' : '💬 Responder'}</button>
                                         <button type="button" class="cp-btn-xs is-danger" onclick="eliminarPreguntaArea('${escCP(pr.id)}')">🗑️</button>
                                     </div>
@@ -979,7 +980,50 @@
         }
     }
 
+    async function responderPreguntaConIA(id) {
+        asegurarEstadoConocimientoPro();
+        var pr = (APP_STATE.conocimientoPreguntas || []).find(function(x) { return x && x.id === id; });
+        if (!pr) return;
+        var key = (typeof obtenerApiKeyGeminiIA === 'function') ? obtenerApiKeyGeminiIA() : '';
+        if (!key) {
+            alert('Configura primero tu API Key gratuita en tu Asistente 360°.');
+            return;
+        }
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca('✦ Generando respuesta clara con tu Asistente de Estudio...', '📚');
+        }
+        try {
+            var modCfg = (APP_STATE && APP_STATE.iaConfig && APP_STATE.iaConfig.modelo) ? APP_STATE.iaConfig.modelo : 'gemini-2.5-flash';
+            var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modCfg) + ':generateContent?key=' + encodeURIComponent(key), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: 'Eres un tutor claro y conciso. Responde la pregunta de estudio en español en máximo 110 palabras, directo al grano y fácil de memorizar.' }] },
+                    contents: [{ role: 'user', parts: [{ text: 'Área: ' + (pr.areaNombre || 'General') + '\nPregunta: ' + pr.pregunta }] }],
+                    generationConfig: { temperature: 0.3, maxOutputTokens: 400 }
+                })
+            });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            var j = await r.json();
+            var ans = (j && j.candidates && j.candidates[0] && j.candidates[0].content && Array.isArray(j.candidates[0].content.parts))
+                ? j.candidates[0].content.parts.map(function(p) { return p.text || ''; }).join('\n').trim()
+                : '';
+            if (!ans) throw new Error('Respuesta vacía');
+            pr.respuesta = ans;
+            pr.respondida = true;
+            pr.respondidaEn = Date.now();
+            guardarEstadoCP();
+            renderizarSubvistaAreasConocimiento();
+            if (typeof mostrarToastMonarca === 'function') {
+                mostrarToastMonarca('✅ Pregunta respondida con IA y guardada', '📚');
+            }
+        } catch (err) {
+            alert('No se pudo responder con IA: ' + (err && err.message ? err.message : 'red'));
+        }
+    }
+
     // Exportar globales
+    window.responderPreguntaConIA = responderPreguntaConIA;
     window.renderizarSubvistaAreasConocimiento = renderizarSubvistaAreasConocimiento;
     window.renderizarSubvistaLibrosConocimiento = renderizarSubvistaLibrosConocimiento;
     window.filtrarTipoAreaConocimiento = filtrarTipoAreaConocimiento;

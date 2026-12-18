@@ -2671,9 +2671,10 @@ function renderizarVistaPapeles() {
                 ${d.notas ? `<div style="font-size:11.5px; color:#94a3b8; margin-bottom:10px; line-height:1.4;">📝 ${_escHtmlPapel(d.notas)}</div>` : ''}
 
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                    ${d.numero ? `<button type="button" onclick="copiarNumeroPapelPorId('${d.id}')" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(16,185,129,0.35); background:rgba(16,185,129,0.12); color:#6ee7b7; font-size:11px; font-weight:700; cursor:pointer;">📋 Copiar N°</button>` : ''}
-                    <button type="button" onclick="editarPapelDocumento('${d.id}')" style="flex:1; min-width:110px; padding:6px 10px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer;">
-                        ✎ Editar / Renovar
+                    ${d.numero ? `<button type="button" onclick="copiarNumeroPapelPorId('${d.id}')" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(16,185,129,0.35); background:rgba(16,185,129,0.12); color:#6ee7b7; font-size:11px; font-weight:700; cursor:pointer;">📋 N°</button>` : ''}
+                    <button type="button" onclick="copiarFichaPapelPorId('${d.id}')" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(148,163,184,0.28); background:rgba(255,255,255,0.05); color:#e2e8f0; font-size:11px; font-weight:700; cursor:pointer;" title="Copiar ficha completa">📄 Ficha</button>
+                    <button type="button" onclick="editarPapelDocumento('${d.id}')" style="flex:1; min-width:96px; padding:6px 10px; border-radius:8px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; font-size:11.5px; font-weight:700; cursor:pointer;">
+                        ✎ Editar
                     </button>
                     <button type="button" onclick="eliminarPapelDocumento('${d.id}')" style="padding:6px 10px; border-radius:8px; border:1px solid rgba(239,68,68,0.32); background:rgba(239,68,68,0.1); color:#fca5a5; font-size:11.5px; font-weight:700; cursor:pointer;">
                         ✕
@@ -2736,6 +2737,21 @@ if (typeof window !== 'undefined') {
     window.guardarPapelDocumento = guardarPapelDocumento;
     window.editarPapelDocumento = editarPapelDocumento;
     window.eliminarPapelDocumento = eliminarPapelDocumento;
+    window.copiarFichaPapelPorId = function(id) {
+        var docs = asegurarArrayPapelesDocumentos();
+        var d = docs.find(function(x) { return x && x.id === id; });
+        if (!d) return;
+        var partes = [d.nombre || 'Documento'];
+        if (d.numero) partes.push('N°: ' + d.numero);
+        if (d.fechaCaducidad) partes.push('Caduca: ' + d.fechaCaducidad);
+        if (d.notas) partes.push('Notas: ' + d.notas);
+        var txt = partes.join(' · ');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function() {
+                if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('📄 Ficha copiada al portapapeles', '📄');
+            });
+        }
+    };
     window.copiarNumeroPapelPorId = copiarNumeroPapelPorId;
     window.verificarAlertasPapelesProximos = verificarAlertasPapelesProximos;
 }

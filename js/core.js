@@ -2988,7 +2988,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.47';
+var MONARCA_APP_VERSION = '12.48';
 var MONARCA_APP_VERSION_FECHA = '2026-12-14';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
@@ -4591,3 +4591,41 @@ if (typeof window !== 'undefined') {
 
 
 
+
+
+// ==========================================================================
+// BOTÓN FLOTANTE DISCRETO "↑ SUBIR" EN SCROLL LARGO (v12.48)
+// ==========================================================================
+(function() {
+    if (typeof document === 'undefined') return;
+    function initScrollTopMonarca() {
+        if (document.getElementById('btn-monarca-scroll-top')) return;
+        var btn = document.createElement('button');
+        btn.id = 'btn-monarca-scroll-top';
+        btn.type = 'button';
+        btn.className = 'monarca-scroll-top-btn';
+        btn.title = 'Volver arriba';
+        btn.setAttribute('aria-label', 'Volver arriba');
+        btn.textContent = '↑';
+        btn.onclick = function() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+        document.body.appendChild(btn);
+
+        var ticking = false;
+        window.addEventListener('scroll', function() {
+            if (ticking) return;
+            ticking = true;
+            window.requestAnimationFrame(function() {
+                ticking = false;
+                var y = window.scrollY || document.documentElement.scrollTop || 0;
+                btn.classList.toggle('is-visible', y > 420);
+            });
+        }, { passive: true });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initScrollTopMonarca);
+    } else {
+        initScrollTopMonarca();
+    }
+})();
