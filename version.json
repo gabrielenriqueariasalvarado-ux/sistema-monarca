@@ -1,5 +1,5 @@
 ﻿{
-  "version": "12.53",
+  "version": "12.54",
   "fecha": "2026-12-17",
-  "resumen": "Rediseño Onyx OLED Executive del Asistente 360° por Voz (micrófono del dock · v12.53): ventana obsidiana con orbe reactivo animado (pulso rojo al escuchar, blanco al pensar y esmeralda al hablar), cero emojis comunes, sin nombres técnicos de modelo y controles en alto contraste blanco."
+  "resumen": "Rediseño Onyx OLED Executive de Perfil (Jugador y Sistema) y botón global Saber (v12.54): pestañas segmentadas en blanco puro, tarjeta de identidad y barra EXP monocromática, atributos STR/INT/VIT/MP sin arcoíris ni emojis, tarjetas Papeles y Puente con íconos Onyx que invierten en hover y color quirúrgico solo en alertas reales."
 }
