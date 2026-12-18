@@ -71,10 +71,13 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v12.54)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v12.55)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.54
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.55
             Esta versión nativa incluye:
+            - **Rediseño Onyx OLED Executive de Acciones y Desarrollo (v12.55)**:
+              - Cabecera, pestañas `Hábitos & Misiones | Skills`, gráfica de disciplina y filtros en estética obsidiana OLED con activos en blanco puro.
+              - Tarjetas de misiones y rutinas sin emojis comunes (íconos SVG Onyx), temporizadores blancos y acentos quirúrgicos solo para estados en curso, completados o penalizados.
             - **Rediseño Onyx OLED Executive de Perfil y botón global Saber (v12.54)**:
               - Pestañas `Jugador | Sistema` en blanco puro, tarjeta de identidad con barra EXP blanca y atributos `STR / INT / VIT / MP` monocromáticos sin arcoíris ni emojis.
               - Tarjetas de Papeles, Puente PC ↔ Teléfono, Permisos y Respaldos con íconos SVG Onyx, animaciones escalonadas y botón global `Saber` actualizado sin emoji.

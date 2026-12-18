@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.54">
+    <link rel="stylesheet" href="style.css?v=12.55">
 </head>
 <body>
 
@@ -601,9 +601,9 @@
 
     <!-- VISTA PRINCIPAL: ACCIONES Y DESARROLLO (MENTE, HÁBITOS & SKILLS) -->
     <div id="vista-acciones-progresion" class="tab-content">
-        <div class="ad-compact-header">
+        <div class="ad-compact-header onyx-view-header">
             <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
-                <span aria-hidden="true">◀</span>
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
                 <span class="ad-back-txt">Menú</span>
             </button>
             <div class="ad-compact-title-wrap">
@@ -614,8 +614,9 @@
 
         <!-- SELECTOR DE PESTAÑAS UNIFICADO (2 PESTAÑAS) -->
         <div class="tab-category-pill-container ad-tabs-bar">
-            <button id="tab-btn-ad-habitos" class="tab-category-pill active" onclick="cambiarTabAccionesDesarrollo('habitos')" style="padding: 9px 15px; font-weight: 700; white-space: nowrap; display: flex; align-items: center; gap: 6px;">
-                <span aria-hidden="true">⚔️</span> Hábitos & Misiones
+            <button id="tab-btn-ad-habitos" class="tab-category-pill active" onclick="cambiarTabAccionesDesarrollo('habitos')" style="padding: 9px 15px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                <span>Hábitos &amp; Misiones</span>
             </button>
             <button id="tab-btn-ad-skills" class="tab-category-pill" onclick="cambiarTabAccionesDesarrollo('skills')" style="padding: 9px 15px; font-weight: 700; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -633,17 +634,19 @@
             <div class="card qd-main-card">
                 <div class="qd-section-header">
                     <div class="qd-section-title-wrap">
-                        <span class="qd-section-icon" aria-hidden="true">⚔️</span>
+                        <span class="qd-section-icon" aria-hidden="true">
+                            <svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                        </span>
                         <div style="min-width: 0;">
                             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                                <h2 style="margin: 0; font-size: 17px;">Hábitos & Misiones</h2>
+                                <h2 style="margin: 0; font-size: 16.5px;">Hábitos &amp; Misiones</h2>
                                 <span id="qd-header-resumen-pill" class="qd-header-count-pill">0 activos</span>
                             </div>
                             <span class="qd-section-subtitle">Tareas recurrentes y forja de disciplina. Completa tus acciones a tiempo o salda tu penitencia.</span>
                         </div>
                     </div>
                     <button type="button" class="btn-subfiltro-ej qd-btn-penitencias-icon" onclick="abrirModalSettingsPenitencias()" title="Configurar penitencias" aria-label="Configurar penitencias">
-                        <span aria-hidden="true">⚙️</span>
+                        <svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                     </button>
                 </div>
 
@@ -651,7 +654,9 @@
                 <div class="qd-chart-accordion" id="qd-grafica-accordion">
                     <button type="button" class="qd-chart-toggle-btn" id="btn-toggle-panel-grafica-habitos" onclick="togglePanelGraficaHabitos()" aria-expanded="false" aria-controls="panel-grafica-habitos-hud">
                         <div class="qd-chart-toggle-left">
-                            <span class="qd-chart-toggle-ico" aria-hidden="true">📊</span>
+                            <span class="qd-chart-toggle-ico" aria-hidden="true">
+                                <svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                            </span>
                             <div class="qd-chart-toggle-copy">
                                 <div class="qd-chart-toggle-title-row">
                                     <span class="qd-chart-toggle-title">Gráfica de Disciplina Hoy</span>
@@ -717,7 +722,8 @@
                             <div class="qd-chart-prod-head">
                                 <div>
                                     <h3 class="qd-chart-prod-title">
-                                        <span aria-hidden="true">📈</span> Productividad por Período
+                                        <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                                        <span>Productividad por Período</span>
                                     </h3>
                                     <span class="qd-chart-prod-sub">Acciones trabajadas y completadas en el período.</span>
                                 </div>
@@ -9749,38 +9755,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.54"></script>
-    <script src="js/permisos.js?v=12.54"></script>
-    <script src="js/perfil.js?v=12.54"></script>
-    <script src="js/puente-archivos.js?v=12.54"></script>
-    <script src="js/progresion.js?v=12.54"></script>
-    <script src="js/estado-personal.js?v=12.54"></script>
-    <script src="js/finanzas.js?v=12.54"></script>
-    <script src="js/ideas.js?v=12.54"></script>
-    <script src="js/estudio.js?v=12.54"></script>
-    <script src="js/conocimiento-pro.js?v=12.54"></script>
-    <script src="js/mqtt-autopc.js?v=12.54"></script>
-    <script src="js/dinamicas.js?v=12.54"></script>
-    <script src="js/helados.js?v=12.54"></script>
-    <script src="js/trading.js?v=12.54"></script>
-    <script src="js/calendario.js?v=12.54"></script>
-    <script src="js/inventario.js?v=12.54"></script>
-    <script src="js/reproductor.js?v=12.54"></script>
-    <script src="js/reproductor-pro.js?v=12.54"></script>
-    <script src="js/ia-monarca-tools.js?v=12.54"></script>
-    <script src="js/ia.js?v=12.54"></script>
-    <script src="js/consejeros.js?v=12.54"></script>
-    <script src="js/planes.js?v=12.54"></script>
-    <script src="js/jarvis-voz.js?v=12.54"></script>
+    <script src="js/core.js?v=12.55"></script>
+    <script src="js/permisos.js?v=12.55"></script>
+    <script src="js/perfil.js?v=12.55"></script>
+    <script src="js/puente-archivos.js?v=12.55"></script>
+    <script src="js/progresion.js?v=12.55"></script>
+    <script src="js/estado-personal.js?v=12.55"></script>
+    <script src="js/finanzas.js?v=12.55"></script>
+    <script src="js/ideas.js?v=12.55"></script>
+    <script src="js/estudio.js?v=12.55"></script>
+    <script src="js/conocimiento-pro.js?v=12.55"></script>
+    <script src="js/mqtt-autopc.js?v=12.55"></script>
+    <script src="js/dinamicas.js?v=12.55"></script>
+    <script src="js/helados.js?v=12.55"></script>
+    <script src="js/trading.js?v=12.55"></script>
+    <script src="js/calendario.js?v=12.55"></script>
+    <script src="js/inventario.js?v=12.55"></script>
+    <script src="js/reproductor.js?v=12.55"></script>
+    <script src="js/reproductor-pro.js?v=12.55"></script>
+    <script src="js/ia-monarca-tools.js?v=12.55"></script>
+    <script src="js/ia.js?v=12.55"></script>
+    <script src="js/consejeros.js?v=12.55"></script>
+    <script src="js/planes.js?v=12.55"></script>
+    <script src="js/jarvis-voz.js?v=12.55"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.54"></script>
+    <script type="module" src="js/firebase-config.js?v=12.55"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.54')
+                navigator.serviceWorker.register('sw.js?v=12.55')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

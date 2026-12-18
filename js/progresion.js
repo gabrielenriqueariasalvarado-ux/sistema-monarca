@@ -3337,24 +3337,35 @@ function renderizarQuestsDiarios() {
             else if (esPenitenciaCumplida) cardClass += ' penitencia-saldada';
             else if (esEnProgreso) cardClass += ' en-progreso';
 
+            var icoClock = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>';
+            var icoCheck = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+            var icoPlay = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+            var icoPause = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+            var icoZap = '<svg class="onyx-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>';
+            var icoAct = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>';
+            var icoEdit = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+            var icoAlert = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+            var icoList = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>';
+            var icoArrow = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>';
+
             var badgeEstado = '';
             if (esLibre) {
                 badgeEstado = esCompletada
-                    ? '<span class="qd-badge qd-badge-success">✓ CUMPLIDO</span>'
-                    : '<span class="qd-badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-weight: 700;">🎯 HÁBITO LIBRE</span>';
+                    ? '<span class="qd-badge qd-badge-success">' + icoCheck + '<span>CUMPLIDO</span></span>'
+                    : '<span class="qd-badge qd-badge-neutral">HÁBITO LIBRE</span>';
             } else if (esPenalizada) {
-                badgeEstado = '<span class="qd-badge qd-badge-danger">💀 PENALIZADA</span>';
+                badgeEstado = '<span class="qd-badge qd-badge-danger">' + icoAlert + '<span>PENALIZADA</span></span>';
             } else if (esCompletada) {
-                badgeEstado = '<span class="qd-badge qd-badge-success">✓ COMPLETADA A TIEMPO</span>';
+                badgeEstado = '<span class="qd-badge qd-badge-success">' + icoCheck + '<span>COMPLETADA</span></span>';
             } else if (esPenitenciaCumplida) {
-                badgeEstado = '<span class="qd-badge qd-badge-neutral">✓ PENITENCIA CUMPLIDA</span>';
+                badgeEstado = '<span class="qd-badge qd-badge-neutral">' + icoCheck + '<span>PENITENCIA SALDADA</span></span>';
             } else if (esEnProgreso) {
-                badgeEstado = '<span class="qd-badge qd-badge-active">⏱️ TIEMPO CORRIENDO</span>';
+                badgeEstado = '<span class="qd-badge qd-badge-active"><span class="onyx-qd-live-dot"></span><span>TIEMPO CORRIENDO</span></span>';
             } else if (esPospuesta) {
                 var minPosp = q.pospuestaHasta ? Math.max(1, Math.round((q.pospuestaHasta - Date.now()) / 60000)) : 60;
-                badgeEstado = `<span class="qd-badge" style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); font-weight: 800;">⏸️ POSPUESTA (${minPosp}m)</span>`;
+                badgeEstado = `<span class="qd-badge qd-badge-paused">${icoPause}<span>POSPUESTA (${minPosp}m)</span></span>`;
             } else {
-                badgeEstado = '<span class="qd-badge qd-badge-pending">⏳ PENDIENTE</span>';
+                badgeEstado = '<span class="qd-badge qd-badge-pending">' + icoClock + '<span>PENDIENTE</span></span>';
             }
 
             // Bloque de tiempo inteligente: activo si sigue pendiente/en curso, compacto sin cuenta regresiva congelada si ya cerró hoy
@@ -3362,7 +3373,7 @@ function renderizarQuestsDiarios() {
             if (!esLibre) {
                 if (esCerradaHoy) {
                     if (q.tipoTiempo === 'programada') {
-                        var countdownClosed = obtenerTextoActivacionQuest(q, ahoraRender);
+                        var countdownClosed = String(obtenerTextoActivacionQuest(q, ahoraRender) || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim();
                         bloqueTiempo = `
                         <div class="qd-summary-closed-band">
                             <span id="quest-countdown-txt-${q.id}" class="qd-countdown-pill is-closed">${countdownClosed}</span>
@@ -3371,13 +3382,13 @@ function renderizarQuestsDiarios() {
                     } else if (q.tipoTiempo === 'duracion') {
                         bloqueTiempo = `
                         <div class="qd-summary-closed-band">
-                            <span class="qd-countdown-pill is-closed">⏱️ Sesión de ${q.tiempoMinutos || 15} min · Finalizada hoy</span>
+                            <span class="qd-countdown-pill is-closed">${icoClock}<span>Sesión de ${q.tiempoMinutos || 15} min · Finalizada hoy</span></span>
                         </div>`;
                     } else if (q.tipoTiempo === 'hora_limite' && q.horaLimite) {
                         var hLimClosed = formatearHora12h(normalizarHora24Str(q.horaLimite) || q.horaLimite);
                         bloqueTiempo = `
                         <div class="qd-summary-closed-band">
-                            <span class="qd-countdown-pill is-closed">⏳ Límite ${hLimClosed} · Cumplida hoy</span>
+                            <span class="qd-countdown-pill is-closed">${icoClock}<span>Límite ${hLimClosed} · Cumplida hoy</span></span>
                         </div>`;
                     }
                 } else if (q.tipoTiempo === 'programada' || q.tipoTiempo === 'duracion') {
@@ -3385,36 +3396,37 @@ function renderizarQuestsDiarios() {
                     var tiempoStr = formatearSegundos(segsRest);
                     var totalSegs = Math.max(60, (q.tiempoMinutos || 15) * 60);
                     var pctRest = Math.max(0, Math.min(100, Math.round((segsRest / totalSegs) * 100)));
+                    var barCol = esPenalizada ? '#ef4444' : (pctRest < 25 ? '#f59e0b' : '#ffffff');
 
                     if (q.tipoTiempo === 'programada') {
-                        var countdownTxt = obtenerTextoActivacionQuest(q, ahoraRender);
+                        var countdownTxt = String(obtenerTextoActivacionQuest(q, ahoraRender) || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim();
                         bloqueTiempo = `
                         <div class="qd-timer-box">
                             <div class="qd-schedule-row">
-                                <span id="quest-countdown-txt-${q.id}" class="qd-countdown-pill">${countdownTxt}</span>
+                                <span id="quest-countdown-txt-${q.id}" class="qd-countdown-pill">${icoClock}<span>${countdownTxt}</span></span>
                                 <span class="qd-dur-chip">${q.tiempoMinutos || 15} min</span>
                             </div>
                             <div class="qd-timer-meta-row">
-                                <span class="qd-timer-label">⏱️ Temporizador límite</span>
-                                <span id="timer-val-${q.id}" class="qd-timer-val" style="color: ${esPenalizada ? '#ef4444' : (esEnProgreso ? '#38bdf8' : '#f8fafc')};">
+                                <span class="qd-timer-label">${icoClock}<span>Temporizador límite</span></span>
+                                <span id="timer-val-${q.id}" class="qd-timer-val" style="color: ${esPenalizada ? '#ef4444' : '#ffffff'};">
                                     ${tiempoStr}
                                 </span>
                             </div>
                             <div class="qd-timer-track">
-                                <div id="timer-bar-${q.id}" class="qd-timer-fill" style="width: ${pctRest}%; background: ${esPenalizada ? '#ef4444' : (pctRest < 25 ? '#f59e0b' : '#10b981')};"></div>
+                                <div id="timer-bar-${q.id}" class="qd-timer-fill" style="width: ${pctRest}%; background: ${barCol};"></div>
                             </div>
                         </div>`;
                     } else {
                         bloqueTiempo = `
                         <div class="qd-timer-box">
                             <div class="qd-timer-meta-row">
-                                <span class="qd-timer-label">⏱️ Duración: <strong>${q.tiempoMinutos || 15} min</strong></span>
-                                <span id="timer-val-${q.id}" class="qd-timer-val" style="color: ${esPenalizada ? '#ef4444' : (esEnProgreso ? '#38bdf8' : '#f8fafc')};">
+                                <span class="qd-timer-label">${icoClock}<span>Duración: <strong>${q.tiempoMinutos || 15} min</strong></span></span>
+                                <span id="timer-val-${q.id}" class="qd-timer-val" style="color: ${esPenalizada ? '#ef4444' : '#ffffff'};">
                                     ${tiempoStr}
                                 </span>
                             </div>
                             <div class="qd-timer-track">
-                                <div id="timer-bar-${q.id}" class="qd-timer-fill" style="width: ${pctRest}%; background: ${esPenalizada ? '#ef4444' : (pctRest < 25 ? '#f59e0b' : '#10b981')};"></div>
+                                <div id="timer-bar-${q.id}" class="qd-timer-fill" style="width: ${pctRest}%; background: ${barCol};"></div>
                             </div>
                         </div>`;
                     }
@@ -3433,19 +3445,19 @@ function renderizarQuestsDiarios() {
                     bloqueTiempo = `
                     <div class="qd-summary-closed-band" style="border-color: ${vencidaLim ? 'rgba(239, 68, 68, 0.35)' : 'rgba(245, 158, 11, 0.28)'};">
                         <span class="qd-countdown-pill" style="background: ${vencidaLim ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.14)'}; border-color: ${vencidaLim ? 'rgba(239, 68, 68, 0.35)' : 'rgba(245, 158, 11, 0.35)'}; color: ${vencidaLim ? '#fca5a5' : '#fcd34d'};">
-                            ⏳ Límite de hoy: ${hLim12}${textoLimRest}
+                            ${icoClock}<span>Límite de hoy: ${hLim12}${textoLimRest}</span>
                         </span>
                     </div>`;
                 }
             }
 
             var badgeRutina = q.rutinaId
-                ? `<span class="badge-rutina-vinculada" onclick="event.stopPropagation(); iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')" title="Rutina Vinculada: Haz clic para abrir el entrenamiento">🏋️ ${q.rutinaNombre || 'Rutina'}</span>`
+                ? `<span class="badge-rutina-vinculada" onclick="event.stopPropagation(); iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')" title="Rutina Vinculada: Haz clic para abrir el entrenamiento">${icoAct}<span>${q.rutinaNombre || 'Rutina'}</span></span>`
                 : (Array.isArray(q.checklistPasos) && q.checklistPasos.length > 0
                     ? (function() {
-                        var ic = q.checklistTipo === 'limpieza' ? '🧹 Limpieza' : (q.checklistTipo === 'estudio' ? '📚 Estudio' : '✅ Checklist');
+                        var lblChk = q.checklistTipo === 'limpieza' ? 'Limpieza' : (q.checklistTipo === 'estudio' ? 'Estudio' : 'Checklist');
                         var doneP = q.checklistPasos.filter(function(p) { return p && p.hecho; }).length;
-                        return `<span class="badge-rutina-vinculada" style="background:rgba(16,185,129,0.14); border-color:rgba(16,185,129,0.35); color:#6ee7b7;">${ic} · ${doneP}/${q.checklistPasos.length}</span>`;
+                        return `<span class="badge-rutina-vinculada">${icoList}<span>${lblChk} · ${doneP}/${q.checklistPasos.length}</span></span>`;
                     })()
                     : '');
 
@@ -3454,12 +3466,12 @@ function renderizarQuestsDiarios() {
                 var totalPasos = q.checklistPasos.length;
                 var hechosPasos = q.checklistPasos.filter(function(p) { return p && p.hecho; }).length;
                 var pctPasos = totalPasos > 0 ? Math.round((hechosPasos / totalPasos) * 100) : 0;
-                var titChk = q.checklistTipo === 'limpieza' ? '🧹 Checklist de Limpieza / Lavado'
-                    : (q.checklistTipo === 'estudio' ? '📚 Checklist de Estudio' : '✅ Checklist de Rutina');
+                var titChk = q.checklistTipo === 'limpieza' ? 'Checklist de Limpieza / Lavado'
+                    : (q.checklistTipo === 'estudio' ? 'Checklist de Estudio' : 'Checklist de Rutina');
                 bloqueChecklistHtml = `
                 <div class="qd-checklist-box">
                     <div class="qd-checklist-head">
-                        <span>${titChk} · ${hechosPasos}/${totalPasos} (${pctPasos}%)</span>
+                        <span class="onyx-inline-title" style="font-size:12px;">${icoList}<span>${titChk} · ${hechosPasos}/${totalPasos} (${pctPasos}%)</span></span>
                         ${!esCerradaHoy ? `<button type="button" class="qd-checklist-add-btn" onclick="event.stopPropagation(); agregarPasoRapidoChecklistQuest('${q.id}')">+ Paso</button>` : ''}
                     </div>
                     <div class="qd-checklist-bar-track">
@@ -3483,48 +3495,48 @@ function renderizarQuestsDiarios() {
             var botonesAccion = '';
             if (reqEnRutina && !esCompletada && !esPenitenciaCumplida) {
                 var rutRefId = q.rutinaId || q.rutinaVinculada || '';
-                botonesAccion = `<button type="button" class="btn-qd-action" style="background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); font-weight: 800; width: 100%;" onclick="iniciarRutinaDesdeHabito('${rutRefId}', '${q.id}')" title="Entra a la rutina para completarla o finalizarla">🏋️ Entrar a la Rutina ▶</button>`;
+                botonesAccion = `<button type="button" class="btn-qd-action btn-qd-routine-primary" onclick="iniciarRutinaDesdeHabito('${rutRefId}', '${q.id}')" title="Entra a la rutina para completarla o finalizarla">${icoAct}<span>Entrar a la Rutina</span>${icoArrow}</button>`;
             } else if (esLibre) {
                 if (esCompletada) {
-                    var btnRutinaHecha = q.rutinaId ? `<button type="button" class="btn-qd-timer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3);" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')">👁️ Rutina</button>` : '';
-                    botonesAccion = btnRutinaHecha + `<button class="btn-qd-action btn-qd-done" disabled>✓ Cumplido</button>`;
+                    var btnRutinaHecha = q.rutinaId ? `<button type="button" class="btn-qd-timer" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')">${icoAct}<span>Rutina</span></button>` : '';
+                    botonesAccion = btnRutinaHecha + `<button class="btn-qd-action btn-qd-done" disabled>${icoCheck}<span>Cumplido</span></button>`;
                 } else {
                     var btnRutinaDirecto = q.rutinaId
-                        ? `<button type="button" class="btn-qd-timer" style="background: rgba(56, 189, 248, 0.18); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); font-weight: 700;" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')" title="Ir a la rutina de entrenamiento">🏋️ Entrenar ▶</button>`
+                        ? `<button type="button" class="btn-qd-timer" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')" title="Ir a la rutina de entrenamiento">${icoAct}<span>Entrenar</span></button>`
                         : '';
-                    botonesAccion = `${btnRutinaDirecto}<button class="btn-qd-action btn-qd-success" onclick="completarQuestDiaria('${q.id}')">✓ Completar</button>`;
+                    botonesAccion = `${btnRutinaDirecto}<button class="btn-qd-action btn-qd-success" onclick="completarQuestDiaria('${q.id}')">${icoCheck}<span>Completar</span></button>`;
                 }
             } else if (esPenalizada) {
-                botonesAccion = `<button class="btn-qd-action btn-qd-danger" onclick="cumplirPenitenciaQuest('${q.id}')">💀 Penitencia</button>`;
+                botonesAccion = `<button class="btn-qd-action btn-qd-danger" onclick="cumplirPenitenciaQuest('${q.id}')">${icoAlert}<span>Saldar Penitencia</span></button>`;
             } else if (esCompletada) {
-                var btnRutinaComp = q.rutinaId ? `<button type="button" class="btn-qd-timer" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3);" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')">👁️ Rutina</button>` : '';
-                botonesAccion = btnRutinaComp + `<button class="btn-qd-action btn-qd-done" disabled>✓ Hecho</button>`;
+                var btnRutinaComp = q.rutinaId ? `<button type="button" class="btn-qd-timer" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')">${icoAct}<span>Rutina</span></button>` : '';
+                botonesAccion = btnRutinaComp + `<button class="btn-qd-action btn-qd-done" disabled>${icoCheck}<span>Hecho</span></button>`;
             } else if (esPenitenciaCumplida) {
-                botonesAccion = `<button class="btn-qd-action btn-qd-done" disabled>✓ Saldada</button>`;
+                botonesAccion = `<button class="btn-qd-action btn-qd-done" disabled>${icoCheck}<span>Saldada</span></button>`;
             } else if (esPospuesta) {
                 var btnRutinaPosp = q.rutinaId
-                    ? `<button type="button" class="btn-qd-timer" style="background: rgba(56, 189, 248, 0.18); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); font-weight: 700;" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')" title="Ir a la rutina de entrenamiento">🏋️ Entrenar ▶</button>`
+                    ? `<button type="button" class="btn-qd-timer" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')" title="Ir a la rutina de entrenamiento">${icoAct}<span>Entrenar</span></button>`
                     : '';
-                botonesAccion = `${btnRutinaPosp}<button class="btn-qd-timer btn-qd-start" onclick="iniciarTemporizadorQuest('${q.id}')">▶️ Iniciar</button><button class="btn-qd-action btn-qd-success" onclick="completarQuestDiaria('${q.id}')">✓ Completar</button>`;
+                botonesAccion = `${btnRutinaPosp}<button class="btn-qd-timer btn-qd-start" onclick="iniciarTemporizadorQuest('${q.id}')">${icoPlay}<span>Iniciar</span></button><button class="btn-qd-action btn-qd-success" onclick="completarQuestDiaria('${q.id}')">${icoCheck}<span>Completar</span></button>`;
             } else {
                 var btnTimer = '';
                 if (q.tipoTiempo === 'duracion' || q.tipoTiempo === 'programada') {
                     if (q.temporizadorActivo) {
-                        btnTimer = `<button class="btn-qd-timer btn-qd-pause" onclick="pausarTemporizadorQuest('${q.id}')">⏸ Pausar</button>`;
+                        btnTimer = `<button class="btn-qd-timer btn-qd-pause" onclick="pausarTemporizadorQuest('${q.id}')">${icoPause}<span>Pausar</span></button>`;
                     } else {
-                        btnTimer = `<button class="btn-qd-timer btn-qd-start" onclick="iniciarTemporizadorQuest('${q.id}')">▶ Iniciar</button>`;
+                        btnTimer = `<button class="btn-qd-timer btn-qd-start" onclick="iniciarTemporizadorQuest('${q.id}')">${icoPlay}<span>Iniciar</span></button>`;
                     }
                 }
 
                 var btnRutinaPend = q.rutinaId
-                    ? `<button type="button" class="btn-qd-timer" style="background: rgba(56, 189, 248, 0.18); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); font-weight: 700;" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')" title="Ir a la rutina de entrenamiento">🏋️ Entrenar ▶</button>`
+                    ? `<button type="button" class="btn-qd-timer" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')" title="Ir a la rutina de entrenamiento">${icoAct}<span>Entrenar</span></button>`
                     : '';
 
-                botonesAccion = `${btnRutinaPend}${btnTimer}<button class="btn-qd-action btn-qd-success" onclick="completarQuestDiaria('${q.id}')">✓ Completar</button>`;
+                botonesAccion = `${btnRutinaPend}${btnTimer}<button class="btn-qd-action btn-qd-success" onclick="completarQuestDiaria('${q.id}')">${icoCheck}<span>Completar</span></button>`;
             }
 
             var btnOmit = (esEnProgreso && esOmitible)
-                ? `<button type="button" class="btn-qd-omit" onclick="posponerQuestUnaHora('${q.id}')" title="Posponer 1 hora">⏸️ Omitir (1h)</button>`
+                ? `<button type="button" class="btn-qd-omit" onclick="posponerQuestUnaHora('${q.id}')" title="Posponer 1 hora">${icoPause}<span>Omitir (1h)</span></button>`
                 : '';
 
             var tienePenitenciaReal = !esLibre && q.penitencia && q.penitencia !== 'Sin penitencia obligatoria' && q.penitenciaId !== 'sin_penitencia';
@@ -3532,23 +3544,23 @@ function renderizarQuestsDiarios() {
             var pExpCard = tienePenitenciaReal ? ((q.penitenciaExp !== undefined) ? q.penitenciaExp : 30) : 0;
 
             var badgeOmitible = esLibre
-                ? `<span class="qd-meta-chip">🗓️ Flexible</span>`
+                ? `<span class="qd-meta-chip">Flexible</span>`
                 : (esOmitible
-                    ? `<span class="qd-meta-chip">⏳ Omitible</span>`
-                    : `<span class="qd-meta-chip is-mandatory">🚨 NO OMITIBLE</span>`);
+                    ? `<span class="qd-meta-chip">Omitible</span>`
+                    : `<span class="qd-meta-chip is-mandatory">${icoAlert}<span>NO OMITIBLE</span></span>`);
 
-            var badgeExpCompact = `<span class="qd-meta-chip is-exp">✨ +${q.exp || 40}% EXP</span>`;
+            var badgeExpCompact = `<span class="qd-meta-chip is-exp">${icoZap}<span>+${q.exp || 40}% EXP</span></span>`;
 
             if (esCerradaHoy && !isExpanded) {
                 var doneChipTxt = esPenitenciaCumplida ? 'Saldada' : ('+' + (q.exp || 40) + '% EXP');
                 html += `
                 <div class="${cardClass} is-collapsed-done" onclick="toggleDetalleQuest('${q.id}')" role="button" tabindex="0" aria-expanded="false" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleDetalleQuest('${q.id}');}">
                     <div class="qd-collapsed-done-row">
-                        <span class="qd-collapsed-done-check" aria-hidden="true">✓</span>
+                        <span class="qd-collapsed-done-check" aria-hidden="true">${icoCheck}</span>
                         <span class="qd-collapsed-done-title">${q.titulo}</span>
                         <span class="qd-collapsed-done-pill ${esPenitenciaCumplida ? 'is-settled' : ''}">${doneChipTxt}</span>
                         <button type="button" class="btn-toggle-detalle qd-collapsed-chevron" onclick="event.stopPropagation(); toggleDetalleQuest('${q.id}')" title="Ver detalles" aria-label="Desplegar detalles de ${q.titulo}" aria-expanded="false">
-                            <span aria-hidden="true">▼</span>
+                            <span aria-hidden="true">▾</span>
                         </button>
                     </div>
                 </div>`;
@@ -3566,10 +3578,10 @@ function renderizarQuestsDiarios() {
                     </div>
                     <div class="qd-card-header-actions">
                         <button type="button" class="btn-qd-edit-icon" onclick="event.stopPropagation(); abrirModalEditarQuestDiaria('${q.id}')" title="Editar hábito o misión" aria-label="Editar">
-                            ✏️
+                            ${icoEdit}
                         </button>
                         <button type="button" class="btn-toggle-detalle ${isExpanded ? 'active' : ''}" onclick="toggleDetalleQuest('${q.id}')" aria-expanded="${isExpanded ? 'true' : 'false'}" title="${isExpanded ? 'Ocultar información' : 'Desplegar información completa'}">
-                            <span aria-hidden="true">${isExpanded ? '▲' : '▼'}</span>
+                            <span aria-hidden="true">${isExpanded ? '▴' : '▾'}</span>
                         </button>
                     </div>
                 </div>
@@ -3589,16 +3601,16 @@ function renderizarQuestsDiarios() {
                 <div class="card-detalle-desplegable" id="quest-detalle-${q.id}" style="display: ${isExpanded ? 'flex' : 'none'};">
                     <div class="qd-meta-pills" style="margin-top: 0;">
                         ${badgeOmitible}
-                        ${tienePenitenciaReal ? `<span class="qd-meta-chip is-penalty">💀 -${pExpCard} EXP</span>` : ''}
+                        ${tienePenitenciaReal ? `<span class="qd-meta-chip is-penalty">${icoAlert}<span>-${pExpCard} EXP</span></span>` : ''}
                     </div>
                     ${q.rutinaId ? `
                         <div class="qd-detail-routine-box">
                             <div>
-                                <strong>🏋️ Rutina Vinculada:</strong> ${q.rutinaNombre || 'Sesión de Entrenamiento'}
-                                <span style="font-size: 11px; color: #94a3b8; display: block; margin-top: 2px;">Al finalizar esta sesión en el Arsenal Físico o Gimnasio Mental, este hábito se completará automáticamente.</span>
+                                <strong>Rutina Vinculada:</strong> ${q.rutinaNombre || 'Sesión de Entrenamiento'}
+                                <span style="font-size: 11px; color: #71717a; display: block; margin-top: 2px;">Al finalizar esta sesión en el Arsenal Físico o Gimnasio Mental, este hábito se completará automáticamente.</span>
                             </div>
-                            <button type="button" class="btn-qd-timer" style="background: rgba(56, 189, 248, 0.22); color: #38bdf8; border-color: #38bdf8; font-weight: 700; white-space: nowrap;" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')">
-                                🏋️ Abrir Rutina ▶
+                            <button type="button" class="btn-qd-timer" onclick="iniciarRutinaDesdeHabito('${q.rutinaId}', '${q.id}')">
+                                ${icoAct}<span>Abrir Rutina</span>${icoArrow}
                             </button>
                         </div>
                     ` : ''}

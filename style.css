@@ -42569,3 +42569,388 @@ body {
 #vista-perfil.active .perfil-identity-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.05s both; }
 #vista-perfil.active .perfil-stats-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.1s both; }
 #vista-perfil.active .perfil-permisos-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.15s both; }
+
+/* ==========================================================================
+   v12.55: ONYX OLED EXECUTIVE — ACCIONES Y DESARROLLO (#vista-acciones-progresion)
+   Obsidiana monocromática, cero emojis, CTAs blancos y color quirúrgico en estados
+   ========================================================================== */
+
+#vista-acciones-progresion .ad-compact-header.onyx-view-header {
+    background: linear-gradient(155deg, #121215 0%, #0b0b0d 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    padding: 10px 14px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 28px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+#vista-acciones-progresion .ad-compact-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+#vista-acciones-progresion .ad-compact-back:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-acciones-progresion .ad-compact-title {
+    color: #ffffff !important;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+#vista-acciones-progresion .ad-compact-subtitle {
+    color: #71717a !important;
+}
+
+/* Pestañas principales Hábitos & Misiones | Skills */
+#vista-acciones-progresion .ad-tabs-bar {
+    display: inline-flex;
+    background: #09090b !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 15px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#vista-acciones-progresion .ad-tabs-bar .tab-category-pill {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 11px !important;
+    box-shadow: none !important;
+    transition: background 0.2s var(--onyx-ease), color 0.2s var(--onyx-ease) !important;
+}
+
+#vista-acciones-progresion .ad-tabs-bar .tab-category-pill:hover:not(.active) {
+    color: #d4d4d8 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+#vista-acciones-progresion .ad-tabs-bar .tab-category-pill.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Tarjeta principal Hábitos & Misiones */
+#vista-acciones-progresion .qd-main-card {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 24px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -14px rgba(0, 0, 0, 0.9) !important;
+}
+
+#vista-acciones-progresion .qd-section-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#vista-acciones-progresion .qd-header-count-pill {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-acciones-progresion .qd-section-subtitle {
+    color: #71717a !important;
+}
+
+#vista-acciones-progresion .qd-btn-penitencias-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px !important;
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #a1a1aa !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#vista-acciones-progresion .qd-btn-penitencias-icon:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+/* Acordeón Gráfica de Disciplina */
+#vista-acciones-progresion .qd-chart-accordion {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 16px !important;
+}
+
+#vista-acciones-progresion .qd-chart-toggle-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #e4e4e7 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#vista-acciones-progresion .qd-chart-toggle-pill {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-acciones-progresion .qd-chart-prod-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #ffffff !important;
+}
+
+/* Filtros & Botón Nuevo Hábito */
+#vista-acciones-progresion .qd-filter-chip {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+    transition: all 0.18s var(--onyx-ease) !important;
+}
+
+#vista-acciones-progresion .qd-filter-chip.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-acciones-progresion .qd-filter-chip.active .qd-filter-count {
+    background: rgba(9, 9, 11, 0.12) !important;
+    color: #09090b !important;
+}
+
+#vista-acciones-progresion .qd-btn-new-compact,
+#vista-acciones-progresion #btn-nuevo-habito-qd {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14) !important;
+}
+
+#vista-acciones-progresion .qd-btn-new-compact:hover,
+#vista-acciones-progresion #btn-nuevo-habito-qd:hover {
+    background: #e4e4e7 !important;
+    transform: translateY(-1px);
+}
+
+/* Tarjetas de Hábito / Misión (Onyx OLED) */
+#vista-acciones-progresion .quest-diaria-card {
+    background: linear-gradient(155deg, #131316 0%, #0b0b0d 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 18px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 10px 26px -12px rgba(0, 0, 0, 0.85) !important;
+    transition: border-color 0.2s var(--onyx-ease), transform 0.2s var(--onyx-ease) !important;
+}
+
+#vista-acciones-progresion .quest-diaria-card:hover {
+    border-color: rgba(255, 255, 255, 0.18) !important;
+    transform: translateY(-1.5px);
+}
+
+#vista-acciones-progresion .quest-diaria-card.is-en-curso,
+#vista-acciones-progresion .quest-diaria-card.quest-en-progreso {
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    box-shadow: inset 3px 0 0 #ffffff, 0 12px 28px -12px rgba(0, 0, 0, 0.9) !important;
+}
+
+#vista-acciones-progresion .quest-diaria-card.is-penalizada,
+#vista-acciones-progresion .quest-diaria-card.quest-penalizada {
+    border-color: rgba(239, 68, 68, 0.36) !important;
+    box-shadow: inset 3px 0 0 #ef4444, 0 12px 28px -12px rgba(0, 0, 0, 0.9) !important;
+}
+
+#vista-acciones-progresion .qd-badge,
+#vista-acciones-progresion .qd-meta-chip,
+#vista-acciones-progresion .badge-rutina-vinculada {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    border-radius: 9999px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #d4d4d8 !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.06em;
+}
+
+#vista-acciones-progresion .qd-badge-active {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    color: #ffffff !important;
+}
+
+.onyx-qd-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+    animation: onyxPulseDot 1.8s ease-in-out infinite;
+}
+
+#vista-acciones-progresion .qd-badge-success {
+    background: rgba(16, 185, 129, 0.12) !important;
+    border-color: rgba(16, 185, 129, 0.34) !important;
+    color: #6ee7b7 !important;
+}
+
+#vista-acciones-progresion .qd-badge-danger,
+#vista-acciones-progresion .qd-meta-chip.is-mandatory,
+#vista-acciones-progresion .qd-meta-chip.is-penalty {
+    background: rgba(239, 68, 68, 0.12) !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+    color: #fca5a5 !important;
+}
+
+#vista-acciones-progresion .qd-badge-paused {
+    background: rgba(245, 158, 11, 0.12) !important;
+    border-color: rgba(245, 158, 11, 0.35) !important;
+    color: #fde68a !important;
+}
+
+#vista-acciones-progresion .qd-title {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+}
+
+#vista-acciones-progresion .qd-timer-box,
+#vista-acciones-progresion .qd-checklist-box {
+    background: #0b0b0e !important;
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+    border-radius: 13px !important;
+}
+
+#vista-acciones-progresion .qd-timer-label,
+#vista-acciones-progresion .qd-countdown-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+#vista-acciones-progresion .qd-countdown-pill {
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-acciones-progresion .qd-timer-track {
+    background: rgba(255, 255, 255, 0.08) !important;
+    height: 4px !important;
+}
+
+#vista-acciones-progresion .btn-qd-edit-icon,
+#vista-acciones-progresion .btn-toggle-detalle {
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px !important;
+    background: rgba(255, 255, 255, 0.045) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+#vista-acciones-progresion .btn-qd-edit-icon:hover,
+#vista-acciones-progresion .btn-toggle-detalle:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+/* Botones de acción en Quest Cards */
+#vista-acciones-progresion .btn-qd-timer {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #f4f4f5 !important;
+    border-radius: 9999px !important;
+    padding: 8px 14px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+#vista-acciones-progresion .btn-qd-timer:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    color: #ffffff !important;
+}
+
+#vista-acciones-progresion .btn-qd-action.btn-qd-success,
+#vista-acciones-progresion .btn-qd-action.btn-qd-routine-primary {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    padding: 8px 16px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14) !important;
+}
+
+#vista-acciones-progresion .btn-qd-action.btn-qd-routine-primary {
+    width: 100%;
+}
+
+#vista-acciones-progresion .btn-qd-action.btn-qd-success:hover,
+#vista-acciones-progresion .btn-qd-action.btn-qd-routine-primary:hover {
+    background: #e4e4e7 !important;
+    border-color: #e4e4e7 !important;
+    transform: translateY(-1px);
+}
+
+#vista-acciones-progresion .btn-qd-action.btn-qd-danger {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    background: rgba(239, 68, 68, 0.16) !important;
+    border: 1px solid rgba(239, 68, 68, 0.42) !important;
+    color: #fca5a5 !important;
+    border-radius: 9999px !important;
+}
+
+/* Entrada escalonada */
+#vista-acciones-progresion.active .qd-main-card { animation: onyxRevealUp 0.38s var(--onyx-ease) both; }
+#vista-acciones-progresion.active .quest-diaria-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.06s both; }

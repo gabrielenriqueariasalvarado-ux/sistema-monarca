@@ -1,5 +1,5 @@
 ﻿{
-  "version": "12.54",
+  "version": "12.55",
   "fecha": "2026-12-17",
-  "resumen": "Rediseño Onyx OLED Executive de Perfil (Jugador y Sistema) y botón global Saber (v12.54): pestañas segmentadas en blanco puro, tarjeta de identidad y barra EXP monocromática, atributos STR/INT/VIT/MP sin arcoíris ni emojis, tarjetas Papeles y Puente con íconos Onyx que invierten en hover y color quirúrgico solo en alertas reales."
+  "resumen": "Rediseño Onyx OLED Executive de Acciones y Desarrollo (Hábitos, Misiones & Skills · v12.55): pestañas y filtros en blanco puro, tarjetas de misiones en obsidiana OLED sin emojis comunes (100% íconos SVG Onyx), barras de temporizador blancas y acentos quirúrgicos solo en estados vivos, completados o penalizados."
 }
