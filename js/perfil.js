@@ -107,11 +107,18 @@ function renderizarTarjetaResumenAutoPCEnPerfil() {
         ? ('Latido PC hace ' + formatearTiempoMonitorPerfil(resumen.heartbeatAgeMs))
         : 'Sin latido directo aún';
 
+    var icoMonitor = '<svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>';
+    var icoClock = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>';
+    var icoRun = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+    var icoDone = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    var icoFile = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>';
+    var icoSync = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>';
+
     var bannerExtra = '';
     if (plan && !plan.decisionEnviada) {
-        bannerExtra = `<div class="perfil-autopc-summary-alert is-plan">📋 Implementation Plan esperando tu aprobación · Toca para abrir</div>`;
+        bannerExtra = `<div class="perfil-autopc-summary-alert is-plan">${icoFile}<span>Implementation Plan esperando tu aprobación · Toca para abrir</span></div>`;
     } else if (desfase) {
-        bannerExtra = `<div class="perfil-autopc-summary-alert is-sync">🔄 Tienes solicitudes pendientes sin sincronizar en PC · Toca para reiniciar</div>`;
+        bannerExtra = `<div class="perfil-autopc-summary-alert is-sync">${icoSync}<span>Tienes solicitudes pendientes sin sincronizar en PC · Toca para reiniciar</span></div>`;
     }
 
     return `
@@ -119,9 +126,9 @@ function renderizarTarjetaResumenAutoPCEnPerfil() {
         <div class="perfil-autopc-title-wrap">
             <div class="perfil-autopc-title-row">
                 <span class="perfil-autopc-dot nivel-${escapeHtmlPerfil(resumen.nivel)}"></span>
-                <h3 class="perfil-autopc-summary-title">🤖 Auto-PC · Antigravity</h3>
+                <h3 class="perfil-autopc-summary-title">${icoMonitor}<span>Auto-PC · Antigravity</span></h3>
             </div>
-            <span class="perfil-autopc-hb">${escapeHtmlPerfil(hbTxt)}${resumen.proyecto ? (' · 💻 ' + escapeHtmlPerfil(resumen.proyecto)) : ''}</span>
+            <span class="perfil-autopc-hb">${escapeHtmlPerfil(hbTxt)}${resumen.proyecto ? (' · ' + escapeHtmlPerfil(resumen.proyecto)) : ''}</span>
         </div>
         <span class="perfil-autopc-status-pill nivel-${escapeHtmlPerfil(resumen.nivel)}">${escapeHtmlPerfil(resumen.badgeTexto)}</span>
     </div>
@@ -130,9 +137,9 @@ function renderizarTarjetaResumenAutoPCEnPerfil() {
 
     <div class="perfil-autopc-summary-foot">
         <div class="perfil-autopc-summary-counts">
-            <span class="autopc-mini-kpi is-pending">⏳ <strong>${pending}</strong> En cola</span>
-            <span class="autopc-mini-kpi is-running">⚙️ <strong>${running}</strong> En curso</span>
-            <span class="autopc-mini-kpi is-done">✅ <strong>${done}</strong> Listas</span>
+            <span class="autopc-mini-kpi is-pending${pending > 0 ? ' has-value' : ''}">${icoClock}<strong>${pending}</strong> En cola</span>
+            <span class="autopc-mini-kpi is-running${running > 0 ? ' has-value' : ''}">${icoRun}<strong>${running}</strong> En curso</span>
+            <span class="autopc-mini-kpi is-done">${icoDone}<strong>${done}</strong> Listas</span>
         </div>
         <span class="perfil-row-chevron" aria-hidden="true">›</span>
     </div>`;

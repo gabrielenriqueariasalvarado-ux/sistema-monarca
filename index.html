@@ -6,7 +6,7 @@
     <title>Emily · Executive OS</title>
 
     <!-- PWA & Mobile Meta Tags -->
-    <meta name="theme-color" content="#111827">
+    <meta name="theme-color" content="#000000">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.48">
+    <link rel="stylesheet" href="style.css?v=12.49">
 </head>
 <body>
 
@@ -32,13 +32,15 @@
 <audio id="monarca-player-audio" preload="auto" playsinline style="position: fixed; width: 0; height: 0; opacity: 0; pointer-events: none; z-index: -1;"></audio>
 
 <div class="container">
-    <!-- CABECERA SUPERIOR MODERNA / CYBERNETIC OS HEADER -->
+    <!-- CABECERA SUPERIOR MODERNA / ONYX EXECUTIVE OS HEADER -->
     <header class="monarca-top-nav">
         <div class="monarca-brand-container">
-            <div class="monarca-brand-mark">✦</div>
+            <div class="monarca-brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"></path></svg>
+            </div>
             <div>
                 <h1 class="monarca-brand-title">Emily</h1>
-                <p class="monarca-brand-subtitle">AI & Executive Telemetry OS</p>
+                <p class="monarca-brand-subtitle">AI &amp; Executive Telemetry OS</p>
             </div>
         </div>
         <div class="monarca-top-meta">
@@ -50,7 +52,9 @@
                 <span class="cloud-sync-dot"></span>
                 <span class="cloud-sync-text">Conectando nube...</span>
             </div>
-            <button type="button" id="btn-top-ajustes-sistema" class="top-settings-gear-btn" onclick="if(typeof abrirAjustesSistemaPerfil==='function') abrirAjustesSistemaPerfil(); else cambiarVista('vista-perfil');" title="Ajustes del Sistema (Permisos y Respaldos)" aria-label="Ajustes del Sistema">⚙</button>
+            <button type="button" id="btn-top-ajustes-sistema" class="top-settings-gear-btn" onclick="if(typeof abrirAjustesSistemaPerfil==='function') abrirAjustesSistemaPerfil(); else cambiarVista('vista-perfil');" title="Ajustes del Sistema (Permisos y Respaldos)" aria-label="Ajustes del Sistema">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            </button>
             <div class="user-pill-badge" onclick="cambiarVista('vista-perfil')" style="cursor: pointer;" title="Ver Perfil del Jugador">
                 <span class="user-pill-dot"></span>
                 Gabriel Arias
@@ -58,7 +62,7 @@
         </div>
     </header>
 
-    <!-- VISTA 0: HOME (PANTALLA DE INICIO PRINCIPAL v10.73) -->
+    <!-- VISTA 0: HOME (ONYX OLED EXECUTIVE HOME v12.49) -->
     <div id="vista-home" class="tab-content active">
         <div class="home-hero-card">
             <div class="home-hero-top">
@@ -80,7 +84,10 @@
                     <div id="home-fecha-meta" class="home-fecha-meta">Sincronizando calendario...</div>
                 </div>
                 <div class="home-reloj-box" aria-label="Hora actual del día">
-                    <span class="home-reloj-label">🕒 Hora actual</span>
+                    <span class="home-reloj-label">
+                        <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>
+                        <span>Hora actual</span>
+                    </span>
                     <time id="home-reloj-tiempo" class="home-reloj-tiempo" datetime="00:00:00">
                         <span id="home-reloj-hm" class="home-reloj-hm">--:--</span>
                         <span class="home-reloj-sub">
@@ -92,10 +99,10 @@
             </div>
 
             <div class="home-base-footer">
-                <span class="home-base-hint">Panel central · Hora, fecha y estado de tu versión</span>
+                <span class="home-base-hint">Panel central · Telemetría, agenda y estado del sistema</span>
                 <button type="button" class="home-btn-apps-rapido" onclick="cambiarVista('vista-menu')">
                     <span>Ver Apps</span>
-                    <span>→</span>
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
                 </button>
             </div>
         </div>
@@ -106,29 +113,36 @@
                 <div style="display:flex; align-items:center; gap:10px; min-width:0;">
                     <span class="perfil-autopc-dot nivel-idle"></span>
                     <div style="min-width:0;">
-                        <div style="font-size:13.5px; font-weight:800; color:#f8fafc;">🤖 Auto-PC · Antigravity</div>
-                        <div style="font-size:11.5px; color:#94a3b8;">Monitor operativo de cola y latido en vivo</div>
+                        <div class="onyx-inline-title">
+                            <svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                            <span>Auto-PC · Antigravity</span>
+                        </div>
+                        <div style="font-size:11.5px; color:#71717a;">Monitor operativo de cola y latido en vivo</div>
                     </div>
                 </div>
                 <span class="perfil-row-chevron">›</span>
             </div>
         </div>
 
-        <!-- CENTRO DE MANDO DIARIO EN VIVO (v11.28) -->
+        <!-- CENTRO DE MANDO DIARIO EN VIVO -->
         <section id="home-command-center" class="home-command-center" aria-label="Centro de mando diario y accesos rápidos">
             <form class="home-ia-quickbar" onsubmit="enviarConsultaRapidaDesdeHome(event)">
-                <span class="home-ia-quick-star" aria-hidden="true">✦</span>
-                <input type="text" id="home-ia-quick-input" class="home-ia-quick-input" placeholder="Pregúntale a tu IA..." autocomplete="off">
-                <button type="submit" class="home-ia-quick-btn" title="Preguntar a Gemini IA">
+                <span class="home-ia-quick-star" aria-hidden="true">
+                    <svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.5 12 3z"></path></svg>
+                </span>
+                <input type="text" id="home-ia-quick-input" class="home-ia-quick-input" placeholder="Pregúntale a Emily..." autocomplete="off">
+                <button type="submit" class="home-ia-quick-btn" title="Preguntar a Emily IA">
                     <span>Preguntar</span>
-                    <span aria-hidden="true">➤</span>
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
                 </button>
             </form>
 
             <div class="home-pulse-grid">
                 <button type="button" id="home-kpi-quests" class="home-pulse-card is-quests" onclick="cambiarVista('vista-acciones-progresion')">
                     <div class="home-pulse-head">
-                        <span class="home-pulse-ico">⚡</span>
+                        <span class="home-pulse-ico" aria-hidden="true">
+                            <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                        </span>
                         <span class="home-pulse-lbl">Quests hoy</span>
                     </div>
                     <div id="home-kpi-quests-val" class="home-pulse-val">0 / 0</div>
@@ -138,7 +152,9 @@
 
                 <button type="button" id="home-kpi-nivel" class="home-pulse-card is-level" onclick="cambiarVista('vista-perfil')">
                     <div class="home-pulse-head">
-                        <span class="home-pulse-ico">🛡️</span>
+                        <span class="home-pulse-ico" aria-hidden="true">
+                            <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        </span>
                         <span class="home-pulse-lbl">Nivel &amp; Estado</span>
                     </div>
                     <div id="home-kpi-nivel-val" class="home-pulse-val">Nivel 1</div>
@@ -148,7 +164,9 @@
 
                 <button type="button" id="home-kpi-agenda" class="home-pulse-card is-agenda" onclick="cambiarVista('vista-calendario')">
                     <div class="home-pulse-head">
-                        <span class="home-pulse-ico">📅</span>
+                        <span class="home-pulse-ico" aria-hidden="true">
+                            <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        </span>
                         <span class="home-pulse-lbl">Agenda hoy</span>
                     </div>
                     <div id="home-kpi-agenda-val" class="home-pulse-val">Despejada</div>
@@ -157,7 +175,9 @@
 
                 <button type="button" id="home-kpi-ia" class="home-pulse-card is-ia" onclick="cambiarVista('vista-ia')">
                     <div class="home-pulse-head">
-                        <span class="home-pulse-ico">✦</span>
+                        <span class="home-pulse-ico" aria-hidden="true">
+                            <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.5 12 3z"></path></svg>
+                        </span>
                         <span class="home-pulse-lbl">Asistente 360°</span>
                     </div>
                     <div id="home-kpi-ia-val" class="home-pulse-val">Conectar</div>
@@ -167,7 +187,10 @@
 
             <div id="home-vocab-spotlight" class="home-vocab-spotlight" style="display: none;" onclick="abrirVocabularioDesdeHome()" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirVocabularioDesdeHome();}">
                 <div class="home-vocab-spot-left">
-                    <span class="home-vocab-spot-tag">🗣️ Palabra de la semana</span>
+                    <span class="home-vocab-spot-tag">
+                        <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                        <span>Palabra de la semana</span>
+                    </span>
                     <div class="home-vocab-spot-main">
                         <strong id="home-vocab-spot-word">---</strong>
                         <span id="home-vocab-spot-def">---</span>
@@ -177,14 +200,38 @@
             </div>
 
             <div class="home-shortcuts-row" aria-label="Accesos directos">
-                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-acciones-progresion')">⚡ Quests</button>
-                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-ejercicios')">🏋️ Entrenar</button>
-                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-reproductor')">🎵 Música</button>
-                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-finanzas')">💰 Finanzas</button>
-                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-planes')">🎯 Foco</button>
-                <button type="button" class="home-shortcut-pill" onclick="if(typeof abrirVistaPuenteArchivos==='function') abrirVistaPuenteArchivos();">📡 Puente</button>
-                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-calendario')">📅 Calendario</button>
-                <button type="button" class="home-shortcut-pill is-ia-pill" onclick="cambiarVista('vista-ia')">✦ 360°</button>
+                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-acciones-progresion')">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                    <span>Quests</span>
+                </button>
+                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-ejercicios')">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                    <span>Entrenar</span>
+                </button>
+                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-reproductor')">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+                    <span>Música</span>
+                </button>
+                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-finanzas')">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                    <span>Finanzas</span>
+                </button>
+                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-planes')">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>
+                    <span>Foco</span>
+                </button>
+                <button type="button" class="home-shortcut-pill" onclick="if(typeof abrirVistaPuenteArchivos==='function') abrirVistaPuenteArchivos();">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>
+                    <span>Puente</span>
+                </button>
+                <button type="button" class="home-shortcut-pill" onclick="cambiarVista('vista-calendario')">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    <span>Calendario</span>
+                </button>
+                <button type="button" class="home-shortcut-pill is-ia-pill" onclick="cambiarVista('vista-ia')">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.5 12 3z"></path></svg>
+                    <span>360°</span>
+                </button>
             </div>
 
             <div id="home-sueno-banner" class="sueno-home-banner" style="display: none;"></div>
@@ -193,14 +240,16 @@
         <div id="home-update-card" class="home-update-card is-checking" aria-live="polite">
             <div class="home-update-header">
                 <div class="home-update-title-wrap">
-                    <span id="home-update-status-icon" class="home-update-icon">🔄</span>
+                    <span id="home-update-status-icon" class="home-update-icon" aria-hidden="true">
+                        <svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    </span>
                     <div>
                         <div class="home-update-eyebrow">ESTADO DE LA APLICACIÓN</div>
                         <h3 id="home-update-titulo" class="home-update-titulo">Comprobando versión...</h3>
                     </div>
                 </div>
                 <button type="button" id="btn-home-check-update" class="home-update-check-btn" onclick="verificarActualizacionAppHome(true)" title="Volver a comprobar ahora">
-                    <span>🔄</span>
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
                     <span>Comprobar</span>
                 </button>
             </div>
@@ -208,7 +257,7 @@
             <div class="home-update-metrics">
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">En tu dispositivo</span>
-                    <span id="home-ver-local" class="home-metric-val">v12.01</span>
+                    <span id="home-ver-local" class="home-metric-val">v12.49</span>
                 </div>
                 <div class="home-update-metric">
                     <span class="home-metric-lbl">Última publicada</span>
@@ -9631,38 +9680,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.48"></script>
-    <script src="js/permisos.js?v=12.48"></script>
-    <script src="js/perfil.js?v=12.48"></script>
-    <script src="js/puente-archivos.js?v=12.48"></script>
-    <script src="js/progresion.js?v=12.48"></script>
-    <script src="js/estado-personal.js?v=12.48"></script>
-    <script src="js/finanzas.js?v=12.48"></script>
-    <script src="js/ideas.js?v=12.48"></script>
-    <script src="js/estudio.js?v=12.48"></script>
-    <script src="js/conocimiento-pro.js?v=12.48"></script>
-    <script src="js/mqtt-autopc.js?v=12.48"></script>
-    <script src="js/dinamicas.js?v=12.48"></script>
-    <script src="js/helados.js?v=12.48"></script>
-    <script src="js/trading.js?v=12.48"></script>
-    <script src="js/calendario.js?v=12.48"></script>
-    <script src="js/inventario.js?v=12.48"></script>
-    <script src="js/reproductor.js?v=12.48"></script>
-    <script src="js/reproductor-pro.js?v=12.48"></script>
-    <script src="js/ia-monarca-tools.js?v=12.48"></script>
-    <script src="js/ia.js?v=12.48"></script>
-    <script src="js/consejeros.js?v=12.48"></script>
-    <script src="js/planes.js?v=12.48"></script>
-    <script src="js/jarvis-voz.js?v=12.48"></script>
+    <script src="js/core.js?v=12.49"></script>
+    <script src="js/permisos.js?v=12.49"></script>
+    <script src="js/perfil.js?v=12.49"></script>
+    <script src="js/puente-archivos.js?v=12.49"></script>
+    <script src="js/progresion.js?v=12.49"></script>
+    <script src="js/estado-personal.js?v=12.49"></script>
+    <script src="js/finanzas.js?v=12.49"></script>
+    <script src="js/ideas.js?v=12.49"></script>
+    <script src="js/estudio.js?v=12.49"></script>
+    <script src="js/conocimiento-pro.js?v=12.49"></script>
+    <script src="js/mqtt-autopc.js?v=12.49"></script>
+    <script src="js/dinamicas.js?v=12.49"></script>
+    <script src="js/helados.js?v=12.49"></script>
+    <script src="js/trading.js?v=12.49"></script>
+    <script src="js/calendario.js?v=12.49"></script>
+    <script src="js/inventario.js?v=12.49"></script>
+    <script src="js/reproductor.js?v=12.49"></script>
+    <script src="js/reproductor-pro.js?v=12.49"></script>
+    <script src="js/ia-monarca-tools.js?v=12.49"></script>
+    <script src="js/ia.js?v=12.49"></script>
+    <script src="js/consejeros.js?v=12.49"></script>
+    <script src="js/planes.js?v=12.49"></script>
+    <script src="js/jarvis-voz.js?v=12.49"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.48"></script>
+    <script type="module" src="js/firebase-config.js?v=12.49"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.48')
+                navigator.serviceWorker.register('sw.js?v=12.49')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

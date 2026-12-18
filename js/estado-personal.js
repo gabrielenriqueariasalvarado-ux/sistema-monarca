@@ -14977,29 +14977,33 @@ function renderizarBannerSuenoHome(fechaRef) {
     var ahoraMs = (fechaRef instanceof Date && !isNaN(fechaRef.getTime())) ? fechaRef.getTime() : undefined;
     var st = calcularEstadoCicloSueno(ahoraMs);
 
+    var icoMoon = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+    var icoSun = '<svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+    var icoClose = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+
     if (st.fase === 'durmiendo') {
         banner.className = 'sueno-home-banner is-sleeping';
         banner.style.display = 'flex';
         banner.innerHTML =
-            '<div style="min-width:0;flex:1;">' +
-                '<div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#7dd3fc;letter-spacing:0.4px;">🛌 Conteo de Sueño en Curso</div>' +
-                '<div style="font-size:13.5px;font-weight:800;color:#f8fafc;margin-top:2px;">Llevas ' + st.duracionTranscurridaTexto + ' dormidos</div>' +
-                '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Acostado a las ' + formatearHora12Sueno(st.horaInicioDormir) + ' · Referencia: ' + formatearHora12Sueno(st.cand.hora) + ' · Se registra al iniciar tu 1ª rutina</div>' +
+            '<div class="sueno-banner-copy">' +
+                '<div class="sueno-banner-kicker is-sleep"><span class="sueno-banner-dot"></span>' + icoMoon + '<span>Conteo de Sueño en Curso</span></div>' +
+                '<div class="sueno-banner-title">Llevas ' + st.duracionTranscurridaTexto + ' dormidos</div>' +
+                '<div class="sueno-banner-sub">Acostado a las ' + formatearHora12Sueno(st.horaInicioDormir) + ' · Referencia: ' + formatearHora12Sueno(st.cand.hora) + ' · Se registra al iniciar tu 1ª rutina</div>' +
             '</div>' +
-            '<div style="display:flex;align-items:center;gap:6px;flex:0 0 auto;">' +
-                '<button type="button" class="sueno-btn-despertar" style="padding:9px 14px;" onclick="finalizarCuentaSuenoAlDespertar()">☀️ Ya me desperté · Registrar</button>' +
-                '<button type="button" onclick="cancelarSesionSuenoActiva()" title="Descartar conteo de sueño actual" aria-label="Cancelar conteo de sueño" style="background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.34);color:#fca5a5;border-radius:10px;width:36px;height:36px;font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;">✕</button>' +
+            '<div class="sueno-banner-actions">' +
+                '<button type="button" class="sueno-btn-despertar" onclick="finalizarCuentaSuenoAlDespertar()">' + icoSun + '<span>Ya me desperté · Registrar</span></button>' +
+                '<button type="button" class="sueno-btn-cancel-x" onclick="cancelarSesionSuenoActiva()" title="Descartar conteo de sueño actual" aria-label="Cancelar conteo de sueño">' + icoClose + '</button>' +
             '</div>';
     } else if (st.fase === 'hora_de_dormir') {
-        banner.className = 'sueno-home-banner';
+        banner.className = 'sueno-home-banner is-bedtime-alert';
         banner.style.display = 'flex';
         banner.innerHTML =
-            '<div style="min-width:0;flex:1;">' +
-                '<div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#fde68a;letter-spacing:0.4px;">🌙 ¡Ya debería ser hora de dormir!</div>' +
-                '<div style="font-size:13.5px;font-weight:800;color:#f8fafc;margin-top:2px;">Hora ideal: ' + formatearHora12Sueno(st.bedtimeHHMM) + ' (-' + st.metaHoras + 'h antes de ' + formatearHora12Sueno(st.cand.hora) + ')</div>' +
-                '<div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">' + st.cand.icono + ' ' + st.cand.titulo + ' · Quedan ' + st.restanteDespertarTexto + ' de descanso</div>' +
+            '<div class="sueno-banner-copy">' +
+                '<div class="sueno-banner-kicker is-alert"><span class="sueno-banner-dot"></span>' + icoMoon + '<span>Ya debería ser hora de dormir</span></div>' +
+                '<div class="sueno-banner-title">Hora ideal: ' + formatearHora12Sueno(st.bedtimeHHMM) + ' (-' + st.metaHoras + 'h antes de ' + formatearHora12Sueno(st.cand.hora) + ')</div>' +
+                '<div class="sueno-banner-sub">' + st.cand.titulo + ' · Quedan ' + st.restanteDespertarTexto + ' de descanso</div>' +
             '</div>' +
-            '<button type="button" class="sueno-btn-dormir-due" style="width:auto;padding:9px 14px;" onclick="iniciarCuentaSuenoNocturno()">🛏️ Me acuesto · Iniciar Sueño</button>';
+            '<button type="button" class="sueno-btn-dormir-due" onclick="iniciarCuentaSuenoNocturno()">' + icoMoon + '<span>Me acuesto · Iniciar Sueño</span></button>';
     } else {
         banner.style.display = 'none';
         banner.innerHTML = '';

@@ -71,10 +71,14 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: latest-apk
-          name: "Sistema Monarca · Emily (APK Nativa Android v12.48)"
+          name: "Sistema Monarca · Emily (APK Nativa Android v12.49)"
           body: |
-            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.48
+            ### 📱 APK Nativa de Emily (Sistema Monarca) v12.49
             Esta versión nativa incluye:
+            - **Rediseño Onyx OLED Executive de Home, cabecera y dock (v12.49)**:
+              - Fondo negro OLED puro (`#000000`) con tarjetas en grafito translúcido y bordes finos de vidrio.
+              - Cero emojis comunes en Home, Auto-PC, Banner de Sueño y Estado de la App: sustituidos por íconos vectoriales SVG lineales estilo Onyx.
+              - Color reservado quirúrgicamente solo para estados críticos y vivos (alertas de sueño, actualizaciones pendientes, pulsos de telemetría) y animaciones escalonadas fluidas.
             - 🚀 **Fix Pagos de Boom Solutions (Sin Auto-Cobro + Aviso con Hora + Limpieza de Duplicados) (v12.48)**:
               - Corregido el bug que marcaba el Día 15 o Día 30 como `COBRADO` por arrastre de otro mes o sin confirmación explícita.
               - Nueva **hora de aviso configurable** (por defecto `17:00` en *Editar Montos / Hora*): los días 3, 15 y 30 te pregunta *«¿Ya cobraste…?»* y solo suma a tu tarjeta si tú confirmas.

@@ -2779,12 +2779,12 @@ function renderizarPulsoDiarioHome(fechaRef) {
         if (qTotal === 0) {
             elQSub.textContent = 'Crea tu primera quest →';
         } else if (qActivas > 0) {
-            elQSub.textContent = '⏳ ' + qActivas + ' en curso ahora';
+            elQSub.textContent = qActivas + ' en curso ahora';
         } else if (qDone === qTotal) {
-            elQSub.textContent = '¡100% completado hoy! 🏆';
+            elQSub.textContent = '100% completado hoy';
         } else {
             var pend = qTotal - qDone;
-            elQSub.textContent = pend + (pend === 1 ? ' pendiente' : ' pendientes') + (qPen > 0 ? (' · ' + qPen + ' 💀') : '');
+            elQSub.textContent = pend + (pend === 1 ? ' pendiente' : ' pendientes') + (qPen > 0 ? (' · ' + qPen + ' penalizadas') : '');
         }
     }
     if (elQCard) elQCard.classList.toggle('is-complete', qTotal > 0 && qDone === qTotal);
@@ -2891,7 +2891,7 @@ function renderizarPulsoDiarioHome(fechaRef) {
     var elIaCard = document.getElementById('home-kpi-ia');
     if (elIaVal) {
         elIaVal.textContent = tieneKeyIA
-            ? (iaConvs.length > 0 ? (iaConvs.length + (iaConvs.length === 1 ? ' chat' : ' chats')) : 'Lista ✨')
+            ? (iaConvs.length > 0 ? (iaConvs.length + (iaConvs.length === 1 ? ' chat' : ' chats')) : 'En línea')
             : 'Conectar';
     }
     if (elIaSub) {
@@ -2988,8 +2988,8 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.48';
-var MONARCA_APP_VERSION_FECHA = '2026-12-14';
+var MONARCA_APP_VERSION = '12.49';
+var MONARCA_APP_VERSION_FECHA = '2026-12-17';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';
 var MONARCA_APK_DOWNLOAD_URL = 'https://github.com/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/download/latest-apk/Sistema-Monarca.apk';
@@ -3045,14 +3045,14 @@ function detectarEntornoAppMonarca() {
             return {
                 esNativo: true,
                 esPwa: false,
-                etiqueta: plat === 'ios' ? '📱 App iOS (Nativa)' : '📱 App Android (APK)'
+                etiqueta: plat === 'ios' ? 'App iOS (Nativa)' : 'App Android (APK)'
             };
         }
         if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
-            return { esNativo: false, esPwa: true, etiqueta: '📲 PWA Instalada' };
+            return { esNativo: false, esPwa: true, etiqueta: 'PWA Instalada' };
         }
     } catch(e) {}
-    return { esNativo: false, esPwa: false, etiqueta: '🌐 Web / Navegador' };
+    return { esNativo: false, esPwa: false, etiqueta: 'Web / Navegador' };
 }
 
 function formatearHoraCorta(ms) {
@@ -3098,20 +3098,30 @@ function aplicarUIEstadoActualizacionHome() {
     var detalleEl = document.getElementById('home-update-detalle-banner');
     var accionesEl = document.getElementById('home-update-acciones');
 
+    var ICO_REFRESH = '<svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>';
+    var ICO_REFRESH_SM = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>';
+    var ICO_CHECK = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    var ICO_WARN = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+    var ICO_WIFI_OFF = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path><path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line></svg>';
+    var ICO_UPDATE = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
+    var ICO_SPARK = '<svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.5 12 3z"></path></svg>';
+    var ICO_PHONE_SM = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>';
+    var ICO_DOWN_SM = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
+
     if (valLocalEl) valLocalEl.textContent = 'v' + verLocal;
     if (valEntornoEl) valEntornoEl.textContent = entorno.etiqueta;
     if (btnCheck) {
         btnCheck.disabled = !!st.comprobando;
         btnCheck.innerHTML = st.comprobando
-            ? '<span>⏳</span><span>Revisando...</span>'
-            : '<span>🔄</span><span>Comprobar</span>';
+            ? '<span class="onyx-spin">' + ICO_REFRESH_SM + '</span><span>Revisando...</span>'
+            : ICO_REFRESH_SM + '<span>Comprobar</span>';
     }
 
     card.classList.remove('is-checking', 'is-uptodate', 'is-outdated', 'is-offline');
 
     if (st.comprobando && !st.ultimaComprobacionMs) {
         card.classList.add('is-checking');
-        if (iconEl) iconEl.textContent = '🔄';
+        if (iconEl) iconEl.innerHTML = '<span class="onyx-spin">' + ICO_REFRESH + '</span>';
         if (tituloEl) tituloEl.textContent = 'Comprobando versión...';
         if (valRemotaEl) valRemotaEl.textContent = 'Verificando...';
         if (detalleEl) detalleEl.textContent = 'Consultando si existen cambios nuevos publicados para tu dispositivo...';
@@ -3121,7 +3131,7 @@ function aplicarUIEstadoActualizacionHome() {
 
     if (st.estado === 'offline') {
         card.classList.add('is-offline');
-        if (iconEl) iconEl.textContent = '📶';
+        if (iconEl) iconEl.innerHTML = ICO_WIFI_OFF;
         if (tituloEl) tituloEl.textContent = 'Sin conexión para comprobar';
         if (valRemotaEl) valRemotaEl.textContent = verRemota ? ('v' + verRemota) : 'Sin red';
         if (detalleEl) {
@@ -3133,7 +3143,7 @@ function aplicarUIEstadoActualizacionHome() {
 
     if (!verRemota) {
         card.classList.add('is-checking');
-        if (iconEl) iconEl.textContent = '⚠️';
+        if (iconEl) iconEl.innerHTML = ICO_WARN;
         if (tituloEl) tituloEl.textContent = 'No se pudo leer la versión remota';
         if (valRemotaEl) valRemotaEl.textContent = '--';
         if (detalleEl) detalleEl.textContent = 'Versión instalada: v' + verLocal + '. Pulsa Comprobar para reintentar.';
@@ -3149,7 +3159,7 @@ function aplicarUIEstadoActualizacionHome() {
 
     if (cmp < 0 || st.swPendiente) {
         card.classList.add('is-outdated');
-        if (iconEl) iconEl.textContent = '🚀';
+        if (iconEl) iconEl.innerHTML = ICO_UPDATE;
         if (tituloEl) {
             tituloEl.textContent = st.swPendiente && cmp === 0
                 ? 'Nueva versión lista para aplicar (v' + verRemota + ')'
@@ -3166,25 +3176,25 @@ function aplicarUIEstadoActualizacionHome() {
             if (entorno.esNativo) {
                 accionesEl.innerHTML =
                     '<a class="home-btn-descargar-update" href="' + apkLink + '" target="_blank" rel="noopener noreferrer">' +
-                        '<span>⬇️</span><span>Descargar APK v' + monarcaEscHtml(verRemota) + '</span>' +
+                        ICO_DOWN_SM + '<span>Descargar APK v' + monarcaEscHtml(verRemota) + '</span>' +
                     '</a>' +
                     '<button type="button" class="home-btn-secundaria-update" onclick="verificarActualizacionAppHome(true)">' +
-                        '<span>🔄</span><span>Ya instalé · Revalidar</span>' +
+                        ICO_REFRESH_SM + '<span>Ya instalé · Revalidar</span>' +
                     '</button>';
             } else {
                 accionesEl.innerHTML =
                     '<button type="button" class="home-btn-descargar-update" onclick="aplicarActualizacionWebHome()">' +
-                        '<span>⚡</span><span>Actualizar Web a v' + monarcaEscHtml(verRemota) + '</span>' +
+                        ICO_DOWN_SM + '<span>Actualizar Web a v' + monarcaEscHtml(verRemota) + '</span>' +
                     '</button>' +
                     '<a class="home-btn-secundaria-update" href="' + apkLink + '" target="_blank" rel="noopener noreferrer">' +
-                        '<span>📱</span><span>Descargar APK</span>' +
+                        ICO_PHONE_SM + '<span>Descargar APK</span>' +
                     '</a>';
             }
             accionesEl.style.display = 'flex';
         }
     } else if (cmp > 0) {
         card.classList.add('is-uptodate');
-        if (iconEl) iconEl.textContent = '✨';
+        if (iconEl) iconEl.innerHTML = ICO_SPARK;
         if (tituloEl) tituloEl.textContent = 'Versión adelantada en este dispositivo';
         if (detalleEl) {
             detalleEl.textContent = 'Tu dispositivo ya tiene la v' + verLocal + ', mientras el servidor público muestra v' + verRemota + horaTxt + '.';
@@ -3192,7 +3202,7 @@ function aplicarUIEstadoActualizacionHome() {
         if (accionesEl) { accionesEl.style.display = 'none'; accionesEl.innerHTML = ''; }
     } else {
         card.classList.add('is-uptodate');
-        if (iconEl) iconEl.textContent = '✅';
+        if (iconEl) iconEl.innerHTML = ICO_CHECK;
         if (tituloEl) tituloEl.textContent = 'App actualizada en tu teléfono';
         if (detalleEl) {
             detalleEl.textContent = 'Tu dispositivo ya tiene la última versión (v' + verLocal + ') con todos los cambios al día' + horaTxt + '.';

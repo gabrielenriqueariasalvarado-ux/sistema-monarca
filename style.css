@@ -39470,3 +39470,949 @@ button.ia-tool-chip.is-clickable:hover {
     pointer-events: auto;
     transform: translateY(0);
 }
+
+/* ==========================================================================
+   v12.49: ONYX OLED EXECUTIVE DESIGN SYSTEM (SHELL + HOME)
+   Estética monocromática OLED profesional · Cero emojis · Color quirúrgico
+   ========================================================================== */
+
+:root {
+    --onyx-bg: #000000;
+    --onyx-surface: #0c0c0e;
+    --onyx-surface-2: #121215;
+    --onyx-surface-3: #18181c;
+    --onyx-border: rgba(255, 255, 255, 0.085);
+    --onyx-border-hover: rgba(255, 255, 255, 0.2);
+    --onyx-text: #ffffff;
+    --onyx-text-2: #a1a1aa;
+    --onyx-text-3: #63636e;
+    --onyx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+    background-color: var(--onyx-bg);
+    background-image:
+        radial-gradient(ellipse 70% 40% at 50% -15%, rgba(255, 255, 255, 0.045) 0%, transparent 70%);
+}
+
+.onyx-ico {
+    display: inline-block;
+    flex-shrink: 0;
+    vertical-align: middle;
+}
+
+.onyx-inline-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--onyx-text);
+    letter-spacing: -0.01em;
+}
+
+@keyframes onyxRevealUp {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.992);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes onyxPulseDot {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.45;
+        transform: scale(0.82);
+    }
+}
+
+@keyframes onyxSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.onyx-spin {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    animation: onyxSpin 0.9s linear infinite;
+}
+
+/* --- CABECERA SUPERIOR ONYX --- */
+.monarca-top-nav {
+    margin-bottom: 20px;
+    padding: 0 2px;
+}
+
+.monarca-brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: linear-gradient(155deg, #17171b 0%, #0b0b0d 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 20px rgba(0, 0, 0, 0.65);
+    transition: transform 0.28s var(--onyx-ease), border-color 0.25s ease;
+}
+
+.monarca-brand-container:hover .monarca-brand-mark {
+    transform: rotate(15deg) scale(1.04);
+    border-color: rgba(255, 255, 255, 0.26);
+}
+
+.monarca-brand-title {
+    color: var(--onyx-text);
+    font-size: 17.5px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+}
+
+.monarca-brand-subtitle {
+    color: var(--onyx-text-3);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.top-autopc-pill,
+.cloud-sync-badge,
+.user-pill-badge {
+    background: #0d0d0f !important;
+    border: 1px solid var(--onyx-border) !important;
+    color: #d4d4d8 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 12px rgba(0, 0, 0, 0.55) !important;
+    border-radius: 9999px !important;
+    transition: border-color 0.2s var(--onyx-ease), background 0.2s var(--onyx-ease), transform 0.18s var(--onyx-ease) !important;
+}
+
+.top-autopc-pill:hover,
+.cloud-sync-badge:hover,
+.user-pill-badge:hover {
+    background: #141418 !important;
+    border-color: var(--onyx-border-hover) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+.cloud-sync-badge.status-synced {
+    border-color: var(--onyx-border) !important;
+    color: #e4e4e7 !important;
+}
+
+.cloud-sync-badge.status-synced .cloud-sync-dot,
+.top-autopc-dot {
+    background: #10b981 !important;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.65) !important;
+    animation: onyxPulseDot 2.8s ease-in-out infinite;
+}
+
+.user-pill-dot {
+    width: 6px;
+    height: 6px;
+    background: #ffffff;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+}
+
+.top-settings-gear-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    background: #0d0d0f;
+    border: 1px solid var(--onyx-border);
+    color: #a1a1aa;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: color 0.2s ease, border-color 0.2s ease, transform 0.3s var(--onyx-ease), background 0.2s ease;
+}
+
+.top-settings-gear-btn:hover {
+    background: #141418;
+    border-color: var(--onyx-border-hover);
+    color: #ffffff;
+    transform: rotate(45deg);
+}
+
+/* --- VISTA HOME: ENTRADAS ESCALONADAS --- */
+#vista-home.active .home-hero-card {
+    animation: onyxRevealUp 0.42s var(--onyx-ease) both;
+}
+
+#vista-home.active #home-autopc-summary-card {
+    animation: onyxRevealUp 0.42s var(--onyx-ease) 0.05s both;
+}
+
+#vista-home.active .home-ia-quickbar {
+    animation: onyxRevealUp 0.42s var(--onyx-ease) 0.09s both;
+}
+
+#vista-home.active .home-pulse-grid {
+    animation: onyxRevealUp 0.42s var(--onyx-ease) 0.13s both;
+}
+
+#vista-home.active .home-vocab-spotlight,
+#vista-home.active .home-shortcuts-row,
+#vista-home.active .sueno-home-banner {
+    animation: onyxRevealUp 0.42s var(--onyx-ease) 0.17s both;
+}
+
+#vista-home.active .home-update-card {
+    animation: onyxRevealUp 0.42s var(--onyx-ease) 0.21s both;
+}
+
+/* --- HERO CARD (FECHA + RELOJ) --- */
+#vista-home .home-hero-card {
+    background: linear-gradient(155deg, #131316 0%, #0b0b0d 62%, #08080a 100%);
+    border: 1px solid var(--onyx-border);
+    border-radius: 24px;
+    padding: 22px 24px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 20px 44px -12px rgba(0, 0, 0, 0.9);
+    gap: 20px;
+    transition: border-color 0.25s var(--onyx-ease);
+}
+
+#vista-home .home-hero-card:hover {
+    border-color: rgba(255, 255, 255, 0.13);
+}
+
+#vista-home .home-hero-card::before {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 45%, transparent 72%);
+}
+
+#vista-home .home-eyebrow-badge {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #e4e4e7;
+    padding: 5px 11px;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+}
+
+#vista-home .home-live-dot {
+    width: 6px;
+    height: 6px;
+    background: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+    animation: onyxPulseDot 2.2s ease-in-out infinite;
+}
+
+#vista-home .home-saludo-chip {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #a1a1aa;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+}
+
+#vista-home .home-calendario-badge {
+    background: #0f0f12;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 24px rgba(0, 0, 0, 0.6);
+}
+
+#vista-home .home-cal-mes {
+    background: rgba(255, 255, 255, 0.065);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #d4d4d8;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+}
+
+#vista-home .home-cal-dia {
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: 800;
+}
+
+#vista-home .home-dia-semana {
+    color: #a1a1aa;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+}
+
+#vista-home .home-fecha-principal {
+    color: #ffffff;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+}
+
+#vista-home .home-fecha-meta {
+    color: #71717a;
+    font-size: 12px;
+}
+
+#vista-home .home-reloj-box {
+    background: rgba(255, 255, 255, 0.028);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 18px;
+    padding: 12px 16px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+#vista-home .home-reloj-box:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+#vista-home .home-reloj-label {
+    color: #71717a;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+}
+
+#vista-home .home-reloj-hm {
+    color: #ffffff;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+}
+
+#vista-home .home-reloj-seg {
+    color: #71717a;
+    font-size: 12px;
+}
+
+#vista-home .home-reloj-ampm {
+    color: #a1a1aa;
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+}
+
+#vista-home .home-base-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.065);
+    padding-top: 14px;
+}
+
+#vista-home .home-base-hint {
+    color: #52525b;
+    font-size: 11.5px;
+}
+
+#vista-home .home-btn-apps-rapido {
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f4f4f5;
+    border-radius: 9999px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    gap: 7px;
+    transition: background 0.22s var(--onyx-ease), color 0.22s var(--onyx-ease), border-color 0.22s var(--onyx-ease), transform 0.18s var(--onyx-ease);
+}
+
+#vista-home .home-btn-apps-rapido:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+    transform: translateY(-1px);
+}
+
+#vista-home .home-btn-apps-rapido:hover .onyx-ico {
+    transform: translateX(2px);
+}
+
+#vista-home .home-btn-apps-rapido .onyx-ico {
+    transition: transform 0.2s var(--onyx-ease);
+}
+
+/* --- AUTO-PC SUMMARY CARD EN HOME --- */
+#home-autopc-summary-card.perfil-autopc-summary-card {
+    background: linear-gradient(155deg, #111114 0%, #0b0b0d 100%);
+    border: 1px solid var(--onyx-border);
+    border-radius: 20px;
+    padding: 15px 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 28px -10px rgba(0, 0, 0, 0.8);
+    transition: border-color 0.22s var(--onyx-ease), transform 0.22s var(--onyx-ease), background 0.22s ease;
+}
+
+#home-autopc-summary-card.perfil-autopc-summary-card:hover {
+    border-color: var(--onyx-border-hover);
+    transform: translateY(-1.5px);
+}
+
+#home-autopc-summary-card .perfil-autopc-summary-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 700;
+    margin: 0;
+}
+
+#home-autopc-summary-card .perfil-autopc-hb {
+    color: #71717a;
+    font-size: 11.5px;
+}
+
+#home-autopc-summary-card .perfil-autopc-summary-alert {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border-radius: 12px;
+    font-size: 11.5px;
+}
+
+#home-autopc-summary-card .autopc-mini-kpi {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    color: #a1a1aa;
+    border-radius: 9999px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+#home-autopc-summary-card .autopc-mini-kpi strong {
+    color: #f4f4f5;
+    font-variant-numeric: tabular-nums;
+}
+
+#home-autopc-summary-card .autopc-mini-kpi.is-running.has-value {
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.09);
+    color: #6ee7b7;
+}
+
+#home-autopc-summary-card .autopc-mini-kpi.is-pending.has-value {
+    border-color: rgba(245, 158, 11, 0.4);
+    background: rgba(245, 158, 11, 0.09);
+    color: #fcd34d;
+}
+
+/* --- AI QUICK ASK BAR (ONYX MONOCROMÁTICA + CTA BLANCO) --- */
+#vista-home .home-command-center {
+    margin-top: 12px;
+    gap: 12px;
+}
+
+#vista-home .home-ia-quickbar {
+    background: linear-gradient(155deg, #121215 0%, #0b0b0d 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 18px;
+    padding: 7px 8px 7px 14px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 28px -10px rgba(0, 0, 0, 0.8);
+    transition: border-color 0.22s var(--onyx-ease), box-shadow 0.22s var(--onyx-ease);
+}
+
+#vista-home .home-ia-quickbar:focus-within {
+    border-color: rgba(255, 255, 255, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 3px rgba(255, 255, 255, 0.06), 0 14px 30px -10px rgba(0, 0, 0, 0.85);
+}
+
+#vista-home .home-ia-quick-star {
+    color: #ffffff;
+    text-shadow: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.9;
+}
+
+#vista-home .home-ia-quickbar input.home-ia-quick-input {
+    color: #ffffff;
+    font-size: 13.5px;
+}
+
+#vista-home .home-ia-quick-input::placeholder {
+    color: #71717a;
+}
+
+#vista-home .home-ia-quick-btn {
+    background: #ffffff;
+    border: 1px solid #ffffff;
+    color: #09090b;
+    border-radius: 12px;
+    padding: 8px 15px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14);
+    transition: transform 0.18s var(--onyx-ease), background 0.18s ease, box-shadow 0.18s ease;
+}
+
+#vista-home .home-ia-quick-btn:hover {
+    background: #e4e4e7;
+    border-color: #e4e4e7;
+    filter: none;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(255, 255, 255, 0.2);
+}
+
+#vista-home .home-ia-quick-btn:active {
+    transform: scale(0.97);
+}
+
+/* --- 4-CARD KPI GRID (ESTILO WORKOUTS / FINTECH OLED) --- */
+#vista-home .home-pulse-grid {
+    gap: 10px;
+}
+
+#vista-home .home-pulse-card {
+    background: linear-gradient(155deg, #131316 0%, #0a0a0c 100%);
+    border: 1px solid var(--onyx-border);
+    border-top: 1px solid var(--onyx-border);
+    border-radius: 20px;
+    padding: 15px 16px;
+    gap: 8px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 12px 26px -12px rgba(0, 0, 0, 0.85);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.22s var(--onyx-ease), border-color 0.22s var(--onyx-ease), background 0.22s ease;
+}
+
+#vista-home .home-pulse-card:hover {
+    transform: translateY(-2.5px);
+    border-color: var(--onyx-border-hover);
+    background: linear-gradient(155deg, #17171b 0%, #0d0d10 100%);
+}
+
+#vista-home .home-pulse-card:active {
+    transform: scale(0.985);
+}
+
+#vista-home .home-pulse-card.is-quests,
+#vista-home .home-pulse-card.is-level,
+#vista-home .home-pulse-card.is-agenda,
+#vista-home .home-pulse-card.is-ia,
+#vista-home .home-pulse-card.is-ia.is-online {
+    border-top-width: 1px;
+    border-color: var(--onyx-border);
+}
+
+#vista-home .home-pulse-card.is-quests.is-complete {
+    border-color: rgba(16, 185, 129, 0.35);
+}
+
+#vista-home .home-pulse-head {
+    gap: 8px;
+}
+
+#vista-home .home-pulse-ico {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #e4e4e7;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#vista-home .home-pulse-lbl {
+    color: #71717a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+#vista-home .home-pulse-val {
+    color: #ffffff;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+}
+
+#vista-home .home-pulse-bar {
+    height: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+}
+
+#vista-home .home-pulse-bar > span,
+#vista-home .home-pulse-card.is-quests .home-pulse-bar > span {
+    background: #ffffff;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+    transition: width 0.55s var(--onyx-ease);
+}
+
+#vista-home .home-pulse-card.is-quests.is-complete .home-pulse-bar > span {
+    background: #10b981;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+}
+
+#vista-home .home-pulse-sub {
+    color: #71717a;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* --- PALABRA DE LA SEMANA (MONOCROMÁTICA LIMPIA) --- */
+#vista-home .home-vocab-spotlight {
+    background: linear-gradient(155deg, #121215 0%, #0b0b0d 100%);
+    border: 1px solid var(--onyx-border);
+    border-radius: 18px;
+    padding: 13px 16px;
+    transition: border-color 0.22s var(--onyx-ease), transform 0.2s var(--onyx-ease);
+}
+
+#vista-home .home-vocab-spotlight:hover {
+    border-color: var(--onyx-border-hover);
+    transform: translateY(-1.5px);
+}
+
+#vista-home .home-vocab-spot-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #a1a1aa;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+#vista-home .home-vocab-spot-main strong {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+#vista-home .home-vocab-spot-main span {
+    color: #71717a;
+    font-size: 12px;
+}
+
+#vista-home .home-vocab-spot-cta {
+    color: #e4e4e7;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 9999px;
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* --- ACCESOS DIRECTOS (ONYX PILLS) --- */
+#vista-home .home-shortcuts-row {
+    gap: 8px;
+    padding: 2px 0;
+}
+
+#vista-home .home-shortcut-pill {
+    background: #0e0e11;
+    border: 1px solid var(--onyx-border);
+    color: #d4d4d8;
+    border-radius: 9999px;
+    padding: 8px 13px;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background 0.2s var(--onyx-ease), border-color 0.2s var(--onyx-ease), color 0.2s ease, transform 0.18s var(--onyx-ease);
+}
+
+#vista-home .home-shortcut-pill:hover {
+    background: #18181c;
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+    transform: translateY(-1.5px);
+}
+
+#vista-home .home-shortcut-pill:active {
+    transform: scale(0.96);
+}
+
+#vista-home .home-shortcut-pill.is-ia-pill {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+#vista-home .home-shortcut-pill.is-ia-pill:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+}
+
+/* --- BANNER DE SUEÑO (ALERTA QUIRÚRGICA IMPORTANTE) --- */
+#vista-home .sueno-home-banner {
+    background: linear-gradient(155deg, #131316 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    padding: 15px 18px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 30px -12px rgba(0, 0, 0, 0.85) !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+#vista-home .sueno-home-banner.is-bedtime-alert {
+    border-color: rgba(245, 158, 11, 0.36) !important;
+    box-shadow: inset 3px 0 0 #f59e0b, 0 14px 30px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+#vista-home .sueno-home-banner.is-sleeping {
+    border-color: rgba(56, 189, 248, 0.32) !important;
+    box-shadow: inset 3px 0 0 #38bdf8, 0 14px 30px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+.sueno-banner-copy {
+    min-width: 0;
+    flex: 1;
+}
+
+.sueno-banner-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+}
+
+.sueno-banner-kicker.is-alert {
+    color: #fbbf24;
+}
+
+.sueno-banner-kicker.is-sleep {
+    color: #7dd3fc;
+}
+
+.sueno-banner-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+    animation: onyxPulseDot 2s ease-in-out infinite;
+}
+
+.sueno-banner-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 4px;
+}
+
+.sueno-banner-sub {
+    font-size: 11.5px;
+    color: #71717a;
+    margin-top: 2px;
+}
+
+.sueno-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+#vista-home .sueno-btn-dormir-due,
+#vista-home .sueno-btn-despertar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: auto;
+    padding: 9px 15px;
+    border-radius: 9999px;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.14);
+    transition: transform 0.18s var(--onyx-ease), background 0.18s ease;
+}
+
+#vista-home .sueno-btn-dormir-due:hover,
+#vista-home .sueno-btn-despertar:hover {
+    background: #e4e4e7 !important;
+    transform: translateY(-1px);
+}
+
+.sueno-btn-cancel-x {
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #f87171;
+    border-radius: 9999px;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+}
+
+.sueno-btn-cancel-x:hover {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+}
+
+/* --- TARJETA ESTADO DE LA APLICACIÓN (MONOCROMÁTICA, COLOR SOLO SI DESACTUALIZADA) --- */
+#vista-home .home-update-card {
+    margin-top: 12px;
+    background: linear-gradient(155deg, #111114 0%, #0a0a0c 100%);
+    border: 1px solid var(--onyx-border);
+    border-radius: 22px;
+    padding: 18px 20px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px -12px rgba(0, 0, 0, 0.85);
+}
+
+#vista-home .home-update-card.is-uptodate {
+    border-color: var(--onyx-border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px -12px rgba(0, 0, 0, 0.85);
+}
+
+#vista-home .home-update-card.is-outdated {
+    border-color: rgba(245, 158, 11, 0.42);
+    box-shadow: inset 3px 0 0 #f59e0b, 0 14px 32px -12px rgba(0, 0, 0, 0.85);
+}
+
+#vista-home .home-update-icon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #e4e4e7;
+}
+
+#vista-home .home-update-card.is-uptodate .home-update-icon {
+    background: rgba(16, 185, 129, 0.1);
+    border-color: rgba(16, 185, 129, 0.28);
+    color: #34d399;
+}
+
+#vista-home .home-update-card.is-outdated .home-update-icon {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.35);
+    color: #fbbf24;
+}
+
+#vista-home .home-update-eyebrow {
+    color: #71717a;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+}
+
+#vista-home .home-update-card.is-uptodate .home-update-eyebrow {
+    color: #a1a1aa;
+}
+
+#vista-home .home-update-card.is-outdated .home-update-eyebrow {
+    color: #fbbf24;
+}
+
+#vista-home .home-update-titulo {
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+#vista-home .home-update-check-btn {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #d4d4d8;
+    border-radius: 9999px;
+    padding: 7px 13px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+#vista-home .home-update-check-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+#vista-home .home-update-metric {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.065);
+    border-radius: 14px;
+    padding: 10px 13px;
+}
+
+#vista-home .home-metric-lbl {
+    color: #71717a;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+#vista-home .home-metric-val {
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#vista-home .home-update-detalle-banner {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 13px;
+    color: #a1a1aa;
+    font-size: 12px;
+}
+
+#vista-home .home-btn-descargar-update {
+    background: #ffffff;
+    color: #09090b;
+    border-radius: 9999px;
+    box-shadow: 0 6px 20px rgba(255, 255, 255, 0.16);
+}
+
+#vista-home .home-btn-secundaria-update {
+    border-radius: 9999px;
+}
+
+/* --- FLOATING BOTTOM DOCK & SCROLL TOP (ONYX GLASS) --- */
+.monarca-bottom-hud {
+    background: rgba(12, 12, 14, 0.86);
+    backdrop-filter: blur(26px);
+    -webkit-backdrop-filter: blur(26px);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: 0 20px 46px -6px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.monarca-scroll-top-btn {
+    background: rgba(14, 14, 17, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.75);
+}
+
+.monarca-scroll-top-btn:hover {
+    background: #ffffff;
+    color: #09090b;
+    border-color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #vista-home.active .home-hero-card,
+    #vista-home.active #home-autopc-summary-card,
+    #vista-home.active .home-ia-quickbar,
+    #vista-home.active .home-pulse-grid,
+    #vista-home.active .home-vocab-spotlight,
+    #vista-home.active .home-shortcuts-row,
+    #vista-home.active .sueno-home-banner,
+    #vista-home.active .home-update-card,
+    .onyx-spin,
+    .sueno-banner-dot,
+    #vista-home .home-live-dot,
+    .cloud-sync-badge.status-synced .cloud-sync-dot,
+    .top-autopc-dot {
+        animation: none !important;
+        transition: none !important;
+    }
+}

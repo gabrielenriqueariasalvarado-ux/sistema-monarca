@@ -1,5 +1,5 @@
 ﻿{
-  "version": "12.48",
+  "version": "12.49",
   "fecha": "2026-12-17",
-  "resumen": "Centro de Alertas & Notificaciones Pro (v12.48): pestañas '📥 Bandeja' y '🔔 Recordatorios (N)' con campanita de acceso directo en cabecera, botón '🗑️ Limpiar bandeja' para vaciar todas las alertas generales de 1 toque sin perder recordatorios, y re-notificación automática cada 1 hora para recordatorios pendientes hasta completarlos."
+  "resumen": "Rediseño Onyx OLED Executive de Home, cabecera superior y barra inferior (v12.49): fondo negro OLED puro, tarjetas en grafito translúcido, cero emojis comunes con íconos vectoriales SVG estilo Onyx, acentos de color quirúrgicos únicamente para alertas críticas/estados vivos y animaciones fluidas de entrada escalonada."
 }
