@@ -2023,13 +2023,13 @@ function renderizarFinanzas(fin) {
     if (barraCobroEl) {
         var semanaSinCobro = (!semanaIncluye15 && !semanaIncluyeUltimo && vq !== 'mes');
         var pillSemanaSinCobro = semanaSinCobro
-            ? ('<button type="button" class="regla-cobro-pill ' + (corteEfectivo === 'sin_cobro' ? 'is-active' : '') + '" onclick="cambiarCorteRegla504010(\'auto\')">📌 ' + obtenerTituloPeriodo(vq) + '</button>')
+            ? ('<button type="button" class="regla-cobro-pill ' + (corteEfectivo === 'sin_cobro' ? 'is-active' : '') + '" onclick="cambiarCorteRegla504010(\'auto\')">' + obtenerTituloPeriodo(vq) + '</button>')
             : '';
         barraCobroEl.innerHTML =
             pillSemanaSinCobro +
-            '<button type="button" class="regla-cobro-pill ' + (corteEfectivo === 'dia15' ? 'is-active' : '') + '" onclick="cambiarCorteRegla504010(\'dia15\')">📅 Día 15 <span class="regla-pill-amt">$' + baseCobro15.toFixed(2) + '</span></button>' +
-            '<button type="button" class="regla-cobro-pill ' + (corteEfectivo === 'ultimo' ? 'is-active' : '') + '" onclick="cambiarCorteRegla504010(\'ultimo\')">📅 Último (' + ultimoDiaMes + ') <span class="regla-pill-amt">$' + baseCobroUltimo.toFixed(2) + '</span></button>' +
-            '<button type="button" class="regla-cobro-pill ' + (corteEfectivo === 'ambos' ? 'is-active' : '') + '" onclick="cambiarCorteRegla504010(\'ambos\')">⚖️ 15 y ' + ultimoDiaMes + ' <span class="regla-pill-amt">$' + baseCobroAmbos.toFixed(2) + '</span></button>';
+            '<button type="button" class="regla-cobro-pill ' + (corteEfectivo === 'dia15' ? 'is-active' : '') + '" onclick="cambiarCorteRegla504010(\'dia15\')">Día 15 <span class="regla-pill-amt">$' + baseCobro15.toFixed(2) + '</span></button>' +
+            '<button type="button" class="regla-cobro-pill ' + (corteEfectivo === 'ultimo' ? 'is-active' : '') + '" onclick="cambiarCorteRegla504010(\'ultimo\')">Último (' + ultimoDiaMes + ') <span class="regla-pill-amt">$' + baseCobroUltimo.toFixed(2) + '</span></button>' +
+            '<button type="button" class="regla-cobro-pill ' + (corteEfectivo === 'ambos' ? 'is-active' : '') + '" onclick="cambiarCorteRegla504010(\'ambos\')">15 y ' + ultimoDiaMes + ' <span class="regla-pill-amt">$' + baseCobroAmbos.toFixed(2) + '</span></button>';
     }
 
     var bannerSinCobroEl = document.getElementById('regla-sin-cobro-banner');
@@ -2303,7 +2303,7 @@ function renderizarFinanzas(fin) {
     }
     if (bProyeccion) {
         var titProy = vq === 'mes' ? 'Fin de Mes' : obtenerTituloPeriodo(vq);
-        bProyeccion.innerHTML = `🔮 Proyección ${titProy}: Ingresos ($${totIngresosVista.toFixed(2)}) - Compromisos período ($${compromisosPeriodo.toFixed(2)}) = <strong style="color: ${balanceProyectado >= 0 ? '#34d399' : '#f87171'};">${balanceProyectado >= 0 ? '+$' : '-$'}${Math.abs(balanceProyectado).toFixed(2)}</strong>`;
+        bProyeccion.innerHTML = `Proyección ${titProy}: Ingresos ($${totIngresosVista.toFixed(2)}) - Compromisos período ($${compromisosPeriodo.toFixed(2)}) = <strong style="color: ${balanceProyectado >= 0 ? '#34d399' : '#f87171'};">${balanceProyectado >= 0 ? '+$' : '-$'}${Math.abs(balanceProyectado).toFixed(2)}</strong>`;
     }
 
     var badgeEstado = document.getElementById('badge-balance-estado');
@@ -8786,12 +8786,13 @@ function renderizarTasasBCV(estadoFetch, errorMsg) {
         var bcvShort = (cache && cache.usd) ? Number(cache.usd).toFixed(2) : '--';
         var parShort = (cache && cache.paralelo) ? Number(cache.paralelo).toFixed(2) : '--';
         miniTicker.textContent = estadoFetch === 'loading'
-            ? '⏳ Actualizando tasas...'
-            : ('🏦 BCV ' + bcvShort + ' · ⚡ ' + parShort);
+            ? 'Actualizando tasas...'
+            : ('BCV ' + bcvShort + ' · PAR ' + parShort);
     }
     if (btnMini) {
         btnMini.disabled = (estadoFetch === 'loading');
-        btnMini.textContent = (estadoFetch === 'loading') ? '⏳' : '🔄';
+        var icoSyncMini = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>';
+        btnMini.innerHTML = (estadoFetch === 'loading') ? ('<span class="onyx-spin">' + icoSyncMini + '</span>') : icoSyncMini;
     }
 
     if (!valBcv && !valEur && !valPar && !badge) return;
@@ -9512,20 +9513,24 @@ function renderizarHeroDineroActualCuentas(cacheOpt) {
 
     var bsCompacto = oculto ? 'Bs. ••••' : formatearTasaBsDisplay(res.totalBsBancos, 0);
     var usdtCompacto = oculto ? '$••••' : (formatearUsdTarjeta(res.totalUsdtBinance) + ' USDT');
-    var lineaCompacta = 'Saldo real: <strong style="color:#34d399;">' + totalUsdTxt + '</strong>' +
-        (res.totalBsBancos > 0.005 ? (' · <span style="color:#7dd3fc;">' + bsCompacto + '</span>') : '') +
-        (res.totalUsdtBinance > 0.005 ? (' · <span style="color:#fbbf24;">' + usdtCompacto + '</span>') : '');
+    var lineaCompacta = 'Saldo real: <strong style="color:#ffffff;">' + totalUsdTxt + '</strong>' +
+        (res.totalBsBancos > 0.005 ? (' · <span style="color:#a1a1aa;">' + bsCompacto + '</span>') : '') +
+        (res.totalUsdtBinance > 0.005 ? (' · <span style="color:#a1a1aa;">' + usdtCompacto + '</span>') : '');
+    var icoWallet = '<svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>';
+    var icoEyeSvg = oculto
+        ? '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>'
+        : '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
 
     cont.innerHTML = `
         <details class="fin-saldo-collapsible">
             <summary class="fin-saldo-compact-bar">
-                <div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1; overflow:hidden;">
-                    <span style="font-size:14px; flex-shrink:0;">💰</span>
-                    <span style="font-size:12.5px; color:#e2e8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="finanzas-saldo-actual-total-usd">${lineaCompacta}</span>
+                <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1; overflow:hidden;">
+                    <span style="color:#a1a1aa; display:inline-flex; flex-shrink:0;">${icoWallet}</span>
+                    <span style="font-size:12.5px; color:#a1a1aa; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums;" id="finanzas-saldo-actual-total-usd">${lineaCompacta}</span>
                 </div>
                 <div style="display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
-                    <button type="button" class="fin-saldo-eye-btn" style="width:26px; height:26px; font-size:12px;" onclick="event.preventDefault(); event.stopPropagation(); toggleOcultarSaldoCuentasFinanzas();" title="${eyeTitle}" aria-label="${eyeTitle}">${eyeIcon}</button>
-                    <span style="color:#94a3b8; font-size:12px;">▾</span>
+                    <button type="button" class="fin-saldo-eye-btn" style="width:28px; height:28px;" onclick="event.preventDefault(); event.stopPropagation(); toggleOcultarSaldoCuentasFinanzas();" title="${eyeTitle}" aria-label="${eyeTitle}">${icoEyeSvg}</button>
+                    <span style="color:#71717a; font-size:12px;">▾</span>
                 </div>
             </summary>
             <div style="padding-top:10px; margin-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
