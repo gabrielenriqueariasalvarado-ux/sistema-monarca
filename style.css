@@ -39388,3 +39388,55 @@ button.ia-tool-chip.is-clickable:hover {
     font-size: 14px;
     color: #94a3b8;
 }
+
+
+/* ==========================================================================
+   MEJORAS v12.47: DRAG&DROP + FIJAR EN PUENTE + ACCIONES EN ASISTENTES
+   ========================================================================== */
+.puente-shell.is-drag-over {
+    outline: 2px dashed #818cf8;
+    outline-offset: 4px;
+    border-radius: 16px;
+}
+
+.puente-item-card.is-pinned-card {
+    border-color: rgba(251, 191, 36, 0.38);
+    background: linear-gradient(180deg, rgba(30, 24, 14, 0.72), rgba(14, 19, 31, 0.96));
+}
+
+.puente-act-btn.is-pinned {
+    color: #fde68a;
+    border-color: rgba(251, 191, 36, 0.4);
+    background: rgba(251, 191, 36, 0.14);
+}
+
+.asist-inline-code {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-size: 12.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.asist-msg-tools {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.asist-msg-tool-btn {
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(255, 255, 255, 0.04);
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.asist-msg-tool-btn:hover {
+    color: #f8fafc;
+    border-color: rgba(255, 255, 255, 0.22);
+}

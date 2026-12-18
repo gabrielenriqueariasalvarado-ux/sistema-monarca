@@ -99,6 +99,9 @@
         if (window.MonarcaCloud && typeof window.MonarcaCloud.escucharPuenteArchivos === 'function') {
             PUENTE.unsub = window.MonarcaCloud.escucharPuenteArchivos(function(lista) {
                 PUENTE.items = (Array.isArray(lista) ? lista : []).sort(function(a, b) {
+                    var fa = (a && a.fijado) ? 1 : 0;
+                    var fb = (b && b.fijado) ? 1 : 0;
+                    if (fb !== fa) return fb - fa;
                     return (Number(b && b.fecha) || 0) - (Number(a && a.fecha) || 0);
                 });
                 guardarCacheLocal();
@@ -212,6 +215,7 @@
                 : '';
 
             var actionsHtml = '<div class="puente-item-actions">';
+            actionsHtml += '<button type="button" class="puente-act-btn' + (it.fijado ? ' is-pinned' : '') + '" onclick="PuenteArchivos.toggleFijar(\'' + escP(it.id) + '\')">' + (it.fijado ? '📌 Fijado' : '📌 Fijar') + '</button>';
             if (it.texto) {
                 actionsHtml += '<button type="button" class="puente-act-btn" onclick="PuenteArchivos.copiarTexto(\'' + escP(it.id) + '\')">📋 Copiar</button>';
             }
@@ -221,7 +225,7 @@
             actionsHtml += '<button type="button" class="puente-act-btn is-del" onclick="PuenteArchivos.eliminar(\'' + escP(it.id) + '\')">🗑️ Borrar</button>';
             actionsHtml += '</div>';
 
-            return '<article class="puente-item-card">' +
+            return '<article class="puente-item-card' + (it.fijado ? ' is-pinned-card' : '') + '">' +
                 '<div class="puente-item-head">' +
                     '<span class="puente-origin-badge ' + (esPC ? 'is-pc' : 'is-mob') + '">' + (esPC ? '💻 Desde PC' : '📱 Desde Teléfono') + '</span>' +
                     '<span class="puente-item-time">' + formatearFechaHoraP(it.fecha) + '</span>' +
@@ -286,6 +290,26 @@
             '</div>';
 
         renderizarListaItemsPuente();
+
+        // Soporte Drag & Drop de archivos directamente sobre la vista en PC
+        var shell = host.querySelector('.puente-shell');
+        if (shell && !shell._puenteDropBound) {
+            shell._puenteDropBound = true;
+            shell.addEventListener('dragover', function(ev) {
+                ev.preventDefault();
+                shell.classList.add('is-drag-over');
+            });
+            shell.addEventListener('dragleave', function() {
+                shell.classList.remove('is-drag-over');
+            });
+            shell.addEventListener('drop', function(ev) {
+                ev.preventDefault();
+                shell.classList.remove('is-drag-over');
+                if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length > 0) {
+                    manejarArchivosPuente(ev.dataTransfer.files);
+                }
+            });
+        }
 
         // Soporte Ctrl+V para pegar capturas/imágenes directamente en PC
         var inp = document.getElementById('puente-msg-input');
@@ -437,6 +461,19 @@
         }
     }
 
+    async function toggleFijarPuente(id) {
+        var it = PUENTE.items.find(function(x) { return x && x.id === id; });
+        if (!it) return;
+        var nuevo = !it.fijado;
+        it.fijado = nuevo;
+        if (window.MonarcaCloud && typeof window.MonarcaCloud.toggleFijadoPuenteArchivos === 'function') {
+            await window.MonarcaCloud.toggleFijadoPuenteArchivos(it.id, nuevo);
+        }
+        if (typeof mostrarToastMonarca === 'function') {
+            mostrarToastMonarca(nuevo ? '📌 Elemento fijado arriba' : 'Elemento desfijado', '📌');
+        }
+    }
+
     async function eliminarItemPuente(id) {
         var it = PUENTE.items.find(function(x) { return x && x.id === id; });
         if (!it) return;
@@ -473,6 +510,7 @@
         manejarArchivos: manejarArchivosPuente,
         toggleGrabarAudio: toggleGrabarAudioPuente,
         copiarTexto: copiarTextoPuente,
+        toggleFijar: toggleFijarPuente,
         eliminar: eliminarItemPuente
     };
 })();

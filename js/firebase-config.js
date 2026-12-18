@@ -1567,6 +1567,12 @@ window.MonarcaCloud = {
         }
     },
 
+    toggleFijadoPuenteArchivos: async function(itemId, fijado) {
+        if (!db || !itemId) return false;
+        await setDoc(doc(db, 'puente_archivos', String(itemId)), { fijado: Boolean(fijado) }, { merge: true });
+        return true;
+    },
+
     escucharPuenteArchivos: function(callback) {
         if (!db) return function() {};
         var colRef = collection(db, 'puente_archivos');

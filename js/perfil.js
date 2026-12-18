@@ -501,13 +501,27 @@ function _renderizarBloqueUltimaRespuestaPerfil(ultima) {
                 <span>💬 Última Respuesta de Antigravity</span>
                 ${ultima.version ? `<span class="perfil-autopc-chip is-version" style="padding: 2px 7px; font-size: 10.5px;">🏷️ ${escapeHtmlPerfil(ultima.version)}</span>` : ''}
             </div>
-            ${ageTxt ? `<span class="perfil-ag-last-response-age">${escapeHtmlPerfil(ageTxt)}</span>` : ''}
+            <div style="display:flex; align-items:center; gap:6px;">
+                ${ageTxt ? `<span class="perfil-ag-last-response-age">${escapeHtmlPerfil(ageTxt)}</span>` : ''}
+                <button type="button" onclick="copiarUltimaRespuestaAutoPC()" style="padding:3px 8px; border-radius:999px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; font-size:10.5px; font-weight:800; cursor:pointer;">📋 Copiar</button>
+            </div>
         </div>
         ${ultima.requestText ? `<div class="perfil-ag-last-response-req">Solicitud: <strong>${escapeHtmlPerfil(ultima.requestText)}</strong></div>` : ''}
         <div id="perfil-autopc-last-response-body" class="perfil-ag-last-response-body">${fmtHtml}</div>
         ${filesHtml}
     </div>`;
 }
+
+window.copiarUltimaRespuestaAutoPC = function() {
+    var el = document.getElementById('perfil-autopc-last-response-body');
+    var txt = el ? (el.innerText || el.textContent || '').trim() : '';
+    if (!txt) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function() {
+            if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('📋 Respuesta de Antigravity copiada', '📋');
+        });
+    }
+};
 
 function _renderizarFilaSubtabAutoPC(item, tipoPanel, idx, totalEnPanel) {
     var meta = obtenerTextoEstadoFilaMonitor(item.status);

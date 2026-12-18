@@ -833,14 +833,20 @@
         }
 
         if (body) {
-            var html = msgs.map(function(m) {
+            var html = msgs.map(function(m, idx) {
                 var safe = escC(m.text || '')
+                    .replace(/`([^`]+)`/g, '<code class="asist-inline-code">$1</code>')
                     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
                     .replace(/\n/g, '<br>');
                 if (m.role === 'user') {
                     return '<div class="asist-gem-msg is-user"><div class="asist-gem-bubble">' + safe + '</div></div>';
                 }
-                return '<div class="asist-gem-msg is-ai"><span class="asist-gem-msg-star">✦</span><div class="asist-gem-bubble">' + safe + '</div></div>';
+                return '<div class="asist-gem-msg is-ai"><span class="asist-gem-msg-star">✦</span><div class="asist-gem-bubble">' + safe +
+                    '<div class="asist-msg-tools">' +
+                        '<button type="button" class="asist-msg-tool-btn" onclick="copiarMensajeAsistente(' + idx + ')">📋 Copiar</button>' +
+                        '<button type="button" class="asist-msg-tool-btn" onclick="leerMensajeAsistente(' + idx + ')">🔊 Leer</button>' +
+                    '</div>' +
+                '</div></div>';
             }).join('');
             if (CONS_UI.loading) {
                 html += '<div class="asist-gem-msg is-ai"><span class="asist-gem-msg-star">✦</span><div class="asist-gem-bubble" style="color:#94a3b8;">Analizando tus datos en vivo...</div></div>';
@@ -850,6 +856,33 @@
         }
         if (st) st.textContent = CONS_UI.loading ? '✦ Pensando con tus datos en vivo...' : '';
         if (btn) btn.disabled = CONS_UI.loading;
+    }
+
+    function copiarMensajeAsistente(idx) {
+        var msgs = (CONS_UI.activeId && APP_STATE.consejerosHistorial[CONS_UI.activeId]) || [];
+        var m = msgs[idx];
+        if (!m || !m.text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(m.text).then(function() {
+                if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('📋 Respuesta copiada', '📋');
+            });
+        }
+    }
+
+    function leerMensajeAsistente(idx) {
+        var msgs = (CONS_UI.activeId && APP_STATE.consejerosHistorial[CONS_UI.activeId]) || [];
+        var m = msgs[idx];
+        if (!m || !m.text || !('speechSynthesis' in window)) return;
+        try {
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+                return;
+            }
+            var limpio = String(m.text).replace(/[*_`#]/g, '').trim();
+            var u = new SpeechSynthesisUtterance(limpio);
+            u.lang = 'es-VE';
+            window.speechSynthesis.speak(u);
+        } catch (e) {}
     }
 
     function enviarConsultaRapidaConsejeroUniversal(texto) {
@@ -1068,4 +1101,6 @@
     window.abrirGemini360Rapido = abrirGemini360Rapido;
     window.enviarResumenEnVivoAsistente = enviarResumenEnVivoAsistente;
     window.toggleDictadoVozAsistente = toggleDictadoVozAsistente;
+    window.copiarMensajeAsistente = copiarMensajeAsistente;
+    window.leerMensajeAsistente = leerMensajeAsistente;
 })();
