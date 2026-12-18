@@ -144,7 +144,10 @@
 
         ['inicio', 'buscar', 'biblioteca'].forEach(function(t) {
             var btn = document.getElementById('sp-nav-' + t);
-            if (btn) btn.classList.toggle('is-active', t === tab);
+            if (btn) {
+                btn.classList.toggle('is-active', t === tab);
+                btn.classList.toggle('is-green', t === tab);
+            }
         });
 
         var homePane = document.getElementById('sp-pane-inicio');
@@ -313,12 +316,10 @@
         var st = getState();
         var playlists = (st && Array.isArray(st.playlists)) ? st.playlists : [];
         var artistas = agruparArtistas(st);
-        var wrapped = calcularResumenWrapped(st);
 
-        // Construir hasta 8 tarjetas rápidas 2x4 (Playlists + Top + Pistas)
+        // Construir tarjetas rápidas 2 columnas simétricas (Playlists + Top + Todas)
         var quickCards = [];
-        playlists.slice(0, 7).forEach(function(pl, idx) {
-            var count = Array.isArray(pl.cancionIds) ? pl.cancionIds.length : 0;
+        playlists.slice(0, 6).forEach(function(pl, idx) {
             var isCurPl = st && st.playlistSeleccionada === pl.id && st.reproduciendo;
             quickCards.push({
                 title: pl.nombre || 'Playlist',
@@ -339,7 +340,8 @@
             onclick: "SpMusic.setTab('biblioteca'); SpMusic.setLibFilter('top');"
         });
 
-        if (quickCards.length < 4) {
+        // Asegurar cuadrícula simétrica par (2 columnas sin tarjetas huérfanas)
+        if (quickCards.length % 2 !== 0) {
             quickCards.push({
                 title: 'Todas mis pistas',
                 art: '',
@@ -350,76 +352,53 @@
             });
         }
 
-        var showQuick = (SP_UI.homeFilter !== 'wrapped');
-        var showWrapped = (SP_UI.homeFilter === 'todas' || SP_UI.homeFilter === 'wrapped');
-        var showStations = (SP_UI.homeFilter !== 'wrapped');
-
         var html = '';
 
-        // Barra superior estilo Spotify: Avatar + Pills (Todas | Música | Wrapped)
-        html +=
-            '<div class="sp-home-top-pills">' +
-                '<div class="sp-avatar-circle is-orange">G</div>' +
-                '<button type="button" class="sp-pill' + (SP_UI.homeFilter === 'todas' ? ' is-green' : '') + '" onclick="SpMusic.setHomeFilter(\'todas\')">Todas</button>' +
-                '<button type="button" class="sp-pill' + (SP_UI.homeFilter === 'musica' ? ' is-green' : '') + '" onclick="SpMusic.setHomeFilter(\'musica\')">Música</button>' +
-                '<button type="button" class="sp-pill sp-pill-wrapped' + (SP_UI.homeFilter === 'wrapped' ? ' is-green' : '') + '" onclick="SpMusic.setHomeFilter(\'wrapped\')">Wrapped</button>' +
-            '</div>';
-
-        // Grid 2 columnas de Playlists rápidas
-        if (showQuick) {
-            html += '<div class="sp-quick-grid">' +
-                quickCards.slice(0, 8).map(function(c) {
-                    return '<button type="button" class="sp-quick-card" onclick="' + c.onclick + '">' +
-                        '<div class="sp-quick-thumb" style="background:' + c.bg + ';">' +
-                            (c.art ? '<img src="' + esc(c.art) + '" alt="">' : '<span>' + c.ico + '</span>') +
-                        '</div>' +
-                        '<span class="sp-quick-title">' + esc(c.title) + '</span>' +
-                        (c.playing ? '<span class="sp-eq-dots">•••</span>' : '') +
-                    '</button>';
-                }).join('') +
-            '</div>';
-        }
-
-        // Tarjeta Wrapped 2026 estilo Spotify
-        if (showWrapped) {
-            var subWrapped = wrapped.topSong
-                ? ('Tu pista #1: ' + wrapped.topSong.titulo + ' · ' + wrapped.totalPlays + ' reproducciones en 2026.')
-                : ('Lleva el pulso de tus ' + wrapped.totalSongs + ' pistas y ' + wrapped.totalPlaylists + ' listas en 2026.');
-            html +=
-                '<div class="sp-wrapped-card">' +
-                    '<div class="sp-wrapped-glow-top"></div>' +
-                    '<div class="sp-wrapped-glow-bot"></div>' +
-                    '<div class="sp-wrapped-content">' +
-                        '<h3>Tu Resumen Musical<br>2026</h3>' +
-                        '<p>' + esc(subWrapped) + '</p>' +
-                        '<button type="button" class="sp-wrapped-cta" onclick="SpMusic.setTab(\'biblioteca\'); SpMusic.setLibFilter(\'top\');">Descubrir</button>' +
+        // Grid 2 columnas limpio de Playlists rápidas
+        html += '<div class="sp-quick-grid">' +
+            quickCards.slice(0, 8).map(function(c) {
+                return '<button type="button" class="sp-quick-card" onclick="' + c.onclick + '">' +
+                    '<div class="sp-quick-thumb" style="background:' + c.bg + ';">' +
+                        (c.art ? '<img src="' + esc(c.art) + '" alt="">' : '<span>' + c.ico + '</span>') +
                     '</div>' +
-                '</div>';
-        }
+                    '<span class="sp-quick-title">' + esc(c.title) + '</span>' +
+                    (c.playing ? '<span class="sp-eq-dots">•••</span>' : '') +
+                '</button>';
+            }).join('') +
+        '</div>';
+
+        // Controles rápidos de biblioteca y reproducción (reemplazando la barra inferior duplicada)
+        var shufOn = !!(st && st.shuffle);
+        var smartOn = !!(st && st.modoInteligente);
+        html +=
+            '<div class="sp-quick-tools-bar">' +
+                '<button type="button" class="sp-tool-chip' + (shufOn ? ' is-on' : '') + '" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleShuffle(); SpMusic.refresh();">🔀 Aleatorio</button>' +
+                '<button type="button" class="sp-tool-chip' + (smartOn ? ' is-on' : '') + '" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleModoInteligente(); SpMusic.refresh();">✨ Inteligente</button>' +
+                '<button type="button" class="sp-tool-chip" onclick="SpMusic.abrirNowPlaying(true); setTimeout(function(){ SpMusic.toggleSleepSheet(); }, 80);">🌙 Dormir</button>' +
+                '<button type="button" class="sp-tool-chip" onclick="window.MonarcaPlayer && window.MonarcaPlayer.solicitarPermisoYScanNativo && window.MonarcaPlayer.solicitarPermisoYScanNativo();">🔄 Escanear</button>' +
+            '</div>';
 
         // Carrusel "Estaciones recomendadas" por Artista
-        if (showStations) {
-            html += '<div class="sp-section-title">Estaciones recomendadas</div>';
-            if (artistas.length > 0) {
-                html += '<div class="sp-stations-carousel">' +
-                    artistas.slice(0, 10).map(function(a, idx) {
-                        var bg = STATION_COLORS[idx % STATION_COLORS.length];
-                        var ini = a.nombre.slice(0, 2).toUpperCase();
-                        return '<div class="sp-station-card" style="background:' + bg + ';" onclick="SpMusic.reproducirEstacionArtista(\'' + esc(a.nombre).replace(/'/g, '&#39;') + '\')">' +
-                            '<div class="sp-station-top"><span>●</span><span>RADIO</span></div>' +
-                            '<div class="sp-station-circle">' +
-                                (a.art ? '<img src="' + esc(a.art) + '" alt="">' : '<span>' + esc(ini) + '</span>') +
-                            '</div>' +
-                            '<div class="sp-station-name">' + esc(a.nombre) + '</div>' +
-                            '<div class="sp-station-sub">' + a.canciones.length + ' pistas en tu biblioteca</div>' +
-                        '</div>';
-                    }).join('') +
-                '</div>';
-            } else {
-                html += '<div class="sp-empty-box">Carga tus canciones MP3 o concede permiso de música para generar automáticamente tus Estaciones de Radio por artista.<br><br>' +
-                    '<button type="button" class="sp-wrapped-cta" onclick="SpMusic.toggleCrearSheet(true)">+ Importar Música</button>' +
-                '</div>';
-            }
+        html += '<div class="sp-section-title">Estaciones por artista</div>';
+        if (artistas.length > 0) {
+            html += '<div class="sp-stations-carousel">' +
+                artistas.slice(0, 10).map(function(a, idx) {
+                    var bg = STATION_COLORS[idx % STATION_COLORS.length];
+                    var ini = a.nombre.slice(0, 2).toUpperCase();
+                    return '<div class="sp-station-card" style="background:' + bg + ';" onclick="SpMusic.reproducirEstacionArtista(\'' + esc(a.nombre).replace(/'/g, '&#39;') + '\')">' +
+                        '<div class="sp-station-top"><span>●</span><span>RADIO</span></div>' +
+                        '<div class="sp-station-circle">' +
+                            (a.art ? '<img src="' + esc(a.art) + '" alt="">' : '<span>' + esc(ini) + '</span>') +
+                        '</div>' +
+                        '<div class="sp-station-name">' + esc(a.nombre) + '</div>' +
+                        '<div class="sp-station-sub">' + a.canciones.length + ' pistas en tu biblioteca</div>' +
+                    '</div>';
+                }).join('') +
+            '</div>';
+        } else {
+            html += '<div class="sp-empty-box">Importa tus canciones MP3 o escanea tu carpeta SnapTube para generar tus Estaciones por artista automáticamente.<br><br>' +
+                '<button type="button" class="sp-wrapped-cta" onclick="SpMusic.toggleCrearSheet(true)">+ Importar Música</button>' +
+            '</div>';
         }
 
         host.innerHTML = html;

@@ -39310,3 +39310,58 @@ button.ia-tool-chip.is-clickable:hover {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 6px !important;
 }
+
+
+/* ==========================================================================
+   MÚSICA PRO LIMPIA: NAVEGACIÓN SUPERIOR + MINI-PLAYER SIN DOBLE BARRA (v12.45)
+   ========================================================================== */
+.sp-top-nav-pills {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.sp-pill-create {
+    margin-left: auto;
+    background: rgba(29, 185, 84, 0.14) !important;
+    border-color: rgba(29, 185, 84, 0.4) !important;
+    color: #86efac !important;
+}
+
+.sp-quick-tools-bar {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 0 18px 0;
+}
+
+.sp-tool-chip {
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #17191e;
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.sp-tool-chip.is-on {
+    border-color: #1db954;
+    background: rgba(29, 185, 84, 0.16);
+    color: #86efac;
+}
+
+.sp-mini-player {
+    bottom: 78px !important;
+}
+
+.sp-pane-inicio {
+    padding-bottom: 145px !important;
+}
