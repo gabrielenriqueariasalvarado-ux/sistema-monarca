@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.55">
+    <link rel="stylesheet" href="style.css?v=12.56">
 </head>
 <body>
 
@@ -1108,10 +1108,11 @@
 
 
 
-    <!-- VISTA: ENTRENAMIENTO (CUERPO & MENTE) -->
+    <!-- VISTA: ENTRENAMIENTO (CUERPO & MENTE · ONYX OLED EXECUTIVE v12.56) -->
     <div id="vista-ejercicios" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
+        <button class="btn-back-system onyx-back-pill" onclick="cambiarVista('vista-menu')">
+            <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>VOLVER AL MENÚ</span>
         </button>
         <div class="card ejercicios-card-noir">
             <div class="rutinas-view-header">
@@ -1189,7 +1190,7 @@
                             <span>Nueva Rutina</span>
                         </button>
                         <button type="button" id="btn-abrir-rutina-aleatoria-personal" class="btn-subfiltro-ej btn-rutina-aleatoria-personal" onclick="abrirPanelRutinaAleatoriaPersonal()" title="Generar rutina aleatoria personal con tu horario y música">
-                            <span>🎲</span>
+                            <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
                             <span>Rutina Aleatoria</span>
                         </button>
                     </div>
@@ -9755,38 +9756,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.55"></script>
-    <script src="js/permisos.js?v=12.55"></script>
-    <script src="js/perfil.js?v=12.55"></script>
-    <script src="js/puente-archivos.js?v=12.55"></script>
-    <script src="js/progresion.js?v=12.55"></script>
-    <script src="js/estado-personal.js?v=12.55"></script>
-    <script src="js/finanzas.js?v=12.55"></script>
-    <script src="js/ideas.js?v=12.55"></script>
-    <script src="js/estudio.js?v=12.55"></script>
-    <script src="js/conocimiento-pro.js?v=12.55"></script>
-    <script src="js/mqtt-autopc.js?v=12.55"></script>
-    <script src="js/dinamicas.js?v=12.55"></script>
-    <script src="js/helados.js?v=12.55"></script>
-    <script src="js/trading.js?v=12.55"></script>
-    <script src="js/calendario.js?v=12.55"></script>
-    <script src="js/inventario.js?v=12.55"></script>
-    <script src="js/reproductor.js?v=12.55"></script>
-    <script src="js/reproductor-pro.js?v=12.55"></script>
-    <script src="js/ia-monarca-tools.js?v=12.55"></script>
-    <script src="js/ia.js?v=12.55"></script>
-    <script src="js/consejeros.js?v=12.55"></script>
-    <script src="js/planes.js?v=12.55"></script>
-    <script src="js/jarvis-voz.js?v=12.55"></script>
+    <script src="js/core.js?v=12.56"></script>
+    <script src="js/permisos.js?v=12.56"></script>
+    <script src="js/perfil.js?v=12.56"></script>
+    <script src="js/puente-archivos.js?v=12.56"></script>
+    <script src="js/progresion.js?v=12.56"></script>
+    <script src="js/estado-personal.js?v=12.56"></script>
+    <script src="js/finanzas.js?v=12.56"></script>
+    <script src="js/ideas.js?v=12.56"></script>
+    <script src="js/estudio.js?v=12.56"></script>
+    <script src="js/conocimiento-pro.js?v=12.56"></script>
+    <script src="js/mqtt-autopc.js?v=12.56"></script>
+    <script src="js/dinamicas.js?v=12.56"></script>
+    <script src="js/helados.js?v=12.56"></script>
+    <script src="js/trading.js?v=12.56"></script>
+    <script src="js/calendario.js?v=12.56"></script>
+    <script src="js/inventario.js?v=12.56"></script>
+    <script src="js/reproductor.js?v=12.56"></script>
+    <script src="js/reproductor-pro.js?v=12.56"></script>
+    <script src="js/ia-monarca-tools.js?v=12.56"></script>
+    <script src="js/ia.js?v=12.56"></script>
+    <script src="js/consejeros.js?v=12.56"></script>
+    <script src="js/planes.js?v=12.56"></script>
+    <script src="js/jarvis-voz.js?v=12.56"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.55"></script>
+    <script type="module" src="js/firebase-config.js?v=12.56"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.55')
+                navigator.serviceWorker.register('sw.js?v=12.56')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

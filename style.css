@@ -42954,3 +42954,197 @@ body {
 /* Entrada escalonada */
 #vista-acciones-progresion.active .qd-main-card { animation: onyxRevealUp 0.38s var(--onyx-ease) both; }
 #vista-acciones-progresion.active .quest-diaria-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.06s both; }
+
+/* ==========================================================================
+   v12.56: ONYX OLED EXECUTIVE — ENTRENAMIENTO (#vista-ejercicios)
+   Obsidiana pura, tabs blancos, cero emojis y tarjetas tipo Workouts OLED
+   ========================================================================== */
+
+.onyx-back-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: #0d0d10 !important;
+    border: 1px solid var(--onyx-border) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    padding: 7px 14px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.05em;
+    transition: background 0.18s var(--onyx-ease), color 0.18s var(--onyx-ease), border-color 0.18s ease !important;
+}
+
+.onyx-back-pill:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-ejercicios .ejercicios-card-noir {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 24px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 42px -14px rgba(0, 0, 0, 0.92) !important;
+}
+
+#vista-ejercicios .rutinas-header-icon {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    border-radius: 13px !important;
+}
+
+#vista-ejercicios .rutinas-header-copy h2 {
+    color: #ffffff !important;
+    letter-spacing: -0.025em;
+}
+
+#vista-ejercicios .rutinas-header-copy p {
+    color: #71717a !important;
+}
+
+/* 4 Tabs de Entrenamiento */
+#vista-ejercicios .training-tabs-grid {
+    background: #09090b !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 16px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#vista-ejercicios .training-tab-btn {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    transition: background 0.2s var(--onyx-ease), color 0.2s var(--onyx-ease) !important;
+}
+
+#vista-ejercicios .training-tab-btn:hover:not(.active) {
+    color: #d4d4d8 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+#vista-ejercicios .training-tab-btn.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Filtros & Botones de Acción */
+#vista-ejercicios .btn-subfiltro-ej {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+    transition: all 0.18s var(--onyx-ease) !important;
+}
+
+#vista-ejercicios .btn-subfiltro-ej:hover {
+    background: rgba(255, 255, 255, 0.09) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+#vista-ejercicios .btn-subfiltro-ej.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14) !important;
+}
+
+#vista-ejercicios .btn-add-finanza {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14) !important;
+}
+
+#vista-ejercicios .btn-add-finanza:hover {
+    background: #e4e4e7 !important;
+    border-color: #e4e4e7 !important;
+    transform: translateY(-1px);
+}
+
+#vista-ejercicios .btn-rutina-aleatoria-personal {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    color: #f4f4f5 !important;
+}
+
+/* Playlist Config Card & Routine Cards */
+#vista-ejercicios .rutina-musica-noir {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 18px !important;
+}
+
+#vista-ejercicios .rutina-musica-icon-box {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #e4e4e7 !important;
+    border-radius: 11px !important;
+}
+
+#vista-ejercicios .rutina-playlist-select {
+    background: #09090b !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    border-radius: 12px !important;
+}
+
+#vista-ejercicios .rutina-card-noir,
+#vista-ejercicios .rutina-card {
+    background: linear-gradient(155deg, #131316 0%, #0b0b0d 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 20px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 28px -12px rgba(0, 0, 0, 0.88) !important;
+    transition: border-color 0.22s var(--onyx-ease), transform 0.22s var(--onyx-ease) !important;
+}
+
+#vista-ejercicios .rutina-card-noir:hover,
+#vista-ejercicios .rutina-card:hover {
+    border-color: rgba(255, 255, 255, 0.2) !important;
+    transform: translateY(-2px);
+}
+
+#vista-ejercicios .rutina-penalty-chip {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    background: rgba(239, 68, 68, 0.12) !important;
+    border: 1px solid rgba(239, 68, 68, 0.34) !important;
+    color: #fca5a5 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-ejercicios .btn-iniciar-rutina-noir,
+#vista-ejercicios .rutina-start-btn {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14) !important;
+    transition: transform 0.18s var(--onyx-ease), background 0.18s ease !important;
+}
+
+#vista-ejercicios .btn-iniciar-rutina-noir:hover,
+#vista-ejercicios .rutina-start-btn:hover {
+    background: #e4e4e7 !important;
+    border-color: #e4e4e7 !important;
+    transform: translateY(-1px);
+}
+
+/* Entrada escalonada */
+#vista-ejercicios.active .ejercicios-card-noir { animation: onyxRevealUp 0.38s var(--onyx-ease) both; }
+#vista-ejercicios.active .rutina-card-noir,
+#vista-ejercicios.active .rutina-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.06s both; }

@@ -2609,7 +2609,7 @@ function construirTarjetaRutinaNoirHtml(rut, idx, ctx) {
                     <span class="rutina-code-chip">${escaparHtmlRutina(rutCodigo)}</span>
                     <span class="rutina-rank-chip">${escaparHtmlRutina(cleanRank)}</span>
                     <span class="rutina-type-chip ${tipoClase}">${tipoTexto}</span>
-                    ${penPorSerie > 0 ? `<span class="rutina-penalty-chip" title="Penitencia en EXP por cada serie no realizada">💀 -${penPorSerie} EXP/serie</span>` : ''}
+                    ${penPorSerie > 0 ? `<span class="rutina-penalty-chip" title="Penitencia en EXP por cada serie no realizada"><svg class="onyx-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span>-${penPorSerie} EXP/serie</span></span>` : ''}
                     ${duracionChipHtml}
                 </div>
                 <div class="rutina-card-icon-actions" onclick="event.stopPropagation();">
