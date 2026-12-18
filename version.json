@@ -1,5 +1,5 @@
 ﻿{
-  "version": "12.52",
+  "version": "12.53",
   "fecha": "2026-12-17",
-  "resumen": "Rediseño Onyx OLED Executive del Centro de Alertas (campana del dock · v12.52): modal obsidiana con scrollbar oscuro fino, pestañas segmentadas Bandeja/Recordatorios en blanco puro, cero emojis comunes con íconos vectoriales SVG Onyx y acentos quirúrgicos únicamente en alertas activas, vencidas o pausas."
+  "resumen": "Rediseño Onyx OLED Executive del Asistente 360° por Voz (micrófono del dock · v12.53): ventana obsidiana con orbe reactivo animado (pulso rojo al escuchar, blanco al pensar y esmeralda al hablar), cero emojis comunes, sin nombres técnicos de modelo y controles en alto contraste blanco."
 }

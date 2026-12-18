@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.52">
+    <link rel="stylesheet" href="style.css?v=12.53">
 </head>
 <body>
 
@@ -8915,79 +8915,108 @@
     </div>
 
 
-    <!-- MODAL: ASISTENTE DE VOZ JARVIS + IA (GEMINI · v11.30) -->
-    <div id="modal-jarvis-voz" class="modal-overlay" style="display: none;">
-        <div class="modal-system-window jarvis-modal-window" style="max-width: 480px; width: 94%; max-height: 90vh; display: flex; flex-direction: column;">
-            <div class="modal-system-header" style="flex-shrink: 0;">
-                <div style="display: flex; align-items: center; gap: 9px;">
-                    <span style="font-size: 18px;">🎙️</span>
+    <!-- MODAL: ASISTENTE DE VOZ 360° (ONYX OLED EXECUTIVE v12.53) -->
+    <div id="modal-jarvis-voz" class="modal-overlay onyx-voice-overlay" style="display: none;">
+        <div class="modal-system-window jarvis-modal-window onyx-voice-window" role="dialog" aria-modal="true" aria-label="Asistente 360° por Voz">
+            <div class="modal-system-header onyx-voice-header">
+                <div class="onyx-voice-brand">
+                    <span class="onyx-voice-header-ico" aria-hidden="true">
+                        <svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                    </span>
                     <div>
-                        <span style="font-weight: 800; font-size: 13.5px; text-transform: uppercase; letter-spacing: 0.5px;">MONARCA VOZ · JARVIS IA</span>
-                        <div style="font-size: 10.5px; color: #94a3b8; font-weight: 600;">Comandos del sistema + tu App IA (Gemini)</div>
+                        <span class="onyx-voice-title">ASISTENTE 360° · VOZ</span>
+                        <div class="onyx-voice-subtitle">Comandos del sistema y conversación en vivo</div>
                     </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <button type="button" id="jarvis-btn-toggle-audio" onclick="toggleSilencioJarvis()" class="jarvis-audio-btn" title="Silenciar / Activar voz">
-                        🔊
+                <div class="onyx-voice-header-actions">
+                    <button type="button" id="jarvis-btn-toggle-audio" onclick="toggleSilencioJarvis()" class="jarvis-audio-btn onyx-voice-icon-btn" title="Silenciar / Activar voz" aria-label="Silenciar o activar voz">
+                        <svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
                     </button>
-                    <button type="button" onclick="cerrarModalJarvisVoz()" class="modal-close-btn" title="Cerrar">&times;</button>
+                    <button type="button" onclick="cerrarModalJarvisVoz()" class="modal-close-btn onyx-voice-icon-btn" aria-label="Cerrar asistente de voz" title="Cerrar">
+                        <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
                 </div>
             </div>
 
-            <div class="jarvis-modal-body" style="padding: 16px 18px 18px; overflow-y: auto; flex: 1; text-align: center;">
-                <!-- Estado de conexión con tu App IA + Switch de Modo -->
+            <div class="jarvis-modal-body onyx-voice-body">
+                <!-- Estado de conexión + Switch de Modo -->
                 <div class="jarvis-top-controls">
                     <button type="button" id="jarvis-ia-status-pill" class="jarvis-ia-pill is-offline" onclick="abrirConfigIaDesdeJarvis()">
                         <span class="jarvis-ia-dot is-offline"></span>
-                        <span>✦ Conectando App IA...</span>
+                        <span>Conectando Asistente 360°...</span>
                     </button>
-                    <div class="jarvis-mode-switch" role="tablist" aria-label="Modo de Jarvis">
-                        <button type="button" id="jarvis-mode-hibrido" class="jarvis-mode-btn active" onclick="cambiarModoJarvis('hibrido')">⚡ Comandos + IA</button>
-                        <button type="button" id="jarvis-mode-ia" class="jarvis-mode-btn" onclick="cambiarModoJarvis('ia')">✦ Solo IA</button>
+                    <div class="jarvis-mode-switch" role="tablist" aria-label="Modo de voz">
+                        <button type="button" id="jarvis-mode-hibrido" class="jarvis-mode-btn active" onclick="cambiarModoJarvis('hibrido')">
+                            <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                            <span>Comandos + IA</span>
+                        </button>
+                        <button type="button" id="jarvis-mode-ia" class="jarvis-mode-btn" onclick="cambiarModoJarvis('ia')">
+                            <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.5 12 3z"></path></svg>
+                            <span>Solo IA</span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Orbe Visualizador de Jarvis -->
-                <div id="jarvis-orb" class="jarvis-orb" onclick="toggleReconocimientoVoz()" style="cursor: pointer;" title="Toca para iniciar o pausar la escucha">
-                    <span>🎙️</span>
+                <!-- Orbe Visualizador Onyx -->
+                <div id="jarvis-orb" class="jarvis-orb" onclick="toggleReconocimientoVoz()" role="button" tabindex="0" title="Toca para iniciar o pausar la escucha" aria-label="Activar o pausar micrófono">
+                    <svg class="onyx-ico onyx-orb-mic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
                 </div>
 
                 <div id="jarvis-status-text" class="jarvis-status-text">
-                    Listo para escucharte
+                    Habla directo con tu Asistente 360°
                 </div>
 
                 <!-- Transcripción en vivo -->
                 <div id="jarvis-live-transcript" class="jarvis-transcript-box">
-                    <span class="jarvis-placeholder-txt">Di un comando ("¿Cuál es mi saldo?", "Anota...") o haz cualquier pregunta a tu IA</span>
+                    <span class="jarvis-placeholder-txt">Di un comando ("¿Cuál es mi saldo?", "Anota...") o haz cualquier pregunta a tu Asistente 360°</span>
                 </div>
 
-                <!-- Tarjeta de Respuesta de Jarvis / Gemini IA -->
+                <!-- Tarjeta de Respuesta -->
                 <div id="jarvis-response-container" style="display: none; text-align: left; margin-bottom: 12px;"></div>
 
                 <!-- Botón de acción principal -->
                 <button type="button" class="jarvis-btn-mic-primary" onclick="toggleReconocimientoVoz()">
-                    <span>🎙️</span>
+                    <svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
                     <span>Tocar para Hablar / Detener</span>
                 </button>
 
                 <!-- Sugerencias de comandos rápidos e IA -->
-                <div style="text-align: left; margin-bottom: 14px;">
-                    <span class="jarvis-section-lbl">Acciones y Consultas IA:</span>
-                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                        <button type="button" class="jarvis-chip is-ia-chip" onclick="procesarComandoJarvis('Dame 3 prioridades concretas para organizar mi día de hoy según mi contexto')">✦ Planificar hoy con IA</button>
-                        <button type="button" class="jarvis-chip is-ia-chip" onclick="procesarComandoJarvis('abrir ia')">✦ Abrir App IA</button>
-                        <button type="button" class="jarvis-chip" onclick="procesarComandoJarvis('cual es mi saldo')">💰 ¿Cuál es mi saldo?</button>
-                        <button type="button" class="jarvis-chip" onclick="procesarComandoJarvis('ver inventario')">📦 Ver inventario</button>
-                        <button type="button" class="jarvis-chip" onclick="procesarComandoJarvis('anota revisar inventario')">📝 Anotar idea...</button>
-                        <button type="button" class="jarvis-chip" onclick="procesarComandoJarvis('ir a ejercicios')">🏋️ Ir a ejercicios</button>
+                <div class="onyx-voice-chips-section">
+                    <span class="jarvis-section-lbl">Acciones y Consultas IA</span>
+                    <div class="onyx-voice-chips-grid">
+                        <button type="button" class="jarvis-chip is-ia-chip" onclick="procesarComandoJarvis('Dame 3 prioridades concretas para organizar mi día de hoy según mi contexto')">
+                            <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.5 12 3z"></path></svg>
+                            <span>Planificar hoy con IA</span>
+                        </button>
+                        <button type="button" class="jarvis-chip is-ia-chip" onclick="procesarComandoJarvis('abrir ia')">
+                            <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                            <span>Abrir App IA</span>
+                        </button>
+                        <button type="button" class="jarvis-chip" onclick="procesarComandoJarvis('cual es mi saldo')">
+                            <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                            <span>¿Cuál es mi saldo?</span>
+                        </button>
+                        <button type="button" class="jarvis-chip" onclick="procesarComandoJarvis('ver inventario')">
+                            <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                            <span>Ver inventario</span>
+                        </button>
+                        <button type="button" class="jarvis-chip" onclick="procesarComandoJarvis('anota revisar inventario')">
+                            <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                            <span>Anotar idea...</span>
+                        </button>
+                        <button type="button" class="jarvis-chip" onclick="procesarComandoJarvis('ir a ejercicios')">
+                            <svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                            <span>Ir a ejercicios</span>
+                        </button>
                     </div>
                 </div>
 
                 <!-- Entrada manual de texto -->
                 <div class="jarvis-input-row">
-                    <input type="text" id="jarvis-input-manual" class="modal-input jarvis-manual-input" placeholder="Escribe un comando o pregúntale a tu IA..." onkeydown="if(event.key==='Enter') ejecutarTextoManualJarvis()">
+                    <input type="text" id="jarvis-input-manual" class="modal-input jarvis-manual-input" placeholder="Pregúntale lo que quieras a Emily..." onkeydown="if(event.key==='Enter') ejecutarTextoManualJarvis()">
                     <button type="button" class="jarvis-btn-send-primary" onclick="ejecutarTextoManualJarvis()">
-                        Enviar ➤
+                        <span>Enviar</span>
+                        <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
                     </button>
                 </div>
             </div>
@@ -9720,38 +9749,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.52"></script>
-    <script src="js/permisos.js?v=12.52"></script>
-    <script src="js/perfil.js?v=12.52"></script>
-    <script src="js/puente-archivos.js?v=12.52"></script>
-    <script src="js/progresion.js?v=12.52"></script>
-    <script src="js/estado-personal.js?v=12.52"></script>
-    <script src="js/finanzas.js?v=12.52"></script>
-    <script src="js/ideas.js?v=12.52"></script>
-    <script src="js/estudio.js?v=12.52"></script>
-    <script src="js/conocimiento-pro.js?v=12.52"></script>
-    <script src="js/mqtt-autopc.js?v=12.52"></script>
-    <script src="js/dinamicas.js?v=12.52"></script>
-    <script src="js/helados.js?v=12.52"></script>
-    <script src="js/trading.js?v=12.52"></script>
-    <script src="js/calendario.js?v=12.52"></script>
-    <script src="js/inventario.js?v=12.52"></script>
-    <script src="js/reproductor.js?v=12.52"></script>
-    <script src="js/reproductor-pro.js?v=12.52"></script>
-    <script src="js/ia-monarca-tools.js?v=12.52"></script>
-    <script src="js/ia.js?v=12.52"></script>
-    <script src="js/consejeros.js?v=12.52"></script>
-    <script src="js/planes.js?v=12.52"></script>
-    <script src="js/jarvis-voz.js?v=12.52"></script>
+    <script src="js/core.js?v=12.53"></script>
+    <script src="js/permisos.js?v=12.53"></script>
+    <script src="js/perfil.js?v=12.53"></script>
+    <script src="js/puente-archivos.js?v=12.53"></script>
+    <script src="js/progresion.js?v=12.53"></script>
+    <script src="js/estado-personal.js?v=12.53"></script>
+    <script src="js/finanzas.js?v=12.53"></script>
+    <script src="js/ideas.js?v=12.53"></script>
+    <script src="js/estudio.js?v=12.53"></script>
+    <script src="js/conocimiento-pro.js?v=12.53"></script>
+    <script src="js/mqtt-autopc.js?v=12.53"></script>
+    <script src="js/dinamicas.js?v=12.53"></script>
+    <script src="js/helados.js?v=12.53"></script>
+    <script src="js/trading.js?v=12.53"></script>
+    <script src="js/calendario.js?v=12.53"></script>
+    <script src="js/inventario.js?v=12.53"></script>
+    <script src="js/reproductor.js?v=12.53"></script>
+    <script src="js/reproductor-pro.js?v=12.53"></script>
+    <script src="js/ia-monarca-tools.js?v=12.53"></script>
+    <script src="js/ia.js?v=12.53"></script>
+    <script src="js/consejeros.js?v=12.53"></script>
+    <script src="js/planes.js?v=12.53"></script>
+    <script src="js/jarvis-voz.js?v=12.53"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.52"></script>
+    <script type="module" src="js/firebase-config.js?v=12.53"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.52')
+                navigator.serviceWorker.register('sw.js?v=12.53')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

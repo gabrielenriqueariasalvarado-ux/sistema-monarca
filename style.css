@@ -41786,3 +41786,378 @@ body {
     border-color: #ffffff !important;
     color: #09090b !important;
 }
+
+/* ==========================================================================
+   v12.53: ONYX OLED EXECUTIVE — ASISTENTE 360° POR VOZ (#modal-jarvis-voz)
+   Orbe reactivo OLED, cero emojis, sin nombres técnicos de modelo y CTAs blancos
+   ========================================================================== */
+
+@keyframes onyxOrbPulseRed {
+    0% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    70% {
+        box-shadow: 0 0 0 18px rgba(239, 68, 68, 0), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+}
+
+@keyframes onyxOrbPulseWhite {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    70% {
+        box-shadow: 0 0 0 16px rgba(255, 255, 255, 0), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+}
+
+@keyframes onyxOrbPulseEmerald {
+    0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+    70% {
+        box-shadow: 0 0 0 18px rgba(16, 185, 129, 0), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+}
+
+#modal-jarvis-voz.onyx-voice-overlay {
+    background: rgba(0, 0, 0, 0.8) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+}
+
+#modal-jarvis-voz .onyx-voice-window {
+    max-width: 470px !important;
+    width: 94% !important;
+    max-height: 90vh;
+    max-height: 90dvh;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(155deg, #131316 0%, #0a0a0c 68%, #08080a 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    border-radius: 24px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 28px 64px -12px rgba(0, 0, 0, 0.96) !important;
+    animation: onyxModalIn 0.28s var(--onyx-ease) both;
+    overflow: hidden;
+}
+
+#modal-jarvis-voz .onyx-voice-header {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+    padding: 15px 18px !important;
+    flex-shrink: 0;
+}
+
+.onyx-voice-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.onyx-voice-header-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.onyx-voice-title {
+    display: block;
+    font-weight: 800;
+    font-size: 13.5px;
+    letter-spacing: 0.06em;
+    color: #ffffff;
+}
+
+.onyx-voice-subtitle {
+    font-size: 11px;
+    color: #71717a;
+    margin-top: 1px;
+}
+
+.onyx-voice-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#modal-jarvis-voz .onyx-voice-icon-btn {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9999px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    transition: all 0.18s ease !important;
+}
+
+#modal-jarvis-voz .onyx-voice-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+
+#modal-jarvis-voz .onyx-voice-body {
+    padding: 16px 18px 18px;
+    overflow-y: auto;
+    flex: 1;
+    text-align: center;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+/* Status Pill + Segmented Mode Switch */
+#modal-jarvis-voz .jarvis-ia-pill {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+    padding: 5px 12px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+}
+
+#modal-jarvis-voz .jarvis-ia-pill.is-online {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #e4e4e7 !important;
+}
+
+#modal-jarvis-voz .jarvis-ia-dot.is-online {
+    background: #10b981 !important;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.8) !important;
+    animation: onyxPulseDot 2.4s ease-in-out infinite;
+}
+
+#modal-jarvis-voz .jarvis-mode-switch {
+    background: #09090b !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#modal-jarvis-voz .jarvis-mode-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 10px !important;
+    padding: 8px 10px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+    transition: background 0.2s var(--onyx-ease), color 0.2s var(--onyx-ease) !important;
+}
+
+#modal-jarvis-voz .jarvis-mode-btn:hover:not(.active) {
+    color: #d4d4d8 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+#modal-jarvis-voz .jarvis-mode-btn.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Orbe Reactivo Onyx */
+#modal-jarvis-voz .jarvis-orb {
+    width: 82px !important;
+    height: 82px !important;
+    margin: 18px auto 14px auto !important;
+    border-radius: 50% !important;
+    background: radial-gradient(circle at 32% 28%, #222228 0%, #101014 68%, #09090b 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 34px rgba(0, 0, 0, 0.85) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: transform 0.22s var(--onyx-ease), border-color 0.22s ease, background 0.22s ease !important;
+}
+
+#modal-jarvis-voz .jarvis-orb:hover {
+    transform: scale(1.04);
+    border-color: rgba(255, 255, 255, 0.34) !important;
+}
+
+#modal-jarvis-voz .jarvis-orb.is-listening {
+    background: radial-gradient(circle at 35% 30%, rgba(239, 68, 68, 0.32) 0%, #160c0d 72%) !important;
+    border-color: rgba(239, 68, 68, 0.72) !important;
+    color: #fecaca !important;
+    animation: onyxOrbPulseRed 1.5s infinite !important;
+}
+
+#modal-jarvis-voz .jarvis-orb.is-thinking {
+    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.16) 0%, #111115 72%) !important;
+    border-color: rgba(255, 255, 255, 0.52) !important;
+    color: #ffffff !important;
+    animation: onyxOrbPulseWhite 1.35s infinite !important;
+}
+
+#modal-jarvis-voz .jarvis-orb.is-speaking {
+    background: radial-gradient(circle at 35% 30%, rgba(16, 185, 129, 0.28) 0%, #0b1511 72%) !important;
+    border-color: rgba(16, 185, 129, 0.65) !important;
+    color: #a7f3d0 !important;
+    animation: onyxOrbPulseEmerald 1.5s infinite !important;
+}
+
+#modal-jarvis-voz .jarvis-status-text {
+    color: #ffffff !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.015em;
+}
+
+#modal-jarvis-voz .jarvis-transcript-box {
+    background: #0b0b0e !important;
+    border: 1px dashed rgba(255, 255, 255, 0.11) !important;
+    border-radius: 14px !important;
+    color: #d4d4d8 !important;
+}
+
+#modal-jarvis-voz .jarvis-placeholder-txt {
+    color: #71717a !important;
+}
+
+/* Botón Principal de Micrófono (Blanco puro) */
+#modal-jarvis-voz .jarvis-btn-mic-primary {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    width: 100%;
+    padding: 11px 16px !important;
+    border-radius: 9999px !important;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 6px 20px rgba(255, 255, 255, 0.15) !important;
+    transition: transform 0.18s var(--onyx-ease), background 0.18s ease !important;
+}
+
+#modal-jarvis-voz .jarvis-btn-mic-primary:hover {
+    background: #e4e4e7 !important;
+    border-color: #e4e4e7 !important;
+    transform: translateY(-1px);
+}
+
+#modal-jarvis-voz .jarvis-btn-mic-primary:active {
+    transform: scale(0.98);
+}
+
+/* Acciones y Consultas IA (Onyx Pills) */
+.onyx-voice-chips-section {
+    text-align: left;
+    margin-top: 14px;
+    margin-bottom: 14px;
+}
+
+#modal-jarvis-voz .jarvis-section-lbl {
+    display: block;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #71717a !important;
+    margin-bottom: 8px;
+}
+
+.onyx-voice-chips-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#modal-jarvis-voz .jarvis-chip,
+#modal-jarvis-voz .jarvis-chip.is-ia-chip {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 7px 11px !important;
+    border-radius: 9999px !important;
+    background: #0f0f12 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    color: #d4d4d8 !important;
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    transition: all 0.18s var(--onyx-ease) !important;
+}
+
+#modal-jarvis-voz .jarvis-chip.is-ia-chip {
+    border-color: rgba(255, 255, 255, 0.15) !important;
+    color: #f4f4f5 !important;
+}
+
+#modal-jarvis-voz .jarvis-chip:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    transform: translateY(-1px);
+}
+
+/* Entrada Manual + Botón Enviar Blanco */
+#modal-jarvis-voz .jarvis-input-row {
+    gap: 8px;
+}
+
+#modal-jarvis-voz .jarvis-manual-input {
+    background: #0c0c0f !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 13px !important;
+    color: #ffffff !important;
+    padding: 10px 13px !important;
+}
+
+#modal-jarvis-voz .jarvis-manual-input:focus {
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06) !important;
+}
+
+#modal-jarvis-voz .jarvis-btn-send-primary {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 10px 15px !important;
+    border-radius: 13px !important;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14) !important;
+    transition: transform 0.18s var(--onyx-ease), background 0.18s ease !important;
+}
+
+#modal-jarvis-voz .jarvis-btn-send-primary:hover {
+    background: #e4e4e7 !important;
+    border-color: #e4e4e7 !important;
+    transform: translateY(-1px);
+}

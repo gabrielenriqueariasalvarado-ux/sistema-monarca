@@ -69,13 +69,13 @@ function actualizarBotonAudioJarvisUI() {
     var btn = document.getElementById('jarvis-btn-toggle-audio');
     if (!btn) return;
     if (_JARVIS_VOZ_HABILITADA) {
-        btn.innerHTML = '🔊';
+        btn.innerHTML = '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>';
         btn.title = 'Respuestas por voz activadas (Clic para silenciar)';
-        btn.style.color = '#e2e8f0';
+        btn.style.color = '#ffffff';
     } else {
-        btn.innerHTML = '🔇';
+        btn.innerHTML = '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>';
         btn.title = 'Respuestas por voz silenciadas (Clic para activar)';
-        btn.style.color = '#64748b';
+        btn.style.color = '#71717a';
     }
 }
 
@@ -96,12 +96,12 @@ function actualizarModoJarvisUI() {
 
     if (inTexto) {
         inTexto.placeholder = _JARVIS_MODO === 'ia'
-            ? 'Pregúntale lo que quieras a tu IA (Gemini)...'
+            ? 'Pregúntale lo que quieras a tu Asistente 360°...'
             : 'Escribe un comando o pregúntale a tu IA...';
     }
     if (live && !live.dataset.hasTranscript) {
         live.innerHTML = _JARVIS_MODO === 'ia'
-            ? '<span class="jarvis-placeholder-txt">Modo IA directo: haz cualquier pregunta a Gemini y se guardará en tu App IA</span>'
+            ? '<span class="jarvis-placeholder-txt">Modo IA directo: haz cualquier pregunta y se guardará en tu Asistente 360°</span>'
             : '<span class="jarvis-placeholder-txt">Di un comando ("¿Cuál es mi saldo?", "Anota...") o haz cualquier pregunta a tu IA</span>';
     }
 }
@@ -112,14 +112,14 @@ function actualizarEstadoIaEnJarvisUI() {
 
     var info = (typeof window.obtenerResumenEstadoIA === 'function')
         ? window.obtenerResumenEstadoIA()
-        : { conectada: false, modeloNombre: 'Gemini IA', totalChats: 0 };
+        : { conectada: false, modeloNombre: 'Asistente 360°', totalChats: 0 };
 
     if (info.conectada) {
         pill.className = 'jarvis-ia-pill is-online';
         pill.innerHTML =
             '<span class="jarvis-ia-dot is-online"></span>' +
-            '<span>✦ ' + _escaparHtmlJarvis(info.modeloNombre) + ' · App IA conectada</span>';
-        pill.title = 'Abrir tu App IA (conversaciones sincronizadas)';
+            '<span>Asistente 360° · En línea</span>';
+        pill.title = 'Abrir tu Asistente 360° (conversaciones sincronizadas)';
         pill.onclick = function() {
             var convId = (_JARVIS_ULTIMA_RESP_IA && _JARVIS_ULTIMA_RESP_IA.convId)
                 || (window.IA_RUNTIME && window.IA_RUNTIME.jarvisConvId)
@@ -135,7 +135,7 @@ function actualizarEstadoIaEnJarvisUI() {
         pill.className = 'jarvis-ia-pill is-offline';
         pill.innerHTML =
             '<span class="jarvis-ia-dot is-offline"></span>' +
-            '<span>🔑 Conectar API Key de tu App IA</span>';
+            '<span>Conectar llave de Asistente 360°</span>';
         pill.title = 'Configura tu clave gratuita de Google AI Studio';
         pill.onclick = function() {
             abrirConfigIaDesdeJarvis();
@@ -257,7 +257,7 @@ function iniciarReconocimientoVoz() {
                     txtLive.innerHTML = '<strong>"' + _escaparHtmlJarvis(txt) + '"</strong>';
                 }
                 if (txt) {
-                    setJarvisEstado('procesando', '🧠 Analizando con Jarvis & IA...');
+                    setJarvisEstado('procesando', 'Analizando con Asistente 360°...');
                     procesarComandoJarvis(txt);
                 } else {
                     setJarvisEstado('listo', 'No se detectó voz. Toca el micrófono para reintentar.');
@@ -274,7 +274,7 @@ function iniciarReconocimientoVoz() {
                 if (!_JARVIS_ESPERANDO_VOZ_NATIVA) return;
                 if (ev && ev.listening === true) {
                     _JARVIS_ESCUCHANDO = true;
-                    setJarvisEstado('escuchando', '🔴 Escuchando... Habla ahora');
+                    setJarvisEstado('escuchando', 'Escuchando... Habla ahora');
                 } else if (ev && ev.listening === false) {
                     _JARVIS_ESCUCHANDO = false;
                     if (!_JARVIS_IA_GENERANDO) {
@@ -286,7 +286,7 @@ function iniciarReconocimientoVoz() {
 
         _JARVIS_ESPERANDO_VOZ_NATIVA = true;
         _JARVIS_ESCUCHANDO = true;
-        setJarvisEstado('escuchando', '🔴 Escuchando... Di tu comando o pregunta');
+        setJarvisEstado('escuchando', 'Escuchando... Di tu comando o pregunta');
         var txtLiveN = document.getElementById('jarvis-live-transcript');
         if (txtLiveN) {
             txtLiveN.dataset.hasTranscript = '1';
@@ -326,7 +326,7 @@ function iniciarReconocimientoVoz() {
 
         _JARVIS_RECOGNIZER.onstart = function() {
             _JARVIS_ESCUCHANDO = true;
-            setJarvisEstado('escuchando', '🔴 Escuchando... Di tu comando o pregunta');
+            setJarvisEstado('escuchando', 'Escuchando... Di tu comando o pregunta');
             var txtLive = document.getElementById('jarvis-live-transcript');
             if (txtLive) {
                 txtLive.dataset.hasTranscript = '1';
@@ -615,12 +615,12 @@ async function consultarIAConJarvis(pregunta, opts) {
 
     _JARVIS_IA_GENERANDO = true;
     _JARVIS_IA_ABORT_CTRL = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    setJarvisEstado('procesando', '✦ ' + estadoIA.modeloNombre + ' pensando...');
+    setJarvisEstado('procesando', 'Asistente 360° pensando...');
 
     mostrarResultadoJarvis(
-        '✦ ' + _escaparHtmlJarvis(estadoIA.modeloNombre) + ' <span class="jarvis-ia-tag">App IA</span>',
+        'Asistente 360° <span class="jarvis-ia-tag">En línea</span>',
         '<div class="ia-typing-dots"><span></span><span></span><span></span></div>',
-        '<button type="button" class="jarvis-act-btn is-danger" onclick="detenerGeneracionIAJarvis()">⏹ Detener</button>',
+        '<button type="button" class="jarvis-act-btn is-danger" onclick="detenerGeneracionIAJarvis()">Detener</button>',
         true
     );
 
