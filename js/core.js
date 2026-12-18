@@ -2895,7 +2895,7 @@ function renderizarPulsoDiarioHome(fechaRef) {
             : 'Conectar';
     }
     if (elIaSub) {
-        elIaSub.textContent = tieneKeyIA ? (modNombre + ' · En línea') : 'Pega tu llave AQ... gratis';
+        elIaSub.textContent = tieneKeyIA ? '14 Asistentes · En línea' : 'Conecta tu llave gratuita';
     }
     if (elIaCard) {
         elIaCard.classList.toggle('is-online', tieneKeyIA);
@@ -2988,7 +2988,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.45';
+var MONARCA_APP_VERSION = '12.46';
 var MONARCA_APP_VERSION_FECHA = '2026-12-14';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';

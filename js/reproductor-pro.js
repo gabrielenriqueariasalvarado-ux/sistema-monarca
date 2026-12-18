@@ -616,11 +616,39 @@
 
     function iniciarPollingUI() {
         if (SP_UI.timerId) clearInterval(SP_UI.timerId);
+        var lastSongs = -1;
+        var lastPls = -1;
         SP_UI.timerId = setInterval(function() {
             var vista = document.getElementById('vista-reproductor');
             if (!vista || !vista.classList.contains('active')) return;
+            var st = getState();
+            var nSongs = (st && Array.isArray(st.canciones)) ? st.canciones.length : 0;
+            var nPls = (st && Array.isArray(st.playlists)) ? st.playlists.length : 0;
+            if (nSongs !== lastSongs || nPls !== lastPls) {
+                lastSongs = nSongs;
+                lastPls = nPls;
+                if (SP_UI.tab === 'inicio') renderInicioSpotify();
+                else if (SP_UI.tab === 'biblioteca') renderBibliotecaSpotifyBar();
+            }
+            var volOrig = document.getElementById('player-volume-slider');
+            var volNp = document.getElementById('sp-np-vol-range');
+            if (volOrig && volNp && document.activeElement !== volNp) {
+                volNp.value = volOrig.value;
+            }
             actualizarMiniPlayerSpotify();
         }, 700);
+    }
+
+    if (typeof document !== 'undefined') {
+        document.addEventListener('keydown', function(ev) {
+            if (ev.key !== 'Escape') return;
+            if (SP_UI.nowPlayingOpen) {
+                abrirNowPlayingSpotify(false);
+            } else if (typeof window.cerrarConsejeroUniversalIA === 'function') {
+                var m = document.getElementById('modal-consejero-universal-ia');
+                if (m && m.style.display !== 'none') window.cerrarConsejeroUniversalIA();
+            }
+        });
     }
 
     function initSpotifyPro() {

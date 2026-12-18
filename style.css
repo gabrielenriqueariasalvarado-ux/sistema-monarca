@@ -39365,3 +39365,26 @@ button.ia-tool-chip.is-clickable:hover {
 .sp-pane-inicio {
     padding-bottom: 145px !important;
 }
+
+
+/* ==========================================================================
+   ANIMACIÓN SUAVE DE BURBUJAS HOLOGRÁFICAS + VOLUMEN NOW PLAYING (v12.46)
+   ========================================================================== */
+@keyframes asistOrbFloat {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-4px) scale(1.03); }
+}
+
+.asist-gem-hero-ico .asist-orb-svg,
+.ia-welcome-orb-wrap .asist-orb-svg {
+    animation: asistOrbFloat 3.6s ease-in-out infinite;
+}
+
+.sp-np-vol-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 2px;
+    font-size: 14px;
+    color: #94a3b8;
+}
