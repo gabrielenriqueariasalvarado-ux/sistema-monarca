@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.59">
+    <link rel="stylesheet" href="style.css?v=12.60">
 </head>
 <body>
 
@@ -1081,10 +1081,11 @@
         <div id="contenedor-perfil">Cargando perfil...</div>
     </div>
 
-    <!-- VISTA: PANEL DEDICADO AUTO-PC · COLA, TELEMETRÍA & ANTIGRAVITY -->
+    <!-- VISTA: PANEL DEDICADO AUTO-PC · COLA, TELEMETRÍA & ANTIGRAVITY (ONYX OLED v12.60) -->
     <div id="vista-autopc" class="tab-content">
-        <button type="button" class="btn-back-system" onclick="volverDesdeAutoPC()">
-            <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
+        <button type="button" class="btn-back-system onyx-back-pill" onclick="volverDesdeAutoPC()">
+            <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>VOLVER A PERFIL</span>
         </button>
         <p id="autopc-reorder-status" role="status" class="visually-hidden"></p>
         <div id="contenedor-vista-autopc">
@@ -9775,38 +9776,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.59"></script>
-    <script src="js/permisos.js?v=12.59"></script>
-    <script src="js/perfil.js?v=12.59"></script>
-    <script src="js/puente-archivos.js?v=12.59"></script>
-    <script src="js/progresion.js?v=12.59"></script>
-    <script src="js/estado-personal.js?v=12.59"></script>
-    <script src="js/finanzas.js?v=12.59"></script>
-    <script src="js/ideas.js?v=12.59"></script>
-    <script src="js/estudio.js?v=12.59"></script>
-    <script src="js/conocimiento-pro.js?v=12.59"></script>
-    <script src="js/mqtt-autopc.js?v=12.59"></script>
-    <script src="js/dinamicas.js?v=12.59"></script>
-    <script src="js/helados.js?v=12.59"></script>
-    <script src="js/trading.js?v=12.59"></script>
-    <script src="js/calendario.js?v=12.59"></script>
-    <script src="js/inventario.js?v=12.59"></script>
-    <script src="js/reproductor.js?v=12.59"></script>
-    <script src="js/reproductor-pro.js?v=12.59"></script>
-    <script src="js/ia-monarca-tools.js?v=12.59"></script>
-    <script src="js/ia.js?v=12.59"></script>
-    <script src="js/consejeros.js?v=12.59"></script>
-    <script src="js/planes.js?v=12.59"></script>
-    <script src="js/jarvis-voz.js?v=12.59"></script>
+    <script src="js/core.js?v=12.60"></script>
+    <script src="js/permisos.js?v=12.60"></script>
+    <script src="js/perfil.js?v=12.60"></script>
+    <script src="js/puente-archivos.js?v=12.60"></script>
+    <script src="js/progresion.js?v=12.60"></script>
+    <script src="js/estado-personal.js?v=12.60"></script>
+    <script src="js/finanzas.js?v=12.60"></script>
+    <script src="js/ideas.js?v=12.60"></script>
+    <script src="js/estudio.js?v=12.60"></script>
+    <script src="js/conocimiento-pro.js?v=12.60"></script>
+    <script src="js/mqtt-autopc.js?v=12.60"></script>
+    <script src="js/dinamicas.js?v=12.60"></script>
+    <script src="js/helados.js?v=12.60"></script>
+    <script src="js/trading.js?v=12.60"></script>
+    <script src="js/calendario.js?v=12.60"></script>
+    <script src="js/inventario.js?v=12.60"></script>
+    <script src="js/reproductor.js?v=12.60"></script>
+    <script src="js/reproductor-pro.js?v=12.60"></script>
+    <script src="js/ia-monarca-tools.js?v=12.60"></script>
+    <script src="js/ia.js?v=12.60"></script>
+    <script src="js/consejeros.js?v=12.60"></script>
+    <script src="js/planes.js?v=12.60"></script>
+    <script src="js/jarvis-voz.js?v=12.60"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.59"></script>
+    <script type="module" src="js/firebase-config.js?v=12.60"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.59')
+                navigator.serviceWorker.register('sw.js?v=12.60')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

@@ -43830,3 +43830,221 @@ body {
 /* Entrada escalonada */
 #vista-estado-personal.active .ep-master-tabs-bar { animation: onyxRevealUp 0.36s var(--onyx-ease) both; }
 #vista-estado-personal.active .heatmap-dashboard-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.06s both; }
+
+/* ==========================================================================
+   v12.60: ONYX OLED EXECUTIVE — AUTO-PC · ANTIGRAVITY (#vista-autopc)
+   Mission Control OLED · Scrollbar oscuro fino · Cero emojis · Color quirúrgico
+   ========================================================================== */
+
+#vista-autopc #autopc-live-monitor-card,
+#vista-autopc #perfil-autopc-monitor-card,
+#vista-autopc #autopc-resumen-diario-card,
+#vista-autopc .card {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 24px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 42px -14px rgba(0, 0, 0, 0.92) !important;
+}
+
+#vista-autopc .perfil-autopc-hb {
+    color: #71717a !important;
+}
+
+#vista-autopc .perfil-autopc-chip {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+}
+
+#vista-autopc .perfil-autopc-chip.is-mqtt-live,
+#vista-autopc .perfil-autopc-chip.is-ok {
+    border-color: rgba(16, 185, 129, 0.28) !important;
+    color: #e4e4e7 !important;
+}
+
+.onyx-autopc-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    animation: onyxPulseDot 2.4s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+#vista-autopc .perfil-autopc-chip.is-warn {
+    border-color: rgba(245, 158, 11, 0.35) !important;
+    background: rgba(245, 158, 11, 0.1) !important;
+    color: #fde68a !important;
+}
+
+/* 4 Botones de Control Remoto */
+#vista-autopc .btn-perfil-mqtt-cmd {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    transition: all 0.18s var(--onyx-ease) !important;
+}
+
+#vista-autopc .btn-perfil-mqtt-cmd:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+    color: #ffffff !important;
+    transform: translateY(-1px);
+}
+
+#vista-autopc .btn-perfil-mqtt-cmd.is-restart {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.14) !important;
+}
+
+#vista-autopc .btn-perfil-mqtt-cmd.is-restart:hover {
+    background: #e4e4e7 !important;
+    border-color: #e4e4e7 !important;
+    color: #09090b !important;
+}
+
+#vista-autopc .btn-perfil-mqtt-cmd.is-rose {
+    background: rgba(239, 68, 68, 0.1) !important;
+    border-color: rgba(239, 68, 68, 0.32) !important;
+    color: #fca5a5 !important;
+}
+
+#vista-autopc .btn-perfil-mqtt-cmd.is-rose:hover {
+    background: rgba(239, 68, 68, 0.2) !important;
+    border-color: rgba(239, 68, 68, 0.5) !important;
+    color: #fecaca !important;
+}
+
+#vista-autopc .btn-perfil-mqtt-cmd.is-emerald {
+    background: rgba(16, 185, 129, 0.12) !important;
+    border-color: rgba(16, 185, 129, 0.35) !important;
+    color: #6ee7b7 !important;
+}
+
+/* Sub-bloques internos: Estado actual, Tokens, KPIs, Subtabs, Última Respuesta */
+#vista-autopc .perfil-autopc-current,
+#vista-autopc .onyx-autopc-tokens-card,
+#vista-autopc .perfil-ag-last-response-card {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+    padding: 12px 14px !important;
+    margin: 8px 0 !important;
+}
+
+#vista-autopc .perfil-autopc-kpi {
+    background: linear-gradient(155deg, #131316 0%, #0b0b0d 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+}
+
+#vista-autopc .perfil-autopc-kpi-val {
+    color: #ffffff !important;
+    font-variant-numeric: tabular-nums;
+}
+
+#vista-autopc .perfil-autopc-kpi-lbl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: #71717a !important;
+}
+
+#vista-autopc .autopc-subtabs-bar {
+    background: #09090b !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#vista-autopc .autopc-subtab-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 10px !important;
+    border-bottom: none !important;
+}
+
+#vista-autopc .autopc-subtab-btn.is-active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+.onyx-autopc-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e4e4e7;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.onyx-autopc-mini-btn:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+}
+
+.onyx-autopc-mini-btn.is-warn {
+    border-color: rgba(245, 158, 11, 0.36);
+    background: rgba(245, 158, 11, 0.1);
+    color: #fde68a;
+}
+
+/* Scrollbar oscuro fino en Última Respuesta de Antigravity */
+#vista-autopc .perfil-ag-last-response-body {
+    background: #08080a !important;
+    border: 1px solid rgba(255, 255, 255, 0.075) !important;
+    border-radius: 12px !important;
+    color: #d4d4d8 !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+#vista-autopc .perfil-ag-last-response-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+#vista-autopc .perfil-ag-last-response-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#vista-autopc .perfil-ag-last-response-body::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 9999px;
+}
+
+#vista-autopc.active #autopc-live-monitor-card {
+    animation: onyxRevealUp 0.38s var(--onyx-ease) both;
+}

@@ -501,16 +501,19 @@ function _renderizarBloqueUltimaRespuestaPerfil(ultima) {
         `</div>`;
     }
 
+    var icoMsg = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
+    var icoCopy = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+
     return `
     <div class="perfil-ag-last-response-card">
         <div class="perfil-ag-last-response-head">
             <div class="perfil-ag-last-response-title">
-                <span>💬 Última Respuesta de Antigravity</span>
-                ${ultima.version ? `<span class="perfil-autopc-chip is-version" style="padding: 2px 7px; font-size: 10.5px;">🏷️ ${escapeHtmlPerfil(ultima.version)}</span>` : ''}
+                <span class="onyx-inline-title" style="font-size:12px;">${icoMsg}<span>Última Respuesta de Antigravity</span></span>
+                ${ultima.version ? `<span class="perfil-autopc-chip is-version" style="padding: 2px 8px; font-size: 10.5px;">${escapeHtmlPerfil(ultima.version)}</span>` : ''}
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
                 ${ageTxt ? `<span class="perfil-ag-last-response-age">${escapeHtmlPerfil(ageTxt)}</span>` : ''}
-                <button type="button" onclick="copiarUltimaRespuestaAutoPC()" style="padding:3px 8px; border-radius:999px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#7dd3fc; font-size:10.5px; font-weight:800; cursor:pointer;">📋 Copiar</button>
+                <button type="button" class="onyx-autopc-mini-btn" onclick="copiarUltimaRespuestaAutoPC()">${icoCopy}<span>Copiar</span></button>
             </div>
         </div>
         ${ultima.requestText ? `<div class="perfil-ag-last-response-req">Solicitud: <strong>${escapeHtmlPerfil(ultima.requestText)}</strong></div>` : ''}
@@ -609,37 +612,47 @@ function renderizarContenidoMonitorAutoPCPerfil() {
     }
     var hbTxt = hbParts.join(' · ');
 
+    var icoMonPc = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>';
+    var icoRefreshPc = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>';
+    var icoPausePc = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+    var icoPlayPc = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>';
+    var icoStopPc = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>';
+    var icoGearPc = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>';
+    var icoClockPc = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>';
+    var icoCheckPc = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    var icoAlertPc = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+
     var mqttSt = resumen.mqtt || (window.MonarcaMQTT && typeof window.MonarcaMQTT.getStatus === 'function' ? window.MonarcaMQTT.getStatus() : null);
     var mqttChip = '';
     if (resumen.mqttDesincronizado) {
-        mqttChip = `<button type="button" class="perfil-autopc-chip is-warn is-clickable" onclick="abrirModalConfigMQTT()" title="Tu teléfono está en otro canal MQTT que Auto-PC">⚠️ Canal MQTT desfasado</button>`;
+        mqttChip = `<button type="button" class="perfil-autopc-chip is-warn is-clickable" onclick="abrirModalConfigMQTT()" title="Tu teléfono está en otro canal MQTT que Auto-PC">${icoAlertPc}<span>Canal MQTT desfasado</span></button>`;
     } else if (mqttSt && mqttSt.connected) {
         var mqttLabel = mqttSt.pcOnline === true
-            ? ('⚡ MQTT en vivo' + (mqttSt.lastLatencyMs ? (' · ' + mqttSt.lastLatencyMs + 'ms') : (mqttSt.encrypted ? ' · E2E' : '')))
-            : (mqttSt.pcOnline === false ? '⚡ MQTT · PC cerrada' : '⚡ MQTT conectado');
+            ? ('MQTT en vivo' + (mqttSt.lastLatencyMs ? (' · ' + mqttSt.lastLatencyMs + 'ms') : (mqttSt.encrypted ? ' · E2E' : '')))
+            : (mqttSt.pcOnline === false ? 'MQTT · PC cerrada' : 'MQTT conectado');
         var mqttCls = mqttSt.pcOnline === false ? 'is-warn' : 'is-mqtt-live';
-        mqttChip = `<button type="button" class="perfil-autopc-chip ${mqttCls} is-clickable" onclick="abrirModalConfigMQTT()" title="Estado y ajustes del canal MQTT">${escapeHtmlPerfil(mqttLabel)}</button>`;
+        mqttChip = `<button type="button" class="perfil-autopc-chip ${mqttCls} is-clickable" onclick="abrirModalConfigMQTT()" title="Estado y ajustes del canal MQTT"><span class="onyx-autopc-dot"></span><span>${escapeHtmlPerfil(mqttLabel)}</span></button>`;
     } else if (mqttSt && mqttSt.connecting) {
-        mqttChip = `<button type="button" class="perfil-autopc-chip is-warn is-clickable" onclick="abrirModalConfigMQTT()">🟡 MQTT conectando...</button>`;
+        mqttChip = `<button type="button" class="perfil-autopc-chip is-warn is-clickable" onclick="abrirModalConfigMQTT()">MQTT conectando...</button>`;
     } else {
-        mqttChip = `<button type="button" class="perfil-autopc-chip is-clickable" onclick="abrirModalConfigMQTT()">⚙️ Conectar MQTT</button>`;
+        mqttChip = `<button type="button" class="perfil-autopc-chip is-clickable" onclick="abrirModalConfigMQTT()">${icoGearPc}<span>Conectar MQTT</span></button>`;
     }
 
     var proyectoChip = resumen.proyecto
-        ? `<span class="perfil-autopc-chip">💻 ${escapeHtmlPerfil(resumen.proyecto)}</span>`
+        ? `<span class="perfil-autopc-chip">${icoMonPc}<span>${escapeHtmlPerfil(resumen.proyecto)}</span></span>`
         : '';
 
     var agChip = '';
     if (resumen.antigravityVisible === true) {
-        agChip = `<span class="perfil-autopc-chip is-ok">● Antigravity conectado</span>`;
+        agChip = `<span class="perfil-autopc-chip is-ok"><span class="onyx-autopc-dot"></span><span>Antigravity conectado</span></span>`;
     } else if (resumen.antigravityVisible === false && resumen.antigravityMinimized && resumen.nivel !== 'offline') {
-        agChip = `<span class="perfil-autopc-chip is-minimized">⏸ Antigravity minimizado</span>`;
+        agChip = `<span class="perfil-autopc-chip is-minimized">${icoPausePc}<span>Antigravity minimizado</span></span>`;
     } else if (resumen.antigravityVisible === false && resumen.nivel !== 'offline') {
-        agChip = `<span class="perfil-autopc-chip is-warn">⚠️ Sin ventana Antigravity</span>`;
+        agChip = `<span class="perfil-autopc-chip is-warn">${icoAlertPc}<span>Sin ventana Antigravity</span></span>`;
     }
 
     var verChip = (ag && ag.versionDetected)
-        ? `<span class="perfil-autopc-chip is-version">🏷️ ${escapeHtmlPerfil(ag.versionDetected)}</span>`
+        ? `<span class="perfil-autopc-chip is-version">${escapeHtmlPerfil(ag.versionDetected)}</span>`
         : '';
 
     var typingChip = '';
@@ -647,12 +660,12 @@ function renderizarContenidoMonitorAutoPCPerfil() {
         var tModeLow = String(tel.typingMode).toLowerCase();
         var tCps = Number(tel.typingCharsPerSec) || 45;
         typingChip = tModeLow === 'typewriter'
-            ? `<span class="perfil-autopc-chip">✍️ ${tCps} car/s${tel.inputCalibrated ? ' · 🎯 Casilla fijada' : ''}</span>`
-            : `<span class="perfil-autopc-chip">📋 Pegar (Ctrl+V)${tel.inputCalibrated ? ' · 🎯 Casilla fijada' : ''}</span>`;
+            ? `<span class="perfil-autopc-chip">${tCps} car/s${tel.inputCalibrated ? ' · Casilla fijada' : ''}</span>`
+            : `<span class="perfil-autopc-chip">Pegar (Ctrl+V)${tel.inputCalibrated ? ' · Casilla fijada' : ''}</span>`;
     }
 
     var alertaHtml = resumen.alertaStuck
-        ? `<div class="perfil-autopc-alert"><span>⚠️</span><span>${escapeHtmlPerfil(resumen.alertaStuck)}</span></div>`
+        ? `<div class="perfil-autopc-alert">${icoAlertPc}<span>${escapeHtmlPerfil(resumen.alertaStuck)}</span></div>`
         : '';
 
     var desfaseBannerHtml = '';
@@ -791,13 +804,13 @@ function renderizarContenidoMonitorAutoPCPerfil() {
     var controlsHtml = `
     <div class="perfil-mqtt-controls" aria-label="Control remoto Auto-PC">
         <button type="button" id="btn-autopc-reiniciar-prog" class="btn-perfil-mqtt-cmd is-restart ${recBusy ? 'is-loading' : ''}" ${recBusy ? 'disabled' : ''} onclick="if(typeof reiniciarProgramacionAutoPC==='function') reiniciarProgramacionAutoPC();" title="Verifica con Auto-PC cuáles pendientes siguen sin hacerse, actualiza su cola e inicia Antigravity automáticamente">
-            ${recBusy ? '⏳ Verificando...' : '🔄 Reiniciar programación'}
+            ${recBusy ? ('<span class="onyx-spin">' + icoRefreshPc + '</span><span>Verificando...</span>') : (icoRefreshPc + '<span>Reiniciar programación</span>')}
         </button>
         ${pcConectadoMqtt ? (isRunningPc
-            ? `<button type="button" class="btn-perfil-mqtt-cmd is-amber" onclick="enviarComandoRemotoAutoPCPerfil('pause')">⏸ Pausar</button>`
-            : `<button type="button" class="btn-perfil-mqtt-cmd is-emerald" onclick="enviarComandoRemotoAutoPCPerfil('start')">▶ ${isPausedPc ? 'Reanudar' : 'Iniciar'}</button>`) : ''}
-        ${pcConectadoMqtt ? `<button type="button" class="btn-perfil-mqtt-cmd is-rose" onclick="enviarComandoRemotoAutoPCPerfil('stop')">⏹ Detener</button>` : ''}
-        <button type="button" class="btn-perfil-mqtt-cmd" onclick="abrirModalConfigMQTT()" title="Ajustes MQTT">⚙️ MQTT</button>
+            ? `<button type="button" class="btn-perfil-mqtt-cmd is-amber" onclick="enviarComandoRemotoAutoPCPerfil('pause')">${icoPausePc}<span>Pausar</span></button>`
+            : `<button type="button" class="btn-perfil-mqtt-cmd is-emerald" onclick="enviarComandoRemotoAutoPCPerfil('start')">${icoPlayPc}<span>${isPausedPc ? 'Reanudar' : 'Iniciar'}</span></button>`) : ''}
+        ${pcConectadoMqtt ? `<button type="button" class="btn-perfil-mqtt-cmd is-rose" onclick="enviarComandoRemotoAutoPCPerfil('stop')">${icoStopPc}<span>Detener</span></button>` : ''}
+        <button type="button" class="btn-perfil-mqtt-cmd" onclick="abrirModalConfigMQTT()" title="Ajustes MQTT">${icoGearPc}<span>MQTT</span></button>
     </div>`;
 
     var enColaLista = Array.isArray(resumen.enColaLista) ? resumen.enColaLista : [];
@@ -830,7 +843,7 @@ function renderizarContenidoMonitorAutoPCPerfil() {
             <div class="perfil-autopc-title-wrap">
                 <div class="perfil-autopc-title-row">
                     <span class="perfil-autopc-dot nivel-${escapeHtmlPerfil(resumen.nivel)}"></span>
-                    <h2 style="margin: 0; font-size: 16.5px; color: #f8fafc; font-weight: 800;">🤖 Auto-PC · Antigravity</h2>
+                    <h2 class="onyx-inline-title" style="margin: 0; font-size: 16.5px; color: #ffffff; font-weight: 800;">${icoMonPc}<span>Auto-PC · Antigravity</span></h2>
                 </div>
                 <span class="perfil-autopc-hb">${escapeHtmlPerfil(hbTxt)}</span>
             </div>
@@ -849,15 +862,15 @@ function renderizarContenidoMonitorAutoPCPerfil() {
         <div class="perfil-autopc-kpis">
             <div class="perfil-autopc-kpi is-pending">
                 <span class="perfil-autopc-kpi-val">${countPending}</span>
-                <span class="perfil-autopc-kpi-lbl">⏳ En cola${escapeHtmlPerfil(offlineNote)}</span>
+                <span class="perfil-autopc-kpi-lbl">${icoClockPc}<span>En cola${escapeHtmlPerfil(offlineNote)}</span></span>
             </div>
             <div class="perfil-autopc-kpi is-running">
                 <span class="perfil-autopc-kpi-val">${countRunning}</span>
-                <span class="perfil-autopc-kpi-lbl">⚙️ En curso</span>
+                <span class="perfil-autopc-kpi-lbl">${icoPlayPc}<span>En curso</span></span>
             </div>
             <div class="perfil-autopc-kpi is-done">
                 <span class="perfil-autopc-kpi-val">${countDone}</span>
-                <span class="perfil-autopc-kpi-lbl">✅ Listas</span>
+                <span class="perfil-autopc-kpi-lbl">${icoCheckPc}<span>Listas</span></span>
             </div>
         </div>
 
@@ -865,13 +878,13 @@ function renderizarContenidoMonitorAutoPCPerfil() {
         <div class="autopc-subtabs-wrap">
             <div class="autopc-subtabs-bar" role="tablist" aria-label="Estados de la cola de Auto-PC" onkeydown="manejarTecladoTabsAutoPC(event)">
                 <button type="button" id="autopc-tab-btn-en_cola" class="autopc-subtab-btn ${curTab === 'en_cola' ? 'is-active' : ''}" role="tab" aria-selected="${curTab === 'en_cola' ? 'true' : 'false'}" tabindex="${curTab === 'en_cola' ? '0' : '-1'}" onclick="cambiarSubtabAutoPC('en_cola')">
-                    ⏳ En cola (${enColaLista.length})
+                    ${icoClockPc}<span>En cola (${enColaLista.length})</span>
                 </button>
                 <button type="button" id="autopc-tab-btn-en_curso" class="autopc-subtab-btn ${curTab === 'en_curso' ? 'is-active' : ''}" role="tab" aria-selected="${curTab === 'en_curso' ? 'true' : 'false'}" tabindex="${curTab === 'en_curso' ? '0' : '-1'}" onclick="cambiarSubtabAutoPC('en_curso')">
-                    ⚙️ En curso (${enCursoLista.length})
+                    ${icoPlayPc}<span>En curso (${enCursoLista.length})</span>
                 </button>
                 <button type="button" id="autopc-tab-btn-listas" class="autopc-subtab-btn ${curTab === 'listas' ? 'is-active' : ''}" role="tab" aria-selected="${curTab === 'listas' ? 'true' : 'false'}" tabindex="${curTab === 'listas' ? '0' : '-1'}" onclick="cambiarSubtabAutoPC('listas')">
-                    ✅ Listas (${listasLista.length})
+                    ${icoCheckPc}<span>Listas (${listasLista.length})</span>
                 </button>
             </div>
 
@@ -880,7 +893,7 @@ function renderizarContenidoMonitorAutoPCPerfil() {
                     <div id="autopc-en-cola-list" class="perfil-autopc-list">${enColaHtml}</div>
                 </section>
                 <section id="autopc-panel-en_curso" class="autopc-subtab-panel" role="tabpanel" aria-labelledby="autopc-tab-btn-en_curso" ${curTab === 'en_curso' ? '' : 'hidden'}>
-                    ${enCursoLista.length > 0 ? '<div style="display:flex; justify-content:flex-end; margin-bottom:8px;"><button type="button" onclick="limpiarSolicitudesPegadasAutoPC()" style="padding:5px 10px; border-radius:999px; border:1px solid rgba(245,158,11,0.4); background:rgba(245,158,11,0.14); color:#fde68a; font-size:11px; font-weight:800; cursor:pointer;">🧹 Limpiar pegadas</button></div>' : ''}
+                    ${enCursoLista.length > 0 ? '<div style="display:flex; justify-content:flex-end; margin-bottom:8px;"><button type="button" class="onyx-autopc-mini-btn is-warn" onclick="limpiarSolicitudesPegadasAutoPC()">Limpiar pegadas</button></div>' : ''}
                     <div class="perfil-autopc-list">${enCursoHtml}</div>
                 </section>
                 <section id="autopc-panel-listas" class="autopc-subtab-panel" role="tabpanel" aria-labelledby="autopc-tab-btn-listas" ${curTab === 'listas' ? '' : 'hidden'}>
@@ -1680,26 +1693,30 @@ function renderizarBarraTokensAntigravity(tel, doneCountNow) {
         else if (pct <= 40) { colorBar = '#f59e0b'; colorTxt = '#fcd34d'; }
     }
 
+    var icoZapTok = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>';
+    var icoEditTok = '<svg class="onyx-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>';
+    var barFinalCol = pct !== null ? (pct <= 15 ? '#ef4444' : (pct <= 40 ? '#f59e0b' : '#ffffff')) : '#ffffff';
+
     return `
-        <div style="margin: 8px 0 4px 0; padding: 9px 11px; border-radius: 11px; background: rgba(9, 13, 22, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px;">
+        <div class="onyx-autopc-tokens-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 7px;">
                 <div style="display: flex; align-items: center; gap: 6px;">
-                    <span style="font-size: 12px; font-weight: 800; color: #f8fafc;">⚡ Tokens Antigravity</span>
-                    <span style="font-size: 12px; font-weight: 900; color: ${pct !== null ? colorTxt : '#94a3b8'};">
+                    <span class="onyx-inline-title" style="font-size: 12px;">${icoZapTok}<span>Tokens Antigravity</span></span>
+                    <span style="font-size: 11.5px; font-weight: 700; color: ${pct !== null ? colorTxt : '#71717a'}; font-variant-numeric: tabular-nums;">
                         ${pct !== null ? (pct + '% restante') : 'Sin lectura'}
                     </span>
                 </div>
-                <button type="button" onclick="calibrarTokensAntigravityManual()" style="padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(56,189,248,0.35); background: rgba(56,189,248,0.12); color: #7dd3fc; font-size: 10.5px; font-weight: 700; cursor: pointer;">
-                    ✏️ Fijar %
+                <button type="button" class="onyx-autopc-mini-btn" onclick="calibrarTokensAntigravityManual()">
+                    ${icoEditTok}<span>Fijar %</span>
                 </button>
             </div>
-            <div style="width: 100%; height: 7px; border-radius: 999px; background: rgba(30, 41, 59, 0.9); overflow: hidden;">
-                <div style="height: 100%; width: ${pct !== null ? pct : 0}%; background: ${colorBar}; border-radius: 999px; transition: width 0.35s ease;"></div>
+            <div style="width: 100%; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden;">
+                <div style="height: 100%; width: ${pct !== null ? pct : 0}%; background: ${barFinalCol}; border-radius: 999px; transition: width 0.35s ease;"></div>
             </div>
-            <div style="margin-top: 5px; font-size: 10.5px; color: #94a3b8; line-height: 1.35;">
+            <div style="margin-top: 6px; font-size: 10.5px; color: #71717a; line-height: 1.4;">
                 ${pct !== null
                     ? (escapeHtmlPerfil(origenTxt + resetTxt) + (esEnVivo ? '' : ' · Se sincroniza solo al ver la cuota en Antigravity'))
-                    : 'Auto-PC lee el % automáticamente cada 30s sin gastar tokens (si está oculto en Settings, ábrelo 2s o toca <strong>✏️ Fijar %</strong>).'}
+                    : 'Auto-PC lee el % automáticamente cada 30s sin gastar tokens (si está oculto en Settings, ábrelo 2s o toca <strong>Fijar %</strong>).'}
             </div>
         </div>
     `;
