@@ -1022,7 +1022,265 @@
         }
     }
 
+    // ==========================================================================
+    // SUBVISTA: LECCIONES APRENDIDAS & REGLAS DE VIDA (v12.49)
+    // ==========================================================================
+    var LEC_UI = {
+        formOpen: false,
+        editId: null,
+        filtroCat: 'todas',
+        busqueda: ''
+    };
+
+    var LEC_CATS = [
+        { id: 'vida', label: '🧭 Vida' },
+        { id: 'finanzas', label: '💰 Finanzas' },
+        { id: 'negocios', label: '💼 Trabajo / Negocios' },
+        { id: 'disciplina', label: '⚔️ Disciplina' },
+        { id: 'relaciones', label: '👥 Relaciones' },
+        { id: 'entrenamiento', label: '🏋️ Entrenamiento' },
+        { id: 'estudio', label: '📚 Estudio' }
+    ];
+
+    function asegurarLecciones() {
+        if (typeof APP_STATE === 'undefined' || !APP_STATE) return [];
+        if (!Array.isArray(APP_STATE.leccionesAprendidas)) APP_STATE.leccionesAprendidas = [];
+        return APP_STATE.leccionesAprendidas;
+    }
+
+    function _labelCatLeccion(catId) {
+        var f = LEC_CATS.find(function(c) { return c.id === catId; });
+        return f ? f.label : '🧭 Vida';
+    }
+
+    function renderizarSubvistaLeccionesConocimiento() {
+        var host = document.getElementById('subvista-conocimiento-lecciones');
+        if (!host) return;
+        var lista = asegurarLecciones();
+        var editObj = LEC_UI.editId ? lista.find(function(x) { return x && x.id === LEC_UI.editId; }) : null;
+
+        var totalClave = lista.filter(function(x) { return x && x.importancia === 'clave'; }).length;
+        var totalAplicadas = lista.filter(function(x) { return x && x.aplicada; }).length;
+
+        var filtradas = lista.filter(function(x) {
+            if (!x) return false;
+            if (LEC_UI.filtroCat !== 'todas' && x.categoria !== LEC_UI.filtroCat) return false;
+            if (LEC_UI.busqueda) {
+                var hay = (String(x.titulo || '') + ' ' + String(x.leccion || '') + ' ' + String(x.situacion || '')).toLowerCase();
+                if (hay.indexOf(LEC_UI.busqueda) === -1) return false;
+            }
+            return true;
+        }).sort(function(a, b) {
+            var pa = a.importancia === 'clave' ? 2 : (a.importancia === 'importante' ? 1 : 0);
+            var pb = b.importancia === 'clave' ? 2 : (b.importancia === 'importante' ? 1 : 0);
+            if (pb !== pa) return pb - pa;
+            return (Number(b.fecha) || 0) - (Number(a.fecha) || 0);
+        });
+
+        var formHtml = LEC_UI.formOpen ? `
+            <div class="lec-form-card">
+                <div class="lec-form-title">${editObj ? '✏️ Editar Lección' : '🧭 Nueva Lección Aprendida'}</div>
+                <input type="text" id="lec-in-titulo" class="modal-input" placeholder="Título breve (ej: Nunca gastar antes de cobrar)" value="${escCP(editObj ? editObj.titulo : '')}">
+                <div class="lec-form-row">
+                    <select id="lec-in-cat" class="modal-input">
+                        ${LEC_CATS.map(function(c) {
+                            var sel = (editObj ? editObj.categoria : 'vida') === c.id ? 'selected' : '';
+                            return '<option value="' + c.id + '" ' + sel + '>' + c.label + '</option>';
+                        }).join('')}
+                    </select>
+                    <select id="lec-in-imp" class="modal-input">
+                        <option value="clave" ${(editObj && editObj.importancia === 'clave') ? 'selected' : ''}>🔥 Clave (Regla de oro)</option>
+                        <option value="importante" ${(!editObj || editObj.importancia === 'importante') ? 'selected' : ''}>⭐ Importante</option>
+                        <option value="recordar" ${(editObj && editObj.importancia === 'recordar') ? 'selected' : ''}>💡 Recordar</option>
+                    </select>
+                </div>
+                <textarea id="lec-in-leccion" class="modal-input" rows="3" placeholder="¿Qué aprendiste o qué regla aplicarás de ahora en adelante?">${escCP(editObj ? editObj.leccion : '')}</textarea>
+                <textarea id="lec-in-situacion" class="modal-input" rows="2" placeholder="¿Qué pasó / contexto? (opcional)">${escCP(editObj ? editObj.situacion : '')}</textarea>
+                <div class="lec-form-actions">
+                    <button type="button" class="cp-btn-xs" onclick="cancelarFormLeccion()">Cancelar</button>
+                    <button type="button" class="cp-btn-primary" onclick="guardarLeccionConocimiento()">${editObj ? '💾 Guardar cambios' : '🧭 Guardar Lección'}</button>
+                </div>
+            </div>
+        ` : '';
+
+        var cardsHtml = filtradas.length === 0
+            ? `<div class="cp-empty-box">
+                <div style="font-size:28px; margin-bottom:6px;">🧭</div>
+                <div><strong>${lista.length === 0 ? 'Tu bitácora de Lecciones está lista' : 'Sin lecciones en este filtro'}</strong></div>
+                <div style="margin-top:4px; color:#94a3b8; font-size:12px;">Guarda aquí aprendizajes clave, errores que no quieres repetir y reglas personales para consultarlas siempre.</div>
+                ${lista.length === 0 ? '<button type="button" class="cp-btn-primary" style="margin-top:12px;" onclick="abrirFormNuevaLeccion()">+ Registrar Primera Lección</button>' : ''}
+               </div>`
+            : '<div class="lec-list">' + filtradas.map(function(l) {
+                var impBadge = l.importancia === 'clave'
+                    ? '<span class="lec-imp-pill is-clave">🔥 Clave</span>'
+                    : (l.importancia === 'importante'
+                        ? '<span class="lec-imp-pill is-imp">⭐ Importante</span>'
+                        : '<span class="lec-imp-pill">💡 Recordar</span>');
+                var fechaStr = l.fecha ? new Date(l.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+                return `
+                    <article class="lec-card ${l.aplicada ? 'is-applied' : ''} ${l.importancia === 'clave' ? 'is-clave-card' : ''}">
+                        <div class="lec-card-head">
+                            <div class="lec-card-badges">
+                                <span class="lec-cat-pill">${_labelCatLeccion(l.categoria)}</span>
+                                ${impBadge}
+                                ${l.aplicada ? '<span class="lec-ok-pill">✅ Aplicada</span>' : ''}
+                            </div>
+                            <span class="lec-date">${escCP(fechaStr)}</span>
+                        </div>
+                        <h4 class="lec-card-title">${escCP(l.titulo || 'Lección')}</h4>
+                        <div class="lec-card-rule">${escCP(l.leccion || '').replace(/\n/g, '<br>')}</div>
+                        ${l.situacion ? `<details class="lec-sit-details"><summary>Ver contexto / qué pasó</summary><p>${escCP(l.situacion).replace(/\n/g, '<br>')}</p></details>` : ''}
+                        <div class="lec-card-actions">
+                            <button type="button" class="cp-btn-xs" onclick="toggleAplicadaLeccion('${escCP(l.id)}')">${l.aplicada ? '↩ Pendiente' : '✅ Aplicada'}</button>
+                            <button type="button" class="cp-btn-xs" onclick="copiarLeccionPorId('${escCP(l.id)}')">📋 Copiar</button>
+                            <button type="button" class="cp-btn-xs" onclick="editarLeccionPorId('${escCP(l.id)}')">✏️</button>
+                            <button type="button" class="cp-btn-xs is-danger" onclick="eliminarLeccionPorId('${escCP(l.id)}')">🗑️</button>
+                        </div>
+                    </article>`;
+            }).join('') + '</div>';
+
+        host.innerHTML = `
+            <div class="lec-hero-bar">
+                <div>
+                    <h3 style="margin:0; font-size:15.5px; color:#f8fafc; font-weight:800;">🧭 Lecciones Aprendidas</h3>
+                    <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">${lista.length} registradas · ${totalClave} clave · ${totalAplicadas} aplicadas</div>
+                </div>
+                <button type="button" class="cp-btn-primary" onclick="abrirFormNuevaLeccion()">+ Nueva</button>
+            </div>
+
+            ${formHtml}
+
+            <div class="lec-filters-row">
+                <button type="button" class="lec-filter-pill ${LEC_UI.filtroCat === 'todas' ? 'is-active' : ''}" onclick="filtrarLeccionesCat('todas')">Todas</button>
+                ${LEC_CATS.map(function(c) {
+                    return '<button type="button" class="lec-filter-pill ' + (LEC_UI.filtroCat === c.id ? 'is-active' : '') + '" onclick="filtrarLeccionesCat(\'' + c.id + '\')">' + c.label + '</button>';
+                }).join('')}
+            </div>
+
+            <div class="lec-search-wrap">
+                <input type="text" class="modal-input" placeholder="Buscar lección o palabra clave..." value="${escCP(LEC_UI.busqueda)}" oninput="buscarLeccionesTexto(this.value)">
+            </div>
+
+            ${cardsHtml}
+        `;
+    }
+
+    function abrirFormNuevaLeccion() {
+        LEC_UI.editId = null;
+        LEC_UI.formOpen = true;
+        renderizarSubvistaLeccionesConocimiento();
+    }
+
+    function cancelarFormLeccion() {
+        LEC_UI.editId = null;
+        LEC_UI.formOpen = false;
+        renderizarSubvistaLeccionesConocimiento();
+    }
+
+    function guardarLeccionConocimiento() {
+        var titEl = document.getElementById('lec-in-titulo');
+        var catEl = document.getElementById('lec-in-cat');
+        var impEl = document.getElementById('lec-in-imp');
+        var lecEl = document.getElementById('lec-in-leccion');
+        var sitEl = document.getElementById('lec-in-situacion');
+
+        var titulo = titEl ? titEl.value.trim() : '';
+        var leccion = lecEl ? lecEl.value.trim() : '';
+        var situacion = sitEl ? sitEl.value.trim() : '';
+        var categoria = catEl ? catEl.value : 'vida';
+        var importancia = impEl ? impEl.value : 'importante';
+
+        if (!leccion && !titulo) {
+            alert('Escribe al menos el título o lo que aprendiste.');
+            return;
+        }
+        var lista = asegurarLecciones();
+        if (LEC_UI.editId) {
+            var ex = lista.find(function(x) { return x && x.id === LEC_UI.editId; });
+            if (ex) {
+                ex.titulo = titulo || leccion.slice(0, 60);
+                ex.leccion = leccion || titulo;
+                ex.situacion = situacion;
+                ex.categoria = categoria;
+                ex.importancia = importancia;
+                ex.actualizadaEn = Date.now();
+            }
+        } else {
+            lista.unshift({
+                id: 'lec_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+                titulo: titulo || leccion.slice(0, 60),
+                leccion: leccion || titulo,
+                situacion: situacion,
+                categoria: categoria,
+                importancia: importancia,
+                aplicada: false,
+                fecha: Date.now()
+            });
+        }
+        LEC_UI.formOpen = false;
+        LEC_UI.editId = null;
+        guardarEstadoCP();
+        renderizarSubvistaLeccionesConocimiento();
+        if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('🧭 Lección guardada', '🧭');
+    }
+
+    function editarLeccionPorId(id) {
+        LEC_UI.editId = id;
+        LEC_UI.formOpen = true;
+        renderizarSubvistaLeccionesConocimiento();
+    }
+
+    function toggleAplicadaLeccion(id) {
+        var lista = asegurarLecciones();
+        var ex = lista.find(function(x) { return x && x.id === id; });
+        if (!ex) return;
+        ex.aplicada = !ex.aplicada;
+        guardarEstadoCP();
+        renderizarSubvistaLeccionesConocimiento();
+    }
+
+    function copiarLeccionPorId(id) {
+        var lista = asegurarLecciones();
+        var ex = lista.find(function(x) { return x && x.id === id; });
+        if (!ex) return;
+        var txt = '🧭 ' + (ex.titulo || 'Lección') + '\n' + (ex.leccion || '') + (ex.situacion ? ('\nContexto: ' + ex.situacion) : '');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function() {
+                if (typeof mostrarToastMonarca === 'function') mostrarToastMonarca('📋 Lección copiada', '📋');
+            });
+        }
+    }
+
+    function eliminarLeccionPorId(id) {
+        if (!confirm('¿Eliminar esta lección?')) return;
+        var lista = asegurarLecciones();
+        var idx = lista.findIndex(function(x) { return x && x.id === id; });
+        if (idx !== -1) lista.splice(idx, 1);
+        guardarEstadoCP();
+        renderizarSubvistaLeccionesConocimiento();
+    }
+
+    function filtrarLeccionesCat(cat) {
+        LEC_UI.filtroCat = cat || 'todas';
+        renderizarSubvistaLeccionesConocimiento();
+    }
+
+    function buscarLeccionesTexto(q) {
+        LEC_UI.busqueda = String(q || '').trim().toLowerCase();
+        renderizarSubvistaLeccionesConocimiento();
+    }
+
     // Exportar globales
+    window.renderizarSubvistaLeccionesConocimiento = renderizarSubvistaLeccionesConocimiento;
+    window.abrirFormNuevaLeccion = abrirFormNuevaLeccion;
+    window.cancelarFormLeccion = cancelarFormLeccion;
+    window.guardarLeccionConocimiento = guardarLeccionConocimiento;
+    window.editarLeccionPorId = editarLeccionPorId;
+    window.toggleAplicadaLeccion = toggleAplicadaLeccion;
+    window.copiarLeccionPorId = copiarLeccionPorId;
+    window.eliminarLeccionPorId = eliminarLeccionPorId;
+    window.filtrarLeccionesCat = filtrarLeccionesCat;
+    window.buscarLeccionesTexto = buscarLeccionesTexto;
     window.responderPreguntaConIA = responderPreguntaConIA;
     window.renderizarSubvistaAreasConocimiento = renderizarSubvistaAreasConocimiento;
     window.renderizarSubvistaLibrosConocimiento = renderizarSubvistaLibrosConocimiento;

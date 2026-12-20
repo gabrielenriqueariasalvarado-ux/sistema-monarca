@@ -1064,7 +1064,7 @@
             </div>
         </div>
 
-        <!-- Apartado Vitalidad/Relaciones removido (v12.48) -->
+        <!-- Apartado Vitalidad/Relaciones removido (v12.49) -->
     </div> <!-- FIN: vista-estado-personal -->
 
     <!-- VISTA: PERFIL -->
@@ -1107,7 +1107,7 @@
         </div>
     </div>
 
-    <!-- VISTA: PUENTE DE ARCHIVOS & MENSAJES PC <-> TELÉFONO (v12.48) -->
+    <!-- VISTA: PUENTE DE ARCHIVOS & MENSAJES PC <-> TELÉFONO (v12.49) -->
     <div id="vista-puente-archivos" class="tab-content" style="padding-bottom: 110px;">
         <button type="button" class="btn-back-system" onclick="cambiarVista('vista-perfil')">
             <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
@@ -3305,7 +3305,7 @@
                         </div>
                         <div class="modal-form-group" style="margin-bottom: 0;">
                             <label for="modal-tarjeta-cedula" style="font-size: 11px; color: #cbd5e1;">🆔 Cédula:</label>
-                            <input type="text" id="modal-tarjeta-cedula" class="modal-input" maxlength="32" placeholder="Ej: V-12.485.678" style="margin-bottom: 0; font-size: 12.5px;">
+                            <input type="text" id="modal-tarjeta-cedula" class="modal-input" maxlength="32" placeholder="Ej: V-12.495.678" style="margin-bottom: 0; font-size: 12.5px;">
                         </div>
                         <div class="modal-form-group" style="margin-bottom: 0;">
                             <label for="modal-tarjeta-telefono" style="font-size: 11px; color: #cbd5e1;">📞 Teléfono (Pago Móvil):</label>
@@ -4501,6 +4501,9 @@
             <button type="button" class="con-main-tab-btn" id="tab-conocimiento-libros" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('libros')">
                 <span>📖</span> Libros
             </button>
+            <button type="button" class="con-main-tab-btn" id="tab-conocimiento-lecciones" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('lecciones')">
+                <span>🧭</span> Lecciones
+            </button>
             <button type="button" class="con-main-tab-btn" id="tab-conocimiento-sesiones" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('sesiones')">
                 <span>⏱️</span> Sesiones
             </button>
@@ -4517,6 +4520,9 @@
 
         <!-- SUBVISTA B: LIBROS DE CARRERAS, MATERIAS Y CURSOS (APARTE) -->
         <div id="subvista-conocimiento-libros" style="display: none; margin-bottom: 20px;"></div>
+
+        <!-- SUBVISTA B2: LECCIONES APRENDIDAS & REGLAS DE VIDA (v12.49) -->
+        <div id="subvista-conocimiento-lecciones" style="display: none; margin-bottom: 20px;"></div>
 
         <!-- SUBVISTA 0: SESIONES DE ESTUDIO & PRÁCTICA CONECTADAS CON SKILLS -->
         <div id="subvista-conocimiento-sesiones" style="display: none; margin-bottom: 20px;"></div>
@@ -4824,7 +4830,7 @@
         </div>
     </div>
 
-    <!-- VISTA: SUB-APP INFLUENCER (CONTENIDO, YOUTUBE, TIKTOK & MONETIZACIÓN · v12.48) -->
+    <!-- VISTA: SUB-APP INFLUENCER (CONTENIDO, YOUTUBE, TIKTOK & MONETIZACIÓN · v12.49) -->
     <div id="vista-subapp-influencer" class="tab-content" style="padding-bottom: 100px;">
         <div class="ad-compact-header" style="margin-bottom: 12px;">
             <div class="ad-compact-left">
@@ -5219,7 +5225,7 @@
         <input type="file" id="input-file-mp3-monarca" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" multiple style="display: none;">
         <input type="file" id="input-folder-mp3-monarca" webkitdirectory directory multiple style="display: none;">
 
-        <!-- BARRA SUPERIOR DE NAVEGACIÓN MÚSICA (SIN DOBLE BARRA INFERIOR · v12.48) -->
+        <!-- BARRA SUPERIOR DE NAVEGACIÓN MÚSICA (SIN DOBLE BARRA INFERIOR · v12.49) -->
         <div class="sp-top-nav-pills" role="tablist" aria-label="Secciones de Música">
             <button type="button" id="sp-nav-inicio" class="sp-pill is-green" onclick="SpMusic.setTab('inicio')">🏠 Inicio</button>
             <button type="button" id="sp-nav-biblioteca" class="sp-pill" onclick="SpMusic.setTab('biblioteca')">📚 Biblioteca</button>
@@ -5227,7 +5233,7 @@
             <button type="button" id="sp-nav-crear" class="sp-pill sp-pill-create" onclick="SpMusic.toggleCrearSheet(true)" title="Crear lista o importar música">＋ Crear</button>
         </div>
 
-        <!-- VISTA INICIO SPOTIFY PRO (v12.48) -->
+        <!-- VISTA INICIO SPOTIFY PRO (v12.49) -->
         <div id="sp-pane-inicio" class="sp-pane-inicio"></div>
 
         <!-- TARJETA HERO DEL REPRODUCTOR (ESTILO EXECUTIVE NOIR B&N) -->
@@ -5564,7 +5570,7 @@
     </div>
 
     <!-- ========================================================================== -->
-    <!-- VISTA 14: ASISTENTE 360° · APP DE IA CENTRAL (ESTILO GEMINI NEON OLED · v12.48) -->
+    <!-- VISTA 14: ASISTENTE 360° · APP DE IA CENTRAL (ESTILO GEMINI NEON OLED · v12.49) -->
     <div id="vista-ia" class="tab-content">
         <div id="ia-workspace-shell" class="ia-workspace-shell">
             <div id="ia-drawer-backdrop" class="ia-drawer-backdrop" onclick="toggleDrawerConversacionesIA(false)"></div>
@@ -9466,7 +9472,7 @@
             <span class="hud-active-dot"></span>
         </button>
 
-        <!-- 5. VOZ DIRECTA CON ASISTENTE 360° (v12.48) -->
+        <!-- 5. VOZ DIRECTA CON ASISTENTE 360° (v12.49) -->
         <button id="btn-jarvis-voz-flotante" class="bottom-hud-item" data-hud="voz" onclick="abrirModalJarvisVoz(true)" title="Asistente 360° por Voz" aria-label="Asistente 360° por Voz">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
@@ -9601,7 +9607,7 @@
     <script src="js/capacitor-bridge.js"></script>
 
     <!-- SCRIPTS MODULARES DEL SISTEMA MONARCA -->
-    <!-- PANTALLA COMPLETA DE ASISTENTE IA ESTILO GEMINI NEON (v12.48) -->
+    <!-- PANTALLA COMPLETA DE ASISTENTE IA ESTILO GEMINI NEON (v12.49) -->
     <div id="modal-consejero-universal-ia" class="asist-gem-overlay" style="display: none;">
         <div id="asist-gem-shell" class="asist-gem-shell" style="--asist-accent: #38bdf8;">
             <div class="asist-gem-ambient-glow" aria-hidden="true"></div>

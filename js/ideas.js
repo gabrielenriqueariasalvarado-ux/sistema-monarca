@@ -5996,7 +5996,7 @@ function cargarConocimientos(filtro) {
 }
 
 function cambiarTabConocimiento(tab, omitirRender) {
-    var validTabs = ['areas', 'libros', 'sesiones', 'tecnicas', 'vocabulario'];
+    var validTabs = ['areas', 'libros', 'lecciones', 'sesiones', 'tecnicas', 'vocabulario'];
     var dest = validTabs.indexOf(tab) !== -1 ? tab : 'areas';
     TAB_CONOCIMIENTO_ACTIVO = dest;
     window.TAB_CONOCIMIENTO_ACTIVO = dest;
@@ -6016,6 +6016,8 @@ function cambiarTabConocimiento(tab, omitirRender) {
             if (typeof renderizarSubvistaAreasConocimiento === 'function') renderizarSubvistaAreasConocimiento();
         } else if (dest === 'libros') {
             if (typeof renderizarSubvistaLibrosConocimiento === 'function') renderizarSubvistaLibrosConocimiento();
+        } else if (dest === 'lecciones') {
+            if (typeof renderizarSubvistaLeccionesConocimiento === 'function') renderizarSubvistaLeccionesConocimiento();
         } else if (dest === 'vocabulario') {
             renderizarVocabularioSemanal();
         } else if (dest === 'tecnicas') {

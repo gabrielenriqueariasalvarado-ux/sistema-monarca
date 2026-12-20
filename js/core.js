@@ -4638,7 +4638,7 @@ if (typeof window !== 'undefined') {
 
 
 // ==========================================================================
-// BOTÓN FLOTANTE DISCRETO "↑ SUBIR" EN SCROLL LARGO (v12.48)
+// BOTÓN FLOTANTE DISCRETO "↑ SUBIR" EN SCROLL LARGO (v12.49)
 // ==========================================================================
 (function() {
     if (typeof document === 'undefined') return;
