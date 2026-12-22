@@ -1046,10 +1046,10 @@ function sincronizarBoomConFinanzas() {
     var cobradosMesTipo = { bono3: false, quincena1: false, quincena2: false };
 
     APP_STATE.finanzas.ingresos.forEach(function(ig) {
-        var desc = ((ig.fuente || ig.concepto || ig.descripcion || ig.nombre || '') + ' ' + (ig.categoria || '')).toLowerCase();
-        var idStr = String(ig.id || '').toLowerCase();
-        var esBoom = idStr.indexOf('boom') !== -1 || desc.indexOf('boom') !== -1 || ig.origenLabor === 'LAB-BOOM';
-        if (!esBoom) return;
+        var tipoPago = (typeof window._clasificarCorteBoomIngreso === 'function')
+            ? window._clasificarCorteBoomIngreso(ig)
+            : null;
+        if (!tipoPago) return;
 
         if (typeof resolverFechaMovEnMesFinanzas === 'function' && !isNaN(anioB) && !isNaN(mesIdxB)) {
             if (!resolverFechaMovEnMesFinanzas(ig, false, anioB, mesIdxB).aplica) return;
@@ -1057,22 +1057,6 @@ function sincronizarBoomConFinanzas() {
             return;
         }
 
-        var tipoPago = null;
-        var dia = Number(ig.dia);
-        if (isNaN(dia) && ig.fecha) {
-            var parts = ig.fecha.split('-');
-            if (parts.length === 3) dia = Number(parts[2]);
-        }
-
-        if (idStr.indexOf('bono') !== -1 || idStr.indexOf('cesta') !== -1 || desc.indexOf('bono') !== -1 || desc.indexOf('cesta') !== -1 || dia <= 5) {
-            tipoPago = 'bono3';
-        } else if (idStr.indexOf('quincena1') !== -1 || idStr.indexOf('q1') !== -1 || desc.indexOf('quincena 1') !== -1 || desc.indexOf('primer corte') !== -1 || (dia > 5 && dia <= 15)) {
-            tipoPago = 'quincena1';
-        } else if (idStr.indexOf('quincena2') !== -1 || idStr.indexOf('q2') !== -1 || desc.indexOf('quincena 2') !== -1 || desc.indexOf('segundo corte') !== -1 || dia > 15) {
-            tipoPago = 'quincena2';
-        }
-
-        if (!tipoPago) return;
         vinculadosTipo[tipoPago] = true;
 
         var estCobB = (typeof obtenerEstadoCobroIngresoEnMes === 'function')
@@ -1131,20 +1115,10 @@ function detectarDuplicadosBoomEnFinanzas() {
     var porCorte = { bono3: [], quincena1: [], quincena2: [] };
     APP_STATE.finanzas.ingresos.forEach(function(ig) {
         if (!ig) return;
-        var desc = ((ig.fuente || ig.concepto || ig.descripcion || ig.nombre || '') + ' ' + (ig.categoria || '')).toLowerCase();
-        var idStr = String(ig.id || '').toLowerCase();
-        var esBoom = idStr.indexOf('boom') !== -1 || desc.indexOf('boom') !== -1 || ig.origenLabor === 'LAB-BOOM';
-        if (!esBoom) return;
-        var dia = Number(ig.dia);
-        if (isNaN(dia) && ig.fecha) {
-            var p = String(ig.fecha).split('-');
-            if (p.length === 3) dia = Number(p[2]);
-        }
-        var tp = null;
-        if (idStr.indexOf('bono') !== -1 || desc.indexOf('bono') !== -1 || dia <= 5) tp = 'bono3';
-        else if (idStr.indexOf('quincena1') !== -1 || desc.indexOf('quincena 1') !== -1 || (dia > 5 && dia <= 15)) tp = 'quincena1';
-        else if (idStr.indexOf('quincena2') !== -1 || desc.indexOf('quincena 2') !== -1 || dia > 15) tp = 'quincena2';
-        if (tp) porCorte[tp].push(ig);
+        var tp = (typeof window._clasificarCorteBoomIngreso === 'function')
+            ? window._clasificarCorteBoomIngreso(ig)
+            : null;
+        if (tp && porCorte[tp]) porCorte[tp].push(ig);
     });
     var dups = [];
     Object.keys(porCorte).forEach(function(tp) {

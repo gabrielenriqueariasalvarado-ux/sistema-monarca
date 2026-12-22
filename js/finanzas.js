@@ -1088,8 +1088,15 @@ function construirBadgesTarjetasMovHTML(item, estMesOpt) {
     return '';
 }
 
+function _esIngresoExtraORegaloBoom(ig) {
+    if (!ig) return false;
+    var txt = ((ig.fuente || ig.concepto || ig.descripcion || ig.nombre || ig.titulo || '') + ' ' + (ig.categoria || '')).toLowerCase();
+    return /\b(regalo|navide|navidad|aguinaldo|propina|premio|obsequio|utilidad|extra|rifa|detalle)\b/.test(txt);
+}
+
 function esIngresoFijoDeLabor(item) {
     if (!item) return false;
+    if (_esIngresoExtraORegaloBoom(item)) return false;
     if (item.esLaborProtegida === true) return true;
     if (item.origenLabor === 'LAB-BOOM') return true;
     var idStr = String(item.id || '').toLowerCase();
@@ -1104,6 +1111,7 @@ function esIngresoFijoDeLabor(item) {
 
 function _clasificarCorteBoomIngreso(ig) {
     if (!ig) return null;
+    if (_esIngresoExtraORegaloBoom(ig)) return null;
     if (ig.corteBoom === 'bono3' || ig.corteBoom === 'quincena1' || ig.corteBoom === 'quincena2') {
         return ig.corteBoom;
     }
@@ -1135,6 +1143,41 @@ function asegurarEntradasFijasLaboresEnFinanzas(f) {
     if (!f || !Array.isArray(f.ingresos)) return;
     _ASEGURANDO_LABORES_FIN = true;
     try {
+        var hoyDt = new Date();
+        var mesHoy = hoyDt.getFullYear() + '-' + String(hoyDt.getMonth() + 1).padStart(2, '0');
+        var hoyDiaNum = hoyDt.getDate();
+        var huboCambios = false;
+
+        // Paso 0: Liberar cualquier regalo/extra (ej. "Regalo Boom") que haya secuestrado un corte fijo de Boom
+        f.ingresos.forEach(function(ig) {
+            if (!ig || !_esIngresoExtraORegaloBoom(ig)) return;
+            var estabaSecuestrado = Boolean(ig.corteBoom || ig.origenLabor === 'LAB-BOOM' || ig.esLaborProtegida || ig.tipo === 'fija');
+            if (!estabaSecuestrado) return;
+            var corteAnterior = ig.corteBoom;
+            delete ig.corteBoom;
+            if (ig.origenLabor === 'LAB-BOOM') delete ig.origenLabor;
+            delete ig.esLaborProtegida;
+            ig.tipo = 'aleatoria';
+            if (!ig.fecha) {
+                var regMesReg = (ig.cobrosPorMes && ig.cobrosPorMes[mesHoy]) ? ig.cobrosPorMes[mesHoy] : null;
+                if (regMesReg && regMesReg.fechaCobro && /^\d{4}-\d{2}-\d{2}/.test(regMesReg.fechaCobro)) {
+                    ig.fecha = regMesReg.fechaCobro.slice(0, 10);
+                } else {
+                    ig.fecha = mesHoy + '-' + String(Math.min(hoyDiaNum, 28)).padStart(2, '0');
+                }
+            }
+            if (corteAnterior && APP_STATE && APP_STATE.subappBoom && APP_STATE.subappBoom.planificaciones && APP_STATE.subappBoom.planificaciones[mesHoy]) {
+                var pmReg = APP_STATE.subappBoom.planificaciones[mesHoy];
+                var diaCorteReg = corteAnterior === 'bono3' ? 3 : (corteAnterior === 'quincena1' ? 15 : 30);
+                if (hoyDiaNum < diaCorteReg) {
+                    if (pmReg.pagosCobrados) pmReg.pagosCobrados[corteAnterior] = false;
+                    if (pmReg.montosRealesCobrados) delete pmReg.montosRealesCobrados[corteAnterior];
+                    if (pmReg.cobrosConfirmados) delete pmReg.cobrosConfirmados[corteAnterior];
+                }
+            }
+            huboCambios = true;
+        });
+
         var tieneBoom = !!(APP_STATE && APP_STATE.subappBoom) ||
             (APP_STATE && Array.isArray(APP_STATE.labores) && APP_STATE.labores.some(function(l) {
                 return l && (l.id === 'LAB-BOOM' || String(l.nombre || '').toLowerCase().indexOf('boom') !== -1);
@@ -1156,10 +1199,6 @@ function asegurarEntradasFijasLaboresEnFinanzas(f) {
             if (c && porCorte[c]) porCorte[c].push(ig);
         });
 
-        var hoyDt = new Date();
-        var mesHoy = hoyDt.getFullYear() + '-' + String(hoyDt.getMonth() + 1).padStart(2, '0');
-        var hoyDiaNum = hoyDt.getDate();
-        var huboCambios = false;
         var idsAEliminar = {};
 
         cortes.forEach(function(corte) {
@@ -1222,6 +1261,8 @@ function asegurarEntradasFijasLaboresEnFinanzas(f) {
             }
 
             if (keeper) {
+                if (keeper.fuente !== corte.titulo) { keeper.fuente = corte.titulo; huboCambios = true; }
+                if (keeper.concepto && keeper.concepto !== corte.titulo) { keeper.concepto = corte.titulo; huboCambios = true; }
                 if (keeper.tipo !== 'fija') { keeper.tipo = 'fija'; huboCambios = true; }
                 if (keeper.origenLabor !== 'LAB-BOOM') { keeper.origenLabor = 'LAB-BOOM'; huboCambios = true; }
                 if (keeper.esLaborProtegida !== true) { keeper.esLaborProtegida = true; huboCambios = true; }
@@ -1274,6 +1315,7 @@ function asegurarEntradasFijasLaboresEnFinanzas(f) {
 
 if (typeof window !== 'undefined') {
     window.esIngresoFijoDeLabor = esIngresoFijoDeLabor;
+    window._clasificarCorteBoomIngreso = _clasificarCorteBoomIngreso;
     window.asegurarEntradasFijasLaboresEnFinanzas = asegurarEntradasFijasLaboresEnFinanzas;
 }
 
@@ -11705,8 +11747,14 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
     var countPagos = 0;
 
     // 1. Cobros pendientes (ingresos no cobrados dentro de la ventana o retrasados)
+    var mesHoyGuia = ventana.hoyISO.slice(0, 7);
     (fin.ingresos || []).forEach(function(ing) {
-        if (!ing || ing.cobrado) return;
+        if (!ing) return;
+        var esFijoGuia = ing.tipo === 'fija' || Boolean(ing.recurrente);
+        var yaCobradoGuia = esFijoGuia && typeof obtenerEstadoCobroIngresoEnMes === 'function'
+            ? Boolean(obtenerEstadoCobroIngresoEnMes(ing, mesHoyGuia).cobrado)
+            : Boolean(ing.cobrado);
+        if (yaCobradoGuia) return;
         var m = Number(ing.monto) || 0;
         if (m <= 0) return;
         var fIso = _normFecha(ing.fecha, ing.dia);
@@ -12094,6 +12142,9 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventana, packE
 function renderizarPlanificacionFinanzas() {
     var cont = document.getElementById('contenedor-planificacion-finanzas-root');
     var fin = (APP_STATE && APP_STATE.finanzas) || DEFAULT_STATE.finanzas;
+    if (typeof asegurarEntradasFijasLaboresEnFinanzas === 'function') {
+        asegurarEntradasFijasLaboresEnFinanzas(fin);
+    }
     actualizarBadgePlanificacionFinanzas(fin);
     if (!cont) return;
 
