@@ -386,29 +386,29 @@
             <!-- Cronómetro de Sesión de Estudio -->
             <div class="est-timer-card ${timer ? 'is-running' : ''}">
                 <div class="est-timer-top">
-                    <span class="est-timer-mode-lbl">${timer ? (timer.corriendo ? '🔴 SESIÓN EN VIVO' : '⏸️ EN PAUSA') : '⏱️ SESIÓN DE ESTUDIO & PRÁCTICA'}</span>
+                    <span class="est-timer-mode-lbl">${timer ? (timer.corriendo ? 'SESIÓN EN VIVO' : 'EN PAUSA') : 'SESIÓN DE ESTUDIO & PRÁCTICA'}</span>
                     <div id="est-timer-display" class="est-timer-clock">${relojTxt}</div>
                 </div>
 
                 <div class="est-timer-inputs">
-                    <input type="text" id="est-sesion-objetivo" class="modal-input" placeholder="🎯 Objetivo de hoy (ej: Practicar cambio de acordes Re → La7 y ritmo de vals)..." value="${escEst(timer ? (timer.objetivo || '') : '')}" />
-                    <textarea id="est-sesion-notas" class="modal-input" rows="2" placeholder="📝 Notas rápidas de la práctica (qué salió bien, qué cuesta, BPM, dónde te quedaste)...">${escEst(timer ? (timer.notas || '') : '')}</textarea>
+                    <input type="text" id="est-sesion-objetivo" class="modal-input" placeholder="Objetivo de hoy (ej: Practicar cambio de acordes Re → La7 y ritmo de vals)..." value="${escEst(timer ? (timer.objetivo || '') : '')}" />
+                    <textarea id="est-sesion-notas" class="modal-input" rows="2" placeholder="Notas rápidas de la práctica (qué salió bien, qué cuesta, BPM, dónde te quedaste)...">${escEst(timer ? (timer.notas || '') : '')}</textarea>
                 </div>
 
                 ${timer ? `
                     <div class="est-timer-actions">
-                        <button type="button" class="est-btn-ghost" onclick="pausarReanudarSesionEstudio()">${timer.corriendo ? '⏸️ Pausar' : '▶️ Reanudar'}</button>
-                        <button type="button" class="est-btn-success" onclick="finalizarYGuardarSesionEstudio()">✅ Finalizar y Sumar a Skill</button>
+                        <button type="button" class="est-btn-ghost" onclick="pausarReanudarSesionEstudio()">${timer.corriendo ? 'Pausar' : 'Reanudar'}</button>
+                        <button type="button" class="est-btn-success" onclick="finalizarYGuardarSesionEstudio()">Finalizar y Sumar a Skill</button>
                         <button type="button" class="est-btn-danger" onclick="descartarSesionEstudio()" title="Descartar">✕</button>
                     </div>
                 ` : `
                     <div class="est-timer-actions">
-                        <button type="button" class="est-btn-primary" onclick="iniciarSesionEstudio('libre')">▶️ Práctica Libre</button>
-                        <button type="button" class="est-btn-ghost" onclick="iniciarSesionEstudio('pomodoro')">🍅 Pomodoro 25m</button>
-                        <button type="button" class="est-btn-ghost" onclick="iniciarSesionEstudio('bloque45')">⚡ Bloque 45m</button>
+                        <button type="button" class="est-btn-primary" onclick="iniciarSesionEstudio('libre')">Práctica Libre</button>
+                        <button type="button" class="est-btn-ghost" onclick="iniciarSesionEstudio('pomodoro')">Pomodoro 25m</button>
+                        <button type="button" class="est-btn-ghost" onclick="iniciarSesionEstudio('bloque45')">Bloque 45m</button>
                     </div>
                     <div class="est-quick-row">
-                        <span style="font-size:11.5px; color:#94a3b8;">¿Ya practicaste sin cronómetro?</span>
+                        <span style="font-size:11.5px; color:#71717a;">¿Ya practicaste sin cronómetro?</span>
                         <div style="display:flex; gap:6px;">
                             <button type="button" class="est-quick-btn" onclick="registrarTiempoRapidoEstudio(15)">+15m</button>
                             <button type="button" class="est-quick-btn" onclick="registrarTiempoRapidoEstudio(30)">+30m</button>
@@ -421,7 +421,7 @@
             <!-- Apuntes de esta Skill a la mano mientras practicas -->
             <div class="est-subcard">
                 <div class="est-subcard-head">
-                    <h4>📚 Apuntes & Técnicas de ${escEst(skill.nombre)} (${apuntesSkill.length})</h4>
+                    <h4>Apuntes & Técnicas de ${escEst(skill.nombre)} (${apuntesSkill.length})</h4>
                     <div style="display:flex; gap:6px;">
                         ${apuntesSkill.length > 0 ? `<button type="button" class="est-quick-btn" onclick="iniciarRepasoActivoFlashcards('${escEst(skill.id)}')">🧠 Repasar</button>` : ''}
                         <button type="button" class="est-quick-btn" onclick="abrirModalConocimientoParaSkill('${escEst(skill.id)}')">+ Nuevo</button>

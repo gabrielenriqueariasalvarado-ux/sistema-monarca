@@ -46026,3 +46026,218 @@ body {
     color: #d4d4d8 !important;
     font-weight: 700 !important;
 }
+
+/* ==========================================================================
+   v12.71: ONYX OLED EXECUTIVE — CONOCIMIENTO & ESTUDIO (#vista-conocimiento)
+   Áreas, Libros, Lecciones, Sesiones, Apuntes y Vocabulario — cero emojis
+   ========================================================================== */
+#vista-conocimiento .ad-compact-header.onyx-view-header {
+    background: linear-gradient(155deg, #121215 0%, #0b0b0d 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    padding: 10px 14px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 28px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+#vista-conocimiento .ad-compact-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+#vista-conocimiento .ad-compact-back:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-conocimiento .ad-compact-title {
+    color: #ffffff !important;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+#vista-conocimiento .onyx-con-add-btn {
+    padding: 6px 13px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid #ffffff;
+    color: #09090b;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.14);
+}
+
+/* Barra de pestañas Onyx */
+#vista-conocimiento .con-main-tabs {
+    background: #09090b !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 15px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#vista-conocimiento .con-main-tab-btn {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 11px !important;
+    padding: 8px 12px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+}
+
+#vista-conocimiento .con-main-tab-btn.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Banners, filtros, tarjetas de Áreas, Libros y Lecciones */
+#vista-conocimiento .cp-banner-card,
+#vista-conocimiento .lec-hero-bar,
+#vista-conocimiento .lec-form-card,
+#vista-conocimiento .est-skill-hero,
+#vista-conocimiento .est-timer-card,
+#vista-conocimiento .est-subcard {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+#vista-conocimiento .cp-filter-chip,
+#vista-conocimiento .lec-filter-pill,
+#vista-conocimiento .est-skill-chip,
+#vista-conocimiento .btn-tab-con-area {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+}
+
+#vista-conocimiento .cp-filter-chip.is-active,
+#vista-conocimiento .lec-filter-pill.is-active,
+#vista-conocimiento .est-skill-chip.is-active,
+#vista-conocimiento .btn-tab-con-area.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-conocimiento .cp-area-card,
+#vista-conocimiento .lec-card {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 18px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045) !important;
+}
+
+#vista-conocimiento .cp-area-card:hover {
+    border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+#vista-conocimiento .cp-area-ico {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 11px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#vista-conocimiento .cp-area-type-pill,
+#vista-conocimiento .est-rank-pill {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-conocimiento .cp-area-name {
+    color: #ffffff !important;
+}
+
+#vista-conocimiento .cp-area-stats {
+    color: #71717a !important;
+}
+
+#vista-conocimiento .cp-btn-primary,
+#vista-conocimiento .cp-btn-primary-sm,
+#vista-conocimiento .est-btn-primary {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.15) !important;
+}
+
+#vista-conocimiento .est-btn-ghost,
+#vista-conocimiento .est-quick-btn,
+#vista-conocimiento .cp-btn-xs {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-conocimiento .est-btn-ghost:hover,
+#vista-conocimiento .est-quick-btn:hover,
+#vista-conocimiento .cp-btn-xs:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-conocimiento .est-timer-mode-lbl {
+    color: #a1a1aa !important;
+    letter-spacing: 0.07em !important;
+}
+
+#vista-conocimiento .est-timer-clock {
+    color: #ffffff !important;
+    font-variant-numeric: tabular-nums;
+}
+
+#vista-conocimiento .cp-empty-box {
+    background: #0b0b0e !important;
+    border: 1px dashed rgba(255, 255, 255, 0.11) !important;
+    border-radius: 18px !important;
+    color: #a1a1aa !important;
+}
+
+#vista-conocimiento .onyx-con-empty-ico {
+    width: 42px;
+    height: 42px;
+    margin: 0 auto 10px auto;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #d4d4d8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#vista-conocimiento .modal-input {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #f4f4f5 !important;
+    border-radius: 13px !important;
+}

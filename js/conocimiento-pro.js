@@ -152,11 +152,19 @@
     }
 
     function obtenerLabelTipoArea(tipo) {
-        if (tipo === 'labor') return '💼 Labor';
-        if (tipo === 'skill') return '⚡ Skill';
-        if (tipo === 'habito') return '⚔️ Hábito';
-        if (tipo === 'rutina') return '🏋️ Rutina';
-        return '📌 Área';
+        if (tipo === 'labor') return 'Labor';
+        if (tipo === 'skill') return 'Skill';
+        if (tipo === 'habito') return 'Hábito';
+        if (tipo === 'rutina') return 'Rutina';
+        return 'Área';
+    }
+
+    function obtenerSvgTipoArea(tipo) {
+        if (tipo === 'labor') return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>';
+        if (tipo === 'skill') return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>';
+        if (tipo === 'habito') return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        if (tipo === 'rutina') return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>';
+        return '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle></svg>';
     }
 
     // ==========================================================================
@@ -453,17 +461,17 @@
         host.innerHTML = `
             <div class="cp-banner-card">
                 <div>
-                    <h3 style="margin:0; font-size:15px; color:#f8fafc; font-weight:800;">🌐 Conocimiento Conectado a tu Vida</h3>
-                    <p style="margin:3px 0 0 0; font-size:12px; color:#94a3b8;">Cada Labor, Skill, Hábito y Rutina tiene sus propias <strong>Preguntas</strong>, <strong>Conocimientos</strong> y <strong>Pomodoro</strong>.</p>
+                    <h3 style="margin:0; font-size:15px; color:#ffffff; font-weight:800;">Conocimiento Conectado a tu Vida</h3>
+                    <p style="margin:3px 0 0 0; font-size:12px; color:#71717a;">Cada Labor, Skill, Hábito y Rutina tiene sus propias <strong style="color:#e4e4e7;">Preguntas</strong>, <strong style="color:#e4e4e7;">Conocimientos</strong> y <strong style="color:#e4e4e7;">Pomodoro</strong>.</p>
                 </div>
             </div>
 
             <div class="cp-filter-strip">
-                <button type="button" class="cp-filter-chip ${f === 'todas' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('todas')">✨ Todas (${areas.length})</button>
-                <button type="button" class="cp-filter-chip ${f === 'labor' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('labor')">💼 Labores</button>
-                <button type="button" class="cp-filter-chip ${f === 'skill' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('skill')">⚡ Skills</button>
-                <button type="button" class="cp-filter-chip ${f === 'habito' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('habito')">⚔️ Hábitos</button>
-                <button type="button" class="cp-filter-chip ${f === 'rutina' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('rutina')">🏋️ Rutinas</button>
+                <button type="button" class="cp-filter-chip ${f === 'todas' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('todas')">Todas (${areas.length})</button>
+                <button type="button" class="cp-filter-chip ${f === 'labor' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('labor')">Labores</button>
+                <button type="button" class="cp-filter-chip ${f === 'skill' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('skill')">Skills</button>
+                <button type="button" class="cp-filter-chip ${f === 'habito' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('habito')">Hábitos</button>
+                <button type="button" class="cp-filter-chip ${f === 'rutina' ? 'is-active' : ''}" onclick="filtrarTipoAreaConocimiento('rutina')">Rutinas</button>
             </div>
 
             <div class="cp-areas-grid">
@@ -472,14 +480,14 @@
                     return `
                         <article class="cp-area-card" onclick="abrirAreaConocimiento('${escCP(ar.key)}')">
                             <div class="cp-area-card-top">
-                                <span class="cp-area-ico">${ar.icono}</span>
+                                <span class="cp-area-ico">${obtenerSvgTipoArea(ar.tipo)}</span>
                                 <span class="cp-area-type-pill">${obtenerLabelTipoArea(ar.tipo)}</span>
                             </div>
                             <div class="cp-area-name">${escCP(ar.nombre)}</div>
                             <div class="cp-area-stats">
-                                <span>❓ ${ar.preguntas.length}${pendP > 0 ? ' <strong style="color:#fbbf24;">(' + pendP + ' pend)</strong>' : ''}</span>
-                                <span>💡 ${ar.conocimientos.length}</span>
-                                ${ar.minutosPomo > 0 ? '<span>🍅 ' + ar.minutosPomo + 'm</span>' : ''}
+                                <span>${ar.preguntas.length} preg.${pendP > 0 ? ' <strong style="color:#fbbf24;">(' + pendP + ' pend)</strong>' : ''}</span>
+                                <span>· ${ar.conocimientos.length} notas</span>
+                                ${ar.minutosPomo > 0 ? '<span>· ' + ar.minutosPomo + 'm</span>' : ''}
                             </div>
                         </article>`;
                 }).join('')}
@@ -733,19 +741,20 @@
         }
 
         // Nivel 1: Estantería de Libros / Carreras / Cursos
+        var svgLibro = '<svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>';
         host.innerHTML = `
             <div class="cp-banner-card">
                 <div style="flex:1;">
-                    <h3 style="margin:0; font-size:15px; color:#f8fafc; font-weight:800;">📖 Libros de Carreras, Materias & Cursos</h3>
-                    <p style="margin:3px 0 0 0; font-size:12px; color:#94a3b8;">Espacio académico aparte para redactar tus materias, practicar preguntas y estudiar con Pomodoro.</p>
+                    <h3 style="margin:0; font-size:15px; color:#ffffff; font-weight:800;">Libros de Carreras, Materias & Cursos</h3>
+                    <p style="margin:3px 0 0 0; font-size:12px; color:#71717a;">Espacio académico aparte para redactar tus materias, practicar preguntas y estudiar con Pomodoro.</p>
                 </div>
                 <button type="button" class="cp-btn-primary-sm" onclick="crearNuevoLibroEstudio()">+ Nuevo Libro</button>
             </div>
 
             ${libros.length === 0
                 ? `<div class="cp-empty-box">
-                    <div style="font-size:34px; margin-bottom:8px;">🎓</div>
-                    <div style="font-weight:700; color:#f8fafc; margin-bottom:4px;">Tu estantería académica está vacía</div>
+                    <div class="onyx-con-empty-ico" aria-hidden="true">${svgLibro}</div>
+                    <div style="font-weight:700; color:#f4f4f5; margin-bottom:4px;">Tu estantería académica está vacía</div>
                     <div>Crea un libro para tu carrera, un curso online o una materia y empieza a redactar capítulos y preguntas.</div>
                     <button type="button" class="cp-btn-primary" style="margin-top:12px;" onclick="crearNuevoLibroEstudio()">+ Crear Mi Primer Libro</button>
                 </div>`
@@ -755,13 +764,13 @@
                     return `
                         <article class="cp-area-card is-book" onclick="abrirLibroEstudio('${escCP(lib.id)}')">
                             <div class="cp-area-card-top">
-                                <span class="cp-area-ico">${lib.icono || '📖'}</span>
+                                <span class="cp-area-ico">${svgLibro}</span>
                                 <span class="cp-area-type-pill">${escCP((lib.tipo || 'curso').toUpperCase())}</span>
                             </div>
                             <div class="cp-area-name">${escCP(lib.titulo)}</div>
                             <div class="cp-area-stats">
-                                <span>📑 ${capsCount} cap.</span>
-                                <span>🍅 ${totalMin}m</span>
+                                <span>${capsCount} cap.</span>
+                                <span>· ${totalMin}m</span>
                             </div>
                         </article>`;
                 }).join('') + '</div>'}
@@ -1036,13 +1045,13 @@
     };
 
     var LEC_CATS = [
-        { id: 'vida', label: '🧭 Vida' },
-        { id: 'finanzas', label: '💰 Finanzas' },
-        { id: 'negocios', label: '💼 Trabajo / Negocios' },
-        { id: 'disciplina', label: '⚔️ Disciplina' },
-        { id: 'relaciones', label: '👥 Relaciones' },
-        { id: 'entrenamiento', label: '🏋️ Entrenamiento' },
-        { id: 'estudio', label: '📚 Estudio' }
+        { id: 'vida', label: 'Vida' },
+        { id: 'finanzas', label: 'Finanzas' },
+        { id: 'negocios', label: 'Trabajo / Negocios' },
+        { id: 'disciplina', label: 'Disciplina' },
+        { id: 'relaciones', label: 'Relaciones' },
+        { id: 'entrenamiento', label: 'Entrenamiento' },
+        { id: 'estudio', label: 'Estudio' }
     ];
 
     function asegurarLecciones() {
@@ -1144,9 +1153,9 @@
 
         var cardsHtml = filtradas.length === 0
             ? `<div class="cp-empty-box">
-                <div style="font-size:28px; margin-bottom:6px;">🧭</div>
+                <div class="onyx-con-empty-ico" aria-hidden="true"><svg class="onyx-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg></div>
                 <div><strong>${lista.length === 0 ? 'Tu bitácora de Lecciones está lista' : 'Sin lecciones en este filtro'}</strong></div>
-                <div style="margin-top:4px; color:#94a3b8; font-size:12px;">Guarda aquí aprendizajes clave, errores que no quieres repetir y reglas personales para consultarlas siempre.</div>
+                <div style="margin-top:4px; color:#71717a; font-size:12px;">Guarda aquí aprendizajes clave, errores que no quieres repetir y reglas personales para consultarlas siempre.</div>
                 ${lista.length === 0 ? '<button type="button" class="cp-btn-primary" style="margin-top:12px;" onclick="abrirFormNuevaLeccion()">+ Registrar Primera Lección</button>' : ''}
                </div>`
             : '<div class="lec-list">' + filtradas.map(function(l) {
@@ -1187,8 +1196,8 @@
         host.innerHTML = `
             <div class="lec-hero-bar">
                 <div>
-                    <h3 style="margin:0; font-size:15.5px; color:#f8fafc; font-weight:800;">🧭 Lecciones Aprendidas</h3>
-                    <div style="font-size:11.5px; color:#94a3b8; margin-top:2px;">${lista.length} registradas · ${totalClave} clave · ${totalAplicadas} aplicadas</div>
+                    <h3 style="margin:0; font-size:15.5px; color:#ffffff; font-weight:800;">Lecciones Aprendidas</h3>
+                    <div style="font-size:11.5px; color:#71717a; margin-top:2px;">${lista.length} registradas · ${totalClave} clave · ${totalAplicadas} aplicadas</div>
                 </div>
                 <button type="button" class="cp-btn-primary" onclick="abrirFormNuevaLeccion()">+ Nueva</button>
             </div>
@@ -1199,9 +1208,9 @@
 
             <div class="lec-state-row">
                 <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'todas' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('todas')">Todas (${lista.length})</button>
-                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'pendientes' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('pendientes')">⏳ Pendientes (${totalPendientes})</button>
-                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'clave' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('clave')">🔥 Clave (${totalClave})</button>
-                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'aplicadas' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('aplicadas')">✅ Aplicadas (${totalAplicadas})</button>
+                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'pendientes' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('pendientes')">Pendientes (${totalPendientes})</button>
+                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'clave' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('clave')">Clave (${totalClave})</button>
+                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'aplicadas' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('aplicadas')">Aplicadas (${totalAplicadas})</button>
             </div>
 
             <div class="lec-filters-row">

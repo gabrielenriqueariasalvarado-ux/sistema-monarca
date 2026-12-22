@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.70">
+    <link rel="stylesheet" href="style.css?v=12.71">
 </head>
 <body>
 
@@ -4505,37 +4505,40 @@
         </div>
     </div>
 
-    <!-- VISTA: CONOCIMIENTO, SESIONES DE ESTUDIO & VOCABULARIO (v12.06) -->
+    <!-- VISTA: CONOCIMIENTO, SESIONES DE ESTUDIO & VOCABULARIO (ONYX OLED v12.71) -->
     <div id="vista-conocimiento" class="tab-content" style="padding-bottom: 96px;">
-        <div class="ad-compact-header" style="margin-bottom: 12px;">
-            <div class="ad-compact-left">
-                <button type="button" class="ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">◀</button>
-                <span class="ad-compact-title">📚 Conocimiento &amp; Estudio</span>
+        <div class="ad-compact-header onyx-view-header" style="margin-bottom: 12px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">Conocimiento</h2>
             </div>
-            <button type="button" class="btn-system" onclick="abrirModalConocimientoParaSkill()" style="margin:0; font-size:12px; padding:7px 12px;">
+            <button type="button" class="onyx-con-add-btn" onclick="abrirModalConocimientoParaSkill()">
                 + Apunte
             </button>
         </div>
 
-        <!-- NAVEGACIÓN PRINCIPAL DE CONOCIMIENTO (5 APARTADOS CON SCROLL EN MÓVIL) -->
+        <!-- NAVEGACIÓN PRINCIPAL DE CONOCIMIENTO -->
         <div class="con-main-tabs con-main-tabs-scroll" id="conocimiento-tabs-nav" role="tablist" aria-label="Secciones de Conocimiento">
             <button type="button" class="con-main-tab-btn active" id="tab-conocimiento-areas" role="tab" aria-selected="true" onclick="cambiarTabConocimiento('areas')">
-                <span>🌐</span> Áreas
+                Áreas
             </button>
             <button type="button" class="con-main-tab-btn" id="tab-conocimiento-libros" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('libros')">
-                <span>📖</span> Libros
+                Libros
             </button>
             <button type="button" class="con-main-tab-btn" id="tab-conocimiento-lecciones" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('lecciones')">
-                <span>🧭</span> Lecciones
+                Lecciones
             </button>
             <button type="button" class="con-main-tab-btn" id="tab-conocimiento-sesiones" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('sesiones')">
-                <span>⏱️</span> Sesiones
+                Sesiones
             </button>
             <button type="button" class="con-main-tab-btn" id="tab-conocimiento-tecnicas" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('tecnicas')">
-                <span>📚</span> Apuntes
+                Apuntes
             </button>
             <button type="button" class="con-main-tab-btn" id="tab-conocimiento-vocabulario" role="tab" aria-selected="false" onclick="cambiarTabConocimiento('vocabulario')">
-                <span>🗣️</span> Vocabulario <span id="badge-conocimiento-vocab-count" class="con-tab-badge" style="display: none;">0</span>
+                Vocabulario <span id="badge-conocimiento-vocab-count" class="con-tab-badge" style="display: none;">0</span>
             </button>
         </div>
 
@@ -9808,38 +9811,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.70"></script>
-    <script src="js/permisos.js?v=12.70"></script>
-    <script src="js/perfil.js?v=12.70"></script>
-    <script src="js/puente-archivos.js?v=12.70"></script>
-    <script src="js/progresion.js?v=12.70"></script>
-    <script src="js/estado-personal.js?v=12.70"></script>
-    <script src="js/finanzas.js?v=12.70"></script>
-    <script src="js/ideas.js?v=12.70"></script>
-    <script src="js/estudio.js?v=12.70"></script>
-    <script src="js/conocimiento-pro.js?v=12.70"></script>
-    <script src="js/mqtt-autopc.js?v=12.70"></script>
-    <script src="js/dinamicas.js?v=12.70"></script>
-    <script src="js/helados.js?v=12.70"></script>
-    <script src="js/trading.js?v=12.70"></script>
-    <script src="js/calendario.js?v=12.70"></script>
-    <script src="js/inventario.js?v=12.70"></script>
-    <script src="js/reproductor.js?v=12.70"></script>
-    <script src="js/reproductor-pro.js?v=12.70"></script>
-    <script src="js/ia-monarca-tools.js?v=12.70"></script>
-    <script src="js/ia.js?v=12.70"></script>
-    <script src="js/consejeros.js?v=12.70"></script>
-    <script src="js/planes.js?v=12.70"></script>
-    <script src="js/jarvis-voz.js?v=12.70"></script>
+    <script src="js/core.js?v=12.71"></script>
+    <script src="js/permisos.js?v=12.71"></script>
+    <script src="js/perfil.js?v=12.71"></script>
+    <script src="js/puente-archivos.js?v=12.71"></script>
+    <script src="js/progresion.js?v=12.71"></script>
+    <script src="js/estado-personal.js?v=12.71"></script>
+    <script src="js/finanzas.js?v=12.71"></script>
+    <script src="js/ideas.js?v=12.71"></script>
+    <script src="js/estudio.js?v=12.71"></script>
+    <script src="js/conocimiento-pro.js?v=12.71"></script>
+    <script src="js/mqtt-autopc.js?v=12.71"></script>
+    <script src="js/dinamicas.js?v=12.71"></script>
+    <script src="js/helados.js?v=12.71"></script>
+    <script src="js/trading.js?v=12.71"></script>
+    <script src="js/calendario.js?v=12.71"></script>
+    <script src="js/inventario.js?v=12.71"></script>
+    <script src="js/reproductor.js?v=12.71"></script>
+    <script src="js/reproductor-pro.js?v=12.71"></script>
+    <script src="js/ia-monarca-tools.js?v=12.71"></script>
+    <script src="js/ia.js?v=12.71"></script>
+    <script src="js/consejeros.js?v=12.71"></script>
+    <script src="js/planes.js?v=12.71"></script>
+    <script src="js/jarvis-voz.js?v=12.71"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.70"></script>
+    <script type="module" src="js/firebase-config.js?v=12.71"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.70')
+                navigator.serviceWorker.register('sw.js?v=12.71')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
