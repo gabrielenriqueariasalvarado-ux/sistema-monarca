@@ -46241,3 +46241,240 @@ body {
     color: #f4f4f5 !important;
     border-radius: 13px !important;
 }
+
+/* ==========================================================================
+   v12.72: ONYX OLED EXECUTIVE — PERSONAS (#vista-personas) & RULETA (#vista-ruleta)
+   ========================================================================== */
+#vista-personas .ad-compact-header.onyx-view-header,
+#vista-ruleta .ad-compact-header.onyx-view-header {
+    background: linear-gradient(155deg, #121215 0%, #0b0b0d 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    padding: 10px 14px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 28px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+#vista-personas .ad-compact-back,
+#vista-ruleta .ad-compact-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+#vista-personas .ad-compact-title,
+#vista-ruleta .ad-compact-title {
+    color: #ffffff !important;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+#vista-personas .onyx-ep-primary-btn,
+#vista-ruleta .onyx-ep-primary-btn {
+    padding: 7px 13px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid #ffffff;
+    color: #09090b;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.14);
+}
+
+#vista-personas .onyx-ep-ghost-btn {
+    padding: 7px 12px;
+    border-radius: 9999px;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: #e4e4e7;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#vista-personas .onyx-clean-shell,
+#vista-ruleta .onyx-clean-shell {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+#vista-personas .onyx-scroll-x {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding: 4px 0 8px 0 !important;
+    margin-bottom: 6px !important;
+    border-bottom: none !important;
+    scrollbar-width: none;
+}
+
+#vista-personas .onyx-scroll-x::-webkit-scrollbar {
+    display: none;
+}
+
+#vista-personas .personas-search-wrap {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 14px !important;
+}
+
+#vista-personas .persona-estado-pill,
+#vista-personas .btn-tab-ubi,
+#vista-ruleta .btn-tab-con-area {
+    flex-shrink: 0;
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+    white-space: nowrap;
+}
+
+#vista-personas .persona-estado-pill.active,
+#vista-personas .btn-tab-ubi.active,
+#vista-ruleta .btn-tab-con-area.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-personas .weekly-review-banner,
+#vista-personas .personas-grupos-box,
+#vista-personas .onyx-persona-card,
+#vista-ruleta .onyx-ruleta-banner,
+#vista-ruleta .onyx-ruleta-wheel-box,
+#vista-ruleta .onyx-ruleta-bank-box {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-left: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    padding: 16px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+#vista-ruleta .onyx-ruleta-wheel-box {
+    margin: 14px 0;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#vista-personas .onyx-persona-tag {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-personas .onyx-persona-place-box {
+    background: #0b0b0e;
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #a1a1aa;
+}
+
+#vista-personas .onyx-persona-input {
+    padding: 7px 11px !important;
+    font-size: 12px !important;
+    width: 100%;
+    border-radius: 11px !important;
+    background: #0b0b0e !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #f4f4f5 !important;
+}
+
+#vista-personas .persona-card-icon-btn {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #a1a1aa !important;
+    border-radius: 9px !important;
+}
+
+#vista-personas .persona-card-icon-btn.is-danger:hover {
+    background: rgba(239, 68, 68, 0.14) !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+    color: #fca5a5 !important;
+}
+
+#vista-personas .btn-sheet-action,
+#vista-ruleta .btn-sheet-action {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+}
+
+#vista-personas .btn-sheet-action:hover,
+#vista-ruleta .btn-sheet-action:hover,
+#vista-personas .onyx-persona-done-btn {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-ruleta .ruleta-sel-card,
+#vista-ruleta .ruleta-playlist-sync-bar,
+#vista-ruleta .ruleta-option-item {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 15px !important;
+}
+
+#vista-ruleta .ruleta-sync-chip,
+#vista-ruleta .ruleta-wheel-cat-pill {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-ruleta .ruleta-pl-play-btn {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 9999px !important;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#vista-ruleta .ruleta-pl-toggle-btn {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #71717a !important;
+    border-radius: 9999px !important;
+}
+
+#vista-ruleta .ruleta-pl-toggle-btn.active {
+    background: rgba(16, 185, 129, 0.12) !important;
+    border-color: rgba(16, 185, 129, 0.3) !important;
+    color: #34d399 !important;
+}
+
+#vista-ruleta .ruleta-pl-play-pill {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+}

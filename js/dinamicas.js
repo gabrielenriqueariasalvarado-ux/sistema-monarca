@@ -2278,60 +2278,62 @@ function renderizarAgendaPersonas() {
 
         var notasTxt = String(p.notas || '').trim();
         var notasHtml = notasTxt
-            ? '<div class="persona-notas-box"><strong>📝 Notas:</strong> ' + escHtmlPersona(notasTxt) + '</div>'
+            ? '<div class="persona-notas-box"><strong>Notas:</strong> ' + escHtmlPersona(notasTxt) + '</div>'
             : '';
 
         var estadoActual = p.estado || 'Pendiente';
-        var estadoColor = estadoActual === 'Conversado' ? '#34d399' : (estadoActual === 'Agendado' ? '#7dd3fc' : '#cbd5e1');
-        var estadoBg = estadoActual === 'Conversado' ? 'rgba(16, 185, 129, 0.14)' : (estadoActual === 'Agendado' ? 'rgba(56, 189, 248, 0.14)' : 'rgba(148, 163, 184, 0.14)');
-        var estadoBorder = estadoActual === 'Conversado' ? 'rgba(16, 185, 129, 0.35)' : (estadoActual === 'Agendado' ? 'rgba(56, 189, 248, 0.32)' : 'rgba(148, 163, 184, 0.28)');
+        var estadoColor = estadoActual === 'Conversado' ? '#34d399' : (estadoActual === 'Agendado' ? '#e4e4e7' : '#a1a1aa');
+        var estadoBg = estadoActual === 'Conversado' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255, 255, 255, 0.05)';
+        var estadoBorder = estadoActual === 'Conversado' ? 'rgba(16, 185, 129, 0.28)' : 'rgba(255, 255, 255, 0.1)';
 
         var btnEstadoToggleHtml = estadoActual === 'Conversado'
-            ? '<button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 10px;" onclick="cambiarEstadoPersona(\'' + p.id + '\', \'Pendiente\')" title="Volver a marcar como Pendiente">↺ Reabrir</button>'
-            : '<button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 10px; background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.38);" onclick="cambiarEstadoPersona(\'' + p.id + '\', \'Conversado\')">✓ Conversado</button>';
+            ? '<button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 10px;" onclick="cambiarEstadoPersona(\'' + p.id + '\', \'Pendiente\')" title="Volver a marcar como Pendiente">Reabrir</button>'
+            : '<button type="button" class="btn-sheet-action onyx-persona-done-btn" onclick="cambiarEstadoPersona(\'' + p.id + '\', \'Conversado\')">Conversado</button>';
+
+        var ubiLimpia = String(p.ubicacionCategoria || 'Ubicación').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, '').trim() || 'Ubicación';
 
         html += `
-        <div class="knowledge-card">
+        <div class="knowledge-card onyx-persona-card">
             <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
                 <div style="min-width: 0; flex: 1;">
-                    <span class="knowledge-area-tag" style="background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3);">${escHtmlPersona(p.ubicacionCategoria || '📍 Ubicación')}</span>
+                    <span class="knowledge-area-tag onyx-persona-tag">${escHtmlPersona(ubiLimpia)}</span>
                     <h4 class="knowledge-title">${escHtmlPersona(p.nombre)}</h4>
-                    <span style="font-size: 11.5px; color: #94a3b8; font-weight: 600;">${escHtmlPersona(p.rol || 'Contacto')}</span>
+                    <span style="font-size: 11.5px; color: #71717a; font-weight: 600;">${escHtmlPersona(p.rol || 'Contacto')}</span>
                     <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:5px;">${telBadgeHtml}${cobroBadgeHtml}${calChipHtml}${gruposBadges}</div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 4px; flex-shrink: 0;">
-                    <button type="button" class="persona-card-icon-btn" onclick="abrirModalNuevaPersona('${p.id}')" title="Editar contacto" aria-label="Editar ${escHtmlPersona(p.nombre)}">✏️</button>
-                    <button type="button" class="persona-card-icon-btn is-danger" onclick="eliminarPersonaAgenda('${p.id}')" title="Eliminar persona" aria-label="Eliminar ${escHtmlPersona(p.nombre)}">🗑️</button>
+                <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
+                    <button type="button" class="persona-card-icon-btn" onclick="abrirModalNuevaPersona('${p.id}')" title="Editar contacto" aria-label="Editar ${escHtmlPersona(p.nombre)}">✎</button>
+                    <button type="button" class="persona-card-icon-btn is-danger" onclick="eliminarPersonaAgenda('${p.id}')" title="Eliminar persona" aria-label="Eliminar ${escHtmlPersona(p.nombre)}">✕</button>
                 </div>
             </div>
 
-            <div style="background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 12px; color: #cbd5e1;">
-                <strong>📍 Lugar Proyectado:</strong> ${escHtmlPersona(p.lugarProyectado || 'Por definir')}
-                ${p.fechaObjetivo ? ` · <span style="color: #94a3b8;">🕒 ${escHtmlPersona(p.fechaObjetivo)}</span>` : ''}
+            <div class="onyx-persona-place-box">
+                <strong style="color:#e4e4e7;">Lugar:</strong> ${escHtmlPersona(p.lugarProyectado || 'Por definir')}
+                ${p.fechaObjetivo ? ` · <span style="color: #71717a;">${escHtmlPersona(p.fechaObjetivo)}</span>` : ''}
             </div>
 
             ${notasHtml}
 
             <div style="margin-bottom: 12px; flex-grow: 1;">
-                <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #94a3b8; margin-bottom: 6px;">
-                    Temas a Tratar (${(p.temasPendientes || []).filter(function(t){ return !t.hecho; }).length} pendientes):
+                <div style="font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #71717a; margin-bottom: 6px;">
+                    Temas a Tratar (${(p.temasPendientes || []).filter(function(t){ return !t.hecho; }).length} pendientes)
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 3px; max-height: 140px; overflow-y: auto;">
-                    ${temasHtml || '<span style="font-size: 12px; color: #64748b;">Sin temas anotados.</span>'}
+                    ${temasHtml || '<span style="font-size: 12px; color: #52525b;">Sin temas anotados.</span>'}
                 </div>
                 <div style="display: flex; gap: 6px; margin-top: 8px;">
-                    <input type="text" id="input-nuevo-tema-${p.id}" placeholder="+ Agregar tema..." class="finanzas-input-clean" style="padding: 6px 10px; font-size: 12px; width: 100%; border-radius: 8px; background: #0b0e15; border: 1px solid rgba(255, 255, 255, 0.12); color: #f8fafc;" onkeydown="if(event.key==='Enter'){agregarTemaDirecto('${p.id}');}">
-                    <button class="btn-sheet-action" style="padding: 4px 12px; font-size: 12px;" onclick="agregarTemaDirecto('${p.id}')">OK</button>
+                    <input type="text" id="input-nuevo-tema-${p.id}" placeholder="+ Agregar tema..." class="finanzas-input-clean onyx-persona-input" onkeydown="if(event.key==='Enter'){agregarTemaDirecto('${p.id}');}">
+                    <button class="btn-sheet-action" style="padding: 4px 12px; font-size: 11.5px;" onclick="agregarTemaDirecto('${p.id}')">OK</button>
                 </div>
             </div>
 
-            <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 10px; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255, 255, 255, 0.07); padding-top: 10px; flex-wrap: wrap; gap: 8px;">
                 <span class="item-badge-pill" style="background: ${estadoBg}; color: ${estadoColor}; border: 1px solid ${estadoBorder}; font-weight: 700; font-size: 11px;">
                     ${escHtmlPersona(estadoActual)}
                 </span>
-                <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-                    <button type="button" class="btn-cobro-wa-fin ${pendPer.totalUsd > 0 ? '' : 'is-scheduled'}" style="padding: 4px 9px; font-size: 11px;" onclick="abrirCobroWhatsAppParaPersona('${p.id}')" title="${pendPer.totalUsd > 0 ? 'Cobrar saldo pendiente con tus tarjetas por WhatsApp' : 'Enviar tus datos de pago por WhatsApp'}">${pendPer.totalUsd > 0 ? '💬 Cobrar WA' : '💬 WA Datos'}</button>
-                    <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 10px;" onclick="agendarPersonaEnCalendario('${p.id}')" title="Programar cita o recordatorio real en Calendario con este contacto">📅 Agendar</button>
+                <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                    <button type="button" class="btn-sheet-action" style="padding: 5px 10px; font-size: 11px;" onclick="abrirCobroWhatsAppParaPersona('${p.id}')" title="${pendPer.totalUsd > 0 ? 'Cobrar saldo pendiente con tus tarjetas por WhatsApp' : 'Enviar tus datos de pago por WhatsApp'}">${pendPer.totalUsd > 0 ? 'Cobrar WA' : 'WA Datos'}</button>
+                    <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 10px;" onclick="agendarPersonaEnCalendario('${p.id}')" title="Programar cita o recordatorio real en Calendario con este contacto">Agendar</button>
                     ${btnEstadoToggleHtml}
                 </div>
             </div>
@@ -3007,61 +3009,61 @@ function renderizarRuletaSemanal() {
 
         if (playlistElegida) {
             musTituloHtml = _ruletaEscapar(playlistElegida.nombre);
-            musSubHtml = `<div class="ruleta-pl-meta-line">🎶 ${playlistElegida.cancionesCount} ${playlistElegida.cancionesCount === 1 ? 'canción' : 'canciones'} · Lista del Reproductor</div>`;
+            musSubHtml = `<div class="ruleta-pl-meta-line">${playlistElegida.cancionesCount} ${playlistElegida.cancionesCount === 1 ? 'canción' : 'canciones'} · Lista del Reproductor</div>`;
             musAccionesHtml = `
                 <div class="ruleta-result-actions">
-                    <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 10px;" onclick="girarRuletaIndividual('musica')">🔄 Girar Lista</button>
-                    <button type="button" class="ruleta-pl-play-pill" onclick="reproducirPlaylistDesdeRuleta('${_ruletaEscapar(playlistElegida.id)}')">▶️ Escuchar</button>
+                    <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 11px;" onclick="girarRuletaIndividual('musica')">Girar Lista</button>
+                    <button type="button" class="ruleta-pl-play-pill" onclick="reproducirPlaylistDesdeRuleta('${_ruletaEscapar(playlistElegida.id)}')">Escuchar</button>
                 </div>`;
         } else if (todasPlaylists.length > 0) {
             musTituloHtml = 'Sin girar lista aún';
-            musSubHtml = `<div class="ruleta-pl-meta-line">🎧 ${playlistsActivas.length} ${playlistsActivas.length === 1 ? 'lista activa' : 'listas activas'} desde tu Reproductor</div>`;
+            musSubHtml = `<div class="ruleta-pl-meta-line">${playlistsActivas.length} ${playlistsActivas.length === 1 ? 'lista activa' : 'listas activas'} desde tu Reproductor</div>`;
             musAccionesHtml = `
                 <div class="ruleta-result-actions">
-                    <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 10px;" onclick="girarRuletaIndividual('musica')">🔄 Girar Lista</button>
+                    <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 11px;" onclick="girarRuletaIndividual('musica')">Girar Lista</button>
                 </div>`;
         } else {
             musTituloHtml = 'Sin listas en tu Reproductor';
             musSubHtml = `<div class="ruleta-pl-meta-line">Crea listas en Música para sortearlas aquí</div>`;
             musAccionesHtml = `
                 <div class="ruleta-result-actions">
-                    <button type="button" class="ruleta-pl-play-pill" onclick="irACrearPlaylistDesdeRuleta(true)">➕ Crear Lista</button>
+                    <button type="button" class="ruleta-pl-play-pill" onclick="irACrearPlaylistDesdeRuleta(true)">+ Crear Lista</button>
                 </div>`;
         }
 
         contResultado.innerHTML = `
-        <div class="weekly-review-banner" style="border-left-color: #818cf8;">
+        <div class="weekly-review-banner onyx-ruleta-banner">
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
                 <div>
-                    <div style="font-size: 11px; font-weight: 800; text-transform: uppercase; color: #94a3b8; letter-spacing: 0.5px;">Protocolo Anti-Monotonía</div>
-                    <h3 style="margin: 2px 0 0 0; font-size: 17px; font-weight: 800; color: #f8fafc;">Selección Activa de Variabilidad</h3>
+                    <div style="font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: #71717a; letter-spacing: 0.06em;">Protocolo Anti-Monotonía</div>
+                    <h3 style="margin: 2px 0 0 0; font-size: 16px; font-weight: 800; color: #ffffff;">Selección Activa de Variabilidad</h3>
                 </div>
-                <span class="ruleta-sync-chip">🎧 Conectada a tus Playlists</span>
+                <span class="ruleta-sync-chip">Conectada a tus Playlists</span>
             </div>
 
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 10px;">
                 <div class="ruleta-sel-card">
-                    <div class="ruleta-sel-label">🍲 Comida Elegida</div>
+                    <div class="ruleta-sel-label">Comida Elegida</div>
                     <div class="ruleta-sel-value">${com}</div>
                     <div class="ruleta-result-actions">
-                        <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 10px;" onclick="girarRuletaIndividual('comidas')">🔄 Girar Comida</button>
+                        <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 11px;" onclick="girarRuletaIndividual('comidas')">Girar Comida</button>
                     </div>
                 </div>
                 <div class="ruleta-sel-card">
-                    <div class="ruleta-sel-label">👔 Outfit del Día</div>
+                    <div class="ruleta-sel-label">Outfit del Día</div>
                     <div class="ruleta-sel-value">${ves}</div>
                     <div class="ruleta-result-actions">
-                        <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 10px;" onclick="girarRuletaIndividual('vestimenta')">🔄 Girar Outfit</button>
+                        <button type="button" class="btn-sheet-action" style="font-size: 11px; padding: 5px 11px;" onclick="girarRuletaIndividual('vestimenta')">Girar Outfit</button>
                     </div>
                 </div>
                 <div class="ruleta-sel-card ruleta-sel-card-musica">
-                    <div class="ruleta-sel-label">🎵 Lista de Reproducción</div>
+                    <div class="ruleta-sel-label">Lista de Reproducción</div>
                     <div class="ruleta-sel-value">${musTituloHtml}</div>
                     ${musSubHtml}
                     ${musAccionesHtml}
                 </div>
             </div>
-            <div style="font-size: 11px; color: #94a3b8; margin-top: 10px; text-align: right;">Último giro: ${fec}</div>
+            <div style="font-size: 11px; color: #71717a; margin-top: 10px; text-align: right;">Último giro: ${fec}</div>
         </div>`;
     }
 
@@ -3070,11 +3072,11 @@ function renderizarRuletaSemanal() {
     var indDisco = document.getElementById('ruleta-disco-cat-pill');
     if (indDisco) {
         if (CATEGORIA_RULETA_ACTIVA === 'musica') {
-            indDisco.textContent = '🎵 En ruleta: Tus Playlists (' + playlistsActivas.length + ')';
+            indDisco.textContent = 'En ruleta: Tus Playlists (' + playlistsActivas.length + ')';
         } else if (CATEGORIA_RULETA_ACTIVA === 'vestimenta') {
-            indDisco.textContent = '👔 En ruleta: Vestimenta (' + ((rs.vestimenta || []).length) + ')';
+            indDisco.textContent = 'En ruleta: Vestimenta (' + ((rs.vestimenta || []).length) + ')';
         } else {
-            indDisco.textContent = '🍲 En ruleta: Comidas (' + ((rs.comidas || []).length) + ')';
+            indDisco.textContent = 'En ruleta: Comidas (' + ((rs.comidas || []).length) + ')';
         }
     }
 
@@ -3087,17 +3089,17 @@ function renderizarRuletaSemanal() {
 
         var botonDerechaHtml = esMusica
             ? `<div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                   <button type="button" class="btn-sheet-action" onclick="irACrearPlaylistDesdeRuleta(true)">➕ Nueva Lista</button>
-                   <button type="button" class="btn-sheet-action" onclick="irACrearPlaylistDesdeRuleta(false)">🎧 Reproductor</button>
+                   <button type="button" class="btn-sheet-action" onclick="irACrearPlaylistDesdeRuleta(true)">+ Nueva Lista</button>
+                   <button type="button" class="btn-sheet-action" onclick="irACrearPlaylistDesdeRuleta(false)">Reproductor</button>
                </div>`
             : `<button type="button" class="btn-sheet-action" onclick="abrirModalNuevaOpcionRuleta()">+ Agregar Opción</button>`;
 
         var htmlOps = `
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                <button type="button" class="btn-tab-con-area ${CATEGORIA_RULETA_ACTIVA === 'comidas' ? 'active' : ''}" onclick="cambiarTabBancoRuleta('comidas')">🍲 Comidas (${(rs.comidas||[]).length})</button>
-                <button type="button" class="btn-tab-con-area ${CATEGORIA_RULETA_ACTIVA === 'vestimenta' ? 'active' : ''}" onclick="cambiarTabBancoRuleta('vestimenta')">👔 Vestimenta (${(rs.vestimenta||[]).length})</button>
-                <button type="button" class="btn-tab-con-area ${esMusica ? 'active' : ''}" onclick="cambiarTabBancoRuleta('musica')">🎵 Playlists (${countMusicaLabel})</button>
+                <button type="button" class="btn-tab-con-area ${CATEGORIA_RULETA_ACTIVA === 'comidas' ? 'active' : ''}" onclick="cambiarTabBancoRuleta('comidas')">Comidas (${(rs.comidas||[]).length})</button>
+                <button type="button" class="btn-tab-con-area ${CATEGORIA_RULETA_ACTIVA === 'vestimenta' ? 'active' : ''}" onclick="cambiarTabBancoRuleta('vestimenta')">Vestimenta (${(rs.vestimenta||[]).length})</button>
+                <button type="button" class="btn-tab-con-area ${esMusica ? 'active' : ''}" onclick="cambiarTabBancoRuleta('musica')">Playlists (${countMusicaLabel})</button>
             </div>
             ${botonDerechaHtml}
         </div>`;
@@ -3105,18 +3107,17 @@ function renderizarRuletaSemanal() {
         if (esMusica) {
             htmlOps += `
             <div class="ruleta-playlist-sync-bar">
-                <span>🎧 Sincronizado en vivo con las <strong>Listas de Reproducción</strong> de tu Reproductor de Música.</span>
-                <span style="color: #7dd3fc; font-weight: 700;">${playlistsActivas.length} de ${todasPlaylists.length} en ruleta</span>
+                <span>Sincronizado en vivo con las <strong style="color:#f4f4f5;">Listas de Reproducción</strong> de tu Reproductor de Música.</span>
+                <span style="color: #e4e4e7; font-weight: 700;">${playlistsActivas.length} de ${todasPlaylists.length} en ruleta</span>
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px;">`;
 
             if (todasPlaylists.length === 0) {
                 htmlOps += `
-                <div style="grid-column: 1 / -1; text-align: center; padding: 26px 16px; background: #0b0e15; border: 1px dashed rgba(129, 140, 248, 0.35); border-radius: 12px;">
-                    <div style="font-size: 26px; margin-bottom: 6px;">🎶</div>
-                    <p style="margin: 0 0 6px 0; color: #f8fafc; font-size: 13.5px; font-weight: 700;">Aún no tienes listas de reproducción</p>
-                    <p style="margin: 0 0 12px 0; color: #94a3b8; font-size: 12px;">Crea tus playlists en el Reproductor MP3 (ej: Entrenamiento, Salsa, Llaneras, Focus) y aparecerán automáticamente aquí para girarlas.</p>
-                    <button type="button" class="ruleta-pl-play-pill" onclick="irACrearPlaylistDesdeRuleta(true)">➕ Crear mi primera Playlist</button>
+                <div style="grid-column: 1 / -1; text-align: center; padding: 26px 16px; background: #0b0b0e; border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 14px;">
+                    <p style="margin: 0 0 6px 0; color: #f4f4f5; font-size: 13.5px; font-weight: 700;">Aún no tienes listas de reproducción</p>
+                    <p style="margin: 0 0 12px 0; color: #71717a; font-size: 12px;">Crea tus playlists en el Reproductor MP3 y aparecerán automáticamente aquí para girarlas.</p>
+                    <button type="button" class="ruleta-pl-play-pill" onclick="irACrearPlaylistDesdeRuleta(true)">+ Crear mi primera Playlist</button>
                 </div>`;
             } else {
                 todasPlaylists.forEach(function(pl) {
@@ -3126,15 +3127,15 @@ function renderizarRuletaSemanal() {
                     <div class="ruleta-option-item ruleta-playlist-card ${clsEstado} ${esElegida ? 'is-winner' : ''}">
                         <div style="min-width: 0; flex: 1;">
                             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                <strong style="font-size: 13px; color: #f8fafc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${_ruletaEscapar(pl.nombre)}</strong>
-                                ${esElegida ? '<span class="ruleta-pl-winner-tag">★ Elegida</span>' : ''}
+                                <strong style="font-size: 13px; color: #f4f4f5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${_ruletaEscapar(pl.nombre)}</strong>
+                                ${esElegida ? '<span class="ruleta-pl-winner-tag">Elegida</span>' : ''}
                             </div>
-                            <span style="font-size: 11px; color: #94a3b8;">🎶 ${pl.cancionesCount} ${pl.cancionesCount === 1 ? 'canción' : 'canciones'}</span>
+                            <span style="font-size: 11px; color: #71717a;">${pl.cancionesCount} ${pl.cancionesCount === 1 ? 'canción' : 'canciones'}</span>
                         </div>
                         <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                            <button type="button" class="ruleta-pl-play-btn" onclick="reproducirPlaylistDesdeRuleta('${_ruletaEscapar(pl.id)}')" title="Reproducir esta lista ahora">▶️</button>
+                            <button type="button" class="ruleta-pl-play-btn" onclick="reproducirPlaylistDesdeRuleta('${_ruletaEscapar(pl.id)}')" title="Reproducir esta lista ahora" aria-label="Reproducir"><svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></button>
                             <button type="button" class="ruleta-pl-toggle-btn ${pl.incluidaEnRuleta ? 'active' : ''}" onclick="togglePlaylistEnRuleta('${_ruletaEscapar(pl.id)}')" title="${pl.incluidaEnRuleta ? 'Omitir de la ruleta (no borra tu playlist)' : 'Incluir nuevamente en la ruleta'}">
-                                ${pl.incluidaEnRuleta ? '✓ Activa' : 'Omitida'}
+                                ${pl.incluidaEnRuleta ? 'Activa' : 'Omitida'}
                             </button>
                         </div>
                     </div>`;

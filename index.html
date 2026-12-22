@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.71">
+    <link rel="stylesheet" href="style.css?v=12.72">
 </head>
 <body>
 
@@ -4932,105 +4932,95 @@
     </div>
 
     <!-- VISTA: AGENDA DE CONVERSACIONES & UBICACIONES -->
-    <div id="vista-personas" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
-
-        <div class="card" style="margin-bottom: 20px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 12px;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-size: 26px;">👥</span>
-                    <div>
-                        <h2 style="margin: 0; font-size: 18px; color: #f8fafc; letter-spacing: -0.2px;">Directorio de Personas &amp; Conversaciones</h2>
-                        <span style="font-size: 12px; color: #94a3b8;">Agenda temas a tratar con cada persona y planifica el lugar proyectado donde las encontrarás.</span>
-                    </div>
-                </div>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                    <button class="btn-back-system" onclick="abrirModalGrupoPersonas()" style="font-size: 12.5px; margin-bottom: 0; padding: 8px 12px;">
-                        👥 + Nuevo Grupo
-                    </button>
-                    <button class="btn-system" onclick="abrirModalNuevaPersona()" style="font-size: 13px; margin-bottom: 0;">
-                        ➕ Agregar Contacto y Temas
-                    </button>
-                </div>
+    <div id="vista-personas" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header onyx-view-header" style="margin-bottom: 12px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">Personas</h2>
             </div>
+            <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                <button type="button" class="onyx-ep-ghost-btn" onclick="abrirModalGrupoPersonas()">+ Grupo</button>
+                <button type="button" class="onyx-ep-primary-btn" onclick="abrirModalNuevaPersona()">+ Contacto</button>
+            </div>
+        </div>
 
+        <div class="card onyx-clean-shell" style="margin-bottom: 20px;">
             <!-- RESUMEN DE CONTACTOS Y TEMAS -->
             <div id="contenedor-resumen-personas"></div>
 
             <!-- GRUPOS DE PERSONAS (VINCULABLES AL CALENDARIO) -->
-            <div id="contenedor-grupos-personas" style="margin: 14px 0 6px 0;"></div>
+            <div id="contenedor-grupos-personas" style="margin: 12px 0 8px 0;"></div>
 
             <!-- BUSCADOR Y FILTROS POR ESTADO -->
             <div id="personas-toolbar" class="personas-toolbar">
                 <div class="personas-search-wrap">
-                    <span class="personas-search-ico" aria-hidden="true">🔍</span>
+                    <span class="personas-search-ico" aria-hidden="true">
+                        <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </span>
                     <input type="search" id="input-buscar-personas" class="personas-search-input" placeholder="Buscar por nombre, rol, lugar, nota o tema..." aria-label="Buscar contactos en Personas" oninput="alBuscarPersonas(this.value)">
                     <button type="button" id="btn-limpiar-busqueda-personas" class="personas-search-clear" style="display: none;" onclick="limpiarBusquedaPersonas()" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">✕</button>
                 </div>
-                <div id="personas-estado-filters" class="personas-estado-filters" role="group" aria-label="Filtrar contactos por estado">
+                <div id="personas-estado-filters" class="personas-estado-filters onyx-scroll-x" role="group" aria-label="Filtrar contactos por estado">
                     <button type="button" class="persona-estado-pill active" onclick="filtrarPersonasPorEstado('TODOS')">Todos</button>
-                    <button type="button" class="persona-estado-pill" onclick="filtrarPersonasPorEstado('Pendiente')">⏳ Pendientes</button>
-                    <button type="button" class="persona-estado-pill" onclick="filtrarPersonasPorEstado('Agendado')">📅 Agendado</button>
-                    <button type="button" class="persona-estado-pill" onclick="filtrarPersonasPorEstado('Conversado')">✅ Conversado</button>
-                    <button type="button" class="persona-estado-pill" onclick="filtrarPersonasPorEstado('POR_COBRAR')">💵 Por cobrar</button>
+                    <button type="button" class="persona-estado-pill" onclick="filtrarPersonasPorEstado('Pendiente')">Pendientes</button>
+                    <button type="button" class="persona-estado-pill" onclick="filtrarPersonasPorEstado('Agendado')">Agendado</button>
+                    <button type="button" class="persona-estado-pill" onclick="filtrarPersonasPorEstado('Conversado')">Conversado</button>
+                    <button type="button" class="persona-estado-pill" onclick="filtrarPersonasPorEstado('POR_COBRAR')">Por cobrar</button>
                 </div>
             </div>
 
-            <!-- FILTRO POR CATEGORÍA DE UBICACIÓN -->
-            <div class="personas-ubi-filters" style="display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 16px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 12px;">
-                <button class="btn-tab-ubi active" onclick="filtrarPersonasPorUbicacion('TODAS', this)">Todas las Ubicaciones</button>
-                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('💈 Barbería', this)">💈 Barbería</button>
-                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('🏋️ Gimnasio', this)">🏋️ Gimnasio</button>
-                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('💼 Oficina / Coworking', this)">💼 Coworking</button>
-                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('☕ Café / Restaurante', this)">☕ Café</button>
-                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('🏠 Casa', this)">🏠 Casa</button>
-                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('🛣️ En la Calle', this)">🛣️ Calle</button>
-                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('🌐 Virtual / Discord / Llamada', this)">🌐 Virtual</button>
+            <!-- FILTRO POR CATEGORÍA DE UBICACIÓN (1 FILA DESLIZABLE) -->
+            <div class="personas-ubi-filters onyx-scroll-x">
+                <button class="btn-tab-ubi active" onclick="filtrarPersonasPorUbicacion('TODAS', this)">Todas</button>
+                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('💈 Barbería', this)">Barbería</button>
+                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('🏋️ Gimnasio', this)">Gimnasio</button>
+                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('💼 Oficina / Coworking', this)">Coworking</button>
+                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('☕ Café / Restaurante', this)">Café</button>
+                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('🏠 Casa', this)">Casa</button>
+                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('🛣️ En la Calle', this)">Calle</button>
+                <button class="btn-tab-ubi" onclick="filtrarPersonasPorUbicacion('🌐 Virtual / Discord / Llamada', this)">Virtual</button>
             </div>
 
             <!-- GRID DE PERSONAS Y TEMAS -->
-            <div id="contenedor-agenda-personas-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px;"></div>
+            <div id="contenedor-agenda-personas-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px;"></div>
         </div>
     </div>
 
-    <!-- VISTA: RULETA DE VARIABILIDAD SEMANAL -->
-    <div id="vista-ruleta" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
-
-        <div class="card" style="margin-bottom: 20px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding-bottom: 12px;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <span style="font-size: 26px;">🎲</span>
-                    <div>
-                        <h2 style="margin: 0; font-size: 18px; letter-spacing: -0.2px; color: #f8fafc;">Ruleta de Variabilidad Semanal</h2>
-                        <span style="font-size: 12px; color: #94a3b8;">Elimina la monotonía sorteando Comidas, Vestimenta y tus Listas de Reproducción de música.</span>
-                    </div>
-                </div>
-                <button class="btn-system" onclick="girarRuletaCompleta()" style="font-size: 13px;">
-                    🎲 Giro Completo Diario (+25 EXP)
-                </button>
+    <!-- VISTA: RULETA DE VARIABILIDAD SEMANAL (ONYX OLED v12.72) -->
+    <div id="vista-ruleta" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header onyx-view-header" style="margin-bottom: 12px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">Ruleta</h2>
             </div>
+            <button type="button" class="onyx-ep-primary-btn" onclick="girarRuletaCompleta()">
+                Giro Diario (+25 EXP)
+            </button>
+        </div>
 
+        <div class="card onyx-clean-shell" style="margin-bottom: 20px;">
             <!-- BANNER DE RESULTADO ACTIVO -->
             <div id="contenedor-resultado-ruleta"></div>
 
             <!-- DISCO DE LA RULETA INTERACTIVO -->
-            <div style="text-align: center; margin: 20px 0 20px 0; display: flex; flex-direction: column; align-items: center;">
-                <span id="ruleta-disco-cat-pill" class="ruleta-wheel-cat-pill">🎵 En ruleta: Tus Playlists</span>
+            <div class="onyx-ruleta-wheel-box">
+                <span id="ruleta-disco-cat-pill" class="ruleta-wheel-cat-pill">En ruleta: Tus Playlists</span>
                 <div style="position: relative; display: inline-block; max-width: 100%;">
-                    <div style="position: absolute; right: -12px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-top: 14px solid transparent; border-bottom: 14px solid transparent; border-right: 22px solid #f43f5e; z-index: 10; filter: drop-shadow(-2px 1px 4px rgba(0,0,0,0.65));"></div>
-                    <canvas id="canvas-ruleta" width="300" height="300" style="background: #141926; border-radius: 50%; border: 3px solid rgba(99, 102, 241, 0.45); box-shadow: 0 0 32px rgba(99, 102, 241, 0.25); cursor: pointer; max-width: 100%; height: auto;" onclick="girarRuletaIndividual(CATEGORIA_RULETA_ACTIVA)"></canvas>
+                    <div style="position: absolute; right: -12px; top: 50%; transform: translateY(-50%); width: 0; height: 0; border-top: 13px solid transparent; border-bottom: 13px solid transparent; border-right: 20px solid #ffffff; z-index: 10; filter: drop-shadow(-2px 1px 6px rgba(0,0,0,0.8));"></div>
+                    <canvas id="canvas-ruleta" width="300" height="300" style="background: #0d0d10; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.16); box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.9); cursor: pointer; max-width: 100%; height: auto;" onclick="girarRuletaIndividual(CATEGORIA_RULETA_ACTIVA)"></canvas>
                 </div>
-                <p style="font-size: 12px; color: #94a3b8; margin: 10px 0 0 0;">Toca la ruleta o usa los botones para girar la categoría activa.</p>
+                <p style="font-size: 11.5px; color: #71717a; margin: 10px 0 0 0;">Toca la ruleta o usa los botones para girar la categoría activa.</p>
             </div>
 
             <!-- BANCO DE OPCIONES EDITABLES -->
-            <div style="margin-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 16px;">
-                <h3 style="font-size: 15px; font-weight: 800; color: #f8fafc; margin: 0 0 12px 0;">Banco de Opciones de Variabilidad</h3>
+            <div class="onyx-ruleta-bank-box">
+                <h3 style="font-size: 14.5px; font-weight: 800; color: #ffffff; margin: 0 0 12px 0;">Banco de Opciones de Variabilidad</h3>
                 <div id="contenedor-opciones-ruleta"></div>
             </div>
         </div>
@@ -9811,38 +9801,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.71"></script>
-    <script src="js/permisos.js?v=12.71"></script>
-    <script src="js/perfil.js?v=12.71"></script>
-    <script src="js/puente-archivos.js?v=12.71"></script>
-    <script src="js/progresion.js?v=12.71"></script>
-    <script src="js/estado-personal.js?v=12.71"></script>
-    <script src="js/finanzas.js?v=12.71"></script>
-    <script src="js/ideas.js?v=12.71"></script>
-    <script src="js/estudio.js?v=12.71"></script>
-    <script src="js/conocimiento-pro.js?v=12.71"></script>
-    <script src="js/mqtt-autopc.js?v=12.71"></script>
-    <script src="js/dinamicas.js?v=12.71"></script>
-    <script src="js/helados.js?v=12.71"></script>
-    <script src="js/trading.js?v=12.71"></script>
-    <script src="js/calendario.js?v=12.71"></script>
-    <script src="js/inventario.js?v=12.71"></script>
-    <script src="js/reproductor.js?v=12.71"></script>
-    <script src="js/reproductor-pro.js?v=12.71"></script>
-    <script src="js/ia-monarca-tools.js?v=12.71"></script>
-    <script src="js/ia.js?v=12.71"></script>
-    <script src="js/consejeros.js?v=12.71"></script>
-    <script src="js/planes.js?v=12.71"></script>
-    <script src="js/jarvis-voz.js?v=12.71"></script>
+    <script src="js/core.js?v=12.72"></script>
+    <script src="js/permisos.js?v=12.72"></script>
+    <script src="js/perfil.js?v=12.72"></script>
+    <script src="js/puente-archivos.js?v=12.72"></script>
+    <script src="js/progresion.js?v=12.72"></script>
+    <script src="js/estado-personal.js?v=12.72"></script>
+    <script src="js/finanzas.js?v=12.72"></script>
+    <script src="js/ideas.js?v=12.72"></script>
+    <script src="js/estudio.js?v=12.72"></script>
+    <script src="js/conocimiento-pro.js?v=12.72"></script>
+    <script src="js/mqtt-autopc.js?v=12.72"></script>
+    <script src="js/dinamicas.js?v=12.72"></script>
+    <script src="js/helados.js?v=12.72"></script>
+    <script src="js/trading.js?v=12.72"></script>
+    <script src="js/calendario.js?v=12.72"></script>
+    <script src="js/inventario.js?v=12.72"></script>
+    <script src="js/reproductor.js?v=12.72"></script>
+    <script src="js/reproductor-pro.js?v=12.72"></script>
+    <script src="js/ia-monarca-tools.js?v=12.72"></script>
+    <script src="js/ia.js?v=12.72"></script>
+    <script src="js/consejeros.js?v=12.72"></script>
+    <script src="js/planes.js?v=12.72"></script>
+    <script src="js/jarvis-voz.js?v=12.72"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.71"></script>
+    <script type="module" src="js/firebase-config.js?v=12.72"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.71')
+                navigator.serviceWorker.register('sw.js?v=12.72')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
