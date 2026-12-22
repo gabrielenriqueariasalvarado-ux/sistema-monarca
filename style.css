@@ -45762,3 +45762,267 @@ body {
 #cal-floating-reminder-toast.onyx-notif-toast .cal-toast-btn-done:hover {
     opacity: 0.92 !important;
 }
+
+/* ==========================================================================
+   v12.70: ONYX OLED EXECUTIVE — BANCO DE IDEAS (#vista-ideas)
+   Cabecera compacta, captura obsidiana, tarjetas limpias SVG y cero emojis
+   ========================================================================== */
+#vista-ideas .ad-compact-header.onyx-view-header {
+    background: linear-gradient(155deg, #121215 0%, #0b0b0d 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    padding: 10px 14px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 28px -12px rgba(0, 0, 0, 0.85) !important;
+}
+
+#vista-ideas .ad-compact-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+#vista-ideas .ad-compact-back:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-ideas .ad-compact-title {
+    color: #ffffff !important;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+#vista-ideas .onyx-ideas-shell {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+#vista-ideas .ideas-panel-box {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 22px !important;
+    padding: 16px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -14px rgba(0, 0, 0, 0.9) !important;
+}
+
+#vista-ideas .onyx-ideas-lbl {
+    display: block;
+    font-size: 10.5px;
+    color: #71717a;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+#vista-ideas #input-nueva-idea,
+#vista-ideas .ideas-select {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #f4f4f5 !important;
+    border-radius: 13px !important;
+}
+
+#vista-ideas #input-nueva-idea:focus,
+#vista-ideas .ideas-select:focus {
+    border-color: rgba(255, 255, 255, 0.35) !important;
+    box-shadow: none !important;
+}
+
+#vista-ideas .idea-attach-box {
+    background: #0b0b0e !important;
+    border: 1px dashed rgba(255, 255, 255, 0.12) !important;
+    border-radius: 15px !important;
+}
+
+#vista-ideas .idea-attach-label {
+    color: #e4e4e7 !important;
+    font-weight: 700 !important;
+}
+
+#vista-ideas .idea-attach-limit-note,
+#vista-ideas .idea-attach-hint {
+    color: #71717a !important;
+}
+
+#vista-ideas .btn-idea-attach {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    transition: all 0.16s var(--onyx-ease) !important;
+}
+
+#vista-ideas .btn-idea-attach:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-ideas .ideas-autopc-toggle-row {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 15px !important;
+}
+
+#vista-ideas .ideas-autopc-check-text strong {
+    color: #f4f4f5 !important;
+}
+
+#vista-ideas .ideas-autopc-check-text small {
+    color: #71717a !important;
+}
+
+#vista-ideas .ideas-autopc-mode-pill {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 11px !important;
+}
+
+#vista-ideas .onyx-ideas-publish-btn {
+    min-width: 170px;
+    padding: 11px 24px !important;
+    font-size: 13px !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    box-shadow: 0 6px 18px rgba(255, 255, 255, 0.16) !important;
+}
+
+#vista-ideas .onyx-ideas-publish-btn:hover {
+    opacity: 0.92;
+}
+
+/* Segmented bar: Categorías | Operatividad */
+#vista-ideas .ideas-nav-buttons-container {
+    background: #09090b !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 15px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#vista-ideas .btn-ideas-tab {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 11px !important;
+    box-shadow: none !important;
+}
+
+#vista-ideas .btn-ideas-tab.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-ideas .btn-ideas-tab .ideas-counter-badge {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #e4e4e7 !important;
+}
+
+#vista-ideas .btn-ideas-tab.active .ideas-counter-badge {
+    background: rgba(9, 9, 11, 0.12) !important;
+    border-color: rgba(9, 9, 11, 0.18) !important;
+    color: #09090b !important;
+}
+
+/* Tarjetas de Categorías */
+#vista-ideas .category-card {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 20px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    transition: border-color 0.18s var(--onyx-ease), transform 0.18s var(--onyx-ease) !important;
+}
+
+#vista-ideas .category-card:hover {
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    transform: translateY(-1px);
+}
+
+#vista-ideas .category-card-icon {
+    width: 40px !important;
+    height: 40px !important;
+    border-radius: 13px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0;
+}
+
+#vista-ideas .category-card-title {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.015em;
+}
+
+#vista-ideas .category-card-desc {
+    color: #71717a !important;
+}
+
+#vista-ideas .badge-emily-core {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    color: #f4f4f5 !important;
+    border-radius: 9999px !important;
+    box-shadow: none !important;
+}
+
+#vista-ideas .category-card-footer {
+    border-top-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+#vista-ideas .category-card-count {
+    color: #a1a1aa !important;
+}
+
+#vista-ideas .category-card-autopc-pill {
+    background: rgba(16, 185, 129, 0.12) !important;
+    border: 1px solid rgba(16, 185, 129, 0.28) !important;
+    color: #34d399 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-ideas .btn-emily-export-pc {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #f4f4f5 !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+    padding: 5px 12px !important;
+}
+
+#vista-ideas .btn-emily-export-pc:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-ideas .category-card-explore {
+    color: #d4d4d8 !important;
+    font-weight: 700 !important;
+}

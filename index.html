@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.69">
+    <link rel="stylesheet" href="style.css?v=12.70">
 </head>
 <body>
 
@@ -4318,18 +4318,18 @@
     </div>
 
     <!-- VISTA: IDEAS -->
-    <div id="vista-ideas" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
-
-        <div class="card">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
-                <h2 style="margin: 0;">💡 Banco de Ideas</h2>
-                <span style="font-size: 11.5px; font-weight: 600; color: #cbd5e1; background: rgba(255, 255, 255, 0.05); padding: 4px 12px; border-radius: 9999px; border: 1px solid rgba(255, 255, 255, 0.08);">
-                    Activo
-                </span>
+    <div id="vista-ideas" class="tab-content" style="padding-bottom: 96px;">
+        <div class="ad-compact-header onyx-view-header" style="margin-bottom: 12px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">Banco de Ideas</h2>
             </div>
+        </div>
+
+        <div class="card onyx-ideas-shell">
 
             <!-- PANEL DE REGISTRO RÁPIDO DE IDEAS -->
             <div class="ideas-panel-box">
@@ -4340,18 +4340,18 @@
                     
                     <div class="ideas-inputs-row">
                         <div>
-                            <label style="font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Categoría:</label>
+                            <label class="onyx-ideas-lbl">Categoría</label>
                             <select id="select-categoria-idea" class="ideas-select" onchange="alCambiarCategoriaIdea()">
-                                <option value="✨ Emily">✨ Emily (Programación & App)</option>
-                                <option value="💡 Ideas & Proyectos">💡 Ideas & Proyectos</option>
-                                <option value="🛒 Compras & Deseos">🛒 Compras & Deseos</option>
-                                <option value="📊 Planes & Metas">📊 Planes & Metas</option>
-                                <option value="📚 Base de Conocimientos">📚 Base de Conocimientos</option>
-                                <option value="✅ Tareas Operativas">✅ Tareas Operativas</option>
+                                <option value="✨ Emily">Emily (Programación & App)</option>
+                                <option value="💡 Ideas & Proyectos">Ideas & Proyectos</option>
+                                <option value="🛒 Compras & Deseos">Compras & Deseos</option>
+                                <option value="📊 Planes & Metas">Planes & Metas</option>
+                                <option value="📚 Base de Conocimientos">Base de Conocimientos</option>
+                                <option value="✅ Tareas Operativas">Tareas Operativas</option>
                             </select>
                         </div>
                         <div>
-                            <label style="font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Subcategoría:</label>
+                            <label class="onyx-ideas-lbl">Subcategoría</label>
                             <select id="select-subcategoria-idea" class="ideas-select">
                                 <!-- Se llena dinámicamente -->
                             </select>
@@ -4360,21 +4360,24 @@
 
                     <div id="box-adjunto-imagen-idea" class="idea-attach-box">
                         <div class="idea-attach-header">
-                            <span class="idea-attach-label">🖼️ Imágenes / Capturas <span class="idea-attach-limit-note">(Hasta 6 · Opcional)</span></span>
+                            <span class="idea-attach-label">Imágenes / Capturas <span class="idea-attach-limit-note">(Hasta 6 · Opcional)</span></span>
                             <div style="display: inline-flex; align-items: center; gap: 6px;">
                                 <span id="idea-img-count-badge" class="idea-attach-count-pill" style="display: none;">0 / 6</span>
-                                <span class="idea-attach-hint">Foto, varias capturas o Ctrl+V</span>
+                                <span class="idea-attach-hint">Foto, capturas o Ctrl+V</span>
                             </div>
                         </div>
                         <div class="idea-attach-actions">
                             <button type="button" class="btn-idea-attach" onclick="seleccionarImagenIdea('principal', 'camera')">
-                                📷 Tomar Foto
+                                <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                                <span>Tomar Foto</span>
                             </button>
                             <button type="button" class="btn-idea-attach" onclick="seleccionarImagenIdea('principal', 'gallery')">
-                                🖼️ Galería / Capturas
+                                <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                                <span>Galería / Capturas</span>
                             </button>
                             <button type="button" class="btn-idea-attach btn-idea-attach-subtle" onclick="pegarImagenDesdePortapapelesIdea('principal')" title="Pegar captura del portapapeles">
-                                📋 Pegar
+                                <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+                                <span>Pegar</span>
                             </button>
                         </div>
                         <input type="file" id="idea-img-camera-input" accept="image/*" capture="environment" style="display: none;" onchange="manejarArchivoImagenIdea('principal', this)">
@@ -4396,7 +4399,7 @@
                         <label class="ideas-autopc-check-label" for="chk-idea-programar-ahora">
                             <input type="checkbox" id="chk-idea-programar-ahora" checked>
                             <span class="ideas-autopc-check-text">
-                                <strong>🚀 Empezar a programar en Auto-PC al crear</strong>
+                                <strong>Empezar a programar en Auto-PC al crear</strong>
                                 <small>Marcado por defecto en Emily: al publicar, se enviará de inmediato a tu cola de Antigravity en la PC (desmárcalo si solo quieres guardarlo).</small>
                             </span>
                         </label>
@@ -4404,8 +4407,8 @@
                     </div>
 
                     <div style="display: flex; align-items: center; justify-content: flex-end; margin-top: 6px;">
-                        <button class="btn-system" onclick="guardarNuevaIdea()" id="btn-publicar-idea" style="min-width: 170px; padding: 11px 24px; font-size: 13.5px; border-radius: 12px; font-weight: 700;">
-                            ⚡ Publicar Idea
+                        <button class="btn-system onyx-ideas-publish-btn" onclick="guardarNuevaIdea()" id="btn-publicar-idea">
+                            Publicar Idea
                         </button>
                     </div>
                 </div>
@@ -4414,12 +4417,12 @@
             <!-- BOTONES PRINCIPALES DE NAVEGACIÓN: CATEGORÍAS Y OPERATIVIDAD -->
             <div class="ideas-nav-buttons-container">
                 <button id="btn-tab-categorias" class="btn-ideas-tab active" onclick="alternarSubvistaIdeas('categorias')">
-                    <span>📁 CATEGORÍAS</span>
+                    <span>Categorías</span>
                     <span id="badge-total-pendientes" class="ideas-counter-badge">0</span>
                 </button>
                 <button id="btn-tab-operatividad" class="btn-ideas-tab" onclick="alternarSubvistaIdeas('operatividad')">
-                    <span>📈 OPERATIVIDAD</span>
-                    <span id="badge-total-hechas-mes" class="ideas-counter-badge" style="background:#064e3b; color:#34d399; border-color:#059669;">0</span>
+                    <span>Operatividad</span>
+                    <span id="badge-total-hechas-mes" class="ideas-counter-badge">0</span>
                 </button>
             </div>
 
@@ -4432,9 +4435,10 @@
 
             <!-- CONTENEDOR 2: DETALLE DE CATEGORÍA ESPECÍFICA CON SUBCATEGORÍAS Y LISTAS LIMPIAS -->
             <div id="vista-ideas-categoria-detalle" style="display: none;">
-                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
-                    <button class="btn-back-system" onclick="volverACategoriasIdeas()" style="margin-bottom: 0;">
-                        <span>◀</span> VOLVER A CATEGORÍAS
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+                    <button class="btn-back-system ad-compact-back" onclick="volverACategoriasIdeas()" style="margin-bottom: 0;">
+                        <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        <span>Categorías</span>
                     </button>
                 </div>
 
@@ -9804,38 +9808,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.69"></script>
-    <script src="js/permisos.js?v=12.69"></script>
-    <script src="js/perfil.js?v=12.69"></script>
-    <script src="js/puente-archivos.js?v=12.69"></script>
-    <script src="js/progresion.js?v=12.69"></script>
-    <script src="js/estado-personal.js?v=12.69"></script>
-    <script src="js/finanzas.js?v=12.69"></script>
-    <script src="js/ideas.js?v=12.69"></script>
-    <script src="js/estudio.js?v=12.69"></script>
-    <script src="js/conocimiento-pro.js?v=12.69"></script>
-    <script src="js/mqtt-autopc.js?v=12.69"></script>
-    <script src="js/dinamicas.js?v=12.69"></script>
-    <script src="js/helados.js?v=12.69"></script>
-    <script src="js/trading.js?v=12.69"></script>
-    <script src="js/calendario.js?v=12.69"></script>
-    <script src="js/inventario.js?v=12.69"></script>
-    <script src="js/reproductor.js?v=12.69"></script>
-    <script src="js/reproductor-pro.js?v=12.69"></script>
-    <script src="js/ia-monarca-tools.js?v=12.69"></script>
-    <script src="js/ia.js?v=12.69"></script>
-    <script src="js/consejeros.js?v=12.69"></script>
-    <script src="js/planes.js?v=12.69"></script>
-    <script src="js/jarvis-voz.js?v=12.69"></script>
+    <script src="js/core.js?v=12.70"></script>
+    <script src="js/permisos.js?v=12.70"></script>
+    <script src="js/perfil.js?v=12.70"></script>
+    <script src="js/puente-archivos.js?v=12.70"></script>
+    <script src="js/progresion.js?v=12.70"></script>
+    <script src="js/estado-personal.js?v=12.70"></script>
+    <script src="js/finanzas.js?v=12.70"></script>
+    <script src="js/ideas.js?v=12.70"></script>
+    <script src="js/estudio.js?v=12.70"></script>
+    <script src="js/conocimiento-pro.js?v=12.70"></script>
+    <script src="js/mqtt-autopc.js?v=12.70"></script>
+    <script src="js/dinamicas.js?v=12.70"></script>
+    <script src="js/helados.js?v=12.70"></script>
+    <script src="js/trading.js?v=12.70"></script>
+    <script src="js/calendario.js?v=12.70"></script>
+    <script src="js/inventario.js?v=12.70"></script>
+    <script src="js/reproductor.js?v=12.70"></script>
+    <script src="js/reproductor-pro.js?v=12.70"></script>
+    <script src="js/ia-monarca-tools.js?v=12.70"></script>
+    <script src="js/ia.js?v=12.70"></script>
+    <script src="js/consejeros.js?v=12.70"></script>
+    <script src="js/planes.js?v=12.70"></script>
+    <script src="js/jarvis-voz.js?v=12.70"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.69"></script>
+    <script type="module" src="js/firebase-config.js?v=12.70"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.69')
+                navigator.serviceWorker.register('sw.js?v=12.70')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

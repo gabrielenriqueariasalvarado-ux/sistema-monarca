@@ -1530,12 +1530,26 @@ function mostrarVistaCategoriasGrid() {
         var tituloLimpio = catNombre.replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u{1F900}-\u{1F9FF}✨✦🤖💡🛒📊📚✅\s]+/u, '').trim();
         if (!tituloLimpio) tituloLimpio = catNombre;
 
+        var svgIcono = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg>';
+        var lowCat = tituloLimpio.toLowerCase();
+        if (esEmily) {
+            svgIcono = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+        } else if (lowCat.indexOf('compra') !== -1 || lowCat.indexOf('deseo') !== -1) {
+            svgIcono = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>';
+        } else if (lowCat.indexOf('plan') !== -1 || lowCat.indexOf('meta') !== -1) {
+            svgIcono = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>';
+        } else if (lowCat.indexOf('conocimiento') !== -1) {
+            svgIcono = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>';
+        } else if (lowCat.indexOf('tarea') !== -1 || lowCat.indexOf('operativ') !== -1) {
+            svgIcono = '<svg class="onyx-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>';
+        }
+
         html += `
         <div class="${cardClass}" onclick="abrirDetalleCategoriaIdeas('${catNombre}')">
             <div class="category-card-header">
-                <span class="category-card-icon ${esEmily ? 'icon-emily' : ''}">${info.icono || '💡'}</span>
+                <span class="category-card-icon ${esEmily ? 'icon-emily' : ''}">${svgIcono}</span>
                 <div style="flex: 1; min-width: 0;">
-                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">
                         <span class="category-card-title">${tituloLimpio}</span>
                         ${esEmily ? '<span class="badge-emily-core">APP & CORE</span>' : ''}
                     </div>
@@ -1543,9 +1557,9 @@ function mostrarVistaCategoriasGrid() {
                 </div>
             </div>
             <div class="category-card-footer">
-                <span class="category-card-count"><strong>${pendientesCat}</strong> ${pendientesCat === 1 ? 'pendiente' : 'pendientes'}${enColaPC > 0 ? ` <span class="category-card-autopc-pill">🤖 ${enColaPC} Auto-PC</span>` : ''}</span>
+                <span class="category-card-count"><strong>${pendientesCat}</strong> ${pendientesCat === 1 ? 'pendiente' : 'pendientes'}${enColaPC > 0 ? ` <span class="category-card-autopc-pill">${enColaPC} Auto-PC</span>` : ''}</span>
                 <div style="display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    ${esEmily && pendientesCat > 0 ? `<button type="button" class="btn-emily-export-pc" onclick="event.stopPropagation(); enviarColaPendienteAAutoPCLocal();" title="Enviar todas las solicitudes pendientes de Emily a Auto-PC (de la más vieja a la más nueva)">📤 Enviar a PC</button>` : ''}
+                    ${esEmily && pendientesCat > 0 ? `<button type="button" class="btn-emily-export-pc" onclick="event.stopPropagation(); enviarColaPendienteAAutoPCLocal();" title="Enviar todas las solicitudes pendientes de Emily a Auto-PC (de la más vieja a la más nueva)">Enviar a PC</button>` : ''}
                     <span class="category-card-explore">Explorar ›</span>
                 </div>
             </div>
