@@ -1070,9 +1070,19 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
         } catch (e) {}
         return true;
     })();
-    var alarmActiva = alarmPcKnown ? telPc.alarmEnabled : alarmLocalPref;
+    var pendingAlarm = window._AUTOPC_ALARM_PENDING || null;
+    var hasFreshPending = Boolean(pendingAlarm && (Date.now() - Number(pendingAlarm.ts || 0)) < 12000);
+    if (hasFreshPending && alarmPcKnown && telPc.alarmEnabled === pendingAlarm.val) {
+        window._AUTOPC_ALARM_PENDING = null;
+        hasFreshPending = false;
+    }
+    var alarmActiva = hasFreshPending
+        ? Boolean(pendingAlarm.val)
+        : (alarmPcKnown ? telPc.alarmEnabled : alarmLocalPref);
     var alarmSonando = Boolean(telPc.alarmRinging);
-    var alarmSyncTxt = alarmPcKnown ? ' · PC ✓' : '';
+    var alarmSyncTxt = hasFreshPending
+        ? ' · Sync PC...'
+        : (alarmPcKnown ? ' · PC ✓' : '');
 
     return `
         <div class="perfil-autopc-mode-head">
@@ -1416,15 +1426,45 @@ function seleccionarModoAlarmaAutoPCPerfil(enabled) {
     try {
         localStorage.setItem('monarca_autopc_alarm_mode', val ? 'on' : 'off');
     } catch (e) {}
-    if (window.MonarcaMqttAutoPC && typeof window.MonarcaMqttAutoPC.enviarComandoPC === 'function') {
-        window.MonarcaMqttAutoPC.enviarComandoPC('set_alarm_mode', { enabled: val });
-    }
-    if (typeof mostrarToastMonarca === 'function') {
-        mostrarToastMonarca(val ? 'Modo Alarma activado en Auto-PC' : 'Modo Sin Alarma activado en Auto-PC', val ? '🔔' : '🔕');
-    }
+    window._AUTOPC_ALARM_PENDING = { val: val, ts: Date.now() };
+
     var modeCard = document.getElementById('autopc-modo-programacion-card') || document.getElementById('perfil-autopc-modo-card');
     if (modeCard) {
         modeCard.innerHTML = renderizarContenidoModoProgramacionAutoPCPerfil();
+    }
+
+    var mqtt = window.MonarcaMqttAutoPC;
+    if (mqtt && typeof mqtt.enviarComandoPC === 'function') {
+        Promise.resolve(mqtt.enviarComandoPC('set_alarm_mode', { enabled: val })).then(function(sent) {
+            if (sent) {
+                if (typeof mostrarToastMonarca === 'function') {
+                    mostrarToastMonarca(val ? 'Modo Alarma activado en Auto-PC' : 'Modo Sin Alarma activado en Auto-PC', val ? '🔔' : '🔕');
+                }
+                return;
+            }
+            if (typeof mqtt.conectar === 'function') {
+                try { mqtt.conectar(); } catch (e) {}
+                setTimeout(function() {
+                    Promise.resolve(mqtt.enviarComandoPC('set_alarm_mode', { enabled: val })).then(function(retryOk) {
+                        if (typeof mostrarToastMonarca === 'function') {
+                            if (retryOk) {
+                                mostrarToastMonarca(val ? 'Modo Alarma activado en Auto-PC' : 'Modo Sin Alarma activado en Auto-PC', val ? '🔔' : '🔕');
+                            } else {
+                                mostrarToastMonarca('Auto-PC sin conexión MQTT ahora. Verifica que Auto-PC esté abierto.', '⚠️');
+                            }
+                        }
+                    }).catch(function() {});
+                }, 1500);
+            } else if (typeof mostrarToastMonarca === 'function') {
+                mostrarToastMonarca('Auto-PC sin conexión MQTT ahora. Verifica que Auto-PC esté abierto.', '⚠️');
+            }
+        }).catch(function() {
+            if (typeof mostrarToastMonarca === 'function') {
+                mostrarToastMonarca('No se pudo enviar el cambio de alarma a Auto-PC.', '⚠️');
+            }
+        });
+    } else if (typeof mostrarToastMonarca === 'function') {
+        mostrarToastMonarca(val ? 'Modo Alarma guardado localmente' : 'Modo Sin Alarma guardado localmente', val ? '🔔' : '🔕');
     }
 }
 
