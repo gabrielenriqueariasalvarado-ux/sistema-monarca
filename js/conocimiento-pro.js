@@ -41,6 +41,7 @@
         { nombre: 'Personal Trainer', icono: '🏋️' },
         { nombre: 'Helados', icono: '🍨' },
         { nombre: 'Trading', icono: '📈' },
+        { nombre: 'Influencer', icono: '🎬' },
         { nombre: 'Trabajos Aleatorios', icono: '⚡' }
     ];
 
@@ -1029,7 +1030,9 @@
         formOpen: false,
         editId: null,
         filtroCat: 'todas',
-        busqueda: ''
+        filtroEstado: 'todas', // 'todas' | 'pendientes' | 'clave' | 'aplicadas'
+        busqueda: '',
+        destacadaId: null
     };
 
     var LEC_CATS = [
@@ -1061,10 +1064,46 @@
 
         var totalClave = lista.filter(function(x) { return x && x.importancia === 'clave'; }).length;
         var totalAplicadas = lista.filter(function(x) { return x && x.aplicada; }).length;
+        var totalPendientes = lista.length - totalAplicadas;
+
+        // Tarjeta de Recordatorio Activo (prioriza pendientes / clave para mantenerlas frescas)
+        var spotlightHtml = '';
+        if (lista.length > 0 && !LEC_UI.formOpen) {
+            var poolDest = lista.filter(function(x) { return x && !x.aplicada; });
+            if (poolDest.length === 0) poolDest = lista.filter(Boolean);
+            var dest = LEC_UI.destacadaId
+                ? lista.find(function(x) { return x && x.id === LEC_UI.destacadaId; })
+                : null;
+            if (!dest && poolDest.length > 0) {
+                var clavePend = poolDest.filter(function(x) { return x.importancia === 'clave'; });
+                var basePool = clavePend.length > 0 ? clavePend : poolDest;
+                var seedDia = Math.floor(Date.now() / 86400000);
+                dest = basePool[seedDia % basePool.length];
+                LEC_UI.destacadaId = dest.id;
+            }
+            if (dest) {
+                spotlightHtml = `
+                    <div class="lec-spotlight-card">
+                        <div class="lec-spotlight-head">
+                            <span class="lec-spotlight-tag">✨ RECORDATORIO ACTIVO · ${_labelCatLeccion(dest.categoria)}</span>
+                            <div class="lec-spotlight-btns">
+                                ${lista.length > 1 ? '<button type="button" class="cp-btn-xs" onclick="rotarLeccionDestacada()">🎲 Otra</button>' : ''}
+                                <button type="button" class="cp-btn-xs" onclick="toggleAplicadaLeccion(\'' + escCP(dest.id) + '\')">${dest.aplicada ? '↩ Pendiente' : '✅ Aplicada'}</button>
+                            </div>
+                        </div>
+                        <div class="lec-spotlight-title">${escCP(dest.titulo || 'Lección')}</div>
+                        <div class="lec-spotlight-body">${escCP(dest.leccion || '').replace(/\n/g, '<br>')}</div>
+                    </div>
+                `;
+            }
+        }
 
         var filtradas = lista.filter(function(x) {
             if (!x) return false;
             if (LEC_UI.filtroCat !== 'todas' && x.categoria !== LEC_UI.filtroCat) return false;
+            if (LEC_UI.filtroEstado === 'pendientes' && x.aplicada) return false;
+            if (LEC_UI.filtroEstado === 'aplicadas' && !x.aplicada) return false;
+            if (LEC_UI.filtroEstado === 'clave' && x.importancia !== 'clave') return false;
             if (LEC_UI.busqueda) {
                 var hay = (String(x.titulo || '') + ' ' + String(x.leccion || '') + ' ' + String(x.situacion || '')).toLowerCase();
                 if (hay.indexOf(LEC_UI.busqueda) === -1) return false;
@@ -1139,6 +1178,12 @@
                     </article>`;
             }).join('') + '</div>';
 
+        var prevSearchEl = document.getElementById('lec-search-input');
+        var hadSearchFocus = prevSearchEl && document.activeElement === prevSearchEl;
+        var prevCaret = hadSearchFocus && typeof prevSearchEl.selectionStart === 'number'
+            ? prevSearchEl.selectionStart
+            : null;
+
         host.innerHTML = `
             <div class="lec-hero-bar">
                 <div>
@@ -1148,21 +1193,40 @@
                 <button type="button" class="cp-btn-primary" onclick="abrirFormNuevaLeccion()">+ Nueva</button>
             </div>
 
+            ${spotlightHtml}
+
             ${formHtml}
 
+            <div class="lec-state-row">
+                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'todas' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('todas')">Todas (${lista.length})</button>
+                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'pendientes' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('pendientes')">⏳ Pendientes (${totalPendientes})</button>
+                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'clave' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('clave')">🔥 Clave (${totalClave})</button>
+                <button type="button" class="lec-filter-pill ${LEC_UI.filtroEstado === 'aplicadas' ? 'is-active' : ''}" onclick="filtrarLeccionesEstado('aplicadas')">✅ Aplicadas (${totalAplicadas})</button>
+            </div>
+
             <div class="lec-filters-row">
-                <button type="button" class="lec-filter-pill ${LEC_UI.filtroCat === 'todas' ? 'is-active' : ''}" onclick="filtrarLeccionesCat('todas')">Todas</button>
+                <button type="button" class="lec-filter-pill ${LEC_UI.filtroCat === 'todas' ? 'is-active' : ''}" onclick="filtrarLeccionesCat('todas')">Todas las áreas</button>
                 ${LEC_CATS.map(function(c) {
                     return '<button type="button" class="lec-filter-pill ' + (LEC_UI.filtroCat === c.id ? 'is-active' : '') + '" onclick="filtrarLeccionesCat(\'' + c.id + '\')">' + c.label + '</button>';
                 }).join('')}
             </div>
 
-            <div class="lec-search-wrap">
-                <input type="text" class="modal-input" placeholder="Buscar lección o palabra clave..." value="${escCP(LEC_UI.busqueda)}" oninput="buscarLeccionesTexto(this.value)">
+            <div class="lec-search-wrap lec-search-box">
+                <input type="text" id="lec-search-input" class="modal-input" placeholder="Buscar lección o palabra clave..." value="${escCP(LEC_UI.busqueda)}" oninput="buscarLeccionesTexto(this.value)">
+                ${LEC_UI.busqueda ? '<button type="button" class="lec-search-clear" title="Limpiar búsqueda" onclick="limpiarBusquedaLecciones()">✕</button>' : ''}
             </div>
 
             ${cardsHtml}
         `;
+
+        if (hadSearchFocus) {
+            var nextSearchEl = document.getElementById('lec-search-input');
+            if (nextSearchEl) {
+                nextSearchEl.focus();
+                var pos = prevCaret !== null ? Math.min(prevCaret, nextSearchEl.value.length) : nextSearchEl.value.length;
+                try { nextSearchEl.setSelectionRange(pos, pos); } catch (e) {}
+            }
+        }
     }
 
     function abrirFormNuevaLeccion() {
@@ -1265,9 +1329,30 @@
         renderizarSubvistaLeccionesConocimiento();
     }
 
-    function buscarLeccionesTexto(q) {
-        LEC_UI.busqueda = String(q || '').trim().toLowerCase();
+    function filtrarLeccionesEstado(est) {
+        LEC_UI.filtroEstado = est || 'todas';
         renderizarSubvistaLeccionesConocimiento();
+    }
+
+    function rotarLeccionDestacada() {
+        var lista = asegurarLecciones().filter(Boolean);
+        if (lista.length <= 1) return;
+        var otras = lista.filter(function(x) { return x.id !== LEC_UI.destacadaId; });
+        var elegida = otras[Math.floor(Math.random() * otras.length)] || lista[0];
+        LEC_UI.destacadaId = elegida.id;
+        renderizarSubvistaLeccionesConocimiento();
+    }
+
+    function buscarLeccionesTexto(q) {
+        LEC_UI.busqueda = String(q || '').toLowerCase();
+        renderizarSubvistaLeccionesConocimiento();
+    }
+
+    function limpiarBusquedaLecciones() {
+        LEC_UI.busqueda = '';
+        renderizarSubvistaLeccionesConocimiento();
+        var el = document.getElementById('lec-search-input');
+        if (el) el.focus();
     }
 
     // Exportar globales
@@ -1280,7 +1365,10 @@
     window.copiarLeccionPorId = copiarLeccionPorId;
     window.eliminarLeccionPorId = eliminarLeccionPorId;
     window.filtrarLeccionesCat = filtrarLeccionesCat;
+    window.filtrarLeccionesEstado = filtrarLeccionesEstado;
+    window.rotarLeccionDestacada = rotarLeccionDestacada;
     window.buscarLeccionesTexto = buscarLeccionesTexto;
+    window.limpiarBusquedaLecciones = limpiarBusquedaLecciones;
     window.responderPreguntaConIA = responderPreguntaConIA;
     window.renderizarSubvistaAreasConocimiento = renderizarSubvistaAreasConocimiento;
     window.renderizarSubvistaLibrosConocimiento = renderizarSubvistaLibrosConocimiento;
