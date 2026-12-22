@@ -46478,3 +46478,487 @@ body {
     border-radius: 9999px !important;
     font-weight: 800 !important;
 }
+
+/* ==========================================================================
+   v12.73: ONYX OLED EXECUTIVE — MÚSICA (#vista-reproductor)
+   ========================================================================== */
+
+#vista-reproductor {
+    padding-bottom: 152px !important;
+}
+
+/* Segmented 3-tab navigation bar (Inicio | Biblioteca | Buscar) */
+#vista-reproductor .sp-top-nav-pills {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    padding: 4px !important;
+    margin-bottom: 14px !important;
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 14px !important;
+}
+
+#vista-reproductor .sp-top-nav-pills .sp-pill {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 8px 10px !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #a1a1aa !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+}
+
+#vista-reproductor .sp-top-nav-pills .sp-pill.is-active,
+#vista-reproductor .sp-top-nav-pills .sp-pill.is-green {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+    box-shadow: 0 2px 10px rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Quick Grid 2x2 / 2x3 */
+#vista-reproductor .sp-quick-grid {
+    gap: 8px !important;
+    margin-bottom: 12px !important;
+}
+
+#vista-reproductor .sp-quick-card {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    transition: border-color 0.18s ease, background 0.18s ease !important;
+}
+
+#vista-reproductor .sp-quick-card:active {
+    background: #141418 !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+#vista-reproductor .sp-quick-thumb {
+    border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+    color: #e4e4e7 !important;
+}
+
+#vista-reproductor .sp-quick-title {
+    color: #f4f4f5 !important;
+    font-weight: 700 !important;
+}
+
+/* Quick Tools Chips (Aleatorio, Inteligente, Dormir, Escanear) */
+#vista-reproductor .sp-quick-tools-bar {
+    gap: 7px !important;
+    margin: 4px 0 18px !important;
+}
+
+#vista-reproductor .sp-tool-chip {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 7px 12px !important;
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 9999px !important;
+    color: #d4d4d8 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+}
+
+#vista-reproductor .sp-tool-chip.is-on {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+/* Section Title & Artist Radio Cards (Onyx Obsidian instead of neon blocks) */
+#vista-reproductor .sp-section-title {
+    color: #ffffff !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    margin: 4px 0 10px !important;
+}
+
+#vista-reproductor .sp-station-card {
+    border: 1px solid rgba(255, 255, 255, 0.095) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55) !important;
+    color: #f4f4f5 !important;
+}
+
+#vista-reproductor .sp-station-top {
+    color: #a1a1aa !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.1em !important;
+}
+
+#vista-reproductor .sp-station-circle {
+    background: #1b1b21 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important;
+}
+
+#vista-reproductor .sp-station-name {
+    color: #ffffff !important;
+    font-weight: 800 !important;
+}
+
+#vista-reproductor .sp-station-sub {
+    color: #a1a1aa !important;
+}
+
+/* Biblioteca Container & Header */
+#vista-reproductor .sp-library-card {
+    background: #0a0a0c !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+    margin-bottom: 24px !important;
+}
+
+#vista-reproductor .sp-avatar-circle {
+    background: #18181b !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+}
+
+#vista-reproductor .sp-lib-head h2 {
+    color: #ffffff !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+}
+
+#vista-reproductor .sp-icon-btn {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 9999px !important;
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+/* Biblioteca Filter Pills (Playlists | Artistas | Pistas | Carpetas | Top) */
+#vista-reproductor .sp-pills-row .sp-pill {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    font-weight: 700 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-reproductor .sp-pills-row .sp-pill.is-active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+/* Playlists Toolbar & + Nueva Lista CTA */
+#vista-reproductor .pl-view-toolbar {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
+    padding: 10px 12px !important;
+}
+
+#vista-reproductor .pl-view-title {
+    color: #f4f4f5 !important;
+    font-weight: 800 !important;
+}
+
+#vista-reproductor .pl-count-badge {
+    background: #18181c !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #e4e4e7 !important;
+}
+
+#vista-reproductor .btn-pl-nueva-cta,
+#vista-reproductor .sp-wrapped-cta {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+}
+
+/* Playlist Cards */
+#vista-reproductor .player-playlist-card {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+}
+
+#vista-reproductor .player-playlist-card.is-default-rutina {
+    background: linear-gradient(160deg, rgba(16, 185, 129, 0.07) 0%, #0d0d10 65%) !important;
+    border-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+#vista-reproductor .player-playlist-art {
+    background: #16161b !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 12px !important;
+}
+
+#vista-reproductor .player-playlist-art.is-default {
+    background: rgba(16, 185, 129, 0.12) !important;
+    border-color: rgba(16, 185, 129, 0.32) !important;
+    color: #34d399 !important;
+}
+
+#vista-reproductor .pl-default-chip {
+    background: rgba(16, 185, 129, 0.12) !important;
+    border: 1px solid rgba(16, 185, 129, 0.28) !important;
+    color: #34d399 !important;
+}
+
+#vista-reproductor .btn-pl-delete {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #71717a !important;
+    border-radius: 10px !important;
+}
+
+#vista-reproductor .btn-pl-delete:hover {
+    background: rgba(239, 68, 68, 0.14) !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+    color: #f87171 !important;
+}
+
+#vista-reproductor .btn-pl-action-play {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+}
+
+#vista-reproductor .btn-pl-action-smart,
+#vista-reproductor .btn-pl-action-add,
+#vista-reproductor .btn-playlist-default-rutina,
+#vista-reproductor .btn-pl-back-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+}
+
+#vista-reproductor .btn-playlist-default-rutina.active {
+    background: rgba(16, 185, 129, 0.12) !important;
+    border-color: rgba(16, 185, 129, 0.32) !important;
+    color: #34d399 !important;
+}
+
+/* Playlist Detail Banner & Modes */
+#vista-reproductor .pl-detail-banner {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+}
+
+#vista-reproductor .btn-pl-mode {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #d4d4d8 !important;
+    border-radius: 12px !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+}
+
+#vista-reproductor .btn-pl-mode.active,
+#vista-reproductor .btn-pl-mode.is-play-now {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+/* Track Rows & Search */
+#vista-reproductor .player-search-input-noir {
+    background: #0e0e12 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 13px !important;
+    color: #f4f4f5 !important;
+}
+
+#vista-reproductor .player-search-input-noir:focus {
+    border-color: rgba(255, 255, 255, 0.35) !important;
+    box-shadow: none !important;
+}
+
+#vista-reproductor .song-list-item,
+#vista-reproductor .sp-track-row,
+#vista-reproductor .sp-lib-row {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.075) !important;
+    border-radius: 13px !important;
+}
+
+#vista-reproductor .song-list-item.active-song,
+#vista-reproductor .sp-track-row.is-playing {
+    background: #15151a !important;
+    border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+#vista-reproductor .song-play-count-pill {
+    background: #17171c !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #a1a1aa !important;
+    font-weight: 700 !important;
+}
+
+#vista-reproductor .btn-pl-remove-track {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+}
+
+#vista-reproductor .btn-pl-remove-track:hover {
+    background: rgba(239, 68, 68, 0.14) !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+    color: #f87171 !important;
+}
+
+#vista-reproductor .sp-play-green-btn {
+    background: #ffffff !important;
+    color: #09090b !important;
+    border: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+/* Floating Mini-Player Onyx OLED Glass */
+#vista-reproductor .sp-mini-player {
+    background: rgba(14, 14, 18, 0.94) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65) !important;
+}
+
+#vista-reproductor .sp-mini-art {
+    background: #18181d !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    color: #a1a1aa !important;
+}
+
+#vista-reproductor .sp-mini-btn {
+    color: #d4d4d8 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#vista-reproductor .sp-mini-btn.is-play {
+    color: #ffffff !important;
+}
+
+#vista-reproductor .sp-mini-progress-fill {
+    background: #ffffff !important;
+}
+
+/* Create Bottom Sheet Onyx OLED */
+#vista-reproductor .sp-create-sheet {
+    background: #0e0e12 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+#vista-reproductor .sp-create-row {
+    border-radius: 13px !important;
+}
+
+#vista-reproductor .sp-create-row:hover,
+#vista-reproductor .sp-create-row:active {
+    background: rgba(255, 255, 255, 0.05) !important;
+}
+
+#vista-reproductor .sp-create-ico {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 11px !important;
+    background: #17171c !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #f4f4f5 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+}
+
+/* Now Playing Overlay Onyx OLED */
+#vista-reproductor .sp-np-overlay {
+    background: #070709 !important;
+}
+
+#vista-reproductor .sp-np-play-circle {
+    background: #ffffff !important;
+    color: #09090b !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#vista-reproductor .sp-np-ctrl-sm.is-green-active,
+#vista-reproductor .sp-np-util-chip.is-green-active {
+    color: #09090b !important;
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+}
+
+#vista-reproductor .sp-np-ctrl-sm,
+#vista-reproductor .sp-np-ctrl-md,
+#vista-reproductor .sp-np-head-btn,
+#vista-reproductor .sp-np-plus-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#vista-reproductor .sp-np-util-chip {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+}
+
+#vista-reproductor .sp-np-card {
+    background: #0e0e12 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}

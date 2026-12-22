@@ -4729,9 +4729,15 @@
             '<button type="button" class="btn-pl-nueva-cta" onclick="window.MonarcaPlayer.abrirModalCrearPlaylist()">+ Nueva Lista</button>' +
         '</div>';
 
+        var SVG_PL_NOTE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>';
+        var SVG_PL_GYM = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11"></path><path d="M6.5 17.5h11"></path><path d="M3 10v4"></path><path d="M21 10v4"></path><path d="M6.5 4v16"></path><path d="M17.5 4v16"></path></svg>';
+        var SVG_PL_PLAY = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+        var SVG_PL_SMART = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"></path></svg>';
+        var SVG_PL_PLUS = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>';
+
         if (state.playlists.length === 0) {
             html += '<div class="pl-empty-card">' +
-                '<div class="pl-empty-icon">🎶</div>' +
+                '<div class="pl-empty-icon">' + SVG_PL_NOTE + '</div>' +
                 '<h4>Aún no tienes listas creadas</h4>' +
                 '<p>Agrupa tus MP3 favoritos en listas personalizadas (ej: "Gym", "Enfoque", "Rutina Matutina") y añádelas con un toque.</p>' +
                 '<button type="button" class="btn-pl-nueva-cta" onclick="window.MonarcaPlayer.abrirModalCrearPlaylist()">Crear Mi Primera Lista</button>' +
@@ -4746,7 +4752,7 @@
             var esDefaultRutina = (defaultPlId && defaultPlId === pl.id);
             html += '<div class="player-playlist-card' + (esDefaultRutina ? ' is-default-rutina' : '') + '">' +
                 '<div class="pl-card-top" onclick="window.MonarcaPlayer.seleccionarPlaylist(\'' + pl.id + '\')">' +
-                    '<div class="player-playlist-art' + (esDefaultRutina ? ' is-default' : '') + '">' + (esDefaultRutina ? '🏋️' : '🎶') + '</div>' +
+                    '<div class="player-playlist-art' + (esDefaultRutina ? ' is-default' : '') + '">' + (esDefaultRutina ? SVG_PL_GYM : SVG_PL_NOTE) + '</div>' +
                     '<div class="pl-card-info">' +
                         '<div class="pl-card-title">' + escaparHTML(pl.nombre) + '</div>' +
                         '<div class="pl-card-meta">' +
@@ -4758,16 +4764,16 @@
                 '</div>' +
                 '<div class="player-playlist-actions">' +
                     '<button type="button" class="btn-pl-action-play" onclick="window.MonarcaPlayer.reproducirPlaylistDirecto(\'' + pl.id + '\')" title="Reproducir esta lista">' +
-                        '▶ Reproducir' +
+                        SVG_PL_PLAY + '<span>Reproducir</span>' +
                     '</button>' +
                     '<button type="button" class="btn-pl-action-smart" onclick="window.MonarcaPlayer.reproducirPlaylistInteligente(\'' + pl.id + '\')" title="Reproducir en Modo Inteligente según tus canciones más escuchadas">' +
-                        '✨ Inteligente' +
+                        SVG_PL_SMART + '<span>Inteligente</span>' +
                     '</button>' +
                     '<button type="button" class="btn-pl-action-add" onclick="window.MonarcaPlayer.abrirModalAgregarCancionesAPlaylist(\'' + pl.id + '\')" title="Agregar o quitar canciones de esta lista">' +
-                        '➕ Canciones' +
+                        SVG_PL_PLUS + '<span>Canciones</span>' +
                     '</button>' +
                     '<button type="button" class="btn-playlist-default-rutina' + (esDefaultRutina ? ' active' : '') + '" onclick="window.MonarcaPlayer.togglePlaylistDefaultRutina(\'' + pl.id + '\')" title="Elegir como playlist automática al iniciar rutinas">' +
-                        (esDefaultRutina ? '🏋️ Rutinas ✓' : '🏋️ Rutinas') +
+                        (esDefaultRutina ? 'Rutinas ✓' : 'Rutinas') +
                     '</button>' +
                 '</div>' +
             '</div>';
@@ -4818,11 +4824,19 @@
                     '</div>' +
                 '</div>' +
                 '<div class="pl-detail-modes-bar" role="group" aria-label="Modos de reproducción de la lista">' +
-                    '<button type="button" id="pl-mode-btn-shuffle" class="btn-pl-mode' + (state.shuffle ? ' active' : '') + '" onclick="window.MonarcaPlayer.toggleShuffle()">🔀 Aleatorio</button>' +
-                    '<button type="button" id="pl-mode-btn-smart" class="btn-pl-mode is-smart' + (state.modoInteligente ? ' active' : '') + '" onclick="window.MonarcaPlayer.toggleModoInteligente()">✨ Inteligente</button>' +
-                    '<button type="button" id="pl-mode-btn-repeat" class="btn-pl-mode' + (state.repeat !== 'off' ? ' active' : '') + '" onclick="window.MonarcaPlayer.toggleRepeat()">🔁 ' + _textoEstadoRepeat(state.repeat) + '</button>' +
+                    '<button type="button" id="pl-mode-btn-shuffle" class="btn-pl-mode' + (state.shuffle ? ' active' : '') + '" onclick="window.MonarcaPlayer.toggleShuffle()">' +
+                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>' +
+                        '<span>Aleatorio</span></button>' +
+                    '<button type="button" id="pl-mode-btn-smart" class="btn-pl-mode is-smart' + (state.modoInteligente ? ' active' : '') + '" onclick="window.MonarcaPlayer.toggleModoInteligente()">' +
+                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"></path></svg>' +
+                        '<span>Inteligente</span></button>' +
+                    '<button type="button" id="pl-mode-btn-repeat" class="btn-pl-mode' + (state.repeat !== 'off' ? ' active' : '') + '" onclick="window.MonarcaPlayer.toggleRepeat()">' +
+                        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>' +
+                        '<span>' + _textoEstadoRepeat(state.repeat) + '</span></button>' +
                     (listaFiltrada.length > 0
-                        ? '<button type="button" class="btn-pl-mode is-play-now" onclick="window.MonarcaPlayer.reproducirPlaylistInteligente(\'' + state.playlistSeleccionada + '\')">▶ Top Lista</button>'
+                        ? '<button type="button" class="btn-pl-mode is-play-now" onclick="window.MonarcaPlayer.reproducirPlaylistInteligente(\'' + state.playlistSeleccionada + '\')">' +
+                            '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>' +
+                            '<span>Top Lista</span></button>'
                         : '') +
                 '</div>' +
             '</div>';
@@ -4847,7 +4861,7 @@
         if (listaFiltrada.length === 0) {
             if (state.playlistSeleccionada && !q) {
                 cont.innerHTML = encabezadoFiltro + '<div class="pl-empty-card">' +
-                    '<div class="pl-empty-icon">🎶</div>' +
+                    '<div class="pl-empty-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>' +
                     '<h4>Esta lista todavía no tiene canciones</h4>' +
                     '<p>Selecciona pistas desde tu biblioteca offline para añadirlas a esta lista de reproducción.</p>' +
                     '<button type="button" class="btn-pl-nueva-cta" onclick="window.MonarcaPlayer.abrirModalAgregarCancionesAPlaylist(\'' + state.playlistSeleccionada + '\')">+ Agregar Canciones</button>' +
@@ -4891,7 +4905,7 @@
             }
             var smartPillHtml = ((enVistaPlaylist && (state.modoInteligente || playsTrack > 0)) || (state.modoInteligente && playsTrack > 0))
                 ? ('<span class="song-play-count-pill' + (state.modoInteligente ? ' is-smart' : '') + '">' +
-                    (state.modoInteligente ? ('#' + (listIndex + 1) + ' · ') : '') + '🎧 ' + playsTrack +
+                    (state.modoInteligente ? ('#' + (listIndex + 1) + ' · ') : '') + playsTrack + ' rep' +
                    '</span>')
                 : '';
 

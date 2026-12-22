@@ -23,22 +23,40 @@
     };
 
     var STATION_COLORS = [
-        'linear-gradient(150deg, #5eead4 0%, #0d9488 100%)',
-        'linear-gradient(150deg, #fdba74 0%, #ea580c 100%)',
-        'linear-gradient(150deg, #fde047 0%, #ca8a04 100%)',
-        'linear-gradient(150deg, #c4b5fd 0%, #7c3aed 100%)',
-        'linear-gradient(150deg, #f9a8d4 0%, #db2777 100%)',
-        'linear-gradient(150deg, #93c5fd 0%, #2563eb 100%)'
+        'linear-gradient(155deg, #16161c 0%, #0d0d11 100%)',
+        'linear-gradient(155deg, #18171c 0%, #0d0d11 100%)',
+        'linear-gradient(155deg, #15171c 0%, #0d0d11 100%)',
+        'linear-gradient(155deg, #19161b 0%, #0d0d11 100%)',
+        'linear-gradient(155deg, #141819 0%, #0d0d11 100%)',
+        'linear-gradient(155deg, #17171b 0%, #0d0d11 100%)'
     ];
 
     var PLAYLIST_GRADIENTS = [
-        'linear-gradient(135deg, #4338ca, #38bdf8)',
-        'linear-gradient(135deg, #be123c, #fb7185)',
-        'linear-gradient(135deg, #047857, #34d399)',
-        'linear-gradient(135deg, #b45309, #fbbf24)',
-        'linear-gradient(135deg, #7e22ce, #e879f9)',
-        'linear-gradient(135deg, #0f766e, #2dd4bf)'
+        'linear-gradient(135deg, #1b1b22, #111116)',
+        'linear-gradient(135deg, #1d1a20, #111116)',
+        'linear-gradient(135deg, #171d1c, #111116)',
+        'linear-gradient(135deg, #1e1c18, #111116)',
+        'linear-gradient(135deg, #1b1822, #111116)',
+        'linear-gradient(135deg, #171b20, #111116)'
     ];
+
+    var SP_ICO = {
+        note: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>',
+        heart: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>',
+        headphones: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>',
+        shuffle: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>',
+        smart: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"></path></svg>',
+        moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>',
+        refresh: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>',
+        search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
+        plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
+        play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>',
+        pause: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>',
+        playLg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>',
+        pauseLg: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>',
+        repeat: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>',
+        repeatOne: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path><text x="12" y="15" text-anchor="middle" font-size="8" font-weight="800" fill="currentColor" stroke="none">1</text></svg>'
+    };
 
     function esc(s) {
         return String(s == null ? '' : s)
@@ -244,8 +262,8 @@
                     '<h2>Tu biblioteca</h2>' +
                 '</div>' +
                 '<div class="sp-lib-head-actions">' +
-                    '<button type="button" class="sp-icon-btn" onclick="SpMusic.setTab(\'buscar\')" title="Buscar">🔍</button>' +
-                    '<button type="button" class="sp-icon-btn" onclick="SpMusic.toggleCrearSheet(true)" title="Crear lista o importar">＋</button>' +
+                    '<button type="button" class="sp-icon-btn" onclick="SpMusic.setTab(\'buscar\')" title="Buscar" aria-label="Buscar">' + SP_ICO.search + '</button>' +
+                    '<button type="button" class="sp-icon-btn" onclick="SpMusic.toggleCrearSheet(true)" title="Crear lista o importar" aria-label="Crear">' + SP_ICO.plus + '</button>' +
                 '</div>' +
             '</div>' +
             '<div class="sp-pills-row">' +
@@ -268,7 +286,7 @@
                 '<div class="sp-artist-detail-head">' +
                     '<button type="button" class="sp-pill" onclick="SpMusic.cerrarArtista()">← Artistas</button>' +
                     '<div class="sp-artist-detail-title">' + esc(SP_UI.selectedArtist) + ' <small>(' + tracks.length + ' pistas)</small></div>' +
-                    (tracks.length ? '<button type="button" class="sp-play-green-btn" onclick="window.MonarcaPlayer.reproducirPorId(\'' + esc(tracks[0].id) + '\')">▶</button>' : '') +
+                    (tracks.length ? '<button type="button" class="sp-play-green-btn" onclick="window.MonarcaPlayer.reproducirPorId(\'' + esc(tracks[0].id) + '\')" aria-label="Reproducir">' + SP_ICO.play + '</button>' : '') +
                 '</div>' +
                 '<div class="sp-track-rows">' +
                     tracks.map(function(c) {
@@ -276,9 +294,9 @@
                         var art = getArtworkForSong(st, c.id);
                         var active = st && st.cancionActual && st.cancionActual.id === c.id;
                         return '<div class="sp-track-row' + (active ? ' is-playing' : '') + '" onclick="window.MonarcaPlayer.reproducirPorId(\'' + esc(c.id) + '\')">' +
-                            '<div class="sp-track-thumb">' + (art ? '<img src="' + esc(art) + '" alt="">' : '🎵') + '</div>' +
+                            '<div class="sp-track-thumb">' + (art ? '<img src="' + esc(art) + '" alt="">' : SP_ICO.note) + '</div>' +
                             '<div class="sp-track-info"><strong>' + esc(m.titulo) + '</strong><small>' + esc(m.artista) + '</small></div>' +
-                            '<button type="button" class="sp-row-plus" onclick="event.stopPropagation(); window.MonarcaPlayer.abrirModalAgregarPlaylist(\'' + esc(c.id) + '\')" title="Añadir a playlist">⊕</button>' +
+                            '<button type="button" class="sp-row-plus" onclick="event.stopPropagation(); window.MonarcaPlayer.abrirModalAgregarPlaylist(\'' + esc(c.id) + '\')" title="Añadir a playlist">' + SP_ICO.plus + '</button>' +
                         '</div>';
                     }).join('') +
                 '</div>';
@@ -325,7 +343,7 @@
                 title: pl.nombre || 'Playlist',
                 art: getArtworkForPlaylist(st, pl),
                 bg: PLAYLIST_GRADIENTS[idx % PLAYLIST_GRADIENTS.length],
-                ico: '🎵',
+                ico: SP_ICO.note,
                 playing: isCurPl,
                 onclick: "SpMusic.abrirPlaylistDesdeInicio('" + esc(pl.id) + "')"
             });
@@ -334,8 +352,8 @@
         quickCards.push({
             title: 'Top Más Escuchadas',
             art: '',
-            bg: 'linear-gradient(135deg, #4f46e5, #a855f7)',
-            ico: '♥',
+            bg: 'linear-gradient(135deg, #1e1e26, #111116)',
+            ico: SP_ICO.heart,
             playing: false,
             onclick: "SpMusic.setTab('biblioteca'); SpMusic.setLibFilter('top');"
         });
@@ -345,8 +363,8 @@
             quickCards.push({
                 title: 'Todas mis pistas',
                 art: '',
-                bg: 'linear-gradient(135deg, #059669, #10b981)',
-                ico: '🎧',
+                bg: 'linear-gradient(135deg, #1b1e1d, #111116)',
+                ico: SP_ICO.headphones,
                 playing: false,
                 onclick: "SpMusic.setTab('biblioteca'); SpMusic.setLibFilter('pistas');"
             });
@@ -367,15 +385,15 @@
             }).join('') +
         '</div>';
 
-        // Controles rápidos de biblioteca y reproducción (reemplazando la barra inferior duplicada)
+        // Controles rápidos de biblioteca y reproducción (Onyx OLED)
         var shufOn = !!(st && st.shuffle);
         var smartOn = !!(st && st.modoInteligente);
         html +=
             '<div class="sp-quick-tools-bar">' +
-                '<button type="button" class="sp-tool-chip' + (shufOn ? ' is-on' : '') + '" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleShuffle(); SpMusic.refresh();">🔀 Aleatorio</button>' +
-                '<button type="button" class="sp-tool-chip' + (smartOn ? ' is-on' : '') + '" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleModoInteligente(); SpMusic.refresh();">✨ Inteligente</button>' +
-                '<button type="button" class="sp-tool-chip" onclick="SpMusic.abrirNowPlaying(true); setTimeout(function(){ SpMusic.toggleSleepSheet(); }, 80);">🌙 Dormir</button>' +
-                '<button type="button" class="sp-tool-chip" onclick="window.MonarcaPlayer && window.MonarcaPlayer.solicitarPermisoYScanNativo && window.MonarcaPlayer.solicitarPermisoYScanNativo();">🔄 Escanear</button>' +
+                '<button type="button" class="sp-tool-chip' + (shufOn ? ' is-on' : '') + '" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleShuffle(); SpMusic.refresh();">' + SP_ICO.shuffle + '<span>Aleatorio</span></button>' +
+                '<button type="button" class="sp-tool-chip' + (smartOn ? ' is-on' : '') + '" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleModoInteligente(); SpMusic.refresh();">' + SP_ICO.smart + '<span>Inteligente</span></button>' +
+                '<button type="button" class="sp-tool-chip" onclick="SpMusic.abrirNowPlaying(true); setTimeout(function(){ SpMusic.toggleSleepSheet(); }, 80);">' + SP_ICO.moon + '<span>Dormir</span></button>' +
+                '<button type="button" class="sp-tool-chip" onclick="window.MonarcaPlayer && window.MonarcaPlayer.solicitarPermisoYScanNativo && window.MonarcaPlayer.solicitarPermisoYScanNativo();">' + SP_ICO.refresh + '<span>Escanear</span></button>' +
             '</div>';
 
         // Carrusel "Estaciones recomendadas" por Artista
@@ -459,7 +477,7 @@
         var pBtn = document.getElementById('sp-mini-play-btn');
         if (tEl) tEl.textContent = meta.titulo;
         if (aEl) aEl.textContent = meta.artista;
-        if (pBtn) pBtn.textContent = playing ? '⏸' : '▶';
+        if (pBtn) pBtn.innerHTML = playing ? SP_ICO.pause : SP_ICO.play;
 
         // Progreso real desde el slider existente
         var slider = document.getElementById('player-seek-slider');
@@ -526,7 +544,7 @@
         if (aEl) aEl.textContent = meta.artista;
 
         var playBtn = document.getElementById('sp-np-play-btn');
-        if (playBtn) playBtn.textContent = playing ? '⏸' : '▶';
+        if (playBtn) playBtn.innerHTML = playing ? SP_ICO.pauseLg : SP_ICO.playLg;
 
         var shufBtn = document.getElementById('sp-np-shuffle-btn');
         if (shufBtn) shufBtn.classList.toggle('is-green-active', !!(st && st.shuffle));
@@ -535,7 +553,7 @@
         if (repBtn) {
             var rep = (st && st.repeat) || 'off';
             repBtn.classList.toggle('is-green-active', rep !== 'off');
-            repBtn.textContent = rep === 'one' ? '🔂' : '🔁';
+            repBtn.innerHTML = rep === 'one' ? SP_ICO.repeatOne : SP_ICO.repeat;
         }
 
         var smartBtn = document.getElementById('sp-np-smart-btn');
@@ -574,8 +592,8 @@
                     '<div class="sp-np-card-body">' +
                         '<div class="sp-np-artist-row">' +
                             '<div>' +
-                                '<div class="sp-np-artist-name">' + esc(meta.artista) + ' <span style="color:#38bdf8;">✔</span></div>' +
-                                '<div class="sp-np-artist-sub">' + countTracks + (countTracks === 1 ? ' pista en tu biblioteca' : ' pistas en tu biblioteca') + ' · 🎧 ' + playsCur + ' rep.</div>' +
+                                '<div class="sp-np-artist-name">' + esc(meta.artista) + '</div>' +
+                                '<div class="sp-np-artist-sub">' + countTracks + (countTracks === 1 ? ' pista en tu biblioteca' : ' pistas en tu biblioteca') + ' · ' + playsCur + ' rep.</div>' +
                             '</div>' +
                             '<button type="button" class="sp-outline-pill" onclick="SpMusic.abrirNowPlaying(false); SpMusic.reproducirEstacionArtista(\'' + esc(meta.artista).replace(/'/g, '&#39;') + '\')">Ver pistas</button>' +
                         '</div>' +

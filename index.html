@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.72">
+    <link rel="stylesheet" href="style.css?v=12.73">
 </head>
 <body>
 
@@ -5232,22 +5232,28 @@
         </div>
     </div>
 
-    <!-- VISTA: REPRODUCTOR DE MÚSICA MP3 OFFLINE -->
+    <!-- VISTA: REPRODUCTOR DE MÚSICA MP3 OFFLINE (ONYX OLED v12.73) -->
     <div id="vista-reproductor" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
+        <div class="ad-compact-header onyx-view-header" style="margin-bottom: 12px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">Música</h2>
+            </div>
+            <button type="button" id="sp-nav-crear" class="onyx-ep-primary-btn" onclick="SpMusic.toggleCrearSheet(true)" title="Crear lista o importar música">+ Crear</button>
+        </div>
 
         <!-- INPUT NATIVO OCULTO PARA CARGAR ARCHIVOS MP3 -->
         <input type="file" id="input-file-mp3-monarca" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac" multiple style="display: none;">
         <input type="file" id="input-folder-mp3-monarca" webkitdirectory directory multiple style="display: none;">
 
-        <!-- BARRA SUPERIOR DE NAVEGACIÓN MÚSICA (SIN DOBLE BARRA INFERIOR · v12.49) -->
+        <!-- BARRA SUPERIOR DE NAVEGACIÓN MÚSICA (ONYX OLED 3-TABS · v12.73) -->
         <div class="sp-top-nav-pills" role="tablist" aria-label="Secciones de Música">
-            <button type="button" id="sp-nav-inicio" class="sp-pill is-green" onclick="SpMusic.setTab('inicio')">🏠 Inicio</button>
-            <button type="button" id="sp-nav-biblioteca" class="sp-pill" onclick="SpMusic.setTab('biblioteca')">📚 Biblioteca</button>
-            <button type="button" id="sp-nav-buscar" class="sp-pill" onclick="SpMusic.setTab('buscar')">🔍 Buscar</button>
-            <button type="button" id="sp-nav-crear" class="sp-pill sp-pill-create" onclick="SpMusic.toggleCrearSheet(true)" title="Crear lista o importar música">＋ Crear</button>
+            <button type="button" id="sp-nav-inicio" class="sp-pill is-active is-green" onclick="SpMusic.setTab('inicio')">Inicio</button>
+            <button type="button" id="sp-nav-biblioteca" class="sp-pill" onclick="SpMusic.setTab('biblioteca')">Biblioteca</button>
+            <button type="button" id="sp-nav-buscar" class="sp-pill" onclick="SpMusic.setTab('buscar')">Buscar</button>
         </div>
 
         <!-- VISTA INICIO SPOTIFY PRO (v12.49) -->
@@ -5369,7 +5375,7 @@
             <!-- TEMPORIZADOR DE SUEÑO / APAGADO AUTOMÁTICO -->
             <div id="player-sleep-timer-wrap" class="player-sleep-bar" aria-label="Temporizador de apagado automático">
                 <div class="player-sleep-head">
-                    <span class="player-sleep-title">🌙 Apagado automático (Dormir)</span>
+                    <span class="player-sleep-title">Apagado automático (Dormir)</span>
                     <div style="display: flex; align-items: center; gap: 6px;">
                         <span id="player-sleep-status" class="player-sleep-status">Inactivo</span>
                         <button type="button" id="player-sleep-btn-cancel" class="player-sleep-cancel" style="display: none;" onclick="window.MonarcaPlayer.cancelarSleepTimer()" title="Cancelar temporizador">✕</button>
@@ -5472,19 +5478,23 @@
             <div id="reproductor-lista-canciones"></div>
         </div>
 
-        <!-- MINI-PLAYER FLOTANTE ESTILO SPOTIFY (SIN BARRA DUPLICADA DEBAJO) -->
+        <!-- MINI-PLAYER FLOTANTE ONYX OLED -->
         <div id="sp-mini-player" class="sp-mini-player" onclick="SpMusic.abrirNowPlaying(true)">
             <div class="sp-mini-art">
                 <img id="sp-mini-art-img" src="" alt="" style="display: none;">
-                <span id="sp-mini-art-ph">🎵</span>
+                <span id="sp-mini-art-ph" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span>
             </div>
             <div class="sp-mini-meta">
                 <div id="sp-mini-title" class="sp-mini-title">Sin canción activa</div>
                 <div id="sp-mini-artist" class="sp-mini-artist">Elige una pista de tu biblioteca</div>
             </div>
             <div class="sp-mini-actions" onclick="event.stopPropagation();">
-                <button type="button" class="sp-mini-btn" onclick="window.MonarcaPlayer && window.MonarcaPlayer.agregarActualAPlaylist()" title="Añadir a Playlist">⊕</button>
-                <button type="button" id="sp-mini-play-btn" class="sp-mini-btn is-play" onclick="window.MonarcaPlayer && window.MonarcaPlayer.togglePlayPausa()" title="Reproducir / Pausar">▶</button>
+                <button type="button" class="sp-mini-btn" onclick="window.MonarcaPlayer && window.MonarcaPlayer.agregarActualAPlaylist()" title="Añadir a Playlist" aria-label="Añadir a Playlist">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                </button>
+                <button type="button" id="sp-mini-play-btn" class="sp-mini-btn is-play" onclick="window.MonarcaPlayer && window.MonarcaPlayer.togglePlayPausa()" title="Reproducir / Pausar" aria-label="Reproducir o pausar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                </button>
             </div>
             <div class="sp-mini-progress-track">
                 <div id="sp-mini-progress-fill" class="sp-mini-progress-fill"></div>
@@ -5496,39 +5506,43 @@
         <div id="sp-create-sheet" class="sp-create-sheet" style="display: none;">
             <div class="sp-sheet-handle"></div>
             <button type="button" class="sp-create-row" onclick="SpMusic.toggleCrearSheet(false); window.MonarcaPlayer && window.MonarcaPlayer.abrirModalCrearPlaylist();">
-                <span class="sp-create-ico">🎵</span>
+                <span class="sp-create-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></span>
                 <div><strong>Nueva Playlist</strong><small>Crea una lista personalizada con tus canciones</small></div>
             </button>
             <button type="button" class="sp-create-row" onclick="SpMusic.toggleCrearSheet(false); document.getElementById('input-file-mp3-monarca').click();">
-                <span class="sp-create-ico">📂</span>
+                <span class="sp-create-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></span>
                 <div><strong>Importar archivos MP3</strong><small>Añade pistas desde tu dispositivo</small></div>
             </button>
             <button type="button" class="sp-create-row" onclick="SpMusic.toggleCrearSheet(false); document.getElementById('input-folder-mp3-monarca').click();">
-                <span class="sp-create-ico">🗂️</span>
+                <span class="sp-create-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg></span>
                 <div><strong>Importar carpeta completa</strong><small>Carga toda una carpeta de música offline</small></div>
             </button>
             <button type="button" class="sp-create-row" onclick="SpMusic.toggleCrearSheet(false); window.MonarcaPlayer && window.MonarcaPlayer.solicitarPermisoYScanNativo && window.MonarcaPlayer.solicitarPermisoYScanNativo();">
-                <span class="sp-create-ico">🔄</span>
+                <span class="sp-create-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></span>
                 <div><strong>Escanear biblioteca SnapTube / Android</strong><small>Detecta nuevas canciones descargadas</small></div>
             </button>
         </div>
 
-        <!-- PANTALLA COMPLETA "NOW PLAYING" ESTILO SPOTIFY -->
+        <!-- PANTALLA COMPLETA "NOW PLAYING" ONYX OLED -->
         <div id="sp-now-playing-overlay" class="sp-np-overlay" style="display: none;">
             <div id="sp-np-bg-blur" class="sp-np-bg-blur" aria-hidden="true"></div>
             <div class="sp-np-scroll">
                 <header class="sp-np-header">
-                    <button type="button" class="sp-np-head-btn" onclick="SpMusic.abrirNowPlaying(false)" title="Minimizar">⌄</button>
+                    <button type="button" class="sp-np-head-btn" onclick="SpMusic.abrirNowPlaying(false)" title="Minimizar" aria-label="Minimizar">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
                     <div class="sp-np-head-center">
                         <span class="sp-np-head-kicker">Reproduciendo desde</span>
                         <strong id="sp-np-context-name">Tu biblioteca</strong>
                     </div>
-                    <button type="button" class="sp-np-head-btn" onclick="SpMusic.toggleSleepSheet()" title="Temporizador de sueño">⏱</button>
+                    <button type="button" class="sp-np-head-btn" onclick="SpMusic.toggleSleepSheet()" title="Temporizador de sueño" aria-label="Temporizador de sueño">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    </button>
                 </header>
 
                 <div class="sp-np-art-stage">
                     <img id="sp-np-art-img" src="" alt="Portada" style="display: none;">
-                    <div id="sp-np-art-ph" class="sp-np-art-ph">🎵</div>
+                    <div id="sp-np-art-ph" class="sp-np-art-ph" aria-hidden="true"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg></div>
                 </div>
 
                 <div class="sp-np-track-row">
@@ -5536,10 +5550,12 @@
                         <h2 id="sp-np-title">Ninguna canción</h2>
                         <div id="sp-np-artist">Tu biblioteca</div>
                     </div>
-                    <button type="button" class="sp-np-plus-btn" onclick="window.MonarcaPlayer && window.MonarcaPlayer.agregarActualAPlaylist()" title="Añadir a Playlist">⊕</button>
+                    <button type="button" class="sp-np-plus-btn" onclick="window.MonarcaPlayer && window.MonarcaPlayer.agregarActualAPlaylist()" title="Añadir a Playlist" aria-label="Añadir a Playlist">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                    </button>
                 </div>
 
-                <!-- Scrubber blanco estilo Spotify -->
+                <!-- Scrubber blanco -->
                 <div class="sp-np-seek-wrap">
                     <input type="range" id="sp-np-seek-range" class="sp-np-seek-range" min="0" max="100" step="0.5" value="0" oninput="SpMusic.seek(this.value)">
                     <div class="sp-np-times">
@@ -5548,27 +5564,37 @@
                     </div>
                 </div>
 
-                <!-- 5 Controles principales estilo Spotify -->
+                <!-- 5 Controles principales monocromos -->
                 <div class="sp-np-controls">
-                    <button type="button" id="sp-np-shuffle-btn" class="sp-np-ctrl-sm" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleShuffle()" title="Aleatorio">🔀</button>
-                    <button type="button" class="sp-np-ctrl-md" onclick="window.MonarcaPlayer && window.MonarcaPlayer.anteriorCancion()" title="Anterior">⏮</button>
-                    <button type="button" id="sp-np-play-btn" class="sp-np-play-circle" onclick="window.MonarcaPlayer && window.MonarcaPlayer.togglePlayPausa()" title="Reproducir / Pausar">▶</button>
-                    <button type="button" class="sp-np-ctrl-md" onclick="window.MonarcaPlayer && window.MonarcaPlayer.siguienteCancion()" title="Siguiente">⏭</button>
-                    <button type="button" id="sp-np-repeat-btn" class="sp-np-ctrl-sm" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleRepeat()" title="Repetir">🔁</button>
+                    <button type="button" id="sp-np-shuffle-btn" class="sp-np-ctrl-sm" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleShuffle()" title="Aleatorio" aria-label="Aleatorio">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+                    </button>
+                    <button type="button" class="sp-np-ctrl-md" onclick="window.MonarcaPlayer && window.MonarcaPlayer.anteriorCancion()" title="Anterior" aria-label="Anterior">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.5"></line></svg>
+                    </button>
+                    <button type="button" id="sp-np-play-btn" class="sp-np-play-circle" onclick="window.MonarcaPlayer && window.MonarcaPlayer.togglePlayPausa()" title="Reproducir / Pausar" aria-label="Reproducir o pausar">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                    </button>
+                    <button type="button" class="sp-np-ctrl-md" onclick="window.MonarcaPlayer && window.MonarcaPlayer.siguienteCancion()" title="Siguiente" aria-label="Siguiente">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5"></line></svg>
+                    </button>
+                    <button type="button" id="sp-np-repeat-btn" class="sp-np-ctrl-sm" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleRepeat()" title="Repetir" aria-label="Repetir">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                    </button>
                 </div>
 
                 <!-- Utilidades: Modo Inteligente, Temporizador, Biblioteca -->
                 <div class="sp-np-utils-row">
-                    <button type="button" id="sp-np-smart-btn" class="sp-np-util-chip" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleModoInteligente()">✨ Inteligente</button>
-                    <button type="button" class="sp-np-util-chip" onclick="SpMusic.toggleSleepSheet()">🌙 Dormir</button>
-                    <button type="button" class="sp-np-util-chip" onclick="SpMusic.abrirNowPlaying(false); SpMusic.setTab('biblioteca');">≡ Biblioteca</button>
+                    <button type="button" id="sp-np-smart-btn" class="sp-np-util-chip" onclick="window.MonarcaPlayer && window.MonarcaPlayer.toggleModoInteligente()">Inteligente</button>
+                    <button type="button" class="sp-np-util-chip" onclick="SpMusic.toggleSleepSheet()">Dormir</button>
+                    <button type="button" class="sp-np-util-chip" onclick="SpMusic.abrirNowPlaying(false); SpMusic.setTab('biblioteca');">Biblioteca</button>
                 </div>
 
                 <!-- Control de volumen integrado en Now Playing -->
                 <div class="sp-np-vol-row">
-                    <span>🔈</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon></svg>
                     <input type="range" id="sp-np-vol-range" class="sp-np-seek-range" min="0" max="1" step="0.05" value="1" oninput="window.MonarcaPlayer && window.MonarcaPlayer.cambiarVolumen(this.value)">
-                    <span>🔊</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
                 </div>
 
                 <!-- Selector rápido de temporizador de sueño -->
@@ -9801,38 +9827,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.72"></script>
-    <script src="js/permisos.js?v=12.72"></script>
-    <script src="js/perfil.js?v=12.72"></script>
-    <script src="js/puente-archivos.js?v=12.72"></script>
-    <script src="js/progresion.js?v=12.72"></script>
-    <script src="js/estado-personal.js?v=12.72"></script>
-    <script src="js/finanzas.js?v=12.72"></script>
-    <script src="js/ideas.js?v=12.72"></script>
-    <script src="js/estudio.js?v=12.72"></script>
-    <script src="js/conocimiento-pro.js?v=12.72"></script>
-    <script src="js/mqtt-autopc.js?v=12.72"></script>
-    <script src="js/dinamicas.js?v=12.72"></script>
-    <script src="js/helados.js?v=12.72"></script>
-    <script src="js/trading.js?v=12.72"></script>
-    <script src="js/calendario.js?v=12.72"></script>
-    <script src="js/inventario.js?v=12.72"></script>
-    <script src="js/reproductor.js?v=12.72"></script>
-    <script src="js/reproductor-pro.js?v=12.72"></script>
-    <script src="js/ia-monarca-tools.js?v=12.72"></script>
-    <script src="js/ia.js?v=12.72"></script>
-    <script src="js/consejeros.js?v=12.72"></script>
-    <script src="js/planes.js?v=12.72"></script>
-    <script src="js/jarvis-voz.js?v=12.72"></script>
+    <script src="js/core.js?v=12.73"></script>
+    <script src="js/permisos.js?v=12.73"></script>
+    <script src="js/perfil.js?v=12.73"></script>
+    <script src="js/puente-archivos.js?v=12.73"></script>
+    <script src="js/progresion.js?v=12.73"></script>
+    <script src="js/estado-personal.js?v=12.73"></script>
+    <script src="js/finanzas.js?v=12.73"></script>
+    <script src="js/ideas.js?v=12.73"></script>
+    <script src="js/estudio.js?v=12.73"></script>
+    <script src="js/conocimiento-pro.js?v=12.73"></script>
+    <script src="js/mqtt-autopc.js?v=12.73"></script>
+    <script src="js/dinamicas.js?v=12.73"></script>
+    <script src="js/helados.js?v=12.73"></script>
+    <script src="js/trading.js?v=12.73"></script>
+    <script src="js/calendario.js?v=12.73"></script>
+    <script src="js/inventario.js?v=12.73"></script>
+    <script src="js/reproductor.js?v=12.73"></script>
+    <script src="js/reproductor-pro.js?v=12.73"></script>
+    <script src="js/ia-monarca-tools.js?v=12.73"></script>
+    <script src="js/ia.js?v=12.73"></script>
+    <script src="js/consejeros.js?v=12.73"></script>
+    <script src="js/planes.js?v=12.73"></script>
+    <script src="js/jarvis-voz.js?v=12.73"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.72"></script>
+    <script type="module" src="js/firebase-config.js?v=12.73"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.72')
+                navigator.serviceWorker.register('sw.js?v=12.73')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
