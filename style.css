@@ -45619,3 +45619,146 @@ body {
     align-items: center;
     justify-content: center;
 }
+
+/* ==========================================================================
+   v12.69: NOTIFICACIONES FLOTANTES ONYX OLED EXECUTIVE
+   Sin borde amarillo chillón, sin azul marino, sin emojis · Glass obsidiana
+   ========================================================================== */
+#cal-floating-reminder-toast.onyx-notif-toast {
+    background: linear-gradient(155deg, rgba(20, 20, 24, 0.96) 0%, rgba(10, 10, 13, 0.98) 100%) !important;
+    backdrop-filter: blur(22px) !important;
+    -webkit-backdrop-filter: blur(22px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.13) !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.13) !important;
+    border-radius: 22px !important;
+    padding: 14px 16px !important;
+    box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    gap: 10px !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-header {
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-title-pill {
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    flex-wrap: wrap !important;
+    color: #a1a1aa !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-bell {
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 9999px !important;
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 12px !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-eyebrow {
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.08em !important;
+    color: #e4e4e7 !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-time-chip {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+    padding: 2px 9px !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    font-variant-numeric: tabular-nums !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-queue-chip {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #f4f4f5 !important;
+    border-radius: 9999px !important;
+    padding: 2px 8px !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-close-btn {
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 9999px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #a1a1aa !important;
+    font-size: 12px !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-close-btn:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-titulo {
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.015em !important;
+    line-height: 1.32 !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-persona,
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-desc {
+    color: #a1a1aa !important;
+    font-size: 12px !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+    padding-top: 10px !important;
+    margin-top: 2px !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-pending-hint {
+    color: #71717a !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-btn {
+    border-radius: 9999px !important;
+    padding: 7px 14px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    transition: all 0.16s var(--onyx-ease) !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-btn-view {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #e4e4e7 !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-btn-view:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-btn-done {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.16) !important;
+}
+
+#cal-floating-reminder-toast.onyx-notif-toast .cal-toast-btn-done:hover {
+    opacity: 0.92 !important;
+}

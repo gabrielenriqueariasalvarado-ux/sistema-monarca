@@ -5637,22 +5637,65 @@ function verificarDisparadoresCalendario() {
     }
 }
 
+function reproducirChimeNotificacionEjecutivo() {
+    try {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return false;
+        if (!window._MONARCA_NOTIF_AUDIO_CTX) {
+            window._MONARCA_NOTIF_AUDIO_CTX = new AudioCtx();
+        }
+        var ctx = window._MONARCA_NOTIF_AUDIO_CTX;
+        if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            ctx.resume().catch(function() {});
+        }
+        var now = ctx.currentTime;
+
+        // Dos notas cristalinas suaves (E5 -> B5) con envolvente exponencial limpia sin clicks
+        var notas = [
+            { freq: 659.25, inicio: 0.00, dur: 0.22, gain: 0.095 },
+            { freq: 987.77, inicio: 0.11, dur: 0.30, gain: 0.085 }
+        ];
+        notas.forEach(function(n) {
+            var osc = ctx.createOscillator();
+            var amp = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(n.freq, now + n.inicio);
+
+            amp.gain.setValueAtTime(0.0001, now + n.inicio);
+            amp.gain.linearRampToValueAtTime(n.gain, now + n.inicio + 0.018);
+            amp.gain.exponentialRampToValueAtTime(0.0001, now + n.inicio + n.dur);
+
+            osc.connect(amp);
+            amp.connect(ctx.destination);
+            osc.start(now + n.inicio);
+            osc.stop(now + n.inicio + n.dur + 0.02);
+        });
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 function reproducirSonidoCalendario(tipo) {
     try {
-        if (window._MONARCA_AUDIO_MUTED_UNTIL && Date.now() < window._MONARCA_AUDIO_MUTED_UNTIL) return;
+        var ahora = Date.now();
+        if (window._MONARCA_AUDIO_MUTED_UNTIL && ahora < window._MONARCA_AUDIO_MUTED_UNTIL) return;
+        // Cooldown estricto de 3.5s: evita que múltiples notificaciones encimen sonidos uno sobre otro
+        if (window._MONARCA_LAST_NOTIF_SOUND_MS && (ahora - window._MONARCA_LAST_NOTIF_SOUND_MS) < 3500) {
+            return;
+        }
+        window._MONARCA_LAST_NOTIF_SOUND_MS = ahora;
+
         if (window._MONARCA_SOUND_CAL_TIMER) {
             clearTimeout(window._MONARCA_SOUND_CAL_TIMER);
             window._MONARCA_SOUND_CAL_TIMER = null;
         }
-        if (typeof reproducirGolpeAlarmaSintetizada === 'function') {
-            reproducirGolpeAlarmaSintetizada(tipo || 'tono_digital');
-            window._MONARCA_SOUND_CAL_TIMER = setTimeout(function() {
-                window._MONARCA_SOUND_CAL_TIMER = null;
-                if (window._MONARCA_AUDIO_MUTED_UNTIL && Date.now() < window._MONARCA_AUDIO_MUTED_UNTIL) return;
-                try { reproducirGolpeAlarmaSintetizada(tipo || 'tono_digital'); } catch(e) {}
-            }, 420);
+        if (!reproducirChimeNotificacionEjecutivo()) {
+            if (typeof reproducirGolpeAlarmaSintetizada === 'function') {
+                reproducirGolpeAlarmaSintetizada(tipo || 'tono_zen');
+            }
         }
-    } catch(e) {}
+    } catch (e) {}
 }
 
 function mostrarSiguientePopupRecordatorio() {
@@ -5681,12 +5724,12 @@ function mostrarSiguientePopupRecordatorio() {
         var descEl = document.getElementById('cal-alerta-desc');
         var colaEl = document.getElementById('cal-alerta-cola-badge');
 
-        if (horaEl) horaEl.textContent = '🕒 ' + (rec.hora || '--:--') + ' · ' + formatearFechaLegibleCorta(rec.fecha);
+        if (horaEl) horaEl.textContent = (rec.hora || '--:--') + ' · ' + formatearFechaLegibleCorta(rec.fecha);
         if (titEl) titEl.textContent = rec.titulo || 'Recordatorio';
         var per = resolverPersonaPorId(rec.personaId, rec.personaNombre);
         if (perEl) {
             if (per) {
-                perEl.textContent = '👤 Persona vinculada: ' + per.nombre;
+                perEl.textContent = 'Persona: ' + per.nombre;
                 perEl.style.display = 'block';
             } else {
                 perEl.style.display = 'none';
@@ -5736,7 +5779,7 @@ function descartarBannerRecordatorioActual() {
     cerrarPopupRecordatorioActual(true);
     if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
     if (typeof mostrarToastMonarca === 'function') {
-        mostrarToastMonarca('Aviso minimizado · Pendiente en 🔔 Notificaciones', '🔔');
+        mostrarToastMonarca('Aviso minimizado · Pendiente en Notificaciones', '✓');
     }
 }
 

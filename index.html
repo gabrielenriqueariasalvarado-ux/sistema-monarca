@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.68">
+    <link rel="stylesheet" href="style.css?v=12.69">
 </head>
 <body>
 
@@ -6553,12 +6553,14 @@
         </div>
     </div>
 
-    <!-- NOTIFICACIÓN FLOTANTE NO BLOQUEANTE: RECORDATORIO DE CALENDARIO -->
-    <div id="cal-floating-reminder-toast" class="cal-floating-reminder-toast" style="display: none;" role="alert" aria-live="polite">
+    <!-- NOTIFICACIÓN FLOTANTE NO BLOQUEANTE: RECORDATORIO DE CALENDARIO (ONYX OLED v12.69) -->
+    <div id="cal-floating-reminder-toast" class="cal-floating-reminder-toast onyx-notif-toast" style="display: none;" role="alert" aria-live="polite">
         <div class="cal-toast-header">
             <div class="cal-toast-title-pill">
-                <span class="cal-toast-bell">🔔</span>
-                <span>RECORDATORIO</span>
+                <span class="cal-toast-bell" aria-hidden="true">
+                    <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                </span>
+                <span class="cal-toast-eyebrow">RECORDATORIO</span>
                 <span id="cal-alerta-hora-badge" class="cal-toast-time-chip"></span>
                 <span id="cal-alerta-cola-badge" class="cal-toast-queue-chip" style="display: none;"></span>
             </div>
@@ -6570,10 +6572,10 @@
             <p id="cal-alerta-desc" class="cal-toast-desc"></p>
         </div>
         <div class="cal-toast-footer">
-            <span class="cal-toast-pending-hint">Pendiente en 🔔 Notificaciones hasta completar</span>
+            <span class="cal-toast-pending-hint">Pendiente en Notificaciones</span>
             <div class="cal-toast-actions">
-                <button type="button" class="cal-toast-btn cal-toast-btn-view" onclick="verRecordatorioDesdePopup()">📅 Ver</button>
-                <button type="button" class="cal-toast-btn cal-toast-btn-done" onclick="completarRecordatorioDesdePopup()">✓ Completado</button>
+                <button type="button" class="cal-toast-btn cal-toast-btn-view" onclick="verRecordatorioDesdePopup()">Ver</button>
+                <button type="button" class="cal-toast-btn cal-toast-btn-done" onclick="completarRecordatorioDesdePopup()">Completado</button>
             </div>
         </div>
     </div>
@@ -9802,38 +9804,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.68"></script>
-    <script src="js/permisos.js?v=12.68"></script>
-    <script src="js/perfil.js?v=12.68"></script>
-    <script src="js/puente-archivos.js?v=12.68"></script>
-    <script src="js/progresion.js?v=12.68"></script>
-    <script src="js/estado-personal.js?v=12.68"></script>
-    <script src="js/finanzas.js?v=12.68"></script>
-    <script src="js/ideas.js?v=12.68"></script>
-    <script src="js/estudio.js?v=12.68"></script>
-    <script src="js/conocimiento-pro.js?v=12.68"></script>
-    <script src="js/mqtt-autopc.js?v=12.68"></script>
-    <script src="js/dinamicas.js?v=12.68"></script>
-    <script src="js/helados.js?v=12.68"></script>
-    <script src="js/trading.js?v=12.68"></script>
-    <script src="js/calendario.js?v=12.68"></script>
-    <script src="js/inventario.js?v=12.68"></script>
-    <script src="js/reproductor.js?v=12.68"></script>
-    <script src="js/reproductor-pro.js?v=12.68"></script>
-    <script src="js/ia-monarca-tools.js?v=12.68"></script>
-    <script src="js/ia.js?v=12.68"></script>
-    <script src="js/consejeros.js?v=12.68"></script>
-    <script src="js/planes.js?v=12.68"></script>
-    <script src="js/jarvis-voz.js?v=12.68"></script>
+    <script src="js/core.js?v=12.69"></script>
+    <script src="js/permisos.js?v=12.69"></script>
+    <script src="js/perfil.js?v=12.69"></script>
+    <script src="js/puente-archivos.js?v=12.69"></script>
+    <script src="js/progresion.js?v=12.69"></script>
+    <script src="js/estado-personal.js?v=12.69"></script>
+    <script src="js/finanzas.js?v=12.69"></script>
+    <script src="js/ideas.js?v=12.69"></script>
+    <script src="js/estudio.js?v=12.69"></script>
+    <script src="js/conocimiento-pro.js?v=12.69"></script>
+    <script src="js/mqtt-autopc.js?v=12.69"></script>
+    <script src="js/dinamicas.js?v=12.69"></script>
+    <script src="js/helados.js?v=12.69"></script>
+    <script src="js/trading.js?v=12.69"></script>
+    <script src="js/calendario.js?v=12.69"></script>
+    <script src="js/inventario.js?v=12.69"></script>
+    <script src="js/reproductor.js?v=12.69"></script>
+    <script src="js/reproductor-pro.js?v=12.69"></script>
+    <script src="js/ia-monarca-tools.js?v=12.69"></script>
+    <script src="js/ia.js?v=12.69"></script>
+    <script src="js/consejeros.js?v=12.69"></script>
+    <script src="js/planes.js?v=12.69"></script>
+    <script src="js/jarvis-voz.js?v=12.69"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.68"></script>
+    <script type="module" src="js/firebase-config.js?v=12.69"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.68')
+                navigator.serviceWorker.register('sw.js?v=12.69')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
