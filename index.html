@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.65">
+    <link rel="stylesheet" href="style.css?v=12.66">
 </head>
 <body>
 
@@ -2134,7 +2134,9 @@
                     <details class="fin-mov-section-details is-entradas is-mobile-active" id="details-finanzas-entradas" open>
                         <summary class="fin-mov-section-summary is-entradas">
                             <span class="fin-mov-section-sum-left">
-                                <span class="fin-mov-section-icon is-entradas" aria-hidden="true">💵</span>
+                                <span class="fin-mov-section-icon is-entradas" aria-hidden="true">
+                                    <svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><polyline points="19 12 12 19 5 12"></polyline></svg>
+                                </span>
                                 <span class="fin-mov-section-text">
                                     <span class="fin-mov-section-title-txt">Entradas (Ingresos)</span>
                                     <span class="fin-mov-section-meta" id="summary-ingresos-meta">0 entradas</span>
@@ -2148,16 +2150,16 @@
                         <div class="fin-mov-section-body">
                             <div class="finanzas-tabs-nav fin-tabs-scroll-x">
                                 <button type="button" class="finanzas-tab-btn active" id="tab-ingresos-todos" onclick="cambiarTabIngresos('todos')">
-                                    <span>📋</span> Todas (<span id="badge-count-ingresos-todos">0</span>)
+                                    Todas (<span id="badge-count-ingresos-todos">0</span>)
                                 </button>
                                 <button type="button" class="finanzas-tab-btn" id="tab-ingresos-fijos" onclick="cambiarTabIngresos('fijos')">
-                                    <span>📅</span> Fijas (<span id="badge-count-fijos">0</span>)
+                                    Fijas (<span id="badge-count-fijos">0</span>)
                                 </button>
                                 <button type="button" class="finanzas-tab-btn" id="tab-ingresos-aleatorios" onclick="cambiarTabIngresos('aleatorios')">
-                                    <span>⚡</span> Aleatorias (<span id="badge-count-aleatorios">0</span>)
+                                    Aleatorias (<span id="badge-count-aleatorios">0</span>)
                                 </button>
                                 <button type="button" class="finanzas-tab-btn" id="tab-ingresos-almacen" onclick="cambiarTabIngresos('almacen')">
-                                    <span>📦</span> Almacén (<span id="badge-count-almacen">0</span>)
+                                    Almacén (<span id="badge-count-almacen">0</span>)
                                 </button>
                             </div>
 
@@ -2200,7 +2202,9 @@
                     <details class="fin-mov-section-details is-salidas" id="details-finanzas-salidas">
                         <summary class="fin-mov-section-summary is-salidas">
                             <span class="fin-mov-section-sum-left">
-                                <span class="fin-mov-section-icon is-salidas" aria-hidden="true">💳</span>
+                                <span class="fin-mov-section-icon is-salidas" aria-hidden="true">
+                                    <svg class="onyx-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg>
+                                </span>
                                 <span class="fin-mov-section-text">
                                     <span class="fin-mov-section-title-txt">Salidas (Gastos)</span>
                                     <span class="fin-mov-section-meta" id="summary-gastos-meta">0 salidas</span>
@@ -2214,16 +2218,16 @@
                         <div class="fin-mov-section-body">
                             <div class="finanzas-tabs-nav fin-tabs-scroll-x" style="margin-bottom: 12px;">
                                 <button type="button" class="finanzas-tab-btn active" id="tab-gastos-todos" onclick="cambiarFiltroGastosUI('todos')">
-                                    <span>🏷️</span> Categorías
+                                    Categorías
                                 </button>
                                 <button type="button" class="finanzas-tab-btn" id="tab-gastos-programados" onclick="cambiarFiltroGastosUI('programados')">
-                                    <span>📅</span> Prog. (<span id="badge-count-gastos-prog">0</span>)
+                                    Prog. (<span id="badge-count-gastos-prog">0</span>)
                                 </button>
                                 <button type="button" class="finanzas-tab-btn" id="tab-gastos-ocasionales" onclick="cambiarFiltroGastosUI('ocasionales')">
-                                    <span>⚡</span> Ocas. (<span id="badge-count-gastos-ocas">0</span>)
+                                    Ocas. (<span id="badge-count-gastos-ocas">0</span>)
                                 </button>
                                 <button type="button" class="finanzas-tab-btn" onclick="abrirModalCategoriasGastos()" title="Gestionar categorías">
-                                    <span>⚙</span>
+                                    Ajustes
                                 </button>
                             </div>
 
@@ -9798,38 +9802,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.65"></script>
-    <script src="js/permisos.js?v=12.65"></script>
-    <script src="js/perfil.js?v=12.65"></script>
-    <script src="js/puente-archivos.js?v=12.65"></script>
-    <script src="js/progresion.js?v=12.65"></script>
-    <script src="js/estado-personal.js?v=12.65"></script>
-    <script src="js/finanzas.js?v=12.65"></script>
-    <script src="js/ideas.js?v=12.65"></script>
-    <script src="js/estudio.js?v=12.65"></script>
-    <script src="js/conocimiento-pro.js?v=12.65"></script>
-    <script src="js/mqtt-autopc.js?v=12.65"></script>
-    <script src="js/dinamicas.js?v=12.65"></script>
-    <script src="js/helados.js?v=12.65"></script>
-    <script src="js/trading.js?v=12.65"></script>
-    <script src="js/calendario.js?v=12.65"></script>
-    <script src="js/inventario.js?v=12.65"></script>
-    <script src="js/reproductor.js?v=12.65"></script>
-    <script src="js/reproductor-pro.js?v=12.65"></script>
-    <script src="js/ia-monarca-tools.js?v=12.65"></script>
-    <script src="js/ia.js?v=12.65"></script>
-    <script src="js/consejeros.js?v=12.65"></script>
-    <script src="js/planes.js?v=12.65"></script>
-    <script src="js/jarvis-voz.js?v=12.65"></script>
+    <script src="js/core.js?v=12.66"></script>
+    <script src="js/permisos.js?v=12.66"></script>
+    <script src="js/perfil.js?v=12.66"></script>
+    <script src="js/puente-archivos.js?v=12.66"></script>
+    <script src="js/progresion.js?v=12.66"></script>
+    <script src="js/estado-personal.js?v=12.66"></script>
+    <script src="js/finanzas.js?v=12.66"></script>
+    <script src="js/ideas.js?v=12.66"></script>
+    <script src="js/estudio.js?v=12.66"></script>
+    <script src="js/conocimiento-pro.js?v=12.66"></script>
+    <script src="js/mqtt-autopc.js?v=12.66"></script>
+    <script src="js/dinamicas.js?v=12.66"></script>
+    <script src="js/helados.js?v=12.66"></script>
+    <script src="js/trading.js?v=12.66"></script>
+    <script src="js/calendario.js?v=12.66"></script>
+    <script src="js/inventario.js?v=12.66"></script>
+    <script src="js/reproductor.js?v=12.66"></script>
+    <script src="js/reproductor-pro.js?v=12.66"></script>
+    <script src="js/ia-monarca-tools.js?v=12.66"></script>
+    <script src="js/ia.js?v=12.66"></script>
+    <script src="js/consejeros.js?v=12.66"></script>
+    <script src="js/planes.js?v=12.66"></script>
+    <script src="js/jarvis-voz.js?v=12.66"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.65"></script>
+    <script type="module" src="js/firebase-config.js?v=12.66"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.65')
+                navigator.serviceWorker.register('sw.js?v=12.66')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

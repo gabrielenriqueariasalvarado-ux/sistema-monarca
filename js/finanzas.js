@@ -5942,36 +5942,33 @@ function renderizarDeudasYCronograma(f, vq, coincideFn) {
                 badgeTiempo = '<span class="cuota-badge-vencida">⚠️ Vencida hace ' + Math.abs(diffDias) + (Math.abs(diffDias) === 1 ? ' día' : ' días') + '</span>';
                 estiloBorde = 'border-color: rgba(239, 68, 68, 0.5); background: linear-gradient(135deg, rgba(239, 68, 68, 0.16) 0%, rgba(15, 23, 42, 0.95) 100%);';
             } else if (diffDias === 0) {
-                badgeTiempo = '<span class="cuota-badge-hoy">🔔 ¡Vence Hoy!</span>';
-                estiloBorde = 'border-color: rgba(245, 158, 11, 0.5); background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(15, 23, 42, 0.95) 100%);';
+                badgeTiempo = '<span class="cuota-badge-hoy">Vence Hoy</span>';
+                estiloBorde = '';
             } else if (diffDias === 1) {
-                badgeTiempo = '<span class="cuota-badge-pronto">⏳ Vence mañana</span>';
-                estiloBorde = 'border-color: rgba(245, 158, 11, 0.4); background: linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(15, 23, 42, 0.95) 100%);';
+                badgeTiempo = '<span class="cuota-badge-pronto">Vence mañana</span>';
+                estiloBorde = '';
             } else {
-                badgeTiempo = '<span class="cuota-badge-normal">📅 Vence en ' + diffDias + ' días (' + formatearFechaCorta(proximaCuota.fecha) + ')</span>';
-                estiloBorde = 'border-color: rgba(56, 189, 248, 0.4); background: linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(15, 23, 42, 0.95) 100%);';
+                badgeTiempo = '<span class="cuota-badge-normal">Vence en ' + diffDias + ' días (' + formatearFechaCorta(proximaCuota.fecha) + ')</span>';
+                estiloBorde = '';
             }
 
-            bannerEl.innerHTML = '<div class="banner-proxima-deuda-card" style="' + estiloBorde + '">' +
+            bannerEl.innerHTML = '<div class="banner-proxima-deuda-card onyx-bpd-card">' +
                 '<div class="bpd-header">' +
-                    '<div style="display: flex; align-items: center; gap: 8px;">' +
-                        '<span style="font-size: 18px;">🚨</span>' +
-                        '<span class="bpd-title">PRÓXIMA CUOTA A PAGAR</span>' +
-                    '</div>' +
+                    '<span class="bpd-title">PRÓXIMA CUOTA A PAGAR</span>' +
                     badgeTiempo +
                 '</div>' +
                 '<div class="bpd-body">' +
                     '<div class="bpd-info">' +
                         '<div class="bpd-nombre">' + escaparHTML(proximaCuota.deudaNombre) + '</div>' +
                         '<div class="bpd-sub">' +
-                            '<span>' + escaparHTML(proximaCuota.categoria) + '</span> · ' +
-                            '<strong style="color: #fbbf24;">Cuota ' + proximaCuota.cuotaNum + ' de ' + proximaCuota.totalCuotas + '</strong>' +
+                            '<span>' + escaparHTML(String(proximaCuota.categoria || '').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, '')) + '</span> · ' +
+                            '<strong style="color: #e4e4e7;">Cuota ' + proximaCuota.cuotaNum + ' de ' + proximaCuota.totalCuotas + '</strong>' +
                         '</div>' +
                     '</div>' +
                     '<div class="bpd-action">' +
                         '<div class="bpd-monto">$' + proximaCuota.monto.toFixed(2) + '</div>' +
                         '<button type="button" class="btn-pagar-cuota-urgente" onclick="pagarCuotaDeudaUI(\'' + proximaCuota.deudaId + '\', ' + proximaCuota.cuotaNum + ')">' +
-                            '💳 Pagar Cuota' +
+                            'Pagar Cuota' +
                         '</button>' +
                     '</div>' +
                 '</div>' +
@@ -7467,25 +7464,25 @@ function renderizarCalendarioFinanzas() {
     html += '<div class="fin-cal-detail-card" id="fin-cal-dia-detalle">' +
         '<div class="fin-cal-detail-hdr">' +
             '<div>' +
-                '<div style="font-size: 11px; color: #38bdf8; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">📆 DETALLE DEL DÍA SELECCIONADO</div>' +
-                '<h4 style="margin: 3px 0 0 0; font-size: 16px; font-weight: 800; color: #f8fafc;">' + escaparHTML(tituloDiaSel) + '</h4>' +
+                '<div class="onyx-cal-detail-eyebrow">DETALLE DEL DÍA SELECCIONADO</div>' +
+                '<h4 style="margin: 3px 0 0 0; font-size: 16px; font-weight: 800; color: #f4f4f5;">' + escaparHTML(tituloDiaSel) + '</h4>' +
             '</div>' +
             '<div style="display: flex; gap: 6px; flex-wrap: wrap;">' +
-                '<button type="button" class="btn-add-finanza" onclick="abrirModalIngreso(\'aleatoria\', \'' + selISO + '\')" style="padding: 6px 12px; font-size: 11.5px; border-color: #10b981; color: #34d399; background: rgba(16, 185, 129, 0.12);">+ Cobro este día</button>' +
-                '<button type="button" class="btn-add-finanza" onclick="abrirModalGasto(\'ocasional\', \'' + selISO + '\')" style="padding: 6px 12px; font-size: 11.5px; border-color: #ef4444; color: #f87171; background: rgba(239, 68, 68, 0.12);">+ Pago este día</button>' +
+                '<button type="button" class="btn-add-finanza onyx-cal-action-btn" onclick="abrirModalIngreso(\'aleatoria\', \'' + selISO + '\')">+ Cobro este día</button>' +
+                '<button type="button" class="btn-add-finanza onyx-cal-action-btn" onclick="abrirModalGasto(\'ocasional\', \'' + selISO + '\')">+ Pago este día</button>' +
             '</div>' +
         '</div>' +
         '<div class="fin-cal-day-metrics">' +
-            '<span class="fin-cal-day-chip" style="color: #34d399; border-color: rgba(16, 185, 129, 0.28);">💰 Cobros: <strong>+$' + totDiaC.toFixed(2) + '</strong> (' + (bucketSel ? bucketSel.cobros.length : 0) + ')</span>' +
-            '<span class="fin-cal-day-chip" style="color: #f87171; border-color: rgba(239, 68, 68, 0.28);">💳 Pagos: <strong>-$' + totDiaP.toFixed(2) + '</strong> (' + (bucketSel ? bucketSel.pagos.length : 0) + ')</span>' +
-            '<span class="fin-cal-day-chip" style="color: ' + (netoDia >= 0 ? '#38bdf8' : '#fbbf24') + ';">⚖️ Neto del día: <strong>' + (netoDia >= 0 ? '+$' : '-$') + Math.abs(netoDia).toFixed(2) + '</strong></span>' +
+            '<span class="fin-cal-day-chip">Cobros: <strong style="color:#34d399;">+$' + totDiaC.toFixed(2) + '</strong> (' + (bucketSel ? bucketSel.cobros.length : 0) + ')</span>' +
+            '<span class="fin-cal-day-chip">Pagos: <strong style="color:#f87171;">-$' + totDiaP.toFixed(2) + '</strong> (' + (bucketSel ? bucketSel.pagos.length : 0) + ')</span>' +
+            '<span class="fin-cal-day-chip">Neto del día: <strong style="color:' + (netoDia >= 0 ? '#34d399' : '#f4f4f5') + ';">' + (netoDia >= 0 ? '+$' : '-$') + Math.abs(netoDia).toFixed(2) + '</strong></span>' +
         '</div>';
 
     if (filtradoSel.cobros.length === 0 && filtradoSel.pagos.length === 0) {
         html += '<div class="finanzas-empty-hint" style="margin-bottom: 0;">Sin ' + (filtro === 'todos' ? 'cobros ni pagos' : (filtro === 'cobros' ? 'cobros' : (filtro === 'pagos' ? 'pagos' : 'movimientos pendientes'))) + ' pautados para este día.</div>';
     } else {
         if (filtradoSel.cobros.length > 0) {
-            html += '<div class="fin-cal-subhead" style="color: #34d399;"><span>💰 Cobros del Día (' + filtradoSel.cobros.length + ')</span></div>' +
+            html += '<div class="fin-cal-subhead" style="color: #a1a1aa;"><span>Cobros del Día (' + filtradoSel.cobros.length + ')</span></div>' +
                     '<div class="fin-cal-tx-list">';
             filtradoSel.cobros.forEach(function(item) {
                 var ingOrig = (fin && Array.isArray(fin.ingresos))
@@ -7497,21 +7494,20 @@ function renderizarCalendarioFinanzas() {
                 var esLaborProtCal = !!(ingOrig && esIngresoFijoDeLabor(ingOrig));
                 var estadoHtml = item.completado
                     ? (esLaborProtCal
-                        ? '<span class="badge-ingreso-cobrado" title="Cobro definitivo confirmado">✅ Cobrado · 🔒</span>'
-                        : '<span class="badge-ingreso-cobrado">✅ Cobrado</span><button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI(\'' + item.id + '\')" title="Revertir cobro">↩</button>')
-                    : '<button type="button" class="btn-cobrar-ingreso" onclick="cobrarIngresoUI(\'' + item.id + '\')">💰 Cobrar</button>';
+                        ? '<span class="badge-ingreso-cobrado" title="Cobro definitivo confirmado">Cobrado</span>'
+                        : '<span class="badge-ingreso-cobrado">Cobrado</span><button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCobroIngresoUI(\'' + item.id + '\')" title="Revertir cobro">↩</button>')
+                    : '<button type="button" class="btn-cobrar-ingreso" onclick="cobrarIngresoUI(\'' + item.id + '\')">Cobrar</button>';
                 var notaRec = item.esRecurrente
-                    ? (item.esExcepcion ? '📌 Reprogramado (habitual día ' + item.diaRegla + ')' : '🔄 Fijo mensual (día ' + item.diaRegla + ')')
-                    : (item.esCreditoAlmacen ? '📦 Sincroniza cuota en Almacén' : '📆 Fecha puntual');
+                    ? (item.esExcepcion ? 'Reprogramado (habitual día ' + item.diaRegla + ')' : 'Fijo mensual (día ' + item.diaRegla + ')')
+                    : (item.esCreditoAlmacen ? 'Sincroniza cuota en Almacén' : 'Fecha puntual');
 
-                html += '<div class="finanzas-tx-item" style="background: rgba(16, 185, 129, 0.04); border-color: rgba(16, 185, 129, 0.2);">' +
+                html += '<div class="finanzas-tx-item onyx-cal-tx-row">' +
                     '<div class="finanzas-tx-main">' +
-                        '<div class="finanzas-tx-icon" style="color: #34d399;">' + item.icono + '</div>' +
                         '<div class="finanzas-tx-details">' +
                             '<div class="finanzas-tx-title">' + escaparHTML(item.titulo) + '</div>' +
                             '<div class="finanzas-tx-meta" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
-                                '<span class="badge-cat" style="background: rgba(255,255,255,0.06); color:#cbd5e1;">' + escaparHTML(item.categoriaTxt) + '</span>' +
-                                '<span style="font-size:11px; color:#94a3b8;">' + notaRec + '</span>' +
+                                '<span class="badge-cat">' + escaparHTML(String(item.categoriaTxt || '').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, '')) + '</span>' +
+                                '<span style="font-size:11px; color:#71717a;">' + notaRec + '</span>' +
                             '</div>' +
                         '</div>' +
                     '</div>' +
@@ -7519,7 +7515,7 @@ function renderizarCalendarioFinanzas() {
                         '<div class="finanzas-tx-monto monto-positivo">+$' + item.monto.toFixed(2) + '</div>' +
                         estadoHtml +
                         btnCobroWaCal +
-                        '<button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza(\'ingreso\', \'' + item.id + '\', \'\', \'' + item.mesOrigenRegla + '\', \'' + item.fecha + '\', ' + (item.esRecurrente ? 'true' : 'false') + ')">📅 Mover Día</button>' +
+                        '<button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza(\'ingreso\', \'' + item.id + '\', \'\', \'' + item.mesOrigenRegla + '\', \'' + item.fecha + '\', ' + (item.esRecurrente ? 'true' : 'false') + ')">Mover Día</button>' +
                     '</div>' +
                 '</div>';
             });
@@ -7527,43 +7523,42 @@ function renderizarCalendarioFinanzas() {
         }
 
         if (filtradoSel.pagos.length > 0) {
-            html += '<div class="fin-cal-subhead" style="color: #f87171;"><span>💳 Pagos y Cuotas del Día (' + filtradoSel.pagos.length + ')</span></div>' +
+            html += '<div class="fin-cal-subhead" style="color: #a1a1aa;"><span>Pagos y Cuotas del Día (' + filtradoSel.pagos.length + ')</span></div>' +
                     '<div class="fin-cal-tx-list">';
             filtradoSel.pagos.forEach(function(item) {
                 var estadoPagoHtml = '';
                 if (item.origen === 'deuda_cuota') {
                     estadoPagoHtml = item.completado
-                        ? '<span class="badge-ingreso-cobrado">✅ Pagada</span><button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCuotaDeudaUI(\'' + item.id + '\')" title="Deshacer última cuota pagada">↩</button>'
-                        : '<button type="button" class="btn-pagar-deuda" onclick="pagarCuotaDeudaUI(\'' + item.id + '\', ' + item.cuotaNum + ')">💳 Pagar</button>';
+                        ? '<span class="badge-ingreso-cobrado">Pagada</span><button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerCuotaDeudaUI(\'' + item.id + '\')" title="Deshacer última cuota pagada">↩</button>'
+                        : '<button type="button" class="btn-pagar-deuda" onclick="pagarCuotaDeudaUI(\'' + item.id + '\', ' + item.cuotaNum + ')">Pagar</button>';
                 } else {
                     estadoPagoHtml = item.completado
-                        ? '<span class="badge-ingreso-cobrado">✅ Pagado</span><button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerPagoGastoUI(\'' + item.id + '\')" title="Desmarcar pago">↩</button>'
-                        : '<button type="button" class="btn-pagar-deuda" onclick="pagarGastoUI(\'' + item.id + '\')">💳 Pagar</button>';
+                        ? '<span class="badge-ingreso-cobrado">Pagado</span><button type="button" class="btn-cobrar-ingreso btn-deshacer-cobro" onclick="deshacerPagoGastoUI(\'' + item.id + '\')" title="Desmarcar pago">↩</button>'
+                        : '<button type="button" class="btn-pagar-deuda" onclick="pagarGastoUI(\'' + item.id + '\')">Pagar</button>';
                 }
 
                 var notaPago = item.origen === 'deuda_cuota'
-                    ? (item.esExcepcion ? '📌 Cuota movida manualmente' : '🛡️ Cronograma de deuda')
+                    ? (item.esExcepcion ? 'Cuota movida manualmente' : 'Cronograma de deuda')
                     : (item.esRecurrente
-                        ? (item.esExcepcion ? '📌 Reprogramado (habitual día ' + item.diaRegla + ')' : '🔄 Fijo mensual (día ' + item.diaRegla + ')')
-                        : '⚡ Pago puntual');
-                var vencidoTag = item.vencida ? '<span class="cuota-badge-vencida">⚠️ Vencido</span>' : '';
+                        ? (item.esExcepcion ? 'Reprogramado (habitual día ' + item.diaRegla + ')' : 'Fijo mensual (día ' + item.diaRegla + ')')
+                        : 'Pago puntual');
+                var vencidoTag = item.vencida ? '<span class="cuota-badge-vencida">Vencido</span>' : '';
 
-                html += '<div class="finanzas-tx-item" style="background: rgba(239, 68, 68, 0.04); border-color: rgba(239, 68, 68, 0.2);">' +
+                html += '<div class="finanzas-tx-item onyx-cal-tx-row">' +
                     '<div class="finanzas-tx-main">' +
-                        '<div class="finanzas-tx-icon" style="color: #f87171;">' + item.icono + '</div>' +
                         '<div class="finanzas-tx-details">' +
                             '<div class="finanzas-tx-title">' + escaparHTML(item.titulo) + '</div>' +
                             '<div class="finanzas-tx-meta" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">' +
-                                '<span class="badge-cat" style="background: rgba(255,255,255,0.06); color:#cbd5e1;">' + escaparHTML(item.categoriaTxt) + '</span>' +
+                                '<span class="badge-cat">' + escaparHTML(String(item.categoriaTxt || '').replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, '')) + '</span>' +
                                 vencidoTag +
-                                '<span style="font-size:11px; color:#94a3b8;">' + notaPago + '</span>' +
+                                '<span style="font-size:11px; color:#71717a;">' + notaPago + '</span>' +
                             '</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="finanzas-tx-right" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:flex-end;">' +
                         '<div class="finanzas-tx-monto monto-negativo">-$' + item.monto.toFixed(2) + '</div>' +
                         estadoPagoHtml +
-                        '<button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza(\'' + item.origen + '\', \'' + item.id + '\', \'' + (item.cuotaNum != null ? item.cuotaNum : '') + '\', \'' + item.mesOrigenRegla + '\', \'' + item.fecha + '\', ' + (item.esRecurrente ? 'true' : 'false') + ')">📅 Mover Día</button>' +
+                        '<button type="button" class="btn-mover-fecha-fin" onclick="abrirModalMoverFechaFinanza(\'' + item.origen + '\', \'' + item.id + '\', \'' + (item.cuotaNum != null ? item.cuotaNum : '') + '\', \'' + item.mesOrigenRegla + '\', \'' + item.fecha + '\', ' + (item.esRecurrente ? 'true' : 'false') + ')">Mover Día</button>' +
                     '</div>' +
                 '</div>';
             });
@@ -7573,11 +7568,11 @@ function renderizarCalendarioFinanzas() {
     html += '</div>';
 
     // 5. Orden Cronológico Completo del Mes (solo días con actividad filtrada)
-    html += '<div class="fin-cal-detail-card" style="border-color: rgba(255, 255, 255, 0.08);">' +
+    html += '<div class="fin-cal-detail-card">' +
         '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
             '<div>' +
-                '<div style="font-size: 11px; color: #94a3b8; font-weight: 800; text-transform: uppercase;">📋 ORDEN CRONOLÓGICO DEL MES</div>' +
-                '<div style="font-size: 12.5px; color: #cbd5e1; margin-top: 2px;">Toca cualquier día con actividad para inspeccionar o mover sus cobros/pagos</div>' +
+                '<div class="onyx-cal-detail-eyebrow">ORDEN CRONOLÓGICO DEL MES</div>' +
+                '<div style="font-size: 12px; color: #71717a; margin-top: 2px;">Toca cualquier día con actividad para inspeccionar o mover sus cobros/pagos</div>' +
             '</div>' +
         '</div>' +
         '<div class="fin-cal-chrono-list">';
@@ -9719,12 +9714,12 @@ function renderizarTarjetasFinanzas() {
         if (est.esCredito && est.krece) {
             var ks = est.krece;
             var badgeEstK = ks.bloqueada
-                ? '<span style="font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; background:rgba(239,68,68,0.16); color:#fca5a5; border:1px solid rgba(239,68,68,0.35);">🔒 Bloqueada</span>'
-                : '<span style="font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px; background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.35);">✅ Activa</span>';
+                ? '<span style="font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; background:rgba(239,68,68,0.14); color:#fca5a5; border:1px solid rgba(239,68,68,0.3);">Bloqueada</span>'
+                : '<span style="font-size:10px; font-weight:800; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.14); color:#34d399; border:1px solid rgba(16,185,129,0.3);">Activa</span>';
 
             var alertaVencHtml = ks.totalVencido > 0.009
-                ? `<div style="margin:8px 0; padding:9px 11px; border-radius:10px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.32); display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <div style="font-size:11.5px; color:#fecaca; font-weight:700;">🚨 ${ks.cuotasVencidasCount === 1 ? 'Tienes 1 cuota vencida' : ('Tienes ' + ks.cuotasVencidasCount + ' cuotas vencidas')}</div>
+                ? `<div style="margin:8px 0; padding:9px 11px; border-radius:12px; background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="font-size:11.5px; color:#fecaca; font-weight:700;">${ks.cuotasVencidasCount === 1 ? 'Tienes 1 cuota vencida' : ('Tienes ' + ks.cuotasVencidasCount + ' cuotas vencidas')}</div>
                     <div style="font-size:12px; font-weight:800; color:#f87171;">Vencido: ${formatearUsdTarjeta(ks.totalVencido)}</div>
                 </div>`
                 : '';
@@ -9732,29 +9727,29 @@ function renderizarTarjetasFinanzas() {
             var listaKHtml = '';
             if (ks.deudasActivas.length > 0) {
                 listaKHtml = '<div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">' +
-                    '<div style="font-size:10.5px; font-weight:800; color:#94a3b8; text-transform:uppercase; letter-spacing:0.4px; display:flex; justify-content:space-between;"><span>Créditos activos (' + ks.deudasActivas.length + ')</span><span>Por pagar: ' + formatearUsdTarjeta(ks.totalPorPagar) + '</span></div>' +
+                    '<div style="font-size:10px; font-weight:800; color:#71717a; text-transform:uppercase; letter-spacing:0.06em; display:flex; justify-content:space-between;"><span>Créditos activos (' + ks.deudasActivas.length + ')</span><span>Por pagar: ' + formatearUsdTarjeta(ks.totalPorPagar) + '</span></div>' +
                     ks.deudasActivas.map(function(dk) {
                         var tagPlazo = dk.vencida
                             ? '<span style="color:#f87171; font-weight:700;">Vencida</span>'
                             : (dk.diasFaltan === 0
                                 ? '<span style="color:#fbbf24; font-weight:700;">Hoy</span>'
                                 : (dk.diasFaltan > 0
-                                    ? '<span style="color:#38bdf8; font-weight:700;">En ' + dk.diasFaltan + (dk.diasFaltan === 1 ? ' día' : ' días') + '</span>'
-                                    : '<span style="color:#94a3b8;">' + escaparHTML(dk.proxFecha || 'Pendiente') + '</span>'));
-                        return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border-radius:9px; background:rgba(15,23,42,0.72); border:1px solid ${dk.vencida ? 'rgba(239,68,68,0.28)' : 'rgba(56,189,248,0.18)'};">
+                                    ? '<span style="color:#a1a1aa; font-weight:700;">En ' + dk.diasFaltan + (dk.diasFaltan === 1 ? ' día' : ' días') + '</span>'
+                                    : '<span style="color:#71717a;">' + escaparHTML(dk.proxFecha || 'Pendiente') + '</span>'));
+                        return `<div class="onyx-krece-debt-row ${dk.vencida ? 'is-late' : ''}">
                             <div style="min-width:0; flex:1;">
-                                <div style="font-size:11.5px; font-weight:700; color:#f8fafc; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escaparHTML(dk.nombre)}</div>
-                                <div style="font-size:10.5px; color:#94a3b8;">${tagPlazo} · Restaura +${formatearUsdTarjeta(dk.capitalPendiente)}</div>
+                                <div style="font-size:11.5px; font-weight:700; color:#f4f4f5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escaparHTML(dk.nombre)}</div>
+                                <div style="font-size:10.5px; color:#71717a;">${tagPlazo} · Restaura +${formatearUsdTarjeta(dk.capitalPendiente)}</div>
                             </div>
                             <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                                <strong style="font-size:12.5px; color:${dk.vencida ? '#fca5a5' : '#e2e8f0'};">${formatearUsdTarjeta(dk.montoRestante)}</strong>
-                                <button type="button" class="btn-tarjeta-datos-copy" style="background:rgba(16,185,129,0.16); color:#34d399; border-color:rgba(16,185,129,0.35);" onclick="pagarCuotaDeudaUI('${escaparHTML(dk.id)}')" title="Pagar esta cuota y restaurar tu línea Krece">Pagar</button>
+                                <strong style="font-size:12.5px; color:${dk.vencida ? '#fca5a5' : '#f4f4f5'}; font-variant-numeric:tabular-nums;">${formatearUsdTarjeta(dk.montoRestante)}</strong>
+                                <button type="button" class="btn-tarjeta-datos-copy" onclick="pagarCuotaDeudaUI('${escaparHTML(dk.id)}')" title="Pagar esta cuota y restaurar tu línea Krece">Pagar</button>
                             </div>
                         </div>`;
                     }).join('') +
                 '</div>';
             } else {
-                listaKHtml = '<div class="tarjeta-deval-pill is-stable" style="margin-top:8px;">✨ Sin cuotas pendientes · Línea completa disponible</div>';
+                listaKHtml = '<div class="tarjeta-deval-pill is-stable" style="margin-top:8px;">Sin cuotas pendientes · Línea completa disponible</div>';
             }
 
             return `
@@ -9791,9 +9786,9 @@ function renderizarTarjetasFinanzas() {
                 ${alertaVencHtml}
 
                 <div class="tarjeta-actions-grid" style="margin-top:8px;">
-                    <button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalOperacionKrece('${escaparHTML(t.id)}', 'retiro')" title="Pasar dinero de Krece a una de tus cuentas con comisión y fecha de pago">💸 Retiro</button>
-                    <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalOperacionKrece('${escaparHTML(t.id)}', 'credito')" title="Registrar una cuota o préstamo Krece como deuda">➕ Crédito</button>
-                    <button type="button" class="btn-tarjeta-op retiro" style="color:#7dd3fc; border-color:rgba(56,189,248,0.3); background:rgba(56,189,248,0.1);" onclick="abrirModalOperacionKrece('${escaparHTML(t.id)}', 'limite')" title="Ajustar límite de crédito Krece">⚙️ Límite</button>
+                    <button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalOperacionKrece('${escaparHTML(t.id)}', 'retiro')" title="Pasar dinero de Krece a una de tus cuentas con comisión y fecha de pago">Retiro</button>
+                    <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalOperacionKrece('${escaparHTML(t.id)}', 'credito')" title="Registrar una cuota o préstamo Krece como deuda">+ Crédito</button>
+                    <button type="button" class="btn-tarjeta-op retiro" onclick="abrirModalOperacionKrece('${escaparHTML(t.id)}', 'limite')" title="Ajustar límite de crédito Krece">Límite</button>
                 </div>
 
                 ${listaKHtml}
@@ -9814,15 +9809,15 @@ function renderizarTarjetasFinanzas() {
 
         var devalPillHtml = '';
         if (est.monedaBase === 'USD') {
-            devalPillHtml = '<div class="tarjeta-deval-pill is-stable">🛡️ Protegido en USDT (0% devaluación en $)</div>';
+            devalPillHtml = '<div class="tarjeta-deval-pill is-stable">Protegido en USDT (0% devaluación en $)</div>';
         } else if (est.saldoBs <= 0) {
             devalPillHtml = '<div class="tarjeta-deval-pill is-stable">Saldo en Bs. 0,00</div>';
         } else if (Math.abs(est.devaluacionUsd) < 0.01) {
-            devalPillHtml = '<div class="tarjeta-deval-pill is-stable">✓ A tasa de referencia (Base: ' + formatearUsdTarjeta(est.usdReferenciaBase) + ')</div>';
+            devalPillHtml = '<div class="tarjeta-deval-pill is-stable">A tasa de referencia (Base: ' + formatearUsdTarjeta(est.usdReferenciaBase) + ')</div>';
         } else if (est.devaluacionUsd < 0) {
-            devalPillHtml = '<div class="tarjeta-deval-pill is-loss">📉 Devaluación: -$' + Math.abs(est.devaluacionUsd).toFixed(2) + ' (' + est.devaluacionPct.toFixed(1) + '% vs ' + formatearUsdTarjeta(est.usdReferenciaBase) + ')</div>';
+            devalPillHtml = '<div class="tarjeta-deval-pill is-loss">Devaluación: -$' + Math.abs(est.devaluacionUsd).toFixed(2) + ' (' + est.devaluacionPct.toFixed(1) + '% vs ' + formatearUsdTarjeta(est.usdReferenciaBase) + ')</div>';
         } else {
-            devalPillHtml = '<div class="tarjeta-deval-pill is-gain">📈 Diferencia: +$' + est.devaluacionUsd.toFixed(2) + ' (Base: ' + formatearUsdTarjeta(est.usdReferenciaBase) + ')</div>';
+            devalPillHtml = '<div class="tarjeta-deval-pill is-gain">Diferencia: +$' + est.devaluacionUsd.toFixed(2) + ' (Base: ' + formatearUsdTarjeta(est.usdReferenciaBase) + ')</div>';
         }
 
         var allHist = Array.isArray(t.historial) ? t.historial : [];
@@ -9848,8 +9843,8 @@ function renderizarTarjetasFinanzas() {
                 }
                 return '<div class="tarjeta-hist-row"><span class="tarjeta-hist-nota">' + fechaMini + escaparHTML(h.nota || 'Movimiento') + '</span><span class="tarjeta-hist-monto" style="color:' + col + ';">' + mDisp + '</span></div>';
             }).join('') + (allHist.length > 6
-                ? ('<button type="button" onclick="event.stopPropagation(); toggleHistorialCompletoTarjeta(\'' + escaparHTML(t.id) + '\')" style="width:100%; margin-top:6px; padding:5px 8px; border-radius:7px; border:1px solid rgba(148,163,184,0.22); background:rgba(15,23,42,0.75); color:#7dd3fc; font-size:11px; font-weight:700; cursor:pointer;">' +
-                    (histExpanded ? '▴ Mostrar menos' : ('📜 Ver historial completo (' + allHist.length + ' movs)')) +
+                ? ('<button type="button" class="onyx-hist-toggle-btn" onclick="event.stopPropagation(); toggleHistorialCompletoTarjeta(\'' + escaparHTML(t.id) + '\')">' +
+                    (histExpanded ? '▴ Mostrar menos' : ('Ver historial completo (' + allHist.length + ' movs)')) +
                     '</button>')
                 : '') + '</div>';
         }
@@ -9859,20 +9854,20 @@ function renderizarTarjetasFinanzas() {
         var datosPagoHtml = '';
         if (tieneDp) {
             var partesDp = [];
-            if (dp.bancoPago) partesDp.push('🏦 ' + dp.bancoPago);
+            if (dp.bancoPago) partesDp.push(dp.bancoPago);
             if (dp.numeroCuenta) {
                 var ctaCompacta = dp.numeroCuenta.length > 10 ? ('••••' + dp.numeroCuenta.slice(-4)) : dp.numeroCuenta;
                 partesDp.push((t.banco === 'binance' ? 'ID: ' : 'Cta: ') + ctaCompacta);
             }
             if (dp.cedula) partesDp.push(dp.cedula);
-            if (dp.telefono) partesDp.push('📞 ' + dp.telefono);
+            if (dp.telefono) partesDp.push(dp.telefono);
             if (dp.correo) partesDp.push(dp.correo);
             datosPagoHtml = `
             <div class="tarjeta-datos-cobro-mini">
                 <div class="tarjeta-datos-cobro-txt">${escaparHTML(partesDp.join(' · '))}</div>
                 <div style="display: flex; gap: 5px; flex-shrink: 0;">
-                    <button type="button" class="btn-tarjeta-datos-copy" onclick="copiarDatosPagoTarjetaFinanzas('${escaparHTML(t.id)}')" title="Copiar datos bancarios / Pago Móvil">📋 Datos</button>
-                    <button type="button" class="btn-tarjeta-datos-copy" onclick="abrirEnvioDatosTarjetaWhatsApp('${escaparHTML(t.id)}')" title="Enviar datos de esta tarjeta por WhatsApp">💬 Enviar</button>
+                    <button type="button" class="btn-tarjeta-datos-copy" onclick="copiarDatosPagoTarjetaFinanzas('${escaparHTML(t.id)}')" title="Copiar datos bancarios / Pago Móvil">Copiar</button>
+                    <button type="button" class="btn-tarjeta-datos-copy" onclick="abrirEnvioDatosTarjetaWhatsApp('${escaparHTML(t.id)}')" title="Enviar datos de esta tarjeta por WhatsApp">Enviar</button>
                 </div>
             </div>`;
         } else {
@@ -9891,16 +9886,16 @@ function renderizarTarjetasFinanzas() {
                         <div class="tarjeta-banco-badge">${info.siglas}</div>
                         <div style="min-width: 0;">
                             <h4 class="tarjeta-banco-nombre">${titulo}</h4>
-                            <div style="font-size: 14px; font-weight: 900; color: #f8fafc;">${saldoNativoTexto}</div>
-                            <div style="font-size: 11px; color: #94a3b8;">${equivPrincipalTexto}</div>
+                            <div style="font-size: 14px; font-weight: 900; color: #f4f4f5;">${saldoNativoTexto}</div>
+                            <div style="font-size: 11px; color: #71717a;">${equivPrincipalTexto}</div>
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
                         ${est.monedaBase === 'USD'
-                            ? `<button type="button" class="btn-tarjeta-datos-copy" style="background:rgba(245,158,11,0.16); color:#fbbf24; border-color:rgba(245,158,11,0.35);" onclick="event.preventDefault(); event.stopPropagation(); abrirModalTransferenciaTarjetas('', '${escaparHTML(t.id)}')">⚡</button>`
+                            ? `<button type="button" class="btn-tarjeta-datos-copy" onclick="event.preventDefault(); event.stopPropagation(); abrirModalTransferenciaTarjetas('', '${escaparHTML(t.id)}')" title="Recargar Binance">+</button>`
                             : `<button type="button" class="btn-tarjeta-datos-copy" onclick="event.preventDefault(); event.stopPropagation(); abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ingreso')" title="Ingresar / Retirar">±</button>`}
-                        <button type="button" class="btn-tarjeta-datos-copy" onclick="event.preventDefault(); event.stopPropagation(); copiarDatosPagoTarjetaFinanzas('${escaparHTML(t.id)}')" title="Copiar datos">📋</button>
-                        <span style="color:#64748b; font-size:13px; padding-left:2px;">▾</span>
+                        <button type="button" class="btn-tarjeta-datos-copy" onclick="event.preventDefault(); event.stopPropagation(); copiarDatosPagoTarjetaFinanzas('${escaparHTML(t.id)}')" title="Copiar datos">Datos</button>
+                        <span style="color:#71717a; font-size:13px; padding-left:2px;">▾</span>
                     </div>
                 </div>
             </summary>
@@ -9911,18 +9906,18 @@ function renderizarTarjetasFinanzas() {
 
                 <div class="tarjeta-actions-grid" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px;">
                     ${est.monedaBase === 'USD'
-                        ? `<button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalTransferenciaTarjetas('', '${escaparHTML(t.id)}')">⚡ Recargar</button>`
+                        ? `<button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalTransferenciaTarjetas('', '${escaparHTML(t.id)}')">+ Recargar</button>`
                         : `<button type="button" class="btn-tarjeta-op ingreso" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ingreso')">+ Ingresar</button>`}
                     <button type="button" class="btn-tarjeta-op retiro" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'retiro')">- Retirar</button>
-                    <button type="button" class="btn-tarjeta-op ajuste" style="color:#7dd3fc; border-color:rgba(56,189,248,0.3);" onclick="abrirModalTransferenciaTarjetas('${escaparHTML(t.id)}', '')">⇄ Pasar</button>
-                    <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ajuste')">✎ Ajustar</button>
+                    <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalTransferenciaTarjetas('${escaparHTML(t.id)}', '')">⇄ Pasar</button>
+                    <button type="button" class="btn-tarjeta-op ajuste" onclick="abrirModalMovimientoTarjeta('${escaparHTML(t.id)}', 'ajuste')">Ajustar</button>
                 </div>
 
                 ${histHtml}
 
                 <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
-                    <button type="button" class="btn-tarjeta-datos-copy" onclick="abrirModalTarjeta('${escaparHTML(t.id)}')">✎ Editar tarjeta</button>
-                    <button type="button" class="btn-tarjeta-datos-copy" style="color:#fca5a5; border-color:rgba(239,68,68,0.3); background:rgba(239,68,68,0.1);" onclick="eliminarTarjetaFinanzas('${escaparHTML(t.id)}')">🗑️ Eliminar</button>
+                    <button type="button" class="btn-tarjeta-datos-copy" onclick="abrirModalTarjeta('${escaparHTML(t.id)}')">Editar tarjeta</button>
+                    <button type="button" class="btn-tarjeta-datos-copy onyx-btn-danger-ghost" onclick="eliminarTarjetaFinanzas('${escaparHTML(t.id)}')">Eliminar</button>
                 </div>
             </div>
         </details>`;
