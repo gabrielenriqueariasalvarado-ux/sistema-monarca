@@ -14124,28 +14124,28 @@ function renderizarModuloNutricion() {
     if (!contLista) return;
 
     if (comidasHoy.length === 0) {
-        contLista.innerHTML = '<div style="text-align: center; padding: 24px 14px; background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.1); border-radius: 12px; color: #94a3b8;">' +
-            '<div style="font-size: 24px; margin-bottom: 6px;">🍽️</div>' +
-            '<div style="font-weight: 700; color: #f8fafc; font-size: 13px;">No has registrado comidas hoy</div>' +
-            '<div style="font-size: 11.5px; margin-top: 2px;">Toca "+ Registrar Comida" para llevar el control nutricional de tu jornada.</div>' +
+        contLista.innerHTML = '<div class="onyx-ep-empty">' +
+            '<div class="onyx-ep-empty-ico" aria-hidden="true"><svg class="onyx-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path></svg></div>' +
+            '<div class="onyx-ep-empty-title">No has registrado comidas hoy</div>' +
+            '<div class="onyx-ep-empty-sub">Toca "+ Comida" para llevar el control nutricional de tu jornada.</div>' +
             '</div>';
         return;
     }
 
     var momentosIcons = {
-        'desayuno': '🌅 Desayuno',
-        'almuerzo': '☀️ Almuerzo',
-        'merienda': '🥪 Merienda / Snack',
-        'cena': '🌙 Cena',
-        'pre_post': '⚡ Pre/Post Entreno',
-        'extra': '🍎 Extra'
+        'desayuno': 'Desayuno',
+        'almuerzo': 'Almuerzo',
+        'merienda': 'Merienda / Snack',
+        'cena': 'Cena',
+        'pre_post': 'Pre/Post Entreno',
+        'extra': 'Extra'
     };
 
     var calidadBadges = {
-        'saludable': { label: 'Saludable', color: '#10b981', bg: 'rgba(16,185,129,0.12)' },
-        'balanceado': { label: 'Balanceado', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
-        'proteina': { label: 'Alto en Proteína', color: '#a855f7', bg: 'rgba(168,85,247,0.12)' },
-        'cheat': { label: 'Cheat / Libre', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' }
+        'saludable': { label: 'Saludable', color: '#34d399', bg: 'rgba(16,185,129,0.12)' },
+        'balanceado': { label: 'Balanceado', color: '#e4e4e7', bg: 'rgba(255,255,255,0.07)' },
+        'proteina': { label: 'Alta Proteína', color: '#e4e4e7', bg: 'rgba(255,255,255,0.07)' },
+        'cheat': { label: 'Libre', color: '#fbbf24', bg: 'rgba(245,158,11,0.12)' }
     };
 
     var html = '';
@@ -14153,21 +14153,21 @@ function renderizarModuloNutricion() {
         var mLabel = momentosIcons[c.tipo] || c.tipo;
         var qMeta = calidadBadges[c.calidad] || calidadBadges['saludable'];
 
-        html += '<div class="comida-item-row">' +
-            '<div style="display: flex; align-items: center; gap: 10px;">' +
-                '<div style="font-size: 18px;">🥗</div>' +
-                '<div>' +
-                    '<div style="display: flex; align-items: center; gap: 8px;">' +
-                        '<span style="font-size: 13px; font-weight: 700; color: #f8fafc;">' + (c.nombre || 'Comida sin nombre') + '</span>' +
-                        '<span style="font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; color: ' + qMeta.color + '; background: ' + qMeta.bg + ';">' + qMeta.label + '</span>' +
+        html += '<div class="comida-item-row onyx-ep-row">' +
+            '<div style="display: flex; align-items: center; gap: 10px; min-width: 0;">' +
+                '<div class="onyx-ep-row-ico" aria-hidden="true"><svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path></svg></div>' +
+                '<div style="min-width: 0;">' +
+                    '<div style="display: flex; align-items: center; gap: 7px; flex-wrap: wrap;">' +
+                        '<span style="font-size: 13px; font-weight: 700; color: #f4f4f5;">' + (c.nombre || 'Comida sin nombre') + '</span>' +
+                        '<span style="font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 9999px; color: ' + qMeta.color + '; background: ' + qMeta.bg + '; border: 1px solid rgba(255,255,255,0.08);">' + qMeta.label + '</span>' +
                     '</div>' +
-                    '<div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">' +
+                    '<div style="font-size: 11px; color: #71717a; margin-top: 2px;">' +
                         '<span>' + mLabel + '</span> · <span>' + (c.hora || '--:--') + '</span>' +
-                        (c.calorias ? ' · <span style="color: #f59e0b; font-weight: 600;">' + c.calorias + ' kcal</span>' : '') +
+                        (c.calorias ? ' · <span style="color: #d4d4d8; font-weight: 600;">' + c.calorias + ' kcal</span>' : '') +
                     '</div>' +
                 '</div>' +
             '</div>' +
-            '<button type="button" onclick="eliminarComidaNutricion(\'' + c.id + '\')" title="Eliminar registro" style="background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: #fca5a5; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 12px;">✕</button>' +
+            '<button type="button" class="onyx-ep-del-btn" onclick="eliminarComidaNutricion(\'' + c.id + '\')" title="Eliminar registro">✕</button>' +
         '</div>';
     });
 
@@ -14401,19 +14401,19 @@ function renderizarModuloDescanso() {
         } else {
             var hHtml = '';
             ultimos.forEach(function(r) {
-                var calText = r.calidad === 'reparador' ? '🌟 Reparador' : (r.calidad === 'bueno' ? '😊 Bueno' : (r.calidad === 'regular' ? '😐 Regular' : '😫 Insuficiente'));
-                hHtml += '<div class="sueno-item-row">' +
+                var calText = r.calidad === 'reparador' ? 'Reparador' : (r.calidad === 'bueno' ? 'Bueno' : (r.calidad === 'regular' ? 'Regular' : 'Insuficiente'));
+                hHtml += '<div class="sueno-item-row onyx-ep-row">' +
                     '<div style="display: flex; align-items: center; gap: 10px; min-width: 0;">' +
-                        '<span style="font-size: 15px;">🌙</span>' +
+                        '<div class="onyx-ep-row-ico" aria-hidden="true"><svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></div>' +
                         '<div style="min-width: 0;">' +
-                            '<div style="font-size: 12.5px; font-weight: 700; color: #f8fafc;">' + r.fecha + ' · <span style="color: #a5b4fc;">' + Number(r.horasDormidas).toFixed(1) + ' h</span></div>' +
-                            '<div style="font-size: 11px; color: #94a3b8;">' + (r.horaDormir || '--:--') + ' a ' + (r.horaDespertar || '--:--') + ' · ' + calText + '</div>' +
+                            '<div style="font-size: 12.5px; font-weight: 700; color: #f4f4f5;">' + r.fecha + ' · <span style="color: #ffffff;">' + Number(r.horasDormidas).toFixed(1) + ' h</span></div>' +
+                            '<div style="font-size: 11px; color: #71717a;">' + (r.horaDormir || '--:--') + ' a ' + (r.horaDespertar || '--:--') + ' · ' + calText + '</div>' +
                         '</div>' +
                     '</div>' +
                     '<details class="ep-row-menu">' +
                         '<summary class="ep-row-menu-btn" title="Opciones">⋯</summary>' +
                         '<div class="ep-row-menu-pop">' +
-                            '<button type="button" class="ep-row-menu-item is-danger" onclick="eliminarRegistroSueno(\'' + r.id + '\')">🗑️ Eliminar</button>' +
+                            '<button type="button" class="ep-row-menu-item is-danger" onclick="eliminarRegistroSueno(\'' + r.id + '\')">Eliminar</button>' +
                         '</div>' +
                     '</details>' +
                 '</div>';
@@ -14889,28 +14889,33 @@ function renderizarPanelCicloSueno(ahoraMsOpt) {
     if (st.fase === 'hora_de_dormir') cont.classList.add('is-bedtime-due');
     else if (st.fase === 'durmiendo') cont.classList.add('is-sleeping');
 
-    var badgeTxt = '🌙 Cálculo Inteligente (-' + st.metaHoras + 'h)';
+    var icoLunaSvg = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+    var icoRelojSvg = '<svg class="onyx-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
+    var icoSolSvg = '<svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>';
+    var icoGearSvg = '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>';
+
+    var badgeTxt = icoLunaSvg + '<span>Cálculo Inteligente (-' + st.metaHoras + 'h)</span>';
     if (st.fase === 'hora_de_dormir') {
-        badgeTxt = '⏰ ¡Ya debería ser hora de dormir!';
+        badgeTxt = icoRelojSvg + '<span>Ya es hora de dormir</span>';
     } else if (st.fase === 'durmiendo') {
-        badgeTxt = '🛌 Conteo de Sueño Activo';
+        badgeTxt = icoLunaSvg + '<span>Conteo de Sueño Activo</span>';
     }
 
     var horaDesp12 = formatearHora12Sueno(st.cand.hora);
     var horaDorm12 = formatearHora12Sueno(st.bedtimeHHMM);
-    var labelOrigen = st.cand.icono + ' ' + st.cand.titulo;
+    var labelOrigen = String(st.cand.titulo || 'Referencia matutina').trim();
 
     var cuerpoHtml = '';
     if (st.fase === 'durmiendo') {
         cuerpoHtml =
             '<div class="sueno-ciclo-head">' +
                 '<span class="sueno-ciclo-badge">' + badgeTxt + '</span>' +
-                '<span style="font-size:11.5px;color:#7dd3fc;font-weight:700;">Desde las ' + formatearHora12Sueno(st.horaInicioDormir) + '</span>' +
+                '<span class="onyx-ep-muted-sm">Desde las ' + formatearHora12Sueno(st.horaInicioDormir) + '</span>' +
             '</div>' +
             '<div class="sueno-ciclo-meta-grid">' +
                 '<div class="sueno-ciclo-stat">' +
                     '<div class="sueno-ciclo-stat-lbl">TIEMPO DORMIDO EN VIVO</div>' +
-                    '<div class="sueno-ciclo-stat-val" style="font-size:20px;color:#7dd3fc;">' + st.duracionTranscurridaTexto + '</div>' +
+                    '<div class="sueno-ciclo-stat-val" style="font-size:20px;color:#ffffff;">' + st.duracionTranscurridaTexto + '</div>' +
                     '<div class="sueno-ciclo-stat-sub">' + st.pctMeta + '% de tu meta (' + st.metaHoras + 'h)</div>' +
                 '</div>' +
                 '<div class="sueno-ciclo-stat">' +
@@ -14920,25 +14925,25 @@ function renderizarPanelCicloSueno(ahoraMsOpt) {
                 '</div>' +
             '</div>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                '<button type="button" class="sueno-btn-despertar" onclick="finalizarCuentaSuenoAlDespertar()">' +
-                    '<span>☀️</span><span>¡Ya me desperté! Finalizar y Registrar</span>' +
+                '<button type="button" class="sueno-btn-despertar onyx-sleep-cta" onclick="finalizarCuentaSuenoAlDespertar()">' +
+                    icoSolSvg + '<span>¡Ya me desperté! Finalizar y Registrar</span>' +
                 '</button>' +
-                '<button type="button" onclick="cancelarSesionSuenoActiva()" title="Cancelar sesión de sueño sin guardar" style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;border-radius:10px;padding:0 12px;font-size:12px;font-weight:700;cursor:pointer;">✕</button>' +
+                '<button type="button" class="onyx-ep-del-btn" onclick="cancelarSesionSuenoActiva()" title="Cancelar sesión de sueño sin guardar">✕</button>' +
             '</div>';
     } else {
         var subBedtime = st.fase === 'hora_de_dormir'
             ? ('Pasaron ' + st.retrasoTexto + ' · Te quedan ' + st.restanteDespertarTexto + ' de sueño')
             : ('Faltan ' + st.faltanteDormirTexto + ' para acostarte');
         var btnAccion = st.fase === 'hora_de_dormir'
-            ? '<button type="button" class="sueno-btn-dormir-due" onclick="iniciarCuentaSuenoNocturno()"><span>🛏️</span><span>Ya debería ser hora de dormir · Iniciar conteo de sueño</span></button>'
-            : '<button type="button" class="sueno-btn-dormir-early" onclick="iniciarCuentaSuenoNocturno()"><span>🌙</span><span>Me acuesto ya · Iniciar conteo de sueño</span></button>';
+            ? '<button type="button" class="sueno-btn-dormir-due onyx-sleep-cta" onclick="iniciarCuentaSuenoNocturno()">' + icoLunaSvg + '<span>Ya debería ser hora de dormir · Iniciar conteo</span></button>'
+            : '<button type="button" class="sueno-btn-dormir-early onyx-sleep-cta" onclick="iniciarCuentaSuenoNocturno()">' + icoLunaSvg + '<span>Me acuesto ya · Iniciar conteo de sueño</span></button>';
 
         cuerpoHtml =
             '<div class="sueno-ciclo-head">' +
                 '<span class="sueno-ciclo-badge">' + badgeTxt + '</span>' +
                 '<div style="display:flex; align-items:center; gap:6px;">' +
-                    '<span style="font-size:11px;color:#94a3b8;font-weight:600;">Meta ' + st.metaHoras + 'h → ' + horaDorm12 + '</span>' +
-                    '<button type="button" class="ep-gear-btn" onclick="var p=document.getElementById(\'sueno-ajuste-rapido-drawer\'); if(p) p.style.display=(p.style.display===\'none\'?\'flex\':\'none\');" title="Ajuste rápido de meta y despertar">⚙</button>' +
+                    '<span class="onyx-ep-muted-sm">Meta ' + st.metaHoras + 'h → ' + horaDorm12 + '</span>' +
+                    '<button type="button" class="ep-gear-btn" onclick="var p=document.getElementById(\'sueno-ajuste-rapido-drawer\'); if(p) p.style.display=(p.style.display===\'none\'?\'flex\':\'none\');" title="Ajuste rápido de meta y despertar">' + icoGearSvg + '</button>' +
                 '</div>' +
             '</div>' +
             '<div class="sueno-ciclo-meta-grid">' +
@@ -14949,7 +14954,7 @@ function renderizarPanelCicloSueno(ahoraMsOpt) {
                 '</div>' +
                 '<div class="sueno-ciclo-stat">' +
                     '<div class="sueno-ciclo-stat-lbl">HORA IDEAL (-' + st.metaHoras + 'H)</div>' +
-                    '<div class="sueno-ciclo-stat-val" style="color:' + (st.fase === 'hora_de_dormir' ? '#fde68a' : '#a5b4fc') + ';">' + horaDorm12 + '</div>' +
+                    '<div class="sueno-ciclo-stat-val" style="color:' + (st.fase === 'hora_de_dormir' ? '#fbbf24' : '#ffffff') + ';">' + horaDorm12 + '</div>' +
                     '<div class="sueno-ciclo-stat-sub">' + subBedtime + '</div>' +
                 '</div>' +
             '</div>' +

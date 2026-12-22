@@ -43832,6 +43832,465 @@ body {
 #vista-estado-personal.active .heatmap-dashboard-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.06s both; }
 
 /* ==========================================================================
+   v12.62: ONYX OLED EXECUTIVE — NUTRICIÓN & SUEÑO (#vista-estado-personal)
+   ========================================================================== */
+#vista-estado-personal .onyx-ep-card {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 24px !important;
+    padding: 16px 18px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -14px rgba(0, 0, 0, 0.9) !important;
+}
+
+#vista-estado-personal .onyx-ep-row-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+#vista-estado-personal .onyx-ep-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+#vista-estado-personal .onyx-ep-card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.015em;
+}
+
+#vista-estado-personal .onyx-ep-card-sub {
+    margin: 2px 0 0 0;
+    font-size: 11.5px;
+    color: #71717a;
+}
+
+#vista-estado-personal .onyx-ep-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #71717a;
+}
+
+#vista-estado-personal .onyx-ep-muted-sm {
+    font-size: 11px;
+    color: #71717a;
+    font-weight: 600;
+}
+
+#vista-estado-personal .onyx-ep-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid #ffffff;
+    color: #09090b;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14);
+    transition: transform 0.18s var(--onyx-ease), opacity 0.18s var(--onyx-ease);
+}
+
+#vista-estado-personal .onyx-ep-primary-btn:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+
+#vista-estado-personal .onyx-ep-ghost-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    background: #0e0e11;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #e4e4e7;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s var(--onyx-ease);
+}
+
+#vista-estado-personal .onyx-ep-ghost-btn:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+}
+
+/* Hidratación */
+#vista-estado-personal .onyx-water-readout {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+#vista-estado-personal .onyx-water-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+}
+
+#vista-estado-personal .onyx-water-unit {
+    font-size: 12px;
+    color: #71717a;
+    font-weight: 600;
+}
+
+#vista-estado-personal .onyx-water-pct {
+    padding: 3px 9px !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+}
+
+#vista-estado-personal .onyx-water-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 9999px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+#vista-estado-personal .onyx-water-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #e4e4e7 0%, #ffffff 100%);
+    border-radius: 9999px;
+    transition: width 0.35s var(--onyx-ease);
+}
+
+#vista-estado-personal .onyx-water-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+#vista-estado-personal .onyx-water-btn {
+    padding: 8px 6px;
+    border-radius: 12px;
+    background: #0e0e11;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #e4e4e7;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+    transition: all 0.18s var(--onyx-ease);
+}
+
+#vista-estado-personal .onyx-water-btn:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+}
+
+#vista-estado-personal .onyx-water-btn.is-minus {
+    color: #a1a1aa;
+}
+
+#vista-estado-personal .onyx-water-btn.is-minus:hover {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+}
+
+/* KPIs Alimentación */
+#vista-estado-personal .onyx-nutri-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+#vista-estado-personal .onyx-nutri-kpi {
+    background: #0e0e11;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 12px 8px;
+    text-align: center;
+}
+
+#vista-estado-personal .onyx-nutri-kpi-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+
+#vista-estado-personal .onyx-nutri-kpi-val.is-ok {
+    color: #34d399;
+}
+
+#vista-estado-personal .onyx-nutri-kpi-lbl {
+    font-size: 10.5px;
+    color: #71717a;
+    margin-top: 2px;
+    font-weight: 600;
+}
+
+#vista-estado-personal .onyx-ep-empty {
+    text-align: center;
+    padding: 24px 14px;
+    background: #0b0b0e;
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    color: #71717a;
+}
+
+#vista-estado-personal .onyx-ep-empty-ico {
+    width: 40px;
+    height: 40px;
+    margin: 0 auto 8px auto;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #a1a1aa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#vista-estado-personal .onyx-ep-empty-title {
+    font-weight: 700;
+    color: #f4f4f5;
+    font-size: 13px;
+}
+
+#vista-estado-personal .onyx-ep-empty-sub {
+    font-size: 11.5px;
+    margin-top: 3px;
+    color: #71717a;
+}
+
+#vista-estado-personal .onyx-ep-row {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
+    padding: 10px 12px !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+#vista-estado-personal .onyx-ep-row-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #d4d4d8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+#vista-estado-personal .onyx-ep-del-btn {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #71717a;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: all 0.16s var(--onyx-ease);
+}
+
+#vista-estado-personal .onyx-ep-del-btn:hover {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+}
+
+/* Sueño — Panel Ciclo Inteligente & Resumen */
+#vista-estado-personal .onyx-sleep-cycle {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 18px !important;
+    padding: 14px !important;
+    box-shadow: none !important;
+}
+
+#vista-estado-personal .onyx-sleep-cycle.is-bedtime-due {
+    border-color: rgba(251, 191, 36, 0.32) !important;
+}
+
+#vista-estado-personal .onyx-sleep-cycle.is-sleeping {
+    border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+#vista-estado-personal .onyx-sleep-cycle .sueno-ciclo-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    padding: 4px 10px !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+}
+
+#vista-estado-personal .onyx-sleep-cycle .ep-gear-btn {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #d4d4d8 !important;
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 9999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer;
+}
+
+#vista-estado-personal .onyx-sleep-cycle .ep-gear-btn:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-estado-personal .onyx-sleep-cycle .sueno-ciclo-stat {
+    background: #121216 !important;
+    border: 1px solid rgba(255, 255, 255, 0.075) !important;
+    border-radius: 14px !important;
+    padding: 11px 12px !important;
+}
+
+#vista-estado-personal .onyx-sleep-cycle .sueno-ciclo-stat-lbl {
+    color: #71717a !important;
+    font-size: 10px !important;
+    letter-spacing: 0.06em !important;
+}
+
+#vista-estado-personal .onyx-sleep-cycle .sueno-ciclo-stat-val {
+    color: #ffffff !important;
+    font-variant-numeric: tabular-nums;
+}
+
+#vista-estado-personal .onyx-sleep-cycle .sueno-ciclo-stat-sub {
+    color: #71717a !important;
+}
+
+#vista-estado-personal .onyx-sleep-cta {
+    width: 100%;
+    flex: 1;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    padding: 11px 16px !important;
+    border-radius: 14px !important;
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 6px 18px rgba(255, 255, 255, 0.14) !important;
+    cursor: pointer;
+    transition: transform 0.18s var(--onyx-ease), opacity 0.18s var(--onyx-ease) !important;
+}
+
+#vista-estado-personal .onyx-sleep-cta:hover {
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+
+#vista-estado-personal .onyx-sleep-summary-box {
+    background: #0d0d10;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+#vista-estado-personal .onyx-sleep-hours-row {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    margin: 2px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+#vista-estado-personal .onyx-sleep-hours-val {
+    font-size: 26px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+}
+
+#vista-estado-personal .onyx-sleep-hours-meta {
+    font-size: 12.5px;
+    color: #71717a;
+    font-weight: 600;
+}
+
+#vista-estado-personal .onyx-sleep-badges-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+#vista-estado-personal .onyx-sleep-bonus-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.24);
+    padding: 3px 9px;
+    border-radius: 9999px;
+}
+
+#vista-estado-personal .onyx-powernap-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#vista-estado-personal .onyx-powernap-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #d4d4d8;
+}
+
+#vista-estado-personal .onyx-summary-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #e4e4e7;
+    font-weight: 700;
+}
+
+/* ==========================================================================
    v12.60: ONYX OLED EXECUTIVE — AUTO-PC · ANTIGRAVITY (#vista-autopc)
    Mission Control OLED · Scrollbar oscuro fino · Cero emojis · Color quirúrgico
    ========================================================================== */

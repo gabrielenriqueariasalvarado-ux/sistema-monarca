@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.61">
+    <link rel="stylesheet" href="style.css?v=12.62">
 </head>
 <body>
 
@@ -940,67 +940,72 @@
         </div> <!-- FIN: seccion-ep-desgaste -->
 
         <!-- ==========================================================================
-             2. APARTADO: NUTRICIÓN & HIDRATACIÓN (COMPACTO Y SIN SILUETA)
+             2. APARTADO: NUTRICIÓN & HIDRATACIÓN (ONYX OLED EXECUTIVE v12.62)
              ========================================================================== -->
         <div id="seccion-ep-nutricion" class="ep-seccion-panel" style="display: none; margin-bottom: 20px;">
             <!-- TARJETA SUPERIOR DELGADA: HIDRATACIÓN -->
-            <div class="card ep-card-panel" style="margin-bottom: 14px; padding: 14px 16px; border-left: 4px solid #06b6d4;">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
-                    <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                        <span style="font-size: 18px;">💧</span>
-                        <div>
-                            <span id="txt-consumo-agua-hoy" style="font-size: 20px; font-weight: 800; color: #22d3ee;">0</span>
-                            <span style="font-size: 12.5px; color: #94a3b8; font-weight: 600;">/ <span id="txt-meta-agua-display">2500</span> ml</span>
+            <div class="card ep-card-panel onyx-ep-card" style="margin-bottom: 14px;">
+                <div class="onyx-ep-row-between" style="margin-bottom: 12px;">
+                    <div class="onyx-ep-title-group">
+                        <div class="telemetry-chart-icon-box" aria-hidden="true">
+                            <svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
                         </div>
-                        <span id="badge-porcentaje-agua" style="font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(6, 182, 212, 0.15); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.3);">0%</span>
+                        <div class="onyx-water-readout">
+                            <span id="txt-consumo-agua-hoy" class="onyx-water-val">0</span>
+                            <span class="onyx-water-unit">/ <span id="txt-meta-agua-display">2500</span> ml</span>
+                        </div>
+                        <span id="badge-porcentaje-agua" class="telemetry-chart-pill onyx-water-pct">0%</span>
                     </div>
-                    <button type="button" class="btn-system" onclick="editarMetaAgua()" style="font-size: 11px; padding: 4px 9px; margin: 0; background: rgba(255,255,255,0.06); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; cursor: pointer;">
-                        ⚙ <span id="txt-meta-agua">2,500</span> ml
+                    <button type="button" class="onyx-ep-ghost-btn" onclick="editarMetaAgua()" title="Editar meta diaria de agua">
+                        <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        <span><span id="txt-meta-agua">2,500</span> ml</span>
                     </button>
                 </div>
 
                 <!-- Barra delgada de hidratación -->
-                <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.07); border-radius: 9999px; overflow: hidden; margin-bottom: 10px;">
-                    <div id="barra-progreso-agua" style="width: 0%; height: 100%; background: linear-gradient(90deg, #0284c7 0%, #06b6d4 50%, #38bdf8 100%); border-radius: 9999px; transition: width 0.35s ease;"></div>
+                <div class="onyx-water-track">
+                    <div id="barra-progreso-agua" class="onyx-water-fill" style="width: 0%;"></div>
                 </div>
 
                 <!-- Botones compactos de agua (+250 / +500 / +1000 / -250) -->
-                <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;">
-                    <button type="button" onclick="agregarAgua(250)" class="btn-agua-quick" style="padding: 8px 4px; border-radius: 9px; background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(6, 182, 212, 0.28); color: #e0f2fe; font-size: 11.5px; font-weight: 700; cursor: pointer;">+250 ml</button>
-                    <button type="button" onclick="agregarAgua(500)" class="btn-agua-quick" style="padding: 8px 4px; border-radius: 9px; background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(6, 182, 212, 0.28); color: #e0f2fe; font-size: 11.5px; font-weight: 700; cursor: pointer;">+500 ml</button>
-                    <button type="button" onclick="agregarAgua(1000)" class="btn-agua-quick" style="padding: 8px 4px; border-radius: 9px; background: rgba(6, 182, 212, 0.12); border: 1px solid rgba(6, 182, 212, 0.28); color: #e0f2fe; font-size: 11.5px; font-weight: 700; cursor: pointer;">+1000 ml</button>
-                    <button type="button" onclick="agregarAgua(-250)" class="btn-agua-quick" title="Restar 250ml" style="padding: 8px 4px; border-radius: 9px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #fca5a5; font-size: 11.5px; font-weight: 700; cursor: pointer;">-250 ml</button>
+                <div class="onyx-water-grid">
+                    <button type="button" onclick="agregarAgua(250)" class="btn-agua-quick onyx-water-btn">+250 ml</button>
+                    <button type="button" onclick="agregarAgua(500)" class="btn-agua-quick onyx-water-btn">+500 ml</button>
+                    <button type="button" onclick="agregarAgua(1000)" class="btn-agua-quick onyx-water-btn">+1000 ml</button>
+                    <button type="button" onclick="agregarAgua(-250)" class="btn-agua-quick onyx-water-btn is-minus" title="Restar 250ml">-250 ml</button>
                 </div>
             </div>
 
             <!-- TARJETA PROTAGONISTA: ALIMENTACIÓN DEL DÍA -->
-            <div class="card ep-card-panel" style="border-left: 4px solid #10b981;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div style="width: 34px; height: 34px; border-radius: 10px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); display: flex; align-items: center; justify-content: center; font-size: 17px;">🥗</div>
+            <div class="card ep-card-panel onyx-ep-card">
+                <div class="onyx-ep-row-between" style="margin-bottom: 14px;">
+                    <div class="onyx-ep-title-group">
+                        <div class="telemetry-chart-icon-box" aria-hidden="true">
+                            <svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path></svg>
+                        </div>
                         <div>
-                            <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc;">Alimentación del Día</h3>
-                            <p style="margin: 0; font-size: 11px; color: #94a3b8;">Registro y resumen de tus comidas</p>
+                            <h3 class="onyx-ep-card-title">Alimentación del Día</h3>
+                            <p class="onyx-ep-card-sub">Registro y resumen de tus comidas</p>
                         </div>
                     </div>
-                    <button type="button" class="btn-system" onclick="abrirModalNuevaComida()" style="font-size: 12px; padding: 7px 12px; margin: 0; background: #10b981; color: #042f1d; font-weight: 800; border-radius: 9px; border: none; cursor: pointer;">
+                    <button type="button" class="onyx-ep-primary-btn" onclick="abrirModalNuevaComida()">
                         + Comida
                     </button>
                 </div>
 
                 <!-- Resumen de Comidas de Hoy -->
-                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px;">
-                    <div style="background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 9px 6px; text-align: center;">
-                        <div id="txt-total-comidas-hoy" style="font-size: 17px; font-weight: 800; color: #f8fafc;">0</div>
-                        <div style="font-size: 10.5px; color: #94a3b8;">Comidas</div>
+                <div class="onyx-nutri-kpi-grid">
+                    <div class="onyx-nutri-kpi">
+                        <div id="txt-total-comidas-hoy" class="onyx-nutri-kpi-val">0</div>
+                        <div class="onyx-nutri-kpi-lbl">Comidas</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 9px 6px; text-align: center;">
-                        <div id="txt-calidad-nutricion-hoy" style="font-size: 17px; font-weight: 800; color: #10b981;">100%</div>
-                        <div style="font-size: 10.5px; color: #94a3b8;">Balance</div>
+                    <div class="onyx-nutri-kpi">
+                        <div id="txt-calidad-nutricion-hoy" class="onyx-nutri-kpi-val is-ok">100%</div>
+                        <div class="onyx-nutri-kpi-lbl">Balance</div>
                     </div>
-                    <div style="background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 9px 6px; text-align: center;">
-                        <div id="txt-calorias-aprox-hoy" style="font-size: 17px; font-weight: 800; color: #f59e0b;">0 kcal</div>
-                        <div style="font-size: 10.5px; color: #94a3b8;">Calorías</div>
+                    <div class="onyx-nutri-kpi">
+                        <div id="txt-calorias-aprox-hoy" class="onyx-nutri-kpi-val">0 kcal</div>
+                        <div class="onyx-nutri-kpi-lbl">Calorías</div>
                     </div>
                 </div>
 
@@ -1010,45 +1015,53 @@
         </div>
 
         <!-- ==========================================================================
-             3. APARTADO: SUEÑO (TARJETA UNIFICADA + HISTORIAL COLAPSABLE)
+             3. APARTADO: SUEÑO (ONYX OLED EXECUTIVE v12.62)
              ========================================================================== -->
         <div id="seccion-ep-descanso" class="ep-seccion-panel" style="display: none; margin-bottom: 20px;">
-            <div class="card ep-card-panel" style="border-left: 4px solid #818cf8;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px;">
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 19px;">🌙</span>
-                        <h3 style="margin: 0; font-size: 15px; font-weight: 800; color: #f8fafc;">Descanso &amp; Sueño</h3>
+            <div class="card ep-card-panel onyx-ep-card">
+                <div class="onyx-ep-row-between" style="margin-bottom: 14px;">
+                    <div class="onyx-ep-title-group">
+                        <div class="telemetry-chart-icon-box" aria-hidden="true">
+                            <svg class="onyx-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="onyx-ep-card-title">Descanso &amp; Sueño</h3>
+                            <p class="onyx-ep-card-sub">Ciclo nocturno y recuperación</p>
+                        </div>
                     </div>
-                    <button type="button" class="btn-system" onclick="abrirModalRegistroSueno()" style="font-size: 11.5px; padding: 6px 11px; margin: 0; background: rgba(99,102,241,0.18); color: #c7d2fe; border: 1px solid rgba(129,140,248,0.35); font-weight: 700; border-radius: 8px; cursor: pointer;">
+                    <button type="button" class="onyx-ep-ghost-btn" onclick="abrirModalRegistroSueno()">
                         + Manual
                     </button>
                 </div>
 
                 <!-- PANEL UNIFICADO EN VIVO (HORA OBJETIVO + BOTÓN ÚNICO + AJUSTE EN ⚙) -->
-                <div id="panel-sueno-ciclo-inteligente" class="sueno-ciclo-panel" style="margin-bottom: 12px;"></div>
+                <div id="panel-sueno-ciclo-inteligente" class="sueno-ciclo-panel onyx-sleep-cycle" style="margin-bottom: 12px;"></div>
 
                 <!-- Resumen compacto de última noche + Bono + Power Nap -->
-                <div style="background: rgba(0,0,0,0.28); border-radius: 12px; padding: 12px 14px; border: 1px solid rgba(99, 102, 241, 0.18); margin-bottom: 12px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div class="onyx-sleep-summary-box">
+                    <div class="onyx-ep-row-between" style="flex-wrap: wrap;">
                         <div>
-                            <div style="font-size: 10.5px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Última Noche</div>
-                            <div style="display: flex; align-items: baseline; gap: 5px;">
-                                <span id="txt-horas-sueno-hoy" style="font-size: 24px; font-weight: 800; color: #a5b4fc;">0.0</span>
-                                <span style="font-size: 12.5px; color: #94a3b8; font-weight: 600;">/ <span id="txt-meta-sueno-horas">8.0</span>h</span>
+                            <div class="onyx-ep-eyebrow">Última Noche</div>
+                            <div class="onyx-sleep-hours-row">
+                                <span id="txt-horas-sueno-hoy" class="onyx-sleep-hours-val">0.0</span>
+                                <span class="onyx-sleep-hours-meta">/ <span id="txt-meta-sueno-horas">8.0</span>h</span>
                             </div>
-                            <div id="txt-horario-sueno-hoy" style="font-size: 11px; color: #64748b;">Sin registro anoche</div>
+                            <div id="txt-horario-sueno-hoy" class="onyx-ep-muted-sm">Sin registro anoche</div>
                         </div>
-                        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
-                            <div id="badge-calidad-sueno-hoy" style="font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(99, 102, 241, 0.15); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.3);">Pendiente</div>
-                            <div id="badge-bono-aplicado-sueno" style="font-size: 10.5px; font-weight: 700; color: #34d399; background: rgba(16,185,129,0.1); padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(16,185,129,0.28);">+0% Recup.</div>
+                        <div class="onyx-sleep-badges-col">
+                            <div id="badge-calidad-sueno-hoy" class="telemetry-chart-pill">Pendiente</div>
+                            <div id="badge-bono-aplicado-sueno" class="onyx-sleep-bonus-pill">+0% Recup.</div>
                         </div>
                     </div>
                     <div id="txt-efecto-recuperacion-sueno" style="display: none;"></div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06);">
-                        <span style="font-size: 11.5px; font-weight: 700; color: #cbd5e1;">💤 Power Nap</span>
+                    <div class="onyx-powernap-row">
+                        <span class="onyx-powernap-lbl">
+                            <svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            <span>Power Nap</span>
+                        </span>
                         <div style="display: flex; gap: 6px;">
-                            <button type="button" onclick="agregarSiestaHoy(20)" style="background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(99, 102, 241, 0.32); color: #c7d2fe; padding: 5px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">+20 min</button>
-                            <button type="button" onclick="agregarSiestaHoy(30)" style="background: rgba(99, 102, 241, 0.14); border: 1px solid rgba(99, 102, 241, 0.32); color: #c7d2fe; padding: 5px 11px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;">+30 min</button>
+                            <button type="button" class="onyx-ep-ghost-btn" onclick="agregarSiestaHoy(20)">+20 min</button>
+                            <button type="button" class="onyx-ep-ghost-btn" onclick="agregarSiestaHoy(30)">+30 min</button>
                         </div>
                     </div>
                 </div>
@@ -1056,8 +1069,11 @@
                 <!-- Historial Colapsable de las Últimas 7 Noches -->
                 <details class="ep-history-details">
                     <summary class="ep-history-summary">
-                        <span>📅 Historial de las Últimas 7 Noches</span>
-                        <span id="badge-count-historial-sueno" style="font-size: 11px; color: #94a3b8;">Ver ▾</span>
+                        <span class="onyx-summary-title">
+                            <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                            <span>Historial de las Últimas 7 Noches</span>
+                        </span>
+                        <span id="badge-count-historial-sueno" class="onyx-ep-muted-sm">Ver ▾</span>
                     </summary>
                     <div id="contenedor-historial-sueno-semanal" style="display: flex; flex-direction: column; gap: 8px; margin-top: 10px;"></div>
                 </details>
@@ -9782,38 +9798,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.61"></script>
-    <script src="js/permisos.js?v=12.61"></script>
-    <script src="js/perfil.js?v=12.61"></script>
-    <script src="js/puente-archivos.js?v=12.61"></script>
-    <script src="js/progresion.js?v=12.61"></script>
-    <script src="js/estado-personal.js?v=12.61"></script>
-    <script src="js/finanzas.js?v=12.61"></script>
-    <script src="js/ideas.js?v=12.61"></script>
-    <script src="js/estudio.js?v=12.61"></script>
-    <script src="js/conocimiento-pro.js?v=12.61"></script>
-    <script src="js/mqtt-autopc.js?v=12.61"></script>
-    <script src="js/dinamicas.js?v=12.61"></script>
-    <script src="js/helados.js?v=12.61"></script>
-    <script src="js/trading.js?v=12.61"></script>
-    <script src="js/calendario.js?v=12.61"></script>
-    <script src="js/inventario.js?v=12.61"></script>
-    <script src="js/reproductor.js?v=12.61"></script>
-    <script src="js/reproductor-pro.js?v=12.61"></script>
-    <script src="js/ia-monarca-tools.js?v=12.61"></script>
-    <script src="js/ia.js?v=12.61"></script>
-    <script src="js/consejeros.js?v=12.61"></script>
-    <script src="js/planes.js?v=12.61"></script>
-    <script src="js/jarvis-voz.js?v=12.61"></script>
+    <script src="js/core.js?v=12.62"></script>
+    <script src="js/permisos.js?v=12.62"></script>
+    <script src="js/perfil.js?v=12.62"></script>
+    <script src="js/puente-archivos.js?v=12.62"></script>
+    <script src="js/progresion.js?v=12.62"></script>
+    <script src="js/estado-personal.js?v=12.62"></script>
+    <script src="js/finanzas.js?v=12.62"></script>
+    <script src="js/ideas.js?v=12.62"></script>
+    <script src="js/estudio.js?v=12.62"></script>
+    <script src="js/conocimiento-pro.js?v=12.62"></script>
+    <script src="js/mqtt-autopc.js?v=12.62"></script>
+    <script src="js/dinamicas.js?v=12.62"></script>
+    <script src="js/helados.js?v=12.62"></script>
+    <script src="js/trading.js?v=12.62"></script>
+    <script src="js/calendario.js?v=12.62"></script>
+    <script src="js/inventario.js?v=12.62"></script>
+    <script src="js/reproductor.js?v=12.62"></script>
+    <script src="js/reproductor-pro.js?v=12.62"></script>
+    <script src="js/ia-monarca-tools.js?v=12.62"></script>
+    <script src="js/ia.js?v=12.62"></script>
+    <script src="js/consejeros.js?v=12.62"></script>
+    <script src="js/planes.js?v=12.62"></script>
+    <script src="js/jarvis-voz.js?v=12.62"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.61"></script>
+    <script type="module" src="js/firebase-config.js?v=12.62"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.61')
+                navigator.serviceWorker.register('sw.js?v=12.62')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
