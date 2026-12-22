@@ -11557,7 +11557,7 @@ function moverPrioridadItemPlanificacion(tipo, id, delta) {
 
 function cambiarRangoGuiaPlanificacionUI(rango) {
     if (!window.ESTADO_FINANZAS) window.ESTADO_FINANZAS = {};
-    if (rango !== 'semana' && rango !== 'quincena' && rango !== 'mes') rango = 'quincena';
+    if (rango !== 'semana' && rango !== 'quincena' && rango !== 'mes' && rango !== 'corrido') rango = 'corrido';
     window.ESTADO_FINANZAS.rangoPlanificacion = rango;
     renderizarPlanificacionFinanzas();
 }
@@ -11565,7 +11565,7 @@ if (typeof window !== 'undefined') {
     window.cambiarRangoGuiaPlanificacionUI = cambiarRangoGuiaPlanificacionUI;
 }
 
-function _obtenerVentanaRangoPlanificacion(rango) {
+function _obtenerVentanaRangoPlanificacion(rango, finOpt) {
     var hoy = new Date();
     hoy.setHours(0, 0, 0, 0);
     var toIso = function(d) {
@@ -11585,6 +11585,7 @@ function _obtenerVentanaRangoPlanificacion(rango) {
         var finSem = new Date(y, m, dia - dow + 6);
         return {
             rango: 'semana',
+            esCorrido: false,
             hoyISO: hoyISO,
             inicioISO: toIso(iniSem),
             finISO: toIso(finSem),
@@ -11597,6 +11598,7 @@ function _obtenerVentanaRangoPlanificacion(rango) {
         var finMes = new Date(y, m + 1, 0);
         return {
             rango: 'mes',
+            esCorrido: false,
             hoyISO: hoyISO,
             inicioISO: toIso(iniMes),
             finISO: toIso(finMes),
@@ -11604,17 +11606,68 @@ function _obtenerVentanaRangoPlanificacion(rango) {
         };
     }
 
-    // Default: 'quincena' (1-15 o 16-fin de mes)
-    var ultDiaMes = new Date(y, m + 1, 0).getDate();
-    var esQ1 = dia <= 15;
-    var iniQ = new Date(y, m, esQ1 ? 1 : 16);
-    var finQ = new Date(y, m, esQ1 ? 15 : ultDiaMes);
+    if (rango === 'quincena') {
+        var ultDiaMes = new Date(y, m + 1, 0).getDate();
+        var esQ1 = dia <= 15;
+        var iniQ = new Date(y, m, esQ1 ? 1 : 16);
+        var finQ = new Date(y, m, esQ1 ? 15 : ultDiaMes);
+        return {
+            rango: 'quincena',
+            esCorrido: false,
+            hoyISO: hoyISO,
+            inicioISO: toIso(iniQ),
+            finISO: toIso(finQ),
+            etiqueta: 'Quincena (' + (esQ1 ? '1–15 ' : ('16–' + ultDiaMes + ' ')) + meses[m] + ')'
+        };
+    }
+
+    // Default: 'corrido' — continúa sin cortarse el 31, proyectando de mes en mes (mín. 6 meses, hasta 12 meses si hay cuotas)
+    var mesesHorizon = 6;
+    if (finOpt) {
+        var maxIsoEncontrado = '';
+        (finOpt.deudas || []).forEach(function(d) {
+            if (!d || d.pagada || d.esFlexible || d.tipoFrecuencia === 'libre') return;
+            (d.cuotas || []).forEach(function(c) {
+                if (c && !c.pagada && c.fecha && typeof c.fecha === 'string') {
+                    var f = c.fecha.trim().slice(0, 10);
+                    if (f > maxIsoEncontrado) maxIsoEncontrado = f;
+                }
+            });
+        });
+        (finOpt.planificacionCompras || []).forEach(function(cp) {
+            if (cp && !cp.completado && cp.fechaObjetivo && typeof cp.fechaObjetivo === 'string') {
+                var f2 = cp.fechaObjetivo.trim().slice(0, 10);
+                if (f2 > maxIsoEncontrado) maxIsoEncontrado = f2;
+            }
+        });
+        if (maxIsoEncontrado && maxIsoEncontrado > hoyISO) {
+            var pMax = maxIsoEncontrado.split('-');
+            var yMax = parseInt(pMax[0], 10) || y;
+            var mMax = (parseInt(pMax[1], 10) || (m + 1)) - 1;
+            var diffMeses = (yMax - y) * 12 + (mMax - m) + 1;
+            if (diffMeses > mesesHorizon) mesesHorizon = Math.min(12, diffMeses);
+        }
+    }
+
+    var mesesProyeccion = [];
+    for (var k = 0; k < mesesHorizon; k++) {
+        var dtM = new Date(y, m + k, 1);
+        mesesProyeccion.push({
+            anio: dtM.getFullYear(),
+            mes: dtM.getMonth() + 1,
+            clave: dtM.getFullYear() + '-' + String(dtM.getMonth() + 1).padStart(2, '0')
+        });
+    }
+    var iniCorrido = new Date(y, m, 1);
+    var finCorrido = new Date(y, m + mesesHorizon, 0);
     return {
-        rango: 'quincena',
+        rango: 'corrido',
+        esCorrido: true,
         hoyISO: hoyISO,
-        inicioISO: toIso(iniQ),
-        finISO: toIso(finQ),
-        etiqueta: 'Quincena (' + (esQ1 ? '1–15 ' : ('16–' + ultDiaMes + ' ')) + meses[m] + ')'
+        inicioISO: toIso(iniCorrido),
+        finISO: toIso(finCorrido),
+        mesesProyeccion: mesesProyeccion,
+        etiqueta: 'Corrido (' + meses[m] + ' ' + y + ' → ' + meses[finCorrido.getMonth()] + ' ' + finCorrido.getFullYear() + ')'
     };
 }
 
@@ -11746,6 +11799,123 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
         });
     });
 
+    // 5. En modo Corrido, proyectar ingresos fijos y gastos programados recurrentes en los meses siguientes
+    if (ventana.esCorrido && Array.isArray(ventana.mesesProyeccion) && ventana.mesesProyeccion.length > 1) {
+        var mesActualClave = ventana.hoyISO.slice(0, 7);
+        var clavesIngReales = {};
+        (fin.ingresos || []).forEach(function(ing) {
+            if (!ing) return;
+            var fReal = _normFecha(ing.fecha, ing.dia);
+            if (!fReal) return;
+            var nomNorm = String(ing.fuente || ing.concepto || '').trim().toLowerCase();
+            clavesIngReales[fReal.slice(0, 7) + '::' + nomNorm] = true;
+        });
+
+        // Tomar plantilla única de ingresos fijos (por fuente + día) para proyectar a meses futuros
+        var plantillasIngFijo = {};
+        (fin.ingresos || []).forEach(function(ing) {
+            if (!ing) return;
+            var esFijo = ing.tipo === 'fija' || Boolean(ing.recurrente);
+            if (!esFijo) return;
+            var mIng = Number(ing.monto) || 0;
+            if (mIng <= 0) return;
+            var fBase = _normFecha(ing.fecha, ing.dia);
+            var diaRegla = parseInt(ing.dia, 10) || (fBase ? parseInt(fBase.slice(8, 10), 10) : 0);
+            if (!diaRegla || diaRegla < 1 || diaRegla > 31) return;
+            var nomNorm = String(ing.fuente || ing.concepto || 'Ingreso fijo').trim().toLowerCase();
+            var pk = nomNorm + '::' + diaRegla;
+            if (!plantillasIngFijo[pk] || (fBase && fBase > (plantillasIngFijo[pk].fBase || ''))) {
+                plantillasIngFijo[pk] = {
+                    titulo: ing.fuente || ing.concepto || 'Ingreso fijo',
+                    nomNorm: nomNorm,
+                    monto: Math.round(mIng * 100) / 100,
+                    diaRegla: diaRegla,
+                    fBase: fBase
+                };
+            }
+        });
+
+        Object.keys(plantillasIngFijo).forEach(function(pk) {
+            var pl = plantillasIngFijo[pk];
+            ventana.mesesProyeccion.forEach(function(mp) {
+                if (mp.clave <= mesActualClave) return;
+                if (clavesIngReales[mp.clave + '::' + pl.nomNorm]) return;
+                var ultD = new Date(mp.anio, mp.mes, 0).getDate();
+                var dClamped = Math.min(pl.diaRegla, ultD);
+                var fProj = mp.clave + '-' + String(dClamped).padStart(2, '0');
+                if (!_dentroDeVentana(fProj)) return;
+                totalPorCobrar += pl.monto;
+                countCobros++;
+                eventos.push({
+                    tipoEvento: 'cobro',
+                    subtipo: 'ingreso_proyectado',
+                    esProyectado: true,
+                    fecha: fProj,
+                    sinFecha: false,
+                    monto: pl.monto,
+                    titulo: pl.titulo,
+                    sub: 'Cobro fijo proyectado',
+                    id: 'proj_ing_' + mp.clave + '_' + pk
+                });
+            });
+        });
+
+        // Proyectar gastos programados recurrentes en meses futuros
+        var clavesGastoReales = {};
+        (fin.gastos || []).forEach(function(g) {
+            if (!g || g.tipo !== 'programado') return;
+            var fRealG = _normFecha(g.fecha, g.dia);
+            if (!fRealG) return;
+            var nomG = String(g.concepto || '').trim().toLowerCase();
+            clavesGastoReales[fRealG.slice(0, 7) + '::' + nomG] = true;
+        });
+
+        var plantillasGastoRec = {};
+        (fin.gastos || []).forEach(function(g) {
+            if (!g || g.tipo !== 'programado' || !g.recurrente) return;
+            var mG = Number(g.monto) || 0;
+            if (mG <= 0) return;
+            var fBaseG = _normFecha(g.fecha, g.dia);
+            var diaG = parseInt(g.dia, 10) || (fBaseG ? parseInt(fBaseG.slice(8, 10), 10) : 0);
+            if (!diaG || diaG < 1 || diaG > 31) return;
+            var nomG = String(g.concepto || 'Gasto programado').trim().toLowerCase();
+            var pkG = nomG + '::' + diaG;
+            if (!plantillasGastoRec[pkG]) {
+                plantillasGastoRec[pkG] = {
+                    titulo: g.concepto || 'Gasto programado',
+                    nomNorm: nomG,
+                    monto: Math.round(mG * 100) / 100,
+                    diaRegla: diaG
+                };
+            }
+        });
+
+        Object.keys(plantillasGastoRec).forEach(function(pkG) {
+            var plG = plantillasGastoRec[pkG];
+            ventana.mesesProyeccion.forEach(function(mp) {
+                if (mp.clave <= mesActualClave) return;
+                if (clavesGastoReales[mp.clave + '::' + plG.nomNorm]) return;
+                var ultD = new Date(mp.anio, mp.mes, 0).getDate();
+                var dClamped = Math.min(plG.diaRegla, ultD);
+                var fProjG = mp.clave + '-' + String(dClamped).padStart(2, '0');
+                if (!_dentroDeVentana(fProjG)) return;
+                totalPorPagar += plG.monto;
+                countPagos++;
+                eventos.push({
+                    tipoEvento: 'pago',
+                    subtipo: 'gasto_proyectado',
+                    esProyectado: true,
+                    fecha: fProjG,
+                    sinFecha: false,
+                    monto: plG.monto,
+                    titulo: plG.titulo,
+                    sub: 'Gasto fijo proyectado',
+                    id: 'proj_gas_' + mp.clave + '_' + pkG
+                });
+            });
+        });
+    }
+
     eventos.sort(function(a, b) {
         if (a.fecha !== b.fecha) return a.fecha < b.fecha ? -1 : 1;
         if (a.tipoEvento !== b.tipoEvento) return a.tipoEvento === 'cobro' ? -1 : 1;
@@ -11839,6 +12009,9 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventana, packE
         mapaGrupos[gKey].items.push(ev);
     });
 
+    var prevMesClave = '';
+    var saldoMesAnterior = Number(disp && disp.disponibleHoyUsd) || 0;
+
     return '<div style="display:flex; flex-direction:column; gap:12px; margin-top:6px;">' + grupos.map(function(g) {
         var cardCls = 'onyx-plan-day-card' + (g.esAtrasado ? ' is-late' : (g.esHoy ? ' is-today' : ''));
         var hdrColor = g.esAtrasado ? '#fca5a5' : (g.esHoy ? '#ffffff' : '#e4e4e7');
@@ -11856,7 +12029,9 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventana, packE
                 : ('Falta: <strong style="color:#f87171;">-$' + Math.abs(ev.saldoDespues).toFixed(2) + '</strong>');
 
             var btnAccion = '';
-            if (esCobro) {
+            if (ev.esProyectado) {
+                btnAccion = '<span class="onyx-plan-proj-pill">Proyectado</span>';
+            } else if (esCobro) {
                 btnAccion = '<button type="button" class="onyx-plan-act-btn is-cobro" onclick="cobrarIngresoUI(\'' + escaparHTML(ev.id) + '\')">Cobrar</button>';
             } else if (ev.subtipo === 'deuda_cuota') {
                 btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="pagarCuotaDeudaUI(\'' + escaparHTML(ev.deudaId) + '\', ' + ev.cuotaNum + ')">Pagar</button>';
@@ -11884,7 +12059,22 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventana, packE
             </div>`;
         }).join('');
 
-        return `
+        var mesDividerHtml = '';
+        var curMesClave = (g.key && /^\d{4}-\d{2}/.test(g.key)) ? g.key.slice(0, 7) : '';
+        if (ventana.esCorrido && curMesClave && curMesClave !== prevMesClave && !g.esAtrasado) {
+            var pMes = curMesClave.split('-');
+            var dtDiv = new Date(parseInt(pMes[0], 10), parseInt(pMes[1], 10) - 1, 1);
+            var nomMesDiv = dtDiv.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+            nomMesDiv = nomMesDiv.charAt(0).toUpperCase() + nomMesDiv.slice(1);
+            var saldoArrastreHtml = prevMesClave
+                ? '<span class="onyx-plan-month-carry">Arrastra: <strong style="color:' + (saldoMesAnterior >= 0 ? '#34d399' : '#f87171') + ';">' + (saldoMesAnterior >= 0 ? '$' : '-$') + Math.abs(saldoMesAnterior).toFixed(2) + '</strong></span>'
+                : '';
+            mesDividerHtml = '<div class="onyx-plan-month-divider"><span>' + escaparHTML(nomMesDiv) + '</span>' + saldoArrastreHtml + '</div>';
+            prevMesClave = curMesClave;
+        }
+        saldoMesAnterior = g.saldoFinDia;
+
+        return mesDividerHtml + `
         <div class="${cardCls}">
             <div class="onyx-plan-day-head">
                 <strong style="font-size:11px; color:${hdrColor}; text-transform:uppercase; letter-spacing:0.06em;">${g.label}</strong>
@@ -11944,8 +12134,8 @@ function renderizarPlanificacionFinanzas() {
     totalFaltaUsd = Math.round(totalFaltaUsd * 100) / 100;
     var pctGlobal = totalPlanUsd > 0 ? Math.min(100, Math.round((totalAbonadoUsd / totalPlanUsd) * 100)) : 0;
 
-    var rangoAct = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.rangoPlanificacion) || 'quincena';
-    var ventanaRango = _obtenerVentanaRangoPlanificacion(rangoAct);
+    var rangoAct = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.rangoPlanificacion) || 'corrido';
+    var ventanaRango = _obtenerVentanaRangoPlanificacion(rangoAct, fin);
     var packGuia = _recolectarEventosGuiaPlanificacion(fin, ventanaRango);
 
     var balancePeriodo = Math.round((disp.disponibleHoyUsd + packGuia.totalPorCobrar - packGuia.totalPorPagar) * 100) / 100;
@@ -11965,7 +12155,8 @@ function renderizarPlanificacionFinanzas() {
         <div class="onyx-plan-rango-bar">
             <button type="button" class="onyx-plan-rango-btn ${rangoAct === 'semana' ? 'is-active' : ''}" onclick="cambiarRangoGuiaPlanificacionUI('semana')">Semana</button>
             <button type="button" class="onyx-plan-rango-btn ${rangoAct === 'quincena' ? 'is-active' : ''}" onclick="cambiarRangoGuiaPlanificacionUI('quincena')">Quincena</button>
-            <button type="button" class="onyx-plan-rango-btn ${rangoAct === 'mes' ? 'is-active' : ''}" onclick="cambiarRangoGuiaPlanificacionUI('mes')">Mes Entero</button>
+            <button type="button" class="onyx-plan-rango-btn ${rangoAct === 'mes' ? 'is-active' : ''}" onclick="cambiarRangoGuiaPlanificacionUI('mes')">Mes</button>
+            <button type="button" class="onyx-plan-rango-btn ${rangoAct === 'corrido' ? 'is-active' : ''}" onclick="cambiarRangoGuiaPlanificacionUI('corrido')">Corrido</button>
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
             <span style="font-size:11px; font-weight:600; color:#a1a1aa;">
@@ -12104,7 +12295,22 @@ function renderizarPlanificacionFinanzas() {
             }).join('') + '</div>';
         }
 
-        return `
+        var mesDividerHtml = '';
+        var curMesClave = (g.key && /^\d{4}-\d{2}/.test(g.key)) ? g.key.slice(0, 7) : '';
+        if (ventana.esCorrido && curMesClave && curMesClave !== prevMesClave && !g.esAtrasado) {
+            var pMes = curMesClave.split('-');
+            var dtDiv = new Date(parseInt(pMes[0], 10), parseInt(pMes[1], 10) - 1, 1);
+            var nomMesDiv = dtDiv.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+            nomMesDiv = nomMesDiv.charAt(0).toUpperCase() + nomMesDiv.slice(1);
+            var saldoArrastreHtml = prevMesClave
+                ? '<span class="onyx-plan-month-carry">Arrastra: <strong style="color:' + (saldoMesAnterior >= 0 ? '#34d399' : '#f87171') + ';">' + (saldoMesAnterior >= 0 ? '$' : '-$') + Math.abs(saldoMesAnterior).toFixed(2) + '</strong></span>'
+                : '';
+            mesDividerHtml = '<div class="onyx-plan-month-divider"><span>' + escaparHTML(nomMesDiv) + '</span>' + saldoArrastreHtml + '</div>';
+            prevMesClave = curMesClave;
+        }
+        saldoMesAnterior = g.saldoFinDia;
+
+        return mesDividerHtml + `
         <div class="${cardCls}">
             <div class="plan-item-header">
                 <div class="plan-item-title-wrap">

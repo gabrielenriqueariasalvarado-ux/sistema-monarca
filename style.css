@@ -43670,7 +43670,7 @@ body {
 
 #vista-finanzas .onyx-plan-rango-bar {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     margin-bottom: 10px;
     background: #09090b;
@@ -44241,6 +44241,43 @@ body {
     color: #fca5a5 !important;
     border-color: rgba(239, 68, 68, 0.25) !important;
     background: rgba(239, 68, 68, 0.08) !important;
+}
+
+#vista-finanzas .onyx-plan-month-divider {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    margin-top: 6px;
+    border-radius: 12px;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: #ffffff;
+}
+
+#vista-finanzas .onyx-plan-month-carry {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: #a1a1aa;
+    font-variant-numeric: tabular-nums;
+}
+
+#vista-finanzas .onyx-plan-proj-pill {
+    padding: 4px 9px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #71717a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
 }
 
 /* ==========================================================================
