@@ -6015,7 +6015,7 @@ function renderizarDeudasYCronograma(f, vq, coincideFn) {
                     ? '<span class="badge-deuda-liquidada">✅ 100% LIQUIDADA</span>'
                     : (esFlexible
                         ? '<span class="badge-deuda-flexible">🌊 A tu ritmo · ' + abonosLib.length + (abonosLib.length === 1 ? ' abono' : ' abonos') + '</span>'
-                        : '<span class="badge-deuda-activa">⏳ ' + cuotasPagadas + ' de ' + numCuotas + ' cuotas</span>');
+                        : '<span class="badge-deuda-activa">' + cuotasPagadas + ' de ' + numCuotas + ' cuotas</span>');
 
                 var htmlCuotas = '';
                 var cuotasVencidasDeuda = 0;
@@ -6091,14 +6091,14 @@ function renderizarDeudasYCronograma(f, vq, coincideFn) {
                 }
 
                 var badgeVencidaDeuda = (!estaPagada && !esFlexible && cuotasVencidasDeuda > 0)
-                    ? '<span class="cuota-badge-vencida">🚨 ' + cuotasVencidasDeuda + ' retrasada' + (cuotasVencidasDeuda === 1 ? '' : 's') + '</span>'
+                    ? '<span class="cuota-badge-vencida">' + cuotasVencidasDeuda + ' retrasada' + (cuotasVencidasDeuda === 1 ? '' : 's') + '</span>'
                     : '';
 
                 var textoFrecuenciaItem = 'Cada ' + (item.diasFrecuencia || 15) + ' días';
                 if (esFlexible) {
-                    textoFrecuenciaItem = '🌊 Sin fecha fija';
+                    textoFrecuenciaItem = 'Sin fecha fija';
                 } else if (item.tipoFrecuencia === 'quince_ultimo' || item.diasFrecuencia === 'quince_ultimo') {
-                    textoFrecuenciaItem = '🗓️ 15 y Último';
+                    textoFrecuenciaItem = '15 y Último';
                 } else if (item.diasFrecuencia == 30) {
                     textoFrecuenciaItem = 'Mensual (30d)';
                 } else if (item.diasFrecuencia == 7) {
@@ -6106,14 +6106,14 @@ function renderizarDeudasYCronograma(f, vq, coincideFn) {
                 }
 
                 var lblToggleShow = esFlexible
-                    ? ('📜 Historial de abonos (' + abonosLib.length + ') ▾')
-                    : ('📅 Cronograma de cuotas (' + (item.cuotas ? item.cuotas.length : numCuotas) + ') ▾');
+                    ? ('Historial de abonos (' + abonosLib.length + ') ▾')
+                    : ('Cronograma de cuotas (' + (item.cuotas ? item.cuotas.length : numCuotas) + ') ▾');
                 var lblToggleHide = esFlexible
-                    ? '📜 Ocultar abonos ▴'
-                    : '📅 Ocultar cronograma ▴';
+                    ? 'Ocultar abonos ▴'
+                    : 'Ocultar cronograma ▴';
 
                 var badgeMonedaOrigDeu = (item.monedaOrigen === 'VES' && item.montoOriginalBs > 0)
-                    ? '<span class="deuda-meta-pill is-ves">💱 Bs. ' + Number(item.montoOriginalBs).toFixed(2) + '</span>'
+                    ? '<span class="deuda-meta-pill is-ves">Bs. ' + Number(item.montoOriginalBs).toFixed(2) + '</span>'
                     : '';
 
                 var primaryActionHtml = '';
@@ -6121,26 +6121,26 @@ function renderizarDeudasYCronograma(f, vq, coincideFn) {
                 if (esFlexible) {
                     primaryActionHtml = !estaPagada
                         ? '<button type="button" class="btn-pagar-cuota-action" onclick="abrirModalAbonoPlanificacion(\'deuda\', \'' + item.id + '\', \'abono\')">' +
-                            '💵 Abonar a esta deuda' +
+                            'Abonar a esta deuda' +
                           '</button>'
                         : '<div class="deuda-saldada-banner">✓ Deuda flexible completamente saldada</div>';
                     if (abonosLib.length > 0) {
                         secondaryBtns.push('<button type="button" class="btn-deshacer-cuota-action" onclick="deshacerCuotaDeudaUI(\'' + item.id + '\')" title="Deshacer último abono registrado">↩ Deshacer</button>');
                     }
                     if (!estaPagada && rest > 0) {
-                        secondaryBtns.push('<button type="button" class="btn-liquidar-action" onclick="abrirModalAbonoPlanificacion(\'deuda\', \'' + item.id + '\', \'completo\')" title="Liquidar todo el saldo restante">⚡ Liquidar ($' + rest.toFixed(2) + ')</button>');
+                        secondaryBtns.push('<button type="button" class="btn-liquidar-action" onclick="abrirModalAbonoPlanificacion(\'deuda\', \'' + item.id + '\', \'completo\')" title="Liquidar todo el saldo restante">Liquidar ($' + rest.toFixed(2) + ')</button>');
                     }
                 } else {
                     primaryActionHtml = !estaPagada
                         ? '<button type="button" class="btn-pagar-cuota-action" onclick="pagarCuotaDeudaUI(\'' + item.id + '\')">' +
-                            '💳 Pagar Cuota ' + (cuotasPagadas + 1) + ' · $' + montoCuota.toFixed(2) +
+                            'Pagar Cuota ' + (cuotasPagadas + 1) + ' · $' + montoCuota.toFixed(2) +
                           '</button>'
                         : '<div class="deuda-saldada-banner">✓ Crédito completamente amortizado</div>';
                     if (cuotasPagadas > 0 || abonosLib.length > 0) {
                         secondaryBtns.push('<button type="button" class="btn-deshacer-cuota-action" onclick="deshacerCuotaDeudaUI(\'' + item.id + '\')" title="Deshacer última cuota o abono pagado">↩ Deshacer</button>');
                     }
                     if (!estaPagada && rest > 0) {
-                        secondaryBtns.push('<button type="button" class="btn-liquidar-action" onclick="liquidarDeudaCompletaUI(\'' + item.id + '\')" title="Liquidar todo el saldo restante">⚡ Liquidar Todo</button>');
+                        secondaryBtns.push('<button type="button" class="btn-liquidar-action" onclick="liquidarDeudaCompletaUI(\'' + item.id + '\')" title="Liquidar todo el saldo restante">Liquidar Todo</button>');
                     }
                 }
 
@@ -7297,41 +7297,41 @@ function renderizarCalendarioFinanzas() {
 
     // 1. Resumen KPI del Mes + Días Pico clicables
     var picoCobroHtml = data.peakCobroDia
-        ? '<button type="button" class="fin-cal-kpi-card is-clickable" style="border-top: 2px solid #10b981;" onclick="seleccionarDiaCalFinanzas(\'' + data.peakCobroDia.fecha + '\')">' +
-              '<span class="fin-cal-kpi-label">📈 Día con Más Cobros</span>' +
+        ? '<button type="button" class="fin-cal-kpi-card is-clickable" onclick="seleccionarDiaCalFinanzas(\'' + data.peakCobroDia.fecha + '\')">' +
+              '<span class="fin-cal-kpi-label">Día con Más Cobros</span>' +
               '<span class="fin-cal-kpi-val" style="color: #34d399;">Día ' + data.peakCobroDia.dia + ' · +$' + data.peakCobroDia.totCobros.toFixed(0) + '</span>' +
               '<span class="fin-cal-kpi-sub">' + data.peakCobroDia.cobros.length + (data.peakCobroDia.cobros.length === 1 ? ' cobro' : ' cobros') + ' · Toca para ver</span>' +
           '</button>'
-        : '<div class="fin-cal-kpi-card" style="border-top: 2px solid #10b981;">' +
-              '<span class="fin-cal-kpi-label">📈 Día con Más Cobros</span>' +
-              '<span class="fin-cal-kpi-val" style="color: #64748b;">Sin datos</span>' +
+        : '<div class="fin-cal-kpi-card">' +
+              '<span class="fin-cal-kpi-label">Día con Más Cobros</span>' +
+              '<span class="fin-cal-kpi-val" style="color: #71717a;">Sin datos</span>' +
               '<span class="fin-cal-kpi-sub">Sin cobros este mes</span>' +
           '</div>';
 
     var picoPagoHtml = data.peakPagoDia
-        ? '<button type="button" class="fin-cal-kpi-card is-clickable" style="border-top: 2px solid #ef4444;" onclick="seleccionarDiaCalFinanzas(\'' + data.peakPagoDia.fecha + '\')">' +
-              '<span class="fin-cal-kpi-label">📉 Día con Más Pagos</span>' +
+        ? '<button type="button" class="fin-cal-kpi-card is-clickable" onclick="seleccionarDiaCalFinanzas(\'' + data.peakPagoDia.fecha + '\')">' +
+              '<span class="fin-cal-kpi-label">Día con Más Pagos</span>' +
               '<span class="fin-cal-kpi-val" style="color: #f87171;">Día ' + data.peakPagoDia.dia + ' · -$' + data.peakPagoDia.totPagos.toFixed(0) + '</span>' +
               '<span class="fin-cal-kpi-sub">' + data.peakPagoDia.pagos.length + (data.peakPagoDia.pagos.length === 1 ? ' pago' : ' pagos') + ' · Toca para ver</span>' +
           '</button>'
-        : '<div class="fin-cal-kpi-card" style="border-top: 2px solid #ef4444;">' +
-              '<span class="fin-cal-kpi-label">📉 Día con Más Pagos</span>' +
-              '<span class="fin-cal-kpi-val" style="color: #64748b;">Sin datos</span>' +
+        : '<div class="fin-cal-kpi-card">' +
+              '<span class="fin-cal-kpi-label">Día con Más Pagos</span>' +
+              '<span class="fin-cal-kpi-val" style="color: #71717a;">Sin datos</span>' +
               '<span class="fin-cal-kpi-sub">Sin pagos este mes</span>' +
           '</div>';
 
     var html = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">' +
-        '<span style="font-size:12px; font-weight:800; color:#cbd5e1;">📅 ' + escaparHTML(nombreMesCap) + '</span>' +
-        '<button type="button" class="btn-sync-action btn-sync-light" style="font-size: 11px; padding: 5px 10px; flex-shrink: 0;" onclick="if(typeof irAFechaEnCalendario===\'function\') irAFechaEnCalendario(\'' + selISO + '\', \'mes\', \'finanzas\')">Cal. Principal →</button>' +
+        '<span style="font-size:12.5px; font-weight:800; color:#f4f4f5; letter-spacing:-0.01em;">' + escaparHTML(nombreMesCap) + '</span>' +
+        '<button type="button" class="btn-sync-action btn-sync-light onyx-cal-jump-btn" onclick="if(typeof irAFechaEnCalendario===\'function\') irAFechaEnCalendario(\'' + selISO + '\', \'mes\', \'finanzas\')">Cal. Principal →</button>' +
     '</div>' +
     '<div class="fin-cal-summary-grid">' +
-        '<div class="fin-cal-kpi-card" style="border-top: 2px solid #34d399;">' +
-            '<span class="fin-cal-kpi-label">💰 Cobros de ' + escaparHTML(nombreMesCap.split(' ')[0]) + '</span>' +
+        '<div class="fin-cal-kpi-card">' +
+            '<span class="fin-cal-kpi-label">Cobros de ' + escaparHTML(nombreMesCap.split(' ')[0]) + '</span>' +
             '<span class="fin-cal-kpi-val" style="color: #34d399;">+$' + data.totalCobrosMes.toFixed(2) + '</span>' +
             '<span class="fin-cal-kpi-sub">' + data.countCobrosMes + ' pautados · Pend: $' + data.totalCobrosPendMes.toFixed(2) + '</span>' +
         '</div>' +
-        '<div class="fin-cal-kpi-card" style="border-top: 2px solid #f87171;">' +
-            '<span class="fin-cal-kpi-label">💳 Pagos y Cuotas</span>' +
+        '<div class="fin-cal-kpi-card">' +
+            '<span class="fin-cal-kpi-label">Pagos y Cuotas</span>' +
             '<span class="fin-cal-kpi-val" style="color: #f87171;">-$' + data.totalPagosMes.toFixed(2) + '</span>' +
             '<span class="fin-cal-kpi-sub">' + data.countPagosMes + ' pautados · Pend: $' + data.totalPagosPendMes.toFixed(2) + '</span>' +
         '</div>' +
@@ -7342,9 +7342,9 @@ function renderizarCalendarioFinanzas() {
     // 2. Filtros y Leyenda + Cuadrícula del Calendario (Lunes a Domingo)
     var filtrosArr = [
         { id: 'todos', lbl: 'Todos' },
-        { id: 'cobros', lbl: '💰 Solo Cobros' },
-        { id: 'pagos', lbl: '💳 Solo Pagos' },
-        { id: 'pendientes', lbl: '⏳ Pendientes (' + data.countPendientesMes + ')' }
+        { id: 'cobros', lbl: 'Solo Cobros' },
+        { id: 'pagos', lbl: 'Solo Pagos' },
+        { id: 'pendientes', lbl: 'Pendientes (' + data.countPendientesMes + ')' }
     ];
 
     html += '<div class="fin-cal-board">' +
@@ -7357,7 +7357,7 @@ function renderizarCalendarioFinanzas() {
             '<div class="fin-cal-legend">' +
                 '<span class="fin-cal-legend-item"><span class="fin-cal-legend-dot" style="background:#34d399;"></span> Cobros</span>' +
                 '<span class="fin-cal-legend-item"><span class="fin-cal-legend-dot" style="background:#f87171;"></span> Pagos / Cuotas</span>' +
-                '<span class="fin-cal-legend-item">⭐ Pico del mes</span>' +
+                '<span class="fin-cal-legend-item"><span class="fin-cal-legend-dot" style="background:#ffffff;"></span> Pico del mes</span>' +
             '</div>' +
         '</div>' +
         '<div class="fin-cal-weekdays">' +
@@ -7400,9 +7400,9 @@ function renderizarCalendarioFinanzas() {
         if (esSel) clases += ' is-selected';
 
         var estrella = '';
-        if (esPeakCobro && esPeakPago) estrella = '<span class="fin-cal-peak-star" title="Pico de cobros y pagos">⭐</span>';
-        else if (esPeakCobro) estrella = '<span class="fin-cal-peak-star" title="Día con más cobros del mes">💚</span>';
-        else if (esPeakPago) estrella = '<span class="fin-cal-peak-star" title="Día con más pagos del mes">🔥</span>';
+        if (esPeakCobro && esPeakPago) estrella = '<span class="fin-cal-peak-dot is-both" title="Pico de cobros y pagos"></span>';
+        else if (esPeakCobro) estrella = '<span class="fin-cal-peak-dot is-cobro" title="Día con más cobros del mes"></span>';
+        else if (esPeakPago) estrella = '<span class="fin-cal-peak-dot is-pago" title="Día con más pagos del mes"></span>';
 
         var pillsHtml = '';
         if (filtrado.cobros.length > 0) {
@@ -8056,7 +8056,7 @@ function renderizarBannerAlertaRetrasosFinanzas(fin, infoPrecalc) {
             <div class="fin-retrasos-banner-top">
                 <div class="fin-retrasos-head-info">
                     <div class="fin-retrasos-title-row">
-                        <span class="fin-retrasos-title">🚨 Retrasos (${info.totalCount})</span>
+                        <span class="fin-retrasos-title">Retrasos (${info.totalCount})</span>
                         <div class="fin-retrasos-chips">${chipsResumen.join('')}</div>
                     </div>
                 </div>
@@ -8069,11 +8069,11 @@ function renderizarBannerAlertaRetrasosFinanzas(fin, infoPrecalc) {
             </div>
             <div class="fin-retrasos-actions">
                 <button type="button" id="btn-abrir-reprogramar-retrasados" class="fin-retrasos-btn-main" onclick="abrirModalReprogramarRetrasadosFinanzas('todos')">
-                    📅 Reprogramar (${info.totalCount})
+                    Reprogramar (${info.totalCount})
                 </button>
                 ${info.countPagos > 0 && info.countCobros > 0 ? `
-                    <button type="button" class="fin-retrasos-btn-pill" onclick="abrirModalReprogramarRetrasadosFinanzas('pagos')">💳 Pagos (${info.countPagos})</button>
-                    <button type="button" class="fin-retrasos-btn-pill" onclick="abrirModalReprogramarRetrasadosFinanzas('cobros')">💰 Cobros (${info.countCobros})</button>
+                    <button type="button" class="fin-retrasos-btn-pill" onclick="abrirModalReprogramarRetrasadosFinanzas('pagos')">Pagos (${info.countPagos})</button>
+                    <button type="button" class="fin-retrasos-btn-pill" onclick="abrirModalReprogramarRetrasadosFinanzas('cobros')">Cobros (${info.countCobros})</button>
                 ` : ''}
             </div>
         </div>
@@ -11813,18 +11813,18 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventana, packE
                 var dt = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
                 var fechaCorta = diasSem[dt.getDay()] + ' ' + parseInt(p[2], 10) + ' ' + meses[parseInt(p[1], 10) - 1];
                 if (ev.fecha < hoyISO) {
-                    lblDia = '🚨 Retrasado · ' + fechaCorta;
+                    lblDia = 'Retrasado · ' + fechaCorta;
                     esAtrasado = true;
                 } else if (ev.fecha === hoyISO) {
-                    lblDia = '🔔 HOY · ' + fechaCorta;
+                    lblDia = 'Hoy · ' + fechaCorta;
                     esHoy = true;
                 } else if (ev.fecha === mananaISO) {
-                    lblDia = '⏳ MAÑANA · ' + fechaCorta;
+                    lblDia = 'Mañana · ' + fechaCorta;
                 } else {
-                    lblDia = '📅 ' + fechaCorta;
+                    lblDia = fechaCorta;
                 }
             } else {
-                lblDia = '🛒 Sin fecha fija (Cuando sobre saldo)';
+                lblDia = 'Sin fecha fija (Cuando sobre saldo)';
             }
             mapaGrupos[gKey] = {
                 key: gKey,
@@ -11845,50 +11845,44 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventana, packE
     });
 
     return '<div style="display:flex; flex-direction:column; gap:12px; margin-top:6px;">' + grupos.map(function(g) {
-        var hdrBg = g.esAtrasado
-            ? 'rgba(239, 68, 68, 0.14)'
-            : (g.esHoy ? 'rgba(245, 158, 11, 0.16)' : 'rgba(56, 189, 248, 0.1)');
-        var hdrBorder = g.esAtrasado
-            ? 'rgba(239, 68, 68, 0.38)'
-            : (g.esHoy ? 'rgba(245, 158, 11, 0.42)' : 'rgba(56, 189, 248, 0.25)');
-        var hdrColor = g.esAtrasado ? '#fca5a5' : (g.esHoy ? '#fde68a' : '#7dd3fc');
+        var cardCls = 'onyx-plan-day-card' + (g.esAtrasado ? ' is-late' : (g.esHoy ? ' is-today' : ''));
+        var hdrColor = g.esAtrasado ? '#fca5a5' : (g.esHoy ? '#ffffff' : '#e4e4e7');
 
         var resumenDiaParts = [];
         if (g.cobrosDia > 0) resumenDiaParts.push('<span style="color:#34d399;">+$' + g.cobrosDia.toFixed(2) + '</span>');
-        if (g.pagosDia > 0) resumenDiaParts.push('<span style="color:#fca5a5;">-$' + g.pagosDia.toFixed(2) + '</span>');
+        if (g.pagosDia > 0) resumenDiaParts.push('<span style="color:#f87171;">-$' + g.pagosDia.toFixed(2) + '</span>');
 
         var rowsHtml = g.items.map(function(ev) {
             var esCobro = ev.tipoEvento === 'cobro';
-            var borderL = esCobro ? '#10b981' : '#f59e0b';
-            var montoColor = esCobro ? '#34d399' : '#fca5a5';
+            var montoColor = esCobro ? '#34d399' : '#f4f4f5';
             var sign = esCobro ? '+$' : '-$';
             var saldoTxt = ev.saldoDespues >= 0
-                ? ('Queda: <strong style="color:#6ee7b7;">$' + ev.saldoDespues.toFixed(2) + '</strong>')
-                : ('Falta: <strong style="color:#fca5a5;">-$' + Math.abs(ev.saldoDespues).toFixed(2) + '</strong>');
+                ? ('Queda: <strong style="color:#e4e4e7;">$' + ev.saldoDespues.toFixed(2) + '</strong>')
+                : ('Falta: <strong style="color:#f87171;">-$' + Math.abs(ev.saldoDespues).toFixed(2) + '</strong>');
 
             var btnAccion = '';
             if (esCobro) {
-                btnAccion = '<button type="button" onclick="cobrarIngresoUI(\'' + escaparHTML(ev.id) + '\')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(16,185,129,0.45); background:rgba(16,185,129,0.16); color:#6ee7b7; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">💰 Cobrar</button>';
+                btnAccion = '<button type="button" class="onyx-plan-act-btn is-cobro" onclick="cobrarIngresoUI(\'' + escaparHTML(ev.id) + '\')">Cobrar</button>';
             } else if (ev.subtipo === 'deuda_cuota') {
-                btnAccion = '<button type="button" onclick="pagarCuotaDeudaUI(\'' + escaparHTML(ev.deudaId) + '\', ' + ev.cuotaNum + ')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(245,158,11,0.45); background:rgba(245,158,11,0.16); color:#fde68a; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">💳 Pagar</button>';
+                btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="pagarCuotaDeudaUI(\'' + escaparHTML(ev.deudaId) + '\', ' + ev.cuotaNum + ')">Pagar</button>';
             } else if (ev.subtipo === 'gasto') {
-                btnAccion = '<button type="button" onclick="abrirModalAbonoPlanificacion(\'gasto\',\'' + escaparHTML(ev.id) + '\',\'completo\')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(245,158,11,0.45); background:rgba(245,158,11,0.16); color:#fde68a; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">💳 Pagar</button>';
+                btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="abrirModalAbonoPlanificacion(\'gasto\',\'' + escaparHTML(ev.id) + '\',\'completo\')">Pagar</button>';
             } else if (ev.subtipo === 'compra') {
-                btnAccion = '<button type="button" onclick="abrirModalAbonoPlanificacion(\'compra\',\'' + escaparHTML(ev.id) + '\',\'abono\')" style="padding:5px 10px; border-radius:7px; border:1px solid rgba(168,85,247,0.45); background:rgba(168,85,247,0.16); color:#e9d5ff; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">🛒 Abonar</button>';
+                btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="abrirModalAbonoPlanificacion(\'compra\',\'' + escaparHTML(ev.id) + '\',\'abono\')">Abonar</button>';
             }
 
             return `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 10px; background:rgba(15,23,42,0.75); border:1px solid rgba(255,255,255,0.07); border-left:3px solid ${borderL}; border-radius:10px;">
+            <div class="onyx-plan-ev-row ${esCobro ? 'is-cobro' : 'is-pago'}">
                 <div style="min-width:0; flex:1;">
-                    <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                        <span style="font-size:10px; font-weight:800; padding:1px 6px; border-radius:5px; background:${esCobro ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)'}; color:${esCobro ? '#6ee7b7' : '#fde68a'};">${esCobro ? 'COBRO' : 'PAGO'}</span>
-                        <strong style="font-size:12.5px; color:#f8fafc; word-break:break-word;">${escaparHTML(ev.titulo)}</strong>
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span class="onyx-plan-ev-tag ${esCobro ? 'is-cobro' : 'is-pago'}">${esCobro ? 'COBRO' : 'PAGO'}</span>
+                        <strong style="font-size:12.5px; color:#f4f4f5; word-break:break-word;">${escaparHTML(ev.titulo)}</strong>
                     </div>
-                    <div style="font-size:10.5px; color:#94a3b8; margin-top:2px;">
+                    <div style="font-size:10.5px; color:#71717a; margin-top:2px;">
                         ${escaparHTML(ev.sub)} · ${saldoTxt}
                     </div>
                 </div>
-                <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex-shrink:0;">
+                <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
                     <strong style="font-size:14px; color:${montoColor}; font-variant-numeric:tabular-nums;">${sign}${ev.monto.toFixed(2)}</strong>
                     ${btnAccion}
                 </div>
@@ -11896,13 +11890,13 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventana, packE
         }).join('');
 
         return `
-        <div style="background:rgba(9,13,22,0.62); border:1px solid ${hdrBorder}; border-radius:13px; overflow:hidden;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 11px; background:${hdrBg}; border-bottom:1px solid ${hdrBorder}; flex-wrap:wrap;">
-                <strong style="font-size:11.5px; color:${hdrColor}; text-transform:uppercase; letter-spacing:0.3px;">${g.label}</strong>
+        <div class="${cardCls}">
+            <div class="onyx-plan-day-head">
+                <strong style="font-size:11px; color:${hdrColor}; text-transform:uppercase; letter-spacing:0.06em;">${g.label}</strong>
                 <div style="display:flex; align-items:center; gap:8px; font-size:11px; font-weight:800; font-variant-numeric:tabular-nums;">
                     ${resumenDiaParts.join(' · ')}
-                    <span style="color:#94a3b8;">|</span>
-                    <span style="color:${g.saldoFinDia >= 0 ? '#34d399' : '#fca5a5'};">Saldo: ${g.saldoFinDia >= 0 ? '$' : '-$'}${Math.abs(g.saldoFinDia).toFixed(2)}</span>
+                    <span style="color:#52525b;">|</span>
+                    <span style="color:${g.saldoFinDia >= 0 ? '#34d399' : '#f87171'};">Saldo: ${g.saldoFinDia >= 0 ? '$' : '-$'}${Math.abs(g.saldoFinDia).toFixed(2)}</span>
                 </div>
             </div>
             <div style="padding:8px; display:flex; flex-direction:column; gap:6px;">
@@ -12013,13 +12007,13 @@ function renderizarPlanificacionFinanzas() {
 
     var filtroAct = (window.ESTADO_FINANZAS && window.ESTADO_FINANZAS.filtroPlanificacion) || 'guia';
     var filtrosDef = [
-        { k: 'guia', lbl: '📅 Guía por Días (' + packGuia.eventos.length + ')' },
-        { k: 'todos', lbl: '📋 Cola Total (' + todosItems.filter(function(x) { return !x.completo; }).length + ')' },
-        { k: 'cubribles', lbl: '🟢 Alcanza Hoy (' + countCubribles + ')' },
-        { k: 'gasto', lbl: '📅 Gastos Prog.' },
-        { k: 'deuda', lbl: '🛡️ Deudas' },
-        { k: 'compra', lbl: '🛒 Compras' },
-        { k: 'completados', lbl: '✅ Completados (' + todosItems.filter(function(x) { return x.completo; }).length + ')' }
+        { k: 'guia', lbl: 'Guía por Días (' + packGuia.eventos.length + ')' },
+        { k: 'todos', lbl: 'Cola Total (' + todosItems.filter(function(x) { return !x.completo; }).length + ')' },
+        { k: 'cubribles', lbl: 'Alcanza Hoy (' + countCubribles + ')' },
+        { k: 'gasto', lbl: 'Gastos Prog.' },
+        { k: 'deuda', lbl: 'Deudas' },
+        { k: 'compra', lbl: 'Compras' },
+        { k: 'completados', lbl: 'Completados (' + todosItems.filter(function(x) { return x.completo; }).length + ')' }
     ];
 
     var filtrosHtml = '<div class="plan-filtros-bar">' + filtrosDef.map(function(fDef) {

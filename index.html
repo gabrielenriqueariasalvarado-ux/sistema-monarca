@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.64">
+    <link rel="stylesheet" href="style.css?v=12.65">
 </head>
 <body>
 
@@ -2110,10 +2110,10 @@
                         <strong id="movimientos-periodo-label" style="color: #f8fafc;">Período Activo</strong>
                     </div>
                     <div style="display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                        <button type="button" class="btn-comparador-ahorro-header" style="padding: 6px 10px; font-size: 11.5px;" onclick="abrirModalComparadorAhorro()" title="Freno de Impulso · Comparador de Ahorro">
-                            <span>⚖️</span> Impulso
+                        <button type="button" class="btn-comparador-ahorro-header" style="padding: 6px 12px; font-size: 11.5px;" onclick="abrirModalComparadorAhorro()" title="Freno de Impulso · Comparador de Ahorro">
+                            Impulso
                         </button>
-                        <button type="button" class="btn-system" style="margin: 0; padding: 6px 12px; font-size: 12px; font-weight: 800;" onclick="abrirModalRegistrarMovimientoUnificado()">
+                        <button type="button" class="btn-system" style="margin: 0; padding: 6px 13px; font-size: 12px; font-weight: 800;" onclick="abrirModalRegistrarMovimientoUnificado()">
                             + Registrar
                         </button>
                     </div>
@@ -2122,10 +2122,10 @@
                 <!-- SWITCH MÓVIL ENTRADAS | SALIDAS -->
                 <div class="fin-mov-mobile-switch" role="tablist">
                     <button type="button" id="btn-fin-mov-tab-entradas" class="fin-mov-switch-btn active" onclick="cambiarVistaMovimientosMovil('entradas')">
-                        💵 Entradas
+                        Entradas
                     </button>
                     <button type="button" id="btn-fin-mov-tab-salidas" class="fin-mov-switch-btn" onclick="cambiarVistaMovimientosMovil('salidas')">
-                        💳 Salidas
+                        Salidas
                     </button>
                 </div>
 
@@ -2244,16 +2244,16 @@
             <div id="vista-finanzas-planificacion" style="display: none;">
                 <div class="plan-subtabs-nav" id="plan-subtabs-nav">
                     <button type="button" class="plan-subtab-btn active" id="subtab-plan-cola" onclick="cambiarSubtabPlanificacionFin('cola')">
-                        <span>📅</span> Cobros y Pagos
+                        Cobros y Pagos
                     </button>
                     <button type="button" class="plan-subtab-btn" id="subtab-plan-deudas" onclick="cambiarSubtabPlanificacionFin('deudas')">
-                        <span>🛡️</span> Deudas <span id="badge-plan-deudas-count" class="fin-plan-tab-badge" style="display: none;">0</span>
+                        Deudas <span id="badge-plan-deudas-count" class="fin-plan-tab-badge" style="display: none;">0</span>
                     </button>
                     <button type="button" class="plan-subtab-btn" id="subtab-plan-metas" onclick="cambiarSubtabPlanificacionFin('metas')">
-                        <span>🎯</span> Metas <span id="badge-plan-metas-count" class="fin-plan-tab-badge" style="display: none;">0</span>
+                        Metas <span id="badge-plan-metas-count" class="fin-plan-tab-badge" style="display: none;">0</span>
                     </button>
                     <button type="button" class="plan-subtab-btn" id="subtab-plan-calendario" onclick="cambiarSubtabPlanificacionFin('calendario')">
-                        <span>📅</span> Calendario <span id="badge-cal-fin-pendientes" class="fin-plan-tab-badge" style="display: none;">0</span>
+                        Calendario <span id="badge-cal-fin-pendientes" class="fin-plan-tab-badge" style="display: none;">0</span>
                     </button>
                 </div>
 
@@ -2261,23 +2261,23 @@
                 <div id="plan-subvista-cola">
                     <div class="finanzas-plan-topbar">
                         <div style="min-width: 0; flex: 1;">
-                            <h3 class="card-subtitle" style="margin: 0;">📅 PLANIFICACIÓN DE COBROS Y PAGOS</h3>
-                            <div style="font-size: 11.5px; color: #94a3b8; margin-top: 4px; line-height: 1.4;">
-                                Guía ordenada día por día con tus <strong>cobros (+)</strong> y <strong>pagos (-)</strong> para saber exactamente qué pagar apenas recibas cada dinero.
+                            <h3 class="card-subtitle" style="margin: 0;">PLANIFICACIÓN DE COBROS Y PAGOS</h3>
+                            <div style="font-size: 11.5px; color: #71717a; margin-top: 4px; line-height: 1.4;">
+                                Guía ordenada día por día con tus <strong style="color:#e4e4e7;">cobros (+)</strong> y <strong style="color:#e4e4e7;">pagos (-)</strong> para saber exactamente qué pagar apenas recibas cada dinero.
                             </div>
                         </div>
                         <div class="plan-topbar-actions">
-                            <button type="button" class="btn-add-finanza" onclick="abrirModalIngreso('aleatoria')" title="Agregar cobro / ingreso" style="background: rgba(16, 185, 129, 0.16); border-color: #10b981; color: #6ee7b7;">
-                                💰 + Cobro
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalIngreso('aleatoria')" title="Agregar cobro / ingreso">
+                                + Cobro
                             </button>
-                            <button type="button" class="btn-add-finanza" onclick="abrirModalCompraPlanificada()" title="Agregar compra planeada" style="background: rgba(168, 85, 247, 0.2); border-color: #c084fc; color: #f3e8ff;">
-                                🛒 + Compra
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalCompraPlanificada()" title="Agregar compra planeada">
+                                + Compra
                             </button>
-                            <button type="button" class="btn-add-finanza" onclick="abrirModalGasto('programado')" title="Agregar gasto programado" style="background: rgba(245, 158, 11, 0.16); border-color: #f59e0b; color: #fbbf24;">
-                                📅 + Prog.
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalGasto('programado')" title="Agregar gasto programado">
+                                + Prog.
                             </button>
-                            <button type="button" class="btn-add-finanza" onclick="abrirModalDeuda()" title="Registrar nueva deuda" style="background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; color: #7dd3fc;">
-                                🛡️ + Deuda
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalDeuda()" title="Registrar nueva deuda">
+                                + Deuda
                             </button>
                         </div>
                     </div>
@@ -2289,10 +2289,10 @@
                     <div class="finanzas-section-card" style="margin-bottom: 0;">
                         <div class="finanzas-section-header">
                             <h3 class="finanzas-section-title">
-                                <span>🛡️</span> DEUDAS &amp; RECORDATORIOS DE PAGO
+                                DEUDAS &amp; RECORDATORIOS DE PAGO
                             </h3>
-                            <button type="button" class="btn-add-finanza" onclick="abrirModalDeuda()" style="border-color: #f59e0b; color: #fbbf24; background: rgba(245, 158, 11, 0.15);">
-                                <span>➕</span> Nueva Deuda
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalDeuda()">
+                                + Nueva Deuda
                             </button>
                         </div>
                         <div id="banner-proxima-deuda" style="margin-bottom: 14px;"></div>
@@ -2310,10 +2310,10 @@
                     <div class="finanzas-section-card" style="margin-bottom: 0;">
                         <div class="finanzas-section-header">
                             <h3 class="finanzas-section-title">
-                                <span>🎯</span> METAS FINANCIERAS (CUOTAS DE QUINCE Y ÚLTIMO)
+                                METAS FINANCIERAS (CUOTAS DE QUINCE Y ÚLTIMO)
                             </h3>
-                            <button type="button" class="btn-add-finanza" onclick="abrirModalMeta()" style="border-color: #10b981; color: #34d399; background: rgba(16, 185, 129, 0.15);">
-                                <span>➕</span> Nueva Meta Financiera
+                            <button type="button" class="btn-add-finanza" onclick="abrirModalMeta()">
+                                + Nueva Meta Financiera
                             </button>
                         </div>
                         <div class="metas-grid" id="contenedor-metas-cards"></div>
@@ -2332,9 +2332,9 @@
             <div id="vista-finanzas-tarjetas" style="display: none;">
                 <div class="finanzas-tarjetas-topbar">
                     <div>
-                        <h3 class="card-subtitle" style="margin: 0;">💳 MIS TARJETAS &amp; CUENTAS EN TIEMPO REAL</h3>
-                        <div style="font-size: 11.5px; color: #94a3b8; margin-top: 4px; line-height: 1.4;">
-                            Tus bancos en Bs. se mantienen en bolívares y recalculan su valor en <strong>$</strong> y devaluación automáticamente con la tasa del API. Binance se protege en <strong>$ USDT</strong>.
+                        <h3 class="card-subtitle" style="margin: 0;">MIS TARJETAS &amp; CUENTAS EN TIEMPO REAL</h3>
+                        <div style="font-size: 11.5px; color: #71717a; margin-top: 4px; line-height: 1.4;">
+                            Tus bancos en Bs. se mantienen en bolívares y recalculan su valor en <strong style="color:#e4e4e7;">$</strong> y devaluación automáticamente con la tasa del API. Binance se protege en <strong style="color:#e4e4e7;">$ USDT</strong>.
                         </div>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -9798,38 +9798,38 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.64"></script>
-    <script src="js/permisos.js?v=12.64"></script>
-    <script src="js/perfil.js?v=12.64"></script>
-    <script src="js/puente-archivos.js?v=12.64"></script>
-    <script src="js/progresion.js?v=12.64"></script>
-    <script src="js/estado-personal.js?v=12.64"></script>
-    <script src="js/finanzas.js?v=12.64"></script>
-    <script src="js/ideas.js?v=12.64"></script>
-    <script src="js/estudio.js?v=12.64"></script>
-    <script src="js/conocimiento-pro.js?v=12.64"></script>
-    <script src="js/mqtt-autopc.js?v=12.64"></script>
-    <script src="js/dinamicas.js?v=12.64"></script>
-    <script src="js/helados.js?v=12.64"></script>
-    <script src="js/trading.js?v=12.64"></script>
-    <script src="js/calendario.js?v=12.64"></script>
-    <script src="js/inventario.js?v=12.64"></script>
-    <script src="js/reproductor.js?v=12.64"></script>
-    <script src="js/reproductor-pro.js?v=12.64"></script>
-    <script src="js/ia-monarca-tools.js?v=12.64"></script>
-    <script src="js/ia.js?v=12.64"></script>
-    <script src="js/consejeros.js?v=12.64"></script>
-    <script src="js/planes.js?v=12.64"></script>
-    <script src="js/jarvis-voz.js?v=12.64"></script>
+    <script src="js/core.js?v=12.65"></script>
+    <script src="js/permisos.js?v=12.65"></script>
+    <script src="js/perfil.js?v=12.65"></script>
+    <script src="js/puente-archivos.js?v=12.65"></script>
+    <script src="js/progresion.js?v=12.65"></script>
+    <script src="js/estado-personal.js?v=12.65"></script>
+    <script src="js/finanzas.js?v=12.65"></script>
+    <script src="js/ideas.js?v=12.65"></script>
+    <script src="js/estudio.js?v=12.65"></script>
+    <script src="js/conocimiento-pro.js?v=12.65"></script>
+    <script src="js/mqtt-autopc.js?v=12.65"></script>
+    <script src="js/dinamicas.js?v=12.65"></script>
+    <script src="js/helados.js?v=12.65"></script>
+    <script src="js/trading.js?v=12.65"></script>
+    <script src="js/calendario.js?v=12.65"></script>
+    <script src="js/inventario.js?v=12.65"></script>
+    <script src="js/reproductor.js?v=12.65"></script>
+    <script src="js/reproductor-pro.js?v=12.65"></script>
+    <script src="js/ia-monarca-tools.js?v=12.65"></script>
+    <script src="js/ia.js?v=12.65"></script>
+    <script src="js/consejeros.js?v=12.65"></script>
+    <script src="js/planes.js?v=12.65"></script>
+    <script src="js/jarvis-voz.js?v=12.65"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.64"></script>
+    <script type="module" src="js/firebase-config.js?v=12.65"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.64')
+                navigator.serviceWorker.register('sw.js?v=12.65')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

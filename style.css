@@ -43860,6 +43860,228 @@ body {
     color: #09090b !important;
 }
 
+/* 6. v12.65: Cero fondos navy / cero naranja chillón en Finanzas (Guía, Deudas, Calendario) */
+#vista-finanzas .finanzas-header-bar,
+#vista-finanzas .finanzas-top-strip,
+#vista-finanzas .finanzas-hero-header {
+    background: #0d0d10 !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 16px !important;
+}
+
+#vista-finanzas .onyx-plan-day-card {
+    background: #0d0d10;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+#vista-finanzas .onyx-plan-day-card.is-late {
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+#vista-finanzas .onyx-plan-day-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    background: #121216;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+}
+
+#vista-finanzas .onyx-plan-day-card.is-late .onyx-plan-day-head {
+    background: rgba(239, 68, 68, 0.08);
+    border-bottom-color: rgba(239, 68, 68, 0.18);
+}
+
+#vista-finanzas .onyx-plan-ev-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #0a0a0d;
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 12px;
+}
+
+#vista-finanzas .onyx-plan-ev-tag {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #d4d4d8;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+#vista-finanzas .onyx-plan-ev-tag.is-cobro {
+    background: rgba(16, 185, 129, 0.12);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.28);
+}
+
+#vista-finanzas .onyx-plan-act-btn {
+    padding: 5px 12px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #141418;
+    color: #f4f4f5;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.16s var(--onyx-ease);
+}
+
+#vista-finanzas .onyx-plan-act-btn:hover,
+#vista-finanzas .onyx-plan-act-btn.is-cobro {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+    font-weight: 800;
+}
+
+/* Deudas — Onyx OLED puro (adiós naranja gigante y fondo azulado) */
+#vista-finanzas .deuda-card-moderna {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 20px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+#vista-finanzas .deuda-icon-pill {
+    display: none !important;
+}
+
+#vista-finanzas .deuda-meta-pill {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+}
+
+#vista-finanzas .deuda-metrics-grid,
+#vista-finanzas .deuda-kpi-strip {
+    background: #0b0b0e !important;
+    border: 1px solid rgba(255, 255, 255, 0.075) !important;
+    border-radius: 14px !important;
+}
+
+#vista-finanzas .deuda-cronograma-toggle-btn {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    color: #a1a1aa !important;
+    border-radius: 12px !important;
+}
+
+#vista-finanzas .btn-pagar-cuota-action {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 12px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14) !important;
+}
+
+#vista-finanzas .btn-pagar-cuota-action:hover {
+    opacity: 0.92;
+}
+
+#vista-finanzas .btn-deshacer-cuota-action {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #d4d4d8 !important;
+    border-radius: 11px !important;
+}
+
+#vista-finanzas .btn-liquidar-action {
+    background: rgba(239, 68, 68, 0.08) !important;
+    border: 1px solid rgba(239, 68, 68, 0.25) !important;
+    color: #fca5a5 !important;
+    border-radius: 11px !important;
+}
+
+/* Calendario Financiero — Onyx OLED puro */
+#vista-finanzas .onyx-cal-jump-btn {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    font-size: 11px !important;
+    padding: 5px 11px !important;
+}
+
+#vista-finanzas .onyx-cal-jump-btn:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-finanzas .fin-cal-kpi-card {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-top-width: 1px !important;
+    border-radius: 16px !important;
+}
+
+#vista-finanzas .fin-cal-board {
+    background: #0a0a0d !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 20px !important;
+}
+
+#vista-finanzas .fin-cal-filter-btn {
+    background: #121216 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+}
+
+#vista-finanzas .fin-cal-filter-btn.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-finanzas .fin-cal-cell {
+    background: #101014 !important;
+    border: 1px solid rgba(255, 255, 255, 0.065) !important;
+    border-radius: 12px !important;
+}
+
+#vista-finanzas .fin-cal-cell.is-outside {
+    background: #09090b !important;
+    opacity: 0.45;
+}
+
+#vista-finanzas .fin-cal-cell.is-today,
+#vista-finanzas .fin-cal-cell.is-selected {
+    border-color: rgba(255, 255, 255, 0.45) !important;
+    background: #16161b !important;
+}
+
+#vista-finanzas .fin-cal-cell.is-today .fin-cal-day-num {
+    background: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-finanzas .fin-cal-peak-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    display: inline-block;
+    background: #ffffff;
+}
+
+#vista-finanzas .fin-cal-peak-dot.is-cobro { background: #34d399; }
+#vista-finanzas .fin-cal-peak-dot.is-pago { background: #f87171; }
+
 /* ==========================================================================
    v12.58: ONYX OLED EXECUTIVE — DETALLE DE RUTINA EN VIVO (#vista-detalle-rutina-dinamica)
    Obsidiana pura, cronómetro tabular nítido, controles blancos y cero emojis
