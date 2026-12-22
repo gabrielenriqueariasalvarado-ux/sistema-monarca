@@ -43445,6 +43445,422 @@ body {
 #vista-finanzas.active .finanzas-section-card { animation: onyxRevealUp 0.4s var(--onyx-ease) 0.06s both; }
 
 /* ==========================================================================
+   v12.64: ONYX OLED EXECUTIVE — TODOS LOS APARTADOS DE FINANZAS (#vista-finanzas)
+   Resumen, Movimientos, Planificación (Cobros/Deudas/Metas/Cal) y Tarjetas
+   ========================================================================== */
+
+/* 1. Cabecera común, Retrasos y Selector de Semana/Mes */
+#vista-finanzas .fin-retrasos-banner {
+    background: linear-gradient(155deg, #140d0f 0%, #0b0a0c 100%) !important;
+    border: 1px solid rgba(239, 68, 68, 0.28) !important;
+    border-radius: 18px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+#vista-finanzas .fin-retrasos-btn-main {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border: 1px solid rgba(239, 68, 68, 0.42) !important;
+    color: #fecaca !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+}
+
+#vista-finanzas .fin-retrasos-btn-main:hover {
+    background: #ef4444 !important;
+    border-color: #ef4444 !important;
+    color: #ffffff !important;
+}
+
+#vista-finanzas .fin-retrasos-btn-pill,
+#vista-finanzas .fin-retrasos-toggle-btn {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #d4d4d8 !important;
+    border-radius: 9999px !important;
+}
+
+#vista-finanzas .fin-retrasos-btn-pill:hover,
+#vista-finanzas .fin-retrasos-toggle-btn:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-finanzas .quincena-selector-bar,
+#vista-finanzas .semana-nav-bar {
+    background: #09090b !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 15px !important;
+    padding: 4px !important;
+}
+
+#vista-finanzas .btn-quincena-tab,
+#vista-finanzas .btn-semana-nav {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #a1a1aa !important;
+    border-radius: 11px !important;
+}
+
+#vista-finanzas .btn-quincena-tab.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.14) !important;
+}
+
+/* 2. Resumen: Deuda Global + Regla 50/40/10 */
+#vista-finanzas .fin-deuda-global-strip {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 14px !important;
+}
+
+#vista-finanzas .fin-deuda-global-strip:hover {
+    border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+#vista-finanzas .regla-cobros-bar,
+#vista-finanzas .regla-chart-box,
+#vista-finanzas .regla-no-cobro-banner,
+#vista-finanzas .regla-info-banner {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 16px !important;
+}
+
+#vista-finanzas .regla-card {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+}
+
+/* 3. Movimientos (Entradas & Salidas) */
+#vista-finanzas .btn-comparador-ahorro-header {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    box-shadow: none !important;
+}
+
+#vista-finanzas .btn-comparador-ahorro-header:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-finanzas .finanzas-movimientos-topbar .btn-system {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.14) !important;
+}
+
+#vista-finanzas .fin-mov-mobile-switch {
+    background: #09090b !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+}
+
+#vista-finanzas .fin-mov-switch-btn {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 10px !important;
+}
+
+#vista-finanzas .fin-mov-switch-btn.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-finanzas .fin-mov-section-details {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+#vista-finanzas .fin-mov-section-summary {
+    background: transparent !important;
+    border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+#vista-finanzas .fin-mov-section-icon {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 12px !important;
+}
+
+#vista-finanzas .fin-mov-section-body .total-box-finanzas,
+#vista-finanzas .total-box-finanzas {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 14px !important;
+}
+
+#vista-finanzas .finanzas-empty-hint {
+    background: #0b0b0e !important;
+    border: 1px dashed rgba(255, 255, 255, 0.1) !important;
+    color: #71717a !important;
+    border-radius: 14px !important;
+}
+
+/* 4. Planificación (Sub-tabs, Cobros y Pagos, Deudas, Metas, Calendario) */
+#vista-finanzas .plan-subtabs-nav {
+    background: #09090b !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 15px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#vista-finanzas .plan-subtab-btn {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: #71717a !important;
+    border-radius: 11px !important;
+    box-shadow: none !important;
+}
+
+#vista-finanzas .plan-subtab-btn:hover:not(.active) {
+    color: #d4d4d8 !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+}
+
+#vista-finanzas .plan-subtab-btn.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.14) !important;
+}
+
+#vista-finanzas .finanzas-plan-topbar {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    padding: 15px 16px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+
+#vista-finanzas .plan-topbar-actions .btn-add-finanza,
+#vista-finanzas #plan-subvista-deudas .btn-add-finanza,
+#vista-finanzas #plan-subvista-metas .btn-add-finanza {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    transition: all 0.18s var(--onyx-ease) !important;
+}
+
+#vista-finanzas .plan-topbar-actions .btn-add-finanza:hover,
+#vista-finanzas #plan-subvista-deudas .btn-add-finanza:hover,
+#vista-finanzas #plan-subvista-metas .btn-add-finanza:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-finanzas .onyx-plan-rango-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 10px;
+    background: #09090b;
+    padding: 4px;
+    border-radius: 14px;
+    border: 1px solid var(--onyx-border);
+}
+
+#vista-finanzas .onyx-plan-rango-btn {
+    padding: 7px 6px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #71717a;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s var(--onyx-ease);
+}
+
+#vista-finanzas .onyx-plan-rango-btn.is-active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.14);
+}
+
+#vista-finanzas .onyx-plan-ia-btn {
+    padding: 6px 12px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #0e0e11;
+    color: #e4e4e7;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.18s var(--onyx-ease);
+}
+
+#vista-finanzas .onyx-plan-ia-btn:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+}
+
+#vista-finanzas .plan-kpi-box {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-top-width: 1px !important;
+    border-radius: 16px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+#vista-finanzas .plan-kpi-label {
+    color: #71717a !important;
+    letter-spacing: 0.05em !important;
+}
+
+#vista-finanzas .plan-kpi-value {
+    font-variant-numeric: tabular-nums;
+}
+
+#vista-finanzas .plan-kpi-sub {
+    color: #71717a !important;
+}
+
+#vista-finanzas .plan-filtro-pill {
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+}
+
+#vista-finanzas .plan-filtro-pill.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-finanzas .plan-guia-dia-card,
+#vista-finanzas .plan-dia-card,
+#vista-finanzas .plan-item-card,
+#vista-finanzas .deuda-item-card,
+#vista-finanzas .meta-card {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+}
+
+#vista-finanzas .plan-guia-dia-card.is-retrasado {
+    border-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+#vista-finanzas .plan-guia-evento-row {
+    background: #121216 !important;
+    border: 1px solid rgba(255, 255, 255, 0.075) !important;
+    border-radius: 13px !important;
+}
+
+/* 5. Tarjetas — Fix align-items: start (elimina estiramiento vertical) + Onyx OLED */
+#vista-finanzas .finanzas-tarjetas-topbar {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid var(--onyx-border) !important;
+    border-radius: 20px !important;
+    padding: 15px 16px !important;
+}
+
+#vista-finanzas .finanzas-tarjetas-topbar .btn-system-add {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 12px rgba(255, 255, 255, 0.14) !important;
+}
+
+#vista-finanzas .tarjetas-cards-grid {
+    align-items: start !important;
+    gap: 12px !important;
+}
+
+#vista-finanzas .onyx-tarjetas-transfer-btn {
+    width: 100%;
+    justify-content: center;
+    background: #0e0e11 !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #e4e4e7 !important;
+    border-radius: 14px !important;
+    padding: 10px 14px !important;
+    font-weight: 700 !important;
+    transition: all 0.18s var(--onyx-ease) !important;
+}
+
+#vista-finanzas .onyx-tarjetas-transfer-btn:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+#vista-finanzas .onyx-deval-strip {
+    margin: 0 0 10px 0;
+    padding: 9px 13px;
+    border-radius: 13px;
+    background: #0e0e11;
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    font-size: 11.5px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#vista-finanzas .tarjeta-banco-card {
+    background: linear-gradient(155deg, #121215 0%, #0a0a0c 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.095) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 20px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 32px -16px rgba(0, 0, 0, 0.85) !important;
+}
+
+#vista-finanzas .tarjeta-banco-card::before {
+    display: none !important;
+}
+
+#vista-finanzas .tarjeta-saldos-box {
+    background: #0b0b0e !important;
+    border: 1px solid rgba(255, 255, 255, 0.075) !important;
+    border-radius: 14px !important;
+}
+
+#vista-finanzas .btn-tarjeta-datos-copy {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #d4d4d8 !important;
+    border-radius: 10px !important;
+}
+
+#vista-finanzas .btn-tarjeta-datos-copy:hover {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+}
+
+/* ==========================================================================
    v12.58: ONYX OLED EXECUTIVE — DETALLE DE RUTINA EN VIVO (#vista-detalle-rutina-dinamica)
    Obsidiana pura, cronómetro tabular nítido, controles blancos y cero emojis
    ========================================================================== */

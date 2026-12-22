@@ -9681,8 +9681,8 @@ function renderizarTarjetasFinanzas() {
     var devalTexto = (res.totalDevalUsd < 0 ? '-$' : (res.totalDevalUsd > 0 ? '+$' : '$')) + Math.abs(res.totalDevalUsd).toFixed(2);
 
     var devalPillTop = Math.abs(res.totalDevalUsd) > 0.009
-        ? `<div style="margin:0 0 10px 0; padding:7px 11px; border-radius:9px; background:rgba(15,23,42,0.75); border:1px solid ${devalColor}44; font-size:11.5px; color:${devalColor}; font-weight:700; display:flex; justify-content:space-between; align-items:center;">
-            <span>📉 Devaluación Bs. (vs. tasa al ingresar)</span>
+        ? `<div class="onyx-deval-strip" style="color:${devalColor};">
+            <span style="color:#a1a1aa;">Devaluación Bs. (vs. tasa al ingresar)</span>
             <strong>${devalTexto}</strong>
            </div>`
         : '';
@@ -9691,7 +9691,7 @@ function renderizarTarjetasFinanzas() {
         ${devalPillTop}
         ${tarjetas.filter(function(x) { return x && !_esTarjetaCreditoKrece(x); }).length >= 2 ? `
         <div style="display:flex; justify-content:flex-end; margin: 0 0 12px 0;">
-            <button type="button" class="btn-add-finanza" style="width:100%; justify-content:center; border-color:rgba(56,189,248,0.4); color:#7dd3fc; background:rgba(14,165,233,0.12);" onclick="abrirModalTransferenciaTarjetas()">
+            <button type="button" class="btn-add-finanza onyx-tarjetas-transfer-btn" onclick="abrirModalTransferenciaTarjetas()">
                 ⇄ Pasar / Transferir dinero entre tarjetas (incl. Recargar Binance)
             </button>
         </div>` : ''}`;
@@ -11973,17 +11973,17 @@ function renderizarPlanificacionFinanzas() {
     if (dispSubParts.length === 0) dispSubParts.push('Marca cobros o agrega saldo en Tarjetas');
 
     var rangoSelectorHtml = `
-        <div style="display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:6px; margin-bottom:10px; background:rgba(9,13,22,0.75); padding:5px; border-radius:11px; border:1px solid rgba(56,189,248,0.2);">
-            <button type="button" onclick="cambiarRangoGuiaPlanificacionUI('semana')" style="padding:7px 4px; border-radius:8px; border:1px solid ${rangoAct === 'semana' ? 'rgba(56,189,248,0.6)' : 'transparent'}; background:${rangoAct === 'semana' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${rangoAct === 'semana' ? '#e0f2fe' : '#94a3b8'}; font-size:11.5px; font-weight:800; cursor:pointer;">📅 Semana</button>
-            <button type="button" onclick="cambiarRangoGuiaPlanificacionUI('quincena')" style="padding:7px 4px; border-radius:8px; border:1px solid ${rangoAct === 'quincena' ? 'rgba(56,189,248,0.6)' : 'transparent'}; background:${rangoAct === 'quincena' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${rangoAct === 'quincena' ? '#e0f2fe' : '#94a3b8'}; font-size:11.5px; font-weight:800; cursor:pointer;">📆 Quincena</button>
-            <button type="button" onclick="cambiarRangoGuiaPlanificacionUI('mes')" style="padding:7px 4px; border-radius:8px; border:1px solid ${rangoAct === 'mes' ? 'rgba(56,189,248,0.6)' : 'transparent'}; background:${rangoAct === 'mes' ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${rangoAct === 'mes' ? '#e0f2fe' : '#94a3b8'}; font-size:11.5px; font-weight:800; cursor:pointer;">🗓️ Mes Entero</button>
+        <div class="onyx-plan-rango-bar">
+            <button type="button" class="onyx-plan-rango-btn ${rangoAct === 'semana' ? 'is-active' : ''}" onclick="cambiarRangoGuiaPlanificacionUI('semana')">Semana</button>
+            <button type="button" class="onyx-plan-rango-btn ${rangoAct === 'quincena' ? 'is-active' : ''}" onclick="cambiarRangoGuiaPlanificacionUI('quincena')">Quincena</button>
+            <button type="button" class="onyx-plan-rango-btn ${rangoAct === 'mes' ? 'is-active' : ''}" onclick="cambiarRangoGuiaPlanificacionUI('mes')">Mes Entero</button>
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-            <span style="font-size:11px; font-weight:700; color:#7dd3fc;">
-                Mostrando: ${escaparHTML(ventanaRango.etiqueta)} (+ retrasados)
+            <span style="font-size:11px; font-weight:600; color:#a1a1aa;">
+                Mostrando: <strong style="color:#f4f4f5;">${escaparHTML(ventanaRango.etiqueta)}</strong> (+ retrasados)
             </span>
-            <button type="button" onclick="abrirConsejeroFinancieroIA()" style="padding:6px 11px; border-radius:9px; border:1px solid rgba(16,185,129,0.45); background:linear-gradient(135deg, rgba(16,185,129,0.22), rgba(15,23,42,0.88)); color:#d1fae5; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
-                <span>💰</span> Asistente Financiero IA
+            <button type="button" class="onyx-plan-ia-btn" onclick="abrirConsejeroFinancieroIA()">
+                <span>✦</span> Asistente Financiero IA
             </button>
         </div>`;
 
