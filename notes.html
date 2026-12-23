@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Notas · Documento</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z'/%3E%3Cpolyline points='14 2 14 8 20 8'/%3E%3Cline x1='8' y1='13' x2='16' y2='13'/%3E%3Cline x1='8' y1='17' x2='13' y2='17'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --surface: #ffffff;
+            --surface-2: #f1f3f5;
+            --border: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --accent: #0f172a;
+            --accent-fg: #ffffff;
+            --ok: #15803d;
+            --ok-bg: #dcfce7;
+            --warn: #a16207;
+            --warn-bg: #fef9c3;
+            --err: #b91c1c;
+            --err-bg: #fee2e2;
+            --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        }
+
+        [data-theme="dark"] {
+            --bg: #0c0c0e;
+            --surface: #141418;
+            --surface-2: #1c1c22;
+            --border: rgba(255, 255, 255, 0.09);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --accent: #ffffff;
+            --accent-fg: #09090b;
+            --ok: #4ade80;
+            --ok-bg: rgba(34, 197, 94, 0.14);
+            --warn: #facc15;
+            --warn-bg: rgba(234, 179, 8, 0.14);
+            --err: #f87171;
+            --err-bg: rgba(239, 68, 68, 0.14);
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Top bar estilo documento limpio */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 18px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .doc-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .doc-title-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .doc-meta-pill {
+            font-size: 11px;
+            color: var(--text-muted);
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 2px 9px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #94a3b8;
+        }
+        .status-dot.online { background: #16a34a; }
+        .status-dot.syncing { background: #d97706; }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+        .btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+        .btn-primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+        .btn-primary:hover { opacity: 0.9; background: var(--accent); }
+        .btn-ghost {
+            border-color: transparent;
+            background: transparent;
+            color: var(--text-muted);
+        }
+        .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn-danger { color: var(--err); }
+        .btn-danger:hover { background: var(--err-bg); border-color: transparent; }
+
+        /* Contenedor principal tipo hoja de documento */
+        .page-wrap {
+            max-width: 920px;
+            margin: 22px auto 48px;
+            padding: 0 16px;
+        }
+
+        /* MODO BLOQUEADO: Bloc de notas inocente */
+        .scratchpad-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px 30px;
+            box-shadow: var(--shadow);
+            min-height: 70vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .scratchpad-title {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            color: var(--text);
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 10px;
+            font-family: inherit;
+        }
+
+        .scratchpad-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .scratchpad-body {
+            flex: 1;
+            width: 100%;
+            min-height: 360px;
+            border: none;
+            outline: none;
+            resize: none;
+            background: transparent;
+            color: var(--text);
+            font-size: 14.5px;
+            line-height: 1.7;
+            font-family: inherit;
+        }
+
+        /* WORKSPACE DESBLOQUEADO */
+        .ws-tabs {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .ws-tab-group {
+            display: inline-flex;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 3px;
+            gap: 3px;
+        }
+
+        .ws-tab {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .ws-tab.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+            margin-bottom: 14px;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .composer-area {
+            width: 100%;
+            min-height: 92px;
+            padding: 11px 13px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 13.5px;
+            line-height: 1.5;
+            resize: vertical;
+            outline: none;
+        }
+        .composer-area:focus { border-color: var(--border-strong); }
+
+        .composer-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .check-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* Lista de registros / solicitudes */
+        .log-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .log-item {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            background: var(--bg);
+        }
+
+        .log-item-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--surface-2);
+            color: var(--text-muted);
+        }
+        .badge.ok { background: var(--ok-bg); color: var(--ok); }
+        .badge.warn { background: var(--warn-bg); color: var(--warn); }
+        .badge.err { background: var(--err-bg); color: var(--err); }
+
+        .log-prompt {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .log-reply {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+            font-size: 13px;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* Chat Asistente (Emily 360 discreto) */
+        .chat-stream {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 460px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+            padding-right: 4px;
+        }
+
+        .chat-msg {
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            font-size: 13.5px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .chat-msg.user {
+            background: var(--surface-2);
+            align-self: flex-end;
+            max-width: 88%;
+        }
+        .chat-msg.assistant {
+            background: var(--surface);
+            align-self: flex-start;
+            max-width: 96%;
+        }
+        .chat-msg-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        /* Preview Frame */
+        .preview-frame-wrap {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            background: #ffffff;
+            height: 68vh;
+        }
+        .preview-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* Modal de acceso minimalista */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(3px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 60;
+            padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+
+        .modal-box {
+            width: 100%;
+            max-width: 360px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+        }
+
+        .input-line {
+            width: 100%;
+            padding: 9px 11px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13.5px;
+            outline: none;
+        }
+        .input-line:focus { border-color: var(--border-strong); }
+
+        .muted { color: var(--text-muted); font-size: 12px; }
+        .hidden { display: none !important; }
+
+        @media (max-width: 640px) {
+            .scratchpad-card { padding: 18px; }
+            .page-wrap { margin-top: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <div class="topbar-left">
+            <span class="doc-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            </span>
+            <span class="doc-title-text" id="top-doc-title">Notas de trabajo</span>
+            <span class="doc-meta-pill hidden" id="ws-pc-pill">
+                <span class="status-dot" id="ws-pc-dot"></span>
+                <span id="ws-pc-label">Sincronizando</span>
+            </span>
+        </div>
+        <div class="topbar-right">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-theme" title="Cambiar tema claro/oscuro">Tema</button>
+            <button type="button" class="btn btn-sm" id="btn-open-auth">Acceso</button>
+            <button type="button" class="btn btn-sm btn-danger hidden" id="btn-quick-lock" title="Bloquear y limpiar memoria (o Esc x2)">Bloquear</button>
+        </div>
+    </header>
+
+    <main class="page-wrap">
+        <!-- VISTA BLOQUEADA (CAMUFLAJE DE DOCUMENTO / BLOC DE NOTAS) -->
+        <section id="view-locked" class="scratchpad-card">
+            <input type="text" class="scratchpad-title" id="scratch-title" value="Notas del día" aria-label="Título de la nota">
+            <div class="scratchpad-sub">
+                <span id="scratch-date">Documento temporal · Solo en esta pestaña</span>
+                <span id="scratch-words">0 palabras</span>
+            </div>
+            <textarea class="scratchpad-body" id="scratch-body" placeholder="Escribe tus apuntes, borradores o pendientes aquí..."></textarea>
+        </section>
+
+        <!-- VISTA DESBLOQUEADA (EN RAM · SIN RASTRO EN DISCO) -->
+        <section id="view-workspace" class="hidden">
+            <div class="ws-tabs">
+                <div class="ws-tab-group" role="tablist">
+                    <button type="button" class="ws-tab active" data-tab="proyecto">Proyecto</button>
+                    <button type="button" class="ws-tab" data-tab="asistente">Asistente 360</button>
+                    <button type="button" class="ws-tab" data-tab="preview">Vista Previa</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <a href="preview.html" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;">Abrir Link F5 ↗</a>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-menu-extra" title="Opciones">⋯</button>
+                </div>
+            </div>
+
+            <!-- Panel extra desplegable (Apagar PC / API key temporal) -->
+            <div id="panel-extra" class="card hidden" style="padding: 14px 16px;">
+                <div class="card-head" style="margin-bottom:8px;">
+                    <span class="card-title">Ajustes de sesión (solo RAM)</span>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-close-extra">Cerrar</button>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between;">
+                    <div style="display:flex; gap:8px; align-items:center; flex:1; min-width:220px;">
+                        <input type="password" id="inp-ram-apikey" class="input-line" placeholder="API Key Gemini temporal (si no está en nube)" autocomplete="off">
+                        <button type="button" class="btn btn-sm" id="btn-set-ram-apikey">Usar</button>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-danger" id="btn-remote-shutdown">Apagar laptop remota</button>
+                </div>
+            </div>
+
+            <!-- TAB 1: PROYECTO / AUTO-PC -->
+            <div id="tab-proyecto">
+                <div class="card">
+                    <div class="card-head">
+                        <h2 class="card-title">Nueva instrucción de desarrollo</h2>
+                        <label class="check-inline">
+                            <input type="checkbox" id="chk-alt-project" checked>
+                            <span>Modo Proyecto Alterno + publicar vista F5</span>
+                        </label>
+                    </div>
+                    <textarea id="inp-pc-prompt" class="composer-area" placeholder="Describe el cambio, módulo o pantalla que quieres programar en tu proyecto alterno..."></textarea>
+                    <div class="composer-footer">
+                        <label class="check-inline">
+                            <input type="checkbox" id="chk-no-plan" checked>
+                            <span>Ejecutar directo (sin plan previo)</span>
+                        </label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span id="pc-send-feedback" class="muted"></span>
+                            <button type="button" class="btn btn-primary" id="btn-send-pc">Enviar a PC</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
+                        <h2 class="card-title">Registro de ejecución</h2>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <select id="sel-log-filter" class="input-line" style="width:auto; padding:4px 8px; font-size:12px;">
+                                <option value="alt">Proyecto Alterno</option>
+                                <option value="all">Todas las solicitudes</option>
+                            </select>
+                            <span id="log-count-pill" class="badge">0</span>
+                        </div>
+                    </div>
+                    <div id="pc-log-list" class="log-list">
+                        <div class="muted">Cargando historial...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: ASISTENTE 360 (EMILY 360 DISCRETO) -->
+            <div id="tab-asistente" class="hidden">
+                <div class="card">
+                    <div class="card-head">
+                        <h2 class="card-title">Asistente Técnico · 360</h2>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span id="ia-status-badge" class="badge">Listo</span>
+                            <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-chat">Nueva nota</button>
+                        </div>
+                    </div>
+                    <div id="ia-chat-stream" class="chat-stream">
+                        <div class="muted">Consulta sobre arquitectura, código o tus notas. Cualquier respuesta se puede enviar directo a tu PC con un clic.</div>
+                    </div>
+                    <textarea id="inp-ia-msg" class="composer-area" style="min-height:72px;" placeholder="Escribe tu consulta para el asistente... (Ctrl+Enter para enviar)"></textarea>
+                    <div class="composer-footer">
+                        <span class="muted">Sesión en memoria · No guarda historial en este equipo</span>
+                        <button type="button" class="btn btn-primary" id="btn-send-ia">Consultar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: VISTA PREVIA EN VIVO (F5) -->
+            <div id="tab-preview" class="hidden">
+                <div class="card">
+                    <div class="card-head">
+                        <div>
+                            <h2 class="card-title">Vista previa del proyecto</h2>
+                            <span id="preview-meta-text" class="muted">Esperando publicación desde tu laptop...</span>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button type="button" class="btn btn-sm" id="btn-reload-preview">Actualizar</button>
+                            <a href="preview.html" target="_blank" rel="noopener" class="btn btn-primary btn-sm" style="text-decoration:none;">Abrir pestaña F5 ↗</a>
+                        </div>
+                    </div>
+                    <div class="preview-frame-wrap">
+                        <iframe id="embedded-preview-frame" class="preview-frame" title="Vista previa del proyecto" src="about:blank"></iframe>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL DE ACCESO CON CLAVE -->
+    <div id="auth-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+        <div class="modal-box">
+            <h3 id="auth-modal-title" style="margin:0 0 6px; font-size:15px;">Acceso al documento</h3>
+            <p id="auth-modal-desc" class="muted" style="margin:0 0 14px;">Ingresa tu clave personal. La sesión se mantiene solo en memoria RAM.</p>
+            <input type="password" id="inp-auth-pass" class="input-line" placeholder="Clave de acceso" autocomplete="off">
+            <div id="auth-error-msg" style="color:var(--err); font-size:12px; margin-top:8px; min-height:16px;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-auth">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-submit-auth">Entrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            collection,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDh78Q-cImrS8E3UPry73T04J1LgYj_rfQ",
+            authDomain: "sistema-ba326.firebaseapp.com",
+            projectId: "sistema-ba326",
+            storageBucket: "sistema-ba326.firebasestorage.app",
+            messagingSenderId: "426236767151",
+            appId: "1:426236767151:web:7e1060f800f500ca6f5d5a"
+        };
+
+        const COL_MAIN = "sistema_monarca";
+        const DOC_MAIN = "datos_principales";
+        const DOC_VAULT = "notes_vault";
+        const DOC_PREVIEW = "proyecto_alterno_preview";
+        const COL_AUTOPC = "solicitudes_autopc";
+        const IA_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
+
+        // Todo el estado sensible vive exclusivamente en RAM
+        const RAM = {
+            unlocked: false,
+            app: null,
+            db: null,
+            unsubAutoPC: null,
+            unsubPreview: null,
+            solicitudes: [],
+            iaApiKey: "",
+            iaModel: "gemini-3.8-flash",
+            iaHistory: [],
+            iaBusy: false,
+            lastEscTs: 0,
+            vaultHasPass: null,
+            vaultSalt: ""
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        function escHtml(s) {
+            return String(s == null ? "" : s)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        async function sha256Hex(text) {
+            const data = new TextEncoder().encode(text);
+            const hashBuf = await crypto.subtle.digest("SHA-256", data);
+            return Array.from(new Uint8Array(hashBuf))
+                .map((b) => b.toString(16).padStart(2, "0"))
+                .join("");
+        }
+
+        function ensureFirebase() {
+            if (!RAM.app) {
+                RAM.app = initializeApp(FIREBASE_CONFIG);
+                RAM.db = getFirestore(RAM.app);
+            }
+            return RAM.db;
+        }
+
+        // Scratchpad inocente (contador de palabras)
+        const scratchBody = $("scratch-body");
+        const scratchWords = $("scratch-words");
+        const scratchDate = $("scratch-date");
+        scratchDate.textContent = new Date().toLocaleDateString("es-VE", {
+            weekday: "long", year: "numeric", month: "short", day: "numeric"
+        }) + " · Borrador local";
+
+        scratchBody.addEventListener("input", () => {
+            const txt = scratchBody.value.trim();
+            const count = txt ? txt.split(/\s+/).length : 0;
+            scratchWords.textContent = count + (count === 1 ? " palabra" : " palabras");
+        });
+
+        // Switch discreto de tema (sin guardar en localStorage)
+        $("btn-toggle-theme").addEventListener("click", () => {
+            const cur = document.documentElement.getAttribute("data-theme") || "light";
+            document.documentElement.setAttribute("data-theme", cur === "light" ? "dark" : "light");
+        });
+
+        // Abrir modal de acceso
+        async function openAuthModal() {
+            $("auth-error-msg").textContent = "";
+            $("inp-auth-pass").value = "";
+            $("auth-modal").classList.add("open");
+            setTimeout(() => $("inp-auth-pass").focus(), 40);
+
+            try {
+                const db = ensureFirebase();
+                const snap = await getDoc(doc(db, COL_MAIN, DOC_VAULT));
+                if (snap.exists() && snap.data() && snap.data().passHash) {
+                    RAM.vaultHasPass = true;
+                    RAM.vaultSalt = String(snap.data().salt || "");
+                    $("auth-modal-title").textContent = "Acceso al documento";
+                    $("auth-modal-desc").textContent = "Ingresa tu clave personal. La sesión vive solo en memoria RAM.";
+                    $("btn-submit-auth").textContent = "Entrar";
+                } else {
+                    RAM.vaultHasPass = false;
+                    $("auth-modal-title").textContent = "Crear clave de acceso";
+                    $("auth-modal-desc").textContent = "Primera vez: define una clave (mín. 4 caracteres). Se guarda cifrada (SHA-256) para usarla desde cualquier PC.";
+                    $("btn-submit-auth").textContent = "Crear y entrar";
+                }
+            } catch (err) {
+                $("auth-error-msg").textContent = "Error conectando con la nube: " + (err.message || err);
+            }
+        }
+
+        function closeAuthModal() {
+            $("auth-modal").classList.remove("open");
+            $("inp-auth-pass").value = "";
+        }
+
+        async function submitAuth() {
+            const pass = $("inp-auth-pass").value.trim();
+            if (pass.length < 4) {
+                $("auth-error-msg").textContent = "Usa al menos 4 caracteres.";
+                return;
+            }
+            $("btn-submit-auth").disabled = true;
+            $("auth-error-msg").textContent = "";
+            try {
+                const db = ensureFirebase();
+                const refVault = doc(db, COL_MAIN, DOC_VAULT);
+                const snap = await getDoc(refVault);
+
+                if (!snap.exists() || !snap.data() || !snap.data().passHash) {
+                    const salt = "nv_" + Math.random().toString(36).slice(2, 12) + "_" + Date.now();
+                    const passHash = await sha256Hex(salt + "::" + pass);
+                    await setDoc(refVault, {
+                        salt,
+                        passHash,
+                        createdAt: Date.now()
+                    }, { merge: true });
+                } else {
+                    const data = snap.data();
+                    const expected = String(data.passHash || "");
+                    const actual = await sha256Hex(String(data.salt || "") + "::" + pass);
+                    if (actual !== expected) {
+                        $("auth-error-msg").textContent = "Clave incorrecta.";
+                        $("btn-submit-auth").disabled = false;
+                        return;
+                    }
+                }
+
+                closeAuthModal();
+                await unlockWorkspace();
+            } catch (err) {
+                $("auth-error-msg").textContent = "No se pudo validar: " + (err.message || err);
+            } finally {
+                $("btn-submit-auth").disabled = false;
+            }
+        }
+
+        async function unlockWorkspace() {
+            RAM.unlocked = true;
+            $("view-locked").classList.add("hidden");
+            $("view-workspace").classList.remove("hidden");
+            $("btn-open-auth").classList.add("hidden");
+            $("btn-quick-lock").classList.remove("hidden");
+            $("ws-pc-pill").classList.remove("hidden");
+
+            const db = ensureFirebase();
+
+            // 1. Cargar configuración de Emily 360 (API key y modelo en RAM)
+            try {
+                const mainSnap = await getDoc(doc(db, COL_MAIN, DOC_MAIN));
+                if (mainSnap.exists()) {
+                    const d = mainSnap.data() || {};
+                    const iaCfg = d.iaConfig || {};
+                    if (iaCfg.apiKeyCloud) RAM.iaApiKey = String(iaCfg.apiKeyCloud).trim();
+                    if (iaCfg.modelo) RAM.iaModel = String(iaCfg.modelo).trim();
+                    $("ia-status-badge").textContent = RAM.iaApiKey ? "Conectado" : "Falta API Key";
+                    $("ia-status-badge").className = "badge " + (RAM.iaApiKey ? "ok" : "warn");
+                }
+            } catch (e) {
+                console.warn("No se pudo leer config IA:", e);
+            }
+
+            // 2. Escuchar colección solicitudes_autopc en tiempo real (HTTPS 443)
+            if (RAM.unsubAutoPC) RAM.unsubAutoPC();
+            RAM.unsubAutoPC = onSnapshot(collection(db, COL_AUTOPC), (snap) => {
+                const items = [];
+                let hbTs = 0;
+                snap.forEach((d) => {
+                    const data = d.data() || {};
+                    if (d.id === "_heartbeat" || data.docType === "heartbeat") {
+                        hbTs = Math.max(hbTs, Number(data.updatedAt || data.ts || 0));
+                        return;
+                    }
+                    if (d.id.startsWith("_")) return;
+                    if (!data.text && !data.ideaId) return;
+                    items.push({ id: d.id, ...data });
+                });
+
+                items.sort((a, b) => (Number(b.createdAt || b.updatedAt || 0) - Number(a.createdAt || a.updatedAt || 0)));
+                RAM.solicitudes = items;
+                updatePcStatusUI(hbTs);
+                renderSolicitudes();
+            });
+
+            // 3. Escuchar metadatos de vista previa del proyecto alterno
+            if (RAM.unsubPreview) RAM.unsubPreview();
+            RAM.unsubPreview = onSnapshot(doc(db, COL_MAIN, DOC_PREVIEW), (snap) => {
+                if (!snap.exists()) {
+                    $("preview-meta-text").textContent = "Aún no hay publicación. Ejecuta publish_preview.py en tu laptop.";
+                    return;
+                }
+                const d = snap.data() || {};
+                const when = d.updatedAt ? new Date(d.updatedAt).toLocaleTimeString("es-VE", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+                $("preview-meta-text").textContent = (d.projectName || "Proyecto Alterno") + (when ? " · Actualizado " + when : "");
+                const frame = $("embedded-preview-frame");
+                if (frame && !$("tab-preview").classList.contains("hidden")) {
+                    frame.src = "preview.html?t=" + Date.now();
+                }
+            });
+        }
+
+        function lockWorkspace() {
+            if (RAM.unsubAutoPC) { try { RAM.unsubAutoPC(); } catch (e) {} RAM.unsubAutoPC = null; }
+            if (RAM.unsubPreview) { try { RAM.unsubPreview(); } catch (e) {} RAM.unsubPreview = null; }
+            RAM.unlocked = false;
+            RAM.solicitudes = [];
+            RAM.iaApiKey = "";
+            RAM.iaHistory = [];
+            RAM.iaBusy = false;
+
+            $("pc-log-list").innerHTML = "";
+            $("ia-chat-stream").innerHTML = '<div class="muted">Consulta sobre arquitectura, código o tus notas.</div>';
+            $("inp-pc-prompt").value = "";
+            $("inp-ia-msg").value = "";
+            $("inp-ram-apikey").value = "";
+            $("embedded-preview-frame").src = "about:blank";
+            $("panel-extra").classList.add("hidden");
+
+            $("view-workspace").classList.add("hidden");
+            $("view-locked").classList.remove("hidden");
+            $("btn-open-auth").classList.remove("hidden");
+            $("btn-quick-lock").classList.add("hidden");
+            $("ws-pc-pill").classList.add("hidden");
+        }
+
+        function updatePcStatusUI(hbTs) {
+            const dot = $("ws-pc-dot");
+            const label = $("ws-pc-label");
+            const ageSec = hbTs ? Math.floor((Date.now() - hbTs) / 1000) : 999999;
+            if (ageSec < 180) {
+                dot.className = "status-dot online";
+                label.textContent = "PC activa";
+            } else {
+                dot.className = "status-dot";
+                label.textContent = "Nube lista";
+            }
+        }
+
+        function renderSolicitudes() {
+            const host = $("pc-log-list");
+            const filter = $("sel-log-filter").value;
+            const list = RAM.solicitudes.filter((item) => {
+                if (filter === "alt") {
+                    return String(item.subcategoria || "").toLowerCase().includes("alterno") ||
+                           String(item.categoria || "").toLowerCase().includes("alterno");
+                }
+                return true;
+            }).slice(0, 30);
+
+            $("log-count-pill").textContent = String(list.length);
+
+            if (!list.length) {
+                host.innerHTML = '<div class="muted">No hay registros en esta vista todavía.</div>';
+                return;
+            }
+
+            host.innerHTML = list.map((item) => {
+                const st = String(item.status || "pending").toLowerCase();
+                let stLabel = "Pendiente";
+                let stCls = "warn";
+                if (st === "done" || st === "completed") { stLabel = "Lista"; stCls = "ok"; }
+                else if (st === "running" || st === "in_progress" || st === "working") { stLabel = "En curso"; stCls = "warn"; }
+                else if (st === "error" || st === "failed") { stLabel = "Error"; stCls = "err"; }
+
+                const when = item.createdAt
+                    ? new Date(Number(item.createdAt)).toLocaleString("es-VE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+                    : "";
+                const reply = String(item.response || item.respuesta || item.resultSummary || "").trim();
+
+                return `
+                    <article class="log-item">
+                        <div class="log-item-head">
+                            <span>${escHtml(when)} · ${escHtml(item.subcategoria || item.categoria || "General")}</span>
+                            <span class="badge ${stCls}">${escHtml(stLabel)}</span>
+                        </div>
+                        <div class="log-prompt">${escHtml(item.text || "")}</div>
+                        ${reply ? `<div class="log-reply">${escHtml(reply)}</div>` : ""}
+                    </article>
+                `;
+            }).join("");
+        }
+
+        async function enviarSolicitudPC(rawText) {
+            const txt = String(rawText || "").trim();
+            if (!txt) return;
+
+            const isAlt = $("chk-alt-project").checked;
+            const noPlan = $("chk-no-plan").checked;
+
+            let finalPrompt = txt;
+            if (isAlt) {
+                finalPrompt += "\n\n[Proyecto Alterno: guarda los cambios de forma modular (HTML/CSS/JS) en este proyecto y al finalizar ejecuta `python publish_preview.py` para actualizar el link de vista previa F5.]";
+            }
+            if (noPlan) {
+                finalPrompt += "\n\nNo hagas implementation plan, lleva a cabo la solicitud de manera correcta.";
+            }
+
+            const db = ensureFirebase();
+            const now = Date.now();
+            const ideaId = "NOTE-" + now + "-" + Math.random().toString(36).slice(2, 6);
+
+            const payload = {
+                ideaId,
+                text: finalPrompt,
+                categoria: isAlt ? "Proyecto Alterno" : "✨ Emily",
+                subcategoria: isAlt ? "Proyecto Alterno" : "Notas Remotas",
+                executionMode: "assisted",
+                status: "pending",
+                notifConfirmada: false,
+                createdAt: now,
+                updatedAt: now
+            };
+
+            $("btn-send-pc").disabled = true;
+            $("pc-send-feedback").textContent = "Enviando...";
+            try {
+                await setDoc(doc(db, COL_AUTOPC, ideaId), payload);
+                await setDoc(doc(db, COL_AUTOPC, "_signal"), {
+                    docType: "signal",
+                    rev: now,
+                    action: "enqueue",
+                    updatedAt: now
+                }, { merge: true });
+
+                $("inp-pc-prompt").value = "";
+                $("pc-send-feedback").textContent = "Encolado en tu PC";
+                setTimeout(() => { $("pc-send-feedback").textContent = ""; }, 2500);
+            } catch (err) {
+                $("pc-send-feedback").textContent = "Error: " + (err.message || err);
+            } finally {
+                $("btn-send-pc").disabled = false;
+            }
+        }
+
+        // Asistente 360 (Emily 360 discreto vía Gemini Interactions API)
+        function appendChatBubble(role, text) {
+            const stream = $("ia-chat-stream");
+            if (stream.querySelector(".muted") && RAM.iaHistory.length <= 1) {
+                stream.innerHTML = "";
+            }
+            const box = document.createElement("div");
+            box.className = "chat-msg " + role;
+            const who = role === "user" ? "Tú" : "Asistente 360";
+            box.innerHTML = `
+                <div class="chat-msg-meta">
+                    <span>${who}</span>
+                    ${role === "assistant" ? '<button type="button" class="btn btn-ghost btn-sm btn-send-reply-pc" style="padding:2px 7px; font-size:11px;">Enviar a PC →</button>' : ""}
+                </div>
+                <div class="chat-msg-body">${escHtml(text)}</div>
+            `;
+            if (role === "assistant") {
+                const btn = box.querySelector(".btn-send-reply-pc");
+                if (btn) {
+                    btn.addEventListener("click", () => {
+                        switchTab("proyecto");
+                        $("inp-pc-prompt").value = text;
+                        $("inp-pc-prompt").focus();
+                    });
+                }
+            }
+            stream.appendChild(box);
+            stream.scrollTop = stream.scrollHeight;
+            return box.querySelector(".chat-msg-body");
+        }
+
+        async function consultarEmily360() {
+            const msg = $("inp-ia-msg").value.trim();
+            if (!msg || RAM.iaBusy) return;
+            if (!RAM.iaApiKey) {
+                $("panel-extra").classList.remove("hidden");
+                $("inp-ram-apikey").focus();
+                return;
+            }
+
+            RAM.iaBusy = true;
+            $("btn-send-ia").disabled = true;
+            $("inp-ia-msg").value = "";
+            RAM.iaHistory.push({ role: "user", content: [{ type: "text", text: msg }] });
+            appendChatBubble("user", msg);
+            const bodyEl = appendChatBubble("assistant", "Pensando...");
+
+            try {
+                const resp = await fetch(IA_ENDPOINT, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-goog-api-key": RAM.iaApiKey
+                    },
+                    body: JSON.stringify({
+                        model: RAM.iaModel || "gemini-3.8-flash",
+                        store: false,
+                        system_instruction: "Eres Emily 360 en modo oficina discreto. Responde en español, conciso, claro, técnico y sin emojis. Ayuda a Gabriel a planificar y redactar instrucciones precisas para su proyecto web modular.",
+                        input: RAM.iaHistory.slice(-12)
+                    })
+                });
+
+                const data = await resp.json();
+                if (!resp.ok) {
+                    throw new Error((data && data.error && data.error.message) || ("HTTP " + resp.status));
+                }
+
+                let replyText = "";
+                const outputs = Array.isArray(data.outputs) ? data.outputs : [];
+                for (const out of outputs) {
+                    if (out && out.type === "text" && out.text) {
+                        replyText += (replyText ? "\n" : "") + out.text;
+                    }
+                }
+                if (!replyText) replyText = "Sin respuesta de texto del modelo.";
+
+                bodyEl.textContent = replyText;
+                RAM.iaHistory.push({ role: "model", content: [{ type: "text", text: replyText }] });
+            } catch (err) {
+                bodyEl.textContent = "Error al consultar: " + (err.message || err);
+            } finally {
+                RAM.iaBusy = false;
+                $("btn-send-ia").disabled = false;
+            }
+        }
+
+        // Navegación de pestañas
+        function switchTab(tabName) {
+            document.querySelectorAll(".ws-tab").forEach((b) => {
+                b.classList.toggle("active", b.dataset.tab === tabName);
+            });
+            ["proyecto", "asistente", "preview"].forEach((t) => {
+                $("tab-" + t).classList.toggle("hidden", t !== tabName);
+            });
+            if (tabName === "preview") {
+                $("embedded-preview-frame").src = "preview.html?t=" + Date.now();
+            }
+        }
+
+        document.querySelectorAll(".ws-tab").forEach((btn) => {
+            btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+
+        // Eventos UI
+        $("btn-open-auth").addEventListener("click", openAuthModal);
+        $("btn-cancel-auth").addEventListener("click", closeAuthModal);
+        $("btn-submit-auth").addEventListener("click", submitAuth);
+        $("inp-auth-pass").addEventListener("keydown", (e) => { if (e.key === "Enter") submitAuth(); });
+        $("btn-quick-lock").addEventListener("click", lockWorkspace);
+        $("sel-log-filter").addEventListener("change", renderSolicitudes);
+        $("btn-send-pc").addEventListener("click", () => enviarSolicitudPC($("inp-pc-prompt").value));
+        $("inp-pc-prompt").addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviarSolicitudPC($("inp-pc-prompt").value);
+        });
+        $("btn-send-ia").addEventListener("click", consultarEmily360);
+        $("inp-ia-msg").addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) consultarEmily360();
+        });
+        $("btn-clear-chat").addEventListener("click", () => {
+            RAM.iaHistory = [];
+            $("ia-chat-stream").innerHTML = '<div class="muted">Nueva conversación en memoria.</div>';
+        });
+        $("btn-reload-preview").addEventListener("click", () => {
+            $("embedded-preview-frame").src = "preview.html?t=" + Date.now();
+        });
+        $("btn-menu-extra").addEventListener("click", () => $("panel-extra").classList.toggle("hidden"));
+        $("btn-close-extra").addEventListener("click", () => $("panel-extra").classList.add("hidden"));
+        $("btn-set-ram-apikey").addEventListener("click", () => {
+            const k = $("inp-ram-apikey").value.trim();
+            if (!k) return;
+            RAM.iaApiKey = k;
+            $("inp-ram-apikey").value = "";
+            $("ia-status-badge").textContent = "Conectado (RAM)";
+            $("ia-status-badge").className = "badge ok";
+            $("panel-extra").classList.add("hidden");
+        });
+        $("btn-remote-shutdown").addEventListener("click", async () => {
+            if (!confirm("¿Confirmas enviar la orden de apagado a tu laptop en casa?")) return;
+            const db = ensureFirebase();
+            const now = Date.now();
+            await setDoc(doc(db, COL_AUTOPC, "_pc_command"), {
+                command: "shutdown",
+                requestedAt: now,
+                source: "notes_web"
+            }, { merge: true });
+            await setDoc(doc(db, COL_AUTOPC, "_signal"), {
+                docType: "signal",
+                rev: now,
+                action: "shutdown",
+                updatedAt: now
+            }, { merge: true });
+            alert("Orden de apagado enviada.");
+        });
+
+        // Atajos de teclado: Ctrl+Shift+L (abrir acceso) y Esc x2 (bloqueo instantáneo)
+        document.addEventListener("keydown", (e) => {
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "l") {
+                e.preventDefault();
+                if (!RAM.unlocked) openAuthModal();
+                else lockWorkspace();
+            } else if (e.key === "Escape") {
+                if ($("auth-modal").classList.contains("open")) {
+                    closeAuthModal();
+                    return;
+                }
+                if (RAM.unlocked) {
+                    const now = Date.now();
+                    if (now - RAM.lastEscTs < 550) {
+                        lockWorkspace();
+                    }
+                    RAM.lastEscTs = now;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Vista Previa · Documento</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cline x1='3' y1='9' x2='21' y2='9'/%3E%3C/svg%3E">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #f8f9fa;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #1e293b;
+        }
+        #preview-stage {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+            background: #ffffff;
+        }
+        #preview-state {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: #f8f9fa;
+            color: #475569;
+            font-size: 14px;
+            text-align: center;
+            padding: 24px;
+        }
+        #preview-state.hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div id="preview-state">Cargando vista previa...</div>
+    <iframe id="preview-stage" title="Vista previa en vivo" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin"></iframe>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDh78Q-cImrS8E3UPry73T04J1LgYj_rfQ",
+            authDomain: "sistema-ba326.firebaseapp.com",
+            projectId: "sistema-ba326",
+            storageBucket: "sistema-ba326.firebasestorage.app",
+            messagingSenderId: "426236767151",
+            appId: "1:426236767151:web:7e1060f800f500ca6f5d5a"
+        };
+
+        const stateEl = document.getElementById("preview-state");
+        const frame = document.getElementById("preview-stage");
+
+        async function loadLatestPreview() {
+            try {
+                const app = initializeApp(FIREBASE_CONFIG);
+                const db = getFirestore(app);
+                const snap = await getDoc(doc(db, "sistema_monarca", "proyecto_alterno_preview"));
+                if (!snap.exists() || !snap.data() || !snap.data().html) {
+                    stateEl.textContent = "Aún no hay una versión publicada. Ejecuta `python publish_preview.py` en tu proyecto para verla aquí con F5.";
+                    return;
+                }
+                const data = snap.data();
+                if (data.projectName) {
+                    document.title = data.projectName + " · Vista";
+                }
+                frame.srcdoc = String(data.html);
+                stateEl.classList.add("hidden");
+            } catch (err) {
+                stateEl.textContent = "Error al cargar vista previa: " + (err.message || err);
+            }
+        }
+
+        loadLatestPreview();
+    </script>
+</body>
+</html>
