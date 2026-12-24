@@ -1320,6 +1320,9 @@ if (typeof window !== 'undefined') {
 }
 
 function renderizarFinanzas(fin) {
+    if (typeof renderizarBannerArqueoMatutino === 'function') {
+        try { renderizarBannerArqueoMatutino(); } catch (eArq) {}
+    }
     var f = fin || APP_STATE.finanzas || DEFAULT_STATE.finanzas;
 
     // Sanear categorías base (incl. Préstamos) y fechas residuales en fijos/programados

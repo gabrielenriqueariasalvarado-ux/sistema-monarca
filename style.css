@@ -47287,3 +47287,156 @@ body {
     cursor: pointer;
 }
 .rep-empty-note { font-size: 12px; color: #71717a; padding: 6px 2px; }
+
+/* ==========================================================================
+   v12.77: ONYX OLED EXECUTIVE — RENDICIÓN DE CUENTAS MATUTINA (ARQUEO)
+   ========================================================================== */
+
+.arq-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    margin-bottom: 12px;
+    border-radius: 15px;
+    background: #0d0d10;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.arq-banner.is-ok {
+    border-color: rgba(16, 185, 129, 0.28);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), #0d0d10 70%);
+}
+.arq-banner.is-adj {
+    border-color: rgba(250, 204, 21, 0.28);
+}
+.arq-banner-left { min-width: 0; flex: 1; }
+.arq-banner-title { font-size: 12.5px; font-weight: 800; color: #ffffff; }
+.arq-banner-sub { font-size: 11px; color: #a1a1aa; margin-top: 2px; }
+.arq-banner-cta {
+    flex-shrink: 0;
+    padding: 7px 13px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid #ffffff;
+    color: #09090b;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.arq-banner-ghost {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 9999px;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #e4e4e7;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.arq-modal-win {
+    max-width: 480px !important;
+    background: #0b0b0e !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+.arq-intro { font-size: 12px; color: #a1a1aa; line-height: 1.45; margin-bottom: 12px; }
+.arq-cuentas-list { display: flex; flex-direction: column; gap: 10px; }
+.arq-acct-card {
+    background: #111115;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    padding: 12px;
+}
+.arq-acct-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+.arq-acct-name { font-size: 13px; font-weight: 800; color: #ffffff; }
+.arq-acct-sys { font-size: 11px; color: #a1a1aa; margin-top: 2px; }
+.arq-diff-pill {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 9999px;
+    white-space: nowrap;
+}
+.arq-diff-pill.is-ok { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+.arq-diff-pill.is-neg { background: rgba(239, 68, 68, 0.14); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+.arq-diff-pill.is-pos { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+
+.arq-input-row { display: flex; align-items: center; gap: 8px; }
+.arq-input-lbl { font-size: 11.5px; color: #a1a1aa; white-space: nowrap; }
+.arq-input {
+    width: 100%;
+    background: #17171c;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 10px;
+    color: #ffffff;
+    padding: 8px 10px;
+    font-size: 13px;
+    outline: none;
+}
+.arq-input:focus { border-color: rgba(255, 255, 255, 0.35); }
+
+.arq-motivo-wrap { margin-top: 8px; }
+.arq-motivo-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.arq-motivo-chip {
+    background: #18181e;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #d4d4d8;
+    border-radius: 9999px;
+    padding: 4px 9px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.arq-check-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 11.5px;
+    color: #a1a1aa;
+    margin-top: 12px;
+    cursor: pointer;
+}
+.arq-submit-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 11px 14px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid #ffffff;
+    color: #09090b;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.arq-hist-section {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.arq-hist-head { font-size: 11.5px; font-weight: 800; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.05em; }
+.arq-hist-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    background: #111115;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.arq-hist-date { font-size: 12px; font-weight: 700; color: #f4f4f5; }
+.arq-hist-sub { font-size: 10.5px; color: #71717a; margin-top: 2px; }
+.arq-empty { font-size: 12px; color: #71717a; padding: 10px 0; }
