@@ -6606,6 +6606,9 @@ if (typeof window !== 'undefined') {
         if (modalDiag && modalDiag.style.display && modalDiag.style.display !== 'none') {
             refrescarDiagnosticoAlarma();
         }
+        if (typeof verificarPromptAlarmaRutinaMatutina === 'function') {
+            setTimeout(verificarPromptAlarmaRutinaMatutina, 600);
+        }
     };
 
     document.addEventListener('visibilitychange', function() {
@@ -6616,3 +6619,234 @@ if (typeof window !== 'undefined') {
 
     window.addEventListener('focus', _alVolverPrimerPlano);
 }
+
+// ==========================================================================
+// v12.78: VENTANA EMERGENTE NOCTURNA (DESDE 9:00 PM) · ALARMA RUTINA MATUTINA
+// ==========================================================================
+(function () {
+    'use strict';
+
+    var HORA_DEFAULT_MATUTINA = '06:30';
+    var PRESETS_MATUTINA = ['05:30', '06:00', '06:30', '07:00', '07:30', '08:00'];
+
+    function _obtenerClaveFecha(dt) {
+        if (typeof obtenerClaveFechaLocal === 'function') return obtenerClaveFechaLocal(dt);
+        var d = dt || new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function _obtenerMananaInfo() {
+        var d = new Date();
+        d.setDate(d.getDate() + 1);
+        var iso = _obtenerClaveFecha(d);
+        var lbl = d.toLocaleDateString('es-VE', { weekday: 'short', day: '2-digit', month: 'short' });
+        lbl = lbl.charAt(0).toUpperCase() + lbl.slice(1);
+        return { date: d, iso: iso, label: lbl };
+    }
+
+    function _encontrarQuestRutinaMatutina() {
+        if (!window.APP_STATE || !Array.isArray(APP_STATE.questsDiarios)) return null;
+        return APP_STATE.questsDiarios.find(function (q) {
+            if (!q) return false;
+            var txt = ((q.titulo || '') + ' ' + (q.rutinaVinculadaNombre || '') + ' ' + (q.rutinaNombre || '')).toLowerCase();
+            return /rutina\s*(matutina|ma[nñ]anera)/.test(txt);
+        }) || null;
+    }
+
+    function _fmt12h(hhmm) {
+        if (typeof formatearHora12h === 'function') return formatearHora12h(hhmm);
+        var p = String(hhmm || '06:30').split(':');
+        var h = parseInt(p[0], 10) || 6;
+        var m = parseInt(p[1], 10) || 0;
+        var ampm = h >= 12 ? 'PM' : 'AM';
+        var h12 = h % 12; if (h12 === 0) h12 = 12;
+        return String(h12).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ' ' + ampm;
+    }
+
+    function _calcularDiffTexto(hhmm) {
+        var p = String(hhmm || HORA_DEFAULT_MATUTINA).split(':');
+        var h = parseInt(p[0], 10);
+        var m = parseInt(p[1], 10);
+        if (isNaN(h) || isNaN(m)) return '';
+        var ahora = new Date();
+        var target = new Date();
+        target.setHours(h, m, 0, 0);
+        if (target.getTime() <= ahora.getTime()) {
+            target.setDate(target.getDate() + 1);
+        }
+        var diffMin = Math.max(1, Math.round((target.getTime() - ahora.getTime()) / 60000));
+        var hrs = Math.floor(diffMin / 60);
+        var mins = diffMin % 60;
+        return 'Sonará mañana a las ' + _fmt12h(hhmm) + ' (en ' + (hrs > 0 ? (hrs + 'h ') : '') + mins + 'm)';
+    }
+
+    function _asegurarModalMatutinaDOM() {
+        var modal = document.getElementById('modal-alarma-rutina-matutina');
+        if (modal) return modal;
+        modal = document.createElement('div');
+        modal.id = 'modal-alarma-rutina-matutina';
+        modal.className = 'modal-overlay';
+        modal.style.display = 'none';
+        modal.style.zIndex = '10500';
+        modal.innerHTML =
+            '<div class="modal-system-window" style="max-width:420px; background:#0b0b0e; border:1px solid rgba(255,255,255,0.14); border-radius:20px; overflow:hidden;">' +
+                '<div class="modal-system-header" style="background:#0f0f14; border-bottom:1px solid rgba(255,255,255,0.08); padding:14px 16px;">' +
+                    '<div style="display:flex; align-items:center; gap:8px;">' +
+                        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2"></path><path d="M5 3 2 6"></path><path d="m22 6-3-3"></path></svg>' +
+                        '<span style="font-weight:800; font-size:13.5px; color:#ffffff; letter-spacing:0.02em;">Alarma · Rutina Matutina</span>' +
+                    '</div>' +
+                    '<button type="button" class="modal-close-btn" onclick="cerrarModalAlarmaRutinaMatutina(true)">&times;</button>' +
+                '</div>' +
+                '<div style="padding:16px;">' +
+                    '<div id="matutina-modal-sub" style="font-size:12.5px; color:#a1a1aa; line-height:1.45; margin-bottom:12px;"></div>' +
+                    '<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;" id="matutina-presets-row"></div>' +
+                    '<div style="background:#141418; border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:12px; margin-bottom:10px;">' +
+                        '<label for="matutina-time-input" style="display:block; font-size:11px; font-weight:700; color:#a1a1aa; margin-bottom:6px;">Hora exacta de inicio y alarma:</label>' +
+                        '<input type="time" id="matutina-time-input" value="06:30" style="width:100%; background:#0b0b0e; border:1px solid rgba(255,255,255,0.14); border-radius:10px; color:#ffffff; font-size:22px; font-weight:800; padding:10px 12px; text-align:center; color-scheme:dark;">' +
+                        '<div id="matutina-countdown-preview" style="font-size:11.5px; color:#d4d4d8; text-align:center; margin-top:8px; font-weight:600;"></div>' +
+                    '</div>' +
+                    '<div style="display:flex; gap:8px; margin-top:12px;">' +
+                        '<button type="button" onclick="cerrarModalAlarmaRutinaMatutina(true)" style="flex:0.8; padding:10px 12px; border-radius:9999px; background:#141418; border:1px solid rgba(255,255,255,0.12); color:#a1a1aa; font-size:12px; font-weight:700; cursor:pointer;">Luego</button>' +
+                        '<button type="button" id="btn-guardar-matutina-alarma" onclick="guardarAlarmaRutinaMatutinaPopup()" style="flex:1.4; padding:10px 14px; border-radius:9999px; background:#ffffff; border:1px solid #ffffff; color:#09090b; font-size:13px; font-weight:800; cursor:pointer;">Guardar 6:30 AM</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        document.body.appendChild(modal);
+
+        var inp = document.getElementById('matutina-time-input');
+        if (inp) {
+            inp.addEventListener('input', function () {
+                _refrescarPreviewMatutina(this.value);
+            });
+        }
+        return modal;
+    }
+
+    function _refrescarPreviewMatutina(hhmm) {
+        var val = hhmm || HORA_DEFAULT_MATUTINA;
+        var prev = document.getElementById('matutina-countdown-preview');
+        var btn = document.getElementById('btn-guardar-matutina-alarma');
+        if (prev) prev.textContent = _calcularDiffTexto(val);
+        if (btn) btn.textContent = 'Guardar ' + _fmt12h(val);
+        document.querySelectorAll('#matutina-presets-row .matutina-preset-btn').forEach(function (b) {
+            var act = b.getAttribute('data-hora') === val;
+            b.style.background = act ? '#ffffff' : '#141418';
+            b.style.color = act ? '#09090b' : '#d4d4d8';
+            b.style.borderColor = act ? '#ffffff' : 'rgba(255,255,255,0.1)';
+        });
+    }
+
+    function abrirModalAlarmaRutinaMatutina(forzar) {
+        var q = _encontrarQuestRutinaMatutina();
+        if (!q && !forzar) return;
+        var modal = _asegurarModalMatutinaDOM();
+        var manana = _obtenerMananaInfo();
+
+        var sub = document.getElementById('matutina-modal-sub');
+        if (sub) {
+            sub.innerHTML = 'Define a qué hora sonará la alarma e iniciará tu <strong style="color:#ffffff;">Rutina Matutina</strong> mañana (<strong style="color:#ffffff;">' + manana.label + '</strong>). Por defecto es <strong style="color:#ffffff;">6:30 AM</strong>.';
+        }
+
+        var row = document.getElementById('matutina-presets-row');
+        if (row) {
+            row.innerHTML = PRESETS_MATUTINA.map(function (h) {
+                var lbl = _fmt12h(h) + (h === HORA_DEFAULT_MATUTINA ? ' ★' : '');
+                return '<button type="button" class="matutina-preset-btn" data-hora="' + h + '" onclick="seleccionarPresetAlarmaMatutina(\'' + h + '\')" style="padding:6px 11px; border-radius:9999px; border:1px solid rgba(255,255,255,0.1); background:#141418; color:#d4d4d8; font-size:11.5px; font-weight:700; cursor:pointer;">' + lbl + '</button>';
+            }).join('');
+        }
+
+        var inp = document.getElementById('matutina-time-input');
+        var inicial = HORA_DEFAULT_MATUTINA;
+        if (inp) inp.value = inicial;
+        _refrescarPreviewMatutina(inicial);
+        modal.style.display = 'flex';
+    }
+
+    function seleccionarPresetAlarmaMatutina(hhmm) {
+        var inp = document.getElementById('matutina-time-input');
+        if (inp) inp.value = hhmm;
+        _refrescarPreviewMatutina(hhmm);
+    }
+
+    function cerrarModalAlarmaRutinaMatutina(posponer) {
+        var modal = document.getElementById('modal-alarma-rutina-matutina');
+        if (modal) modal.style.display = 'none';
+        if (posponer && window.APP_STATE) {
+            if (!APP_STATE.configAlarmaMatutina) APP_STATE.configAlarmaMatutina = {};
+            APP_STATE.configAlarmaMatutina.pospuestoHastaMs = Date.now() + (30 * 60 * 1000);
+            if (typeof guardarDatosLocales === 'function') guardarDatosLocales();
+        }
+    }
+
+    function guardarAlarmaRutinaMatutinaPopup() {
+        var inp = document.getElementById('matutina-time-input');
+        var horaElegida = (inp && inp.value) ? String(inp.value).trim() : HORA_DEFAULT_MATUTINA;
+        if (!/^\d{2}:\d{2}$/.test(horaElegida)) horaElegida = HORA_DEFAULT_MATUTINA;
+
+        var q = _encontrarQuestRutinaMatutina();
+        var manana = _obtenerMananaInfo();
+
+        if (q) {
+            q.tipoTiempo = 'programada';
+            q.horaActivacion = horaElegida;
+            q.pospuestaHasta = null;
+            if (q.estado === 'pospuesta') q.estado = 'pendiente';
+        }
+
+        if (window.APP_STATE) {
+            APP_STATE.configAlarmaMatutina = {
+                fechaConfirmadaISO: manana.iso,
+                ultimaHora: horaElegida,
+                pospuestoHastaMs: 0,
+                updatedAt: Date.now()
+            };
+        }
+
+        if (typeof guardarDatosLocales === 'function') guardarDatosLocales();
+        if (typeof programarAlarmasNativasQuests === 'function') programarAlarmasNativasQuests();
+        if (typeof renderizarQuestsDiarios === 'function') renderizarQuestsDiarios();
+        cerrarModalAlarmaRutinaMatutina(false);
+
+        if (typeof mostrarNotificacionSistema === 'function') {
+            mostrarNotificacionSistema('Alarma de Rutina Matutina fijada para mañana a las ' + _fmt12h(horaElegida), 'success');
+        }
+    }
+
+    function verificarPromptAlarmaRutinaMatutina() {
+        if (!window.APP_STATE) return;
+        var ahora = new Date();
+        // Solo a partir de las 9:00 PM (21:00) del día anterior
+        if (ahora.getHours() < 21) return;
+
+        var q = _encontrarQuestRutinaMatutina();
+        if (!q) return;
+
+        var manana = _obtenerMananaInfo();
+        var cfg = APP_STATE.configAlarmaMatutina || {};
+        if (cfg.fechaConfirmadaISO === manana.iso) return;
+        if (cfg.pospuestoHastaMs && Number(cfg.pospuestoHastaMs) > Date.now()) return;
+
+        var modal = document.getElementById('modal-alarma-rutina-matutina');
+        if (modal && modal.style.display === 'flex') return;
+
+        abrirModalAlarmaRutinaMatutina(false);
+    }
+
+    window.abrirModalAlarmaRutinaMatutina = abrirModalAlarmaRutinaMatutina;
+    window.cerrarModalAlarmaRutinaMatutina = cerrarModalAlarmaRutinaMatutina;
+    window.seleccionarPresetAlarmaMatutina = seleccionarPresetAlarmaMatutina;
+    window.guardarAlarmaRutinaMatutinaPopup = guardarAlarmaRutinaMatutinaPopup;
+    window.verificarPromptAlarmaRutinaMatutina = verificarPromptAlarmaRutinaMatutina;
+
+    if (typeof document !== 'undefined') {
+        var _arrancarCheckMatutina = function () {
+            setTimeout(verificarPromptAlarmaRutinaMatutina, 1800);
+            setInterval(verificarPromptAlarmaRutinaMatutina, 5 * 60 * 1000);
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', _arrancarCheckMatutina);
+        } else {
+            _arrancarCheckMatutina();
+        }
+    }
+})();
