@@ -1103,4 +1103,234 @@
     window.toggleDictadoVozAsistente = toggleDictadoVozAsistente;
     window.copiarMensajeAsistente = copiarMensajeAsistente;
     window.leerMensajeAsistente = leerMensajeAsistente;
+
+    // ==========================================================================
+    // v12.82: RENDICIÓN DE CUENTAS AUTOMÁTICA POR ASISTENTE AL ENTRAR (CADA 3H)
+    // ==========================================================================
+    var BRIEFING_STORAGE_KEY = 'monarca_asist_briefing_ts_v1';
+    var BRIEFING_COOLDOWN_MS = 3 * 60 * 60 * 1000; // 3 horas
+
+    function _leerBriefingTimestamps() {
+        try {
+            var raw = localStorage.getItem(BRIEFING_STORAGE_KEY);
+            return raw ? (JSON.parse(raw) || {}) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function _marcarBriefingVisto(asistId) {
+        try {
+            var map = _leerBriefingTimestamps();
+            map[asistId] = Date.now();
+            localStorage.setItem(BRIEFING_STORAGE_KEY, JSON.stringify(map));
+        } catch (e) {}
+    }
+
+    function _hoyBriefingISO() {
+        if (typeof obtenerClaveFechaLocal === 'function') return obtenerClaveFechaLocal();
+        var d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function _generarDatosBriefingApp(asist) {
+        var st = window.APP_STATE || {};
+        var hoy = _hoyBriefingISO();
+        var id = asist.id;
+        var puntos = [];
+        var cierre = 'Todo listo para que operes este apartado.';
+
+        if (id === 'finanzas') {
+            var fin = st.finanzas || {};
+            var tasas = (typeof leerCacheTasasBCV === 'function') ? (leerCacheTasasBCV() || {}) : {};
+            var resTrj = (typeof obtenerResumenGlobalTarjetas === 'function') ? obtenerResumenGlobalTarjetas(tasas) : null;
+            var dispUsd = resTrj ? Number(resTrj.totalUsdHoy || 0) : 0;
+            var gasPend = (fin.gastos || []).filter(function (g) { return g && g.tipo === 'programado' && !g.pagado; });
+            var ingPend = (fin.ingresos || []).filter(function (i) { return i && !i.cobrado; });
+            var deudasAct = (fin.deudas || []).filter(function (d) { return d && !d.pagada; });
+            var arqHoy = (fin.arqueosMatutinos || []).find(function (a) { return a && a.fechaISO === hoy; });
+
+            puntos.push({ k: 'Saldo en cuentas', v: '$' + dispUsd.toFixed(2) + (Number(tasas.usd) > 0 ? (' · BCV Bs. ' + Number(tasas.usd).toFixed(2)) : '') });
+            puntos.push({ k: 'Pendientes del flujo', v: gasPend.length + ' pago(s) programado(s) · ' + ingPend.length + ' cobro(s) por recibir' });
+            puntos.push({ k: 'Deudas activas', v: deudasAct.length + ' cuenta(s) en curso' });
+            puntos.push({ k: 'Rendición matutina', v: arqHoy ? (arqHoy.estado === 'cuadrado' ? 'Cuadrada hoy ✓' : 'Ajustada hoy') : 'Pendiente por revisar hoy' });
+            cierre = arqHoy ? 'Tu flujo está actualizado. Revisa Planificación si tienes pagos próximos.' : 'Recuerda hacer tu Rendición de Cuentas matutina para confirmar tus saldos.';
+        } else if (id === 'planes') {
+            var pls = Array.isArray(st.planes) ? st.planes : [];
+            var actP = pls.filter(function (p) { return p && p.estado !== 'completado'; });
+            var borr = Array.isArray(st.planesBorradores) ? st.planesBorradores.length : 0;
+            puntos.push({ k: 'Planes activos', v: actP.length + ' en ejecución' + (borr ? (' · ' + borr + ' borrador(es)') : '') });
+            if (actP[0]) puntos.push({ k: 'Foco principal', v: actP[0].title || actP[0].titulo || 'Plan activo' });
+            cierre = 'Avanza al menos un paso clave hoy en tu plan principal.';
+        } else if (id === 'labores') {
+            var ale = (st.trabajosAleatorios || []).filter(function (t) { return t && !t.completado; });
+            var recHel = (st.helados && Array.isArray(st.helados.recetas)) ? st.helados.recetas.length : 0;
+            puntos.push({ k: 'Trabajos aleatorios', v: ale.length + ' pendiente(s)' });
+            puntos.push({ k: 'Recetas de helados', v: recHel + ' registrada(s)' });
+            cierre = 'Prioriza la labor con mayor retorno hoy.';
+        } else if (id === 'progresion') {
+            var qs = Array.isArray(st.questsDiarios) ? st.questsDiarios : [];
+            var qPend = qs.filter(function (q) { return q && q.estado !== 'completada'; });
+            var pens = (st.penitencias || []).filter(function (p) { return p && !p.completada; });
+            puntos.push({ k: 'Quests de hoy', v: qPend.length + ' pendiente(s) de ' + qs.length });
+            puntos.push({ k: 'Penitencias activas', v: pens.length === 0 ? 'Sin penitencias ✓' : (pens.length + ' por cumplir') });
+            puntos.push({ k: 'Skills en progreso', v: (st.skills || []).length + ' habilidad(es) activas' });
+            cierre = qPend.length > 0 ? ('Siguiente enfoque: ' + (qPend[0].titulo || 'Quest diaria')) : 'Todas tus quests diarias completadas.';
+        } else if (id === 'ejercicios') {
+            var ruts = Array.isArray(st.rutinas) ? st.rutinas : [];
+            var fat = st.fatiga || {};
+            puntos.push({ k: 'Rutinas disponibles', v: ruts.length + ' rutina(s) lista(s)' });
+            puntos.push({ k: 'Desgaste físico', v: (Number(fat.fisico) || 0) + '% acumulado' });
+            cierre = 'Mantén técnica limpia y sobrecarga progresiva en la sesión de hoy.';
+        } else if (id === 'estado') {
+            var fE = st.fatiga || {};
+            var hid = st.hidratacion || {};
+            puntos.push({ k: 'Desgaste actual', v: 'Físico ' + (Number(fE.fisico) || 0) + '% · Mental ' + (Number(fE.mente) || 0) + '%' });
+            puntos.push({ k: 'Hidratación hoy', v: (Number(hid.mlHoy) || 0) + ' / 2500 ml' });
+            cierre = 'Cuida tu hidratación y descanso para sostener el rendimiento del día.';
+        } else if (id === 'ideas') {
+            var ideasP = (st.ideas || []).filter(function (i) { return i && !i.hecha; });
+            puntos.push({ k: 'Ideas pendientes', v: ideasP.length + ' por revisar o ejecutar' });
+            if (ideasP[0]) puntos.push({ k: 'Más reciente', v: String(ideasP[0].texto || '').slice(0, 75) });
+            cierre = 'Puedes enviar tus solicitudes prioritarias directo a Auto-PC.';
+        } else if (id === 'conocimiento') {
+            var pregs = (st.conocimientoPreguntas || []).filter(function (p) { return p && !p.respondida; });
+            var libs = Array.isArray(st.librosEstudio) ? st.librosEstudio.length : 0;
+            var cons = Array.isArray(st.conocimientos) ? st.conocimientos.length : 0;
+            puntos.push({ k: 'Preguntas abiertas', v: pregs.length + ' por responder' });
+            puntos.push({ k: 'Biblioteca', v: cons + ' conocimiento(s) · ' + libs + ' libro(s)/curso(s)' });
+            cierre = 'Un bloque Pomodoro de 25 min hoy consolida lo aprendido.';
+        } else if (id === 'inventario') {
+            var inv = st.inventario || {};
+            var prods = Array.isArray(inv.productos) ? inv.productos : [];
+            var vts = Array.isArray(inv.ventas) ? inv.ventas : [];
+            var cobPend = 0;
+            vts.forEach(function (v) {
+                if (v && Array.isArray(v.cuotas)) {
+                    v.cuotas.forEach(function (c) { if (c && !c.pagada) cobPend += (Number(c.monto) || 0); });
+                }
+            });
+            puntos.push({ k: 'Stock actual', v: prods.length + ' producto(s) registrado(s)' });
+            puntos.push({ k: 'Ventas & Créditos', v: vts.length + ' venta(s) · $' + cobPend.toFixed(2) + ' por cobrar' });
+            cierre = cobPend > 0 ? 'Revisa tus cuotas por cobrar en Vendidos.' : 'Almacén y cobranzas bajo control.';
+        } else if (id === 'calendario') {
+            var cal = Array.isArray(st.calendario) ? st.calendario : [];
+            var deHoy = cal.filter(function (r) { return r && !r.completado && String(r.fecha || '').slice(0, 10) === hoy; });
+            var prox = cal.filter(function (r) { return r && !r.completado; });
+            puntos.push({ k: 'Para hoy', v: deHoy.length + ' recordatorio(s)' });
+            puntos.push({ k: 'Total pendientes', v: prox.length + ' en agenda' });
+            cierre = deHoy[0] ? ('Próximo hoy: ' + (deHoy[0].hora ? deHoy[0].hora + ' · ' : '') + (deHoy[0].titulo || 'Evento')) : 'Agenda despejada por hoy.';
+        } else if (id === 'personas') {
+            var pers = Array.isArray(st.personas) ? st.personas : [];
+            var conTemas = pers.filter(function (p) { return p && Array.isArray(p.temas) && p.temas.some(function (t) { return t && !t.hecho; }); });
+            puntos.push({ k: 'Contactos', v: pers.length + ' registrado(s)' });
+            puntos.push({ k: 'Con temas pendientes', v: conTemas.length + ' persona(s)' });
+            cierre = conTemas[0] ? ('Pendiente por hablar con: ' + conTemas[0].nombre) : 'Sin conversaciones pendientes.';
+        } else if (id === 'perfil') {
+            var jug = st.jugador || {};
+            puntos.push({ k: 'Rango actual', v: 'Nivel ' + (jug.nivel || 1) + ' · EXP ' + (jug.exp || 0) + '/' + (jug.expMax || 100) });
+            puntos.push({ k: 'Documentos', v: (Array.isArray(st.papeles) ? st.papeles.length : 0) + ' guardado(s)' });
+            cierre = 'Tu perfil y sincronización en la nube están operativos.';
+        } else if (id === 'reproductor') {
+            var mpSt = (window.MonarcaPlayer && typeof window.MonarcaPlayer.getState === 'function') ? window.MonarcaPlayer.getState() : null;
+            var nP = (mpSt && Array.isArray(mpSt.canciones)) ? mpSt.canciones.length : 0;
+            var nPl = (mpSt && Array.isArray(mpSt.playlists)) ? mpSt.playlists.length : 0;
+            puntos.push({ k: 'Biblioteca offline', v: nP + ' pista(s) · ' + nPl + ' playlist(s)' });
+            cierre = 'Elige tu playlist o activa Modo Inteligente para enfocarte.';
+        } else {
+            puntos.push({ k: 'Módulo activo', v: asist.app });
+            puntos.push({ k: 'Rol del asistente', v: asist.rol });
+        }
+
+        return { puntos: puntos, cierre: cierre };
+    }
+
+    function _asegurarModalBriefingDOM() {
+        var m = document.getElementById('modal-asistente-briefing-3h');
+        if (m) return m;
+        m = document.createElement('div');
+        m.id = 'modal-asistente-briefing-3h';
+        m.className = 'modal-overlay asist-briefing-overlay';
+        m.style.display = 'none';
+        m.innerHTML = '<div class="asist-briefing-card" id="asist-briefing-card-inner"></div>';
+        m.addEventListener('click', function (e) {
+            if (e.target === m) cerrarBriefingAsistente();
+        });
+        document.body.appendChild(m);
+        return m;
+    }
+
+    function cerrarBriefingAsistente() {
+        var m = document.getElementById('modal-asistente-briefing-3h');
+        if (m) m.style.display = 'none';
+    }
+
+    function mostrarBriefingAsistenteParaVista(vistaId, forzar) {
+        var asist = ASISTENTES_CATALOGO.find(function (a) { return a && a.vista === vistaId; });
+        if (!asist) return;
+
+        if (!forzar) {
+            var tsMap = _leerBriefingTimestamps();
+            var ultimo = Number(tsMap[asist.id]) || 0;
+            if (ultimo && (Date.now() - ultimo) < BRIEFING_COOLDOWN_MS) return;
+        }
+
+        _marcarBriefingVisto(asist.id);
+        var data = _generarDatosBriefingApp(asist);
+        var modal = _asegurarModalBriefingDOM();
+        var inner = document.getElementById('asist-briefing-card-inner');
+        if (!inner) return;
+
+        var avatarSvg = (typeof crearSvgBurbujaAsistente === 'function') ? crearSvgBurbujaAsistente(asist, 36) : '';
+        inner.innerHTML =
+            '<div class="asist-briefing-head">' +
+                '<div class="asist-briefing-id">' +
+                    '<span class="asist-briefing-ava">' + avatarSvg + '</span>' +
+                    '<div>' +
+                        '<div class="asist-briefing-name">' + asist.nombre + '</div>' +
+                        '<div class="asist-briefing-kicker">Rendición de ' + asist.app + ' · cada 3h</div>' +
+                    '</div>' +
+                '</div>' +
+                '<button type="button" class="asist-briefing-x" onclick="cerrarBriefingAsistente()" aria-label="Cerrar">&times;</button>' +
+            '</div>' +
+            '<div class="asist-briefing-points">' +
+                data.puntos.map(function (pt) {
+                    return '<div class="asist-briefing-row"><span>' + pt.k + '</span><strong>' + pt.v + '</strong></div>';
+                }).join('') +
+            '</div>' +
+            '<div class="asist-briefing-note">' + data.cierre + '</div>' +
+            '<div class="asist-briefing-actions">' +
+                '<button type="button" class="asist-briefing-ghost" onclick="cerrarBriefingAsistente(); abrirConsejeroAppIA(\'' + asist.id + '\');">Hablar con Asistente</button>' +
+                '<button type="button" class="asist-briefing-ok" onclick="cerrarBriefingAsistente()">Entendido</button>' +
+            '</div>';
+
+        modal.style.display = 'flex';
+    }
+
+    function _instalarHookBriefingEnCambiarVista() {
+        if (typeof window.cambiarVista !== 'function' || window.cambiarVista._briefing3hWrapped) return;
+        var orig = window.cambiarVista;
+        var wrapped = function (vistaId) {
+            var res = orig.apply(this, arguments);
+            if (vistaId && vistaId !== 'vista-menu' && vistaId !== 'vista-ia') {
+                setTimeout(function () {
+                    mostrarBriefingAsistenteParaVista(vistaId, false);
+                }, 380);
+            }
+            return res;
+        };
+        wrapped._briefing3hWrapped = true;
+        window.cambiarVista = wrapped;
+    }
+
+    window.cerrarBriefingAsistente = cerrarBriefingAsistente;
+    window.mostrarBriefingAsistenteParaVista = mostrarBriefingAsistenteParaVista;
+
+    if (typeof document !== 'undefined') {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () { setTimeout(_instalarHookBriefingEnCambiarVista, 250); });
+        } else {
+            setTimeout(_instalarHookBriefingEnCambiarVista, 250);
+        }
+    }
 })();
