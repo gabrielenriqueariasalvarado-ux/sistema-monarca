@@ -47672,3 +47672,133 @@ body {
     font-weight: 800;
     cursor: pointer;
 }
+
+/* ==========================================================================
+   v12.83: ONYX OLED EXECUTIVE — FOCO / PLANES (#vista-planes)
+   ========================================================================== */
+
+#vista-planes {
+    padding-bottom: 148px !important;
+}
+
+#vista-planes .pl-top-bar {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+}
+
+#vista-planes .pl-top-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+}
+
+#vista-planes .pl-hub-tabs {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+    gap: 4px !important;
+}
+
+#vista-planes .pl-hub-tab {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    color: #a1a1aa !important;
+    font-weight: 700 !important;
+}
+
+#vista-planes .pl-hub-tab.is-active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-planes .pl-hub-tab.is-active .pl-hub-count {
+    background: rgba(9, 9, 11, 0.14) !important;
+    color: #09090b !important;
+}
+
+#vista-planes .pl-today-focus-card,
+#vista-planes .pl-hub-card,
+#vista-planes .pl-empty-card {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+}
+
+#vista-planes .pl-today-item {
+    background: #131318 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 13px !important;
+}
+
+#vista-planes .pl-today-item.is-overdue {
+    border-color: rgba(248, 113, 113, 0.28) !important;
+    background: linear-gradient(135deg, rgba(248, 113, 113, 0.06), #131318 65%) !important;
+}
+
+#vista-planes .pl-today-pill.is-today {
+    background: #ffffff !important;
+    color: #09090b !important;
+    border: none !important;
+    font-weight: 800 !important;
+}
+
+#vista-planes .pl-today-pill.is-overdue {
+    background: rgba(248, 113, 113, 0.14) !important;
+    border: 1px solid rgba(248, 113, 113, 0.3) !important;
+    color: #fca5a5 !important;
+}
+
+#vista-planes .pl-today-adv-btn {
+    background: #1a1a20 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+}
+
+#vista-planes .pl-cat-chip {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+}
+
+#vista-planes .pl-cat-chip.is-active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-planes .pl-cat-badge {
+    background: #17171c !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #d4d4d8 !important;
+}
+
+#vista-planes .pl-node-topbar {
+    background: #ffffff !important;
+}
+
+#vista-planes .pl-hub-card h3,
+#vista-planes .pl-hub-card-title {
+    color: #ffffff !important;
+}
+
+#vista-planes .pl-btn-ai,
+#vista-planes .pl-btn-primary-sm {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+}

@@ -79,6 +79,52 @@
         p.updatedAt = Date.now();
         guardarPlanes();
         renderizarVistaPlanes();
+        if (typeof actualizarBadgeNotificaciones === 'function') actualizarBadgeNotificaciones();
+    }
+
+    function obtenerAlertasFocoActivas() {
+        try {
+            var enf = recolectarEnfoqueHoyPlanes();
+            var alertas = [];
+            (enf.hoy || []).forEach(function(it) {
+                if (!it || it.hecho) return;
+                alertas.push({
+                    id: 'alerta-foco-' + it.planId + '-' + it.dayId,
+                    categoria: 'Foco · Hoy',
+                    severidad: 'media',
+                    icono: '◉',
+                    titulo: it.task || 'Tarea de hoy',
+                    detalle: (it.planTitle || 'Plan') + ' · Día ' + (it.dayNum || ''),
+                    accionTexto: 'Ir a Foco',
+                    alHacerClick: function() {
+                        if (typeof cambiarVista === 'function') cambiarVista('vista-planes');
+                        if (typeof abrirPlanDesdeHub === 'function') abrirPlanDesdeHub(it.planId);
+                    }
+                });
+            });
+            (enf.atrasados || []).slice(0, 8).forEach(function(it) {
+                if (!it || it.hecho) return;
+                alertas.push({
+                    id: 'alerta-foco-' + it.planId + '-' + it.dayId,
+                    categoria: 'Foco · Atrasado',
+                    severidad: 'alta',
+                    icono: '!',
+                    titulo: it.task || 'Tarea atrasada',
+                    detalle: (it.planTitle || 'Plan') + ' · Atrasado (' + (it.date || '') + ')',
+                    accionTexto: 'Ir a Foco',
+                    alHacerClick: function() {
+                        if (typeof cambiarVista === 'function') cambiarVista('vista-planes');
+                        if (typeof abrirPlanDesdeHub === 'function') abrirPlanDesdeHub(it.planId);
+                    }
+                });
+            });
+            return alertas;
+        } catch (e) {
+            return [];
+        }
+    }
+    if (typeof window !== 'undefined') {
+        window.obtenerAlertasFocoActivas = obtenerAlertasFocoActivas;
     }
 
     function abrirConsejeroPlanDirecto(planId) {
@@ -102,11 +148,11 @@
             <section class="pl-today-focus-card">
                 <div class="pl-today-focus-head">
                     <div>
-                        <div class="pl-today-focus-title">🎯 Tu Enfoque de Hoy · ${escPl(hoyLabel)}</div>
+                        <div class="pl-today-focus-title">Tu Enfoque de Hoy · ${escPl(hoyLabel)}</div>
                         <div class="pl-today-focus-sub">
                             ${totalPend > 0
                                 ? ('Tienes <strong>' + totalPend + '</strong> ' + (totalPend === 1 ? 'tarea pendiente' : 'tareas pendientes') + ' en tus planes activos')
-                                : '✅ ¡Todo lo programado para hoy está completado!'}
+                                : 'Todo lo programado para hoy está completado ✓'}
                         </div>
                     </div>
                 </div>
@@ -118,7 +164,7 @@
                                     <input type="checkbox" ${it.hecho ? 'checked' : ''} onchange="toggleDiaDesdeEnfoqueHoy('${escPl(it.planId)}','${escPl(it.dayId)}')" />
                                     <div class="pl-today-item-body">
                                         <div class="pl-today-item-meta">
-                                            <span class="pl-today-pill ${it.atrasado ? 'is-overdue' : 'is-today'}">${it.atrasado ? ('⏰ Atrasado · ' + escPl(it.date)) : ('HOY · Día ' + it.dayNum)}</span>
+                                            <span class="pl-today-pill ${it.atrasado ? 'is-overdue' : 'is-today'}">${it.atrasado ? ('Atrasado · ' + escPl(it.date)) : ('HOY · Día ' + it.dayNum)}</span>
                                             <span class="pl-today-plan-name" onclick="event.preventDefault(); abrirPlanDesdeHub('${escPl(it.planId)}')">${escPl(it.planTitle)}</span>
                                         </div>
                                         <div class="pl-today-item-task">${escPl(it.task)}</div>
@@ -737,11 +783,11 @@
         var tabsHtml = `
             <div class="pl-hub-tabs">
                 <button type="button" class="pl-hub-tab ${PLANES_UI.hubTab === 'planes' ? 'is-active' : ''}" onclick="cambiarTabHubPlanes('planes')">
-                    <span>📋 Mis Planes</span>
+                    <span>Mis Planes</span>
                     <span class="pl-hub-count">${planes.length}</span>
                 </button>
                 <button type="button" class="pl-hub-tab ${PLANES_UI.hubTab === 'borradores' ? 'is-active' : ''}" onclick="cambiarTabHubPlanes('borradores')">
-                    <span>📝 Borradores</span>
+                    <span>Borradores</span>
                     <span class="pl-hub-count ${borradores.length > 0 ? 'is-amber' : ''}">${borradores.length}</span>
                 </button>
             </div>
@@ -765,13 +811,13 @@
         var catStripHtml = `
             <div class="pl-cat-strip">
                 <button type="button" class="pl-cat-chip ${PLANES_UI.hubCategory === 'todas' ? 'is-active' : ''}" onclick="filtrarCategoriaHubPlanes('todas')">
-                    ✨ Todas <span>(${planes.length})</span>
+                    Todas <span>(${planes.length})</span>
                 </button>
                 ${PLANES_CATEGORIAS.map(function(cat) {
                     var cnt = countsByCat[cat.id] || 0;
                     return `
                         <button type="button" class="pl-cat-chip ${PLANES_UI.hubCategory === cat.id ? 'is-active' : ''}" onclick="filtrarCategoriaHubPlanes('${cat.id}')">
-                            ${cat.icono} ${escPl(cat.nombre)} ${cnt > 0 ? '<span>(' + cnt + ')</span>' : ''}
+                            ${escPl(cat.nombre)} ${cnt > 0 ? '<span>(' + cnt + ')</span>' : ''}
                         </button>
                     `;
                 }).join('')}
@@ -808,7 +854,7 @@
                     <article class="pl-hub-card" onclick="abrirPlanDesdeHub('${escPl(p.id)}')">
                         <div class="pl-node-topbar ${st.pct === 100 ? 'is-completed' : ''}" style="width:${st.pct}%"></div>
                         <div class="pl-hub-card-top">
-                            <span class="pl-cat-badge">${catInfo.icono} ${escPl(catInfo.nombre)}</span>
+                            <span class="pl-cat-badge">${escPl(catInfo.nombre)}</span>
                             <div class="pl-hub-card-right" onclick="event.stopPropagation()">
                                 <span class="pl-hub-pct ${st.pct === 100 ? 'is-done' : ''}">${st.pct}%</span>
                                 <details class="ep-row-menu">

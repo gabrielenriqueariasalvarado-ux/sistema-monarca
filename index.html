@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.82">
+    <link rel="stylesheet" href="style.css?v=12.83">
 </head>
 <body>
 
@@ -5872,16 +5872,19 @@
         </div>
     </div>
 
-    <!-- VISTA 17: PLANES ESTRATÉGICOS · HUB, BORRADORES Y ARQUITECTO IA (v12.04) -->
+    <!-- VISTA 17: FOCO / PLANES ESTRATÉGICOS (ONYX OLED v12.83) -->
     <div id="vista-planes" class="tab-content pl-view-root">
-        <div class="ad-compact-header pl-top-bar">
-            <div id="pl-topbar-left" class="ad-compact-left">
-                <button type="button" class="ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">◀</button>
-                <span class="ad-compact-title">🎯 Foco</span>
+        <div class="ad-compact-header onyx-view-header pl-top-bar" style="margin-bottom: 12px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap" id="pl-topbar-left">
+                <h2 class="ad-compact-title">Foco</h2>
             </div>
             <div class="pl-top-actions">
-                <button type="button" class="pl-btn-ai" onclick="abrirAsistenteIAPlanes('create')">✦ Nuevo con IA</button>
-                <button type="button" class="pl-btn-ghost-sm" onclick="abrirModalPlanManual()" title="Crear plan manual">+ Manual</button>
+                <button type="button" class="onyx-ep-ghost-btn" onclick="abrirModalPlanManual()" title="Crear plan manual">+ Manual</button>
+                <button type="button" class="onyx-ep-primary-btn" onclick="abrirAsistenteIAPlanes('create')">+ Nuevo IA</button>
             </div>
         </div>
 
@@ -9865,40 +9868,40 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.82"></script>
-    <script src="js/permisos.js?v=12.82"></script>
-    <script src="js/perfil.js?v=12.82"></script>
-    <script src="js/puente-archivos.js?v=12.82"></script>
-    <script src="js/progresion.js?v=12.82"></script>
-    <script src="js/estado-personal.js?v=12.82"></script>
-    <script src="js/finanzas.js?v=12.82"></script>
-    <script src="js/reparticion.js?v=12.82"></script>
-    <script src="js/arqueo-matutino.js?v=12.82"></script>
-    <script src="js/ideas.js?v=12.82"></script>
-    <script src="js/estudio.js?v=12.82"></script>
-    <script src="js/conocimiento-pro.js?v=12.82"></script>
-    <script src="js/mqtt-autopc.js?v=12.82"></script>
-    <script src="js/dinamicas.js?v=12.82"></script>
-    <script src="js/helados.js?v=12.82"></script>
-    <script src="js/trading.js?v=12.82"></script>
-    <script src="js/calendario.js?v=12.82"></script>
-    <script src="js/inventario.js?v=12.82"></script>
-    <script src="js/reproductor.js?v=12.82"></script>
-    <script src="js/reproductor-pro.js?v=12.82"></script>
-    <script src="js/ia-monarca-tools.js?v=12.82"></script>
-    <script src="js/ia.js?v=12.82"></script>
-    <script src="js/consejeros.js?v=12.82"></script>
-    <script src="js/planes.js?v=12.82"></script>
-    <script src="js/jarvis-voz.js?v=12.82"></script>
+    <script src="js/core.js?v=12.83"></script>
+    <script src="js/permisos.js?v=12.83"></script>
+    <script src="js/perfil.js?v=12.83"></script>
+    <script src="js/puente-archivos.js?v=12.83"></script>
+    <script src="js/progresion.js?v=12.83"></script>
+    <script src="js/estado-personal.js?v=12.83"></script>
+    <script src="js/finanzas.js?v=12.83"></script>
+    <script src="js/reparticion.js?v=12.83"></script>
+    <script src="js/arqueo-matutino.js?v=12.83"></script>
+    <script src="js/ideas.js?v=12.83"></script>
+    <script src="js/estudio.js?v=12.83"></script>
+    <script src="js/conocimiento-pro.js?v=12.83"></script>
+    <script src="js/mqtt-autopc.js?v=12.83"></script>
+    <script src="js/dinamicas.js?v=12.83"></script>
+    <script src="js/helados.js?v=12.83"></script>
+    <script src="js/trading.js?v=12.83"></script>
+    <script src="js/calendario.js?v=12.83"></script>
+    <script src="js/inventario.js?v=12.83"></script>
+    <script src="js/reproductor.js?v=12.83"></script>
+    <script src="js/reproductor-pro.js?v=12.83"></script>
+    <script src="js/ia-monarca-tools.js?v=12.83"></script>
+    <script src="js/ia.js?v=12.83"></script>
+    <script src="js/consejeros.js?v=12.83"></script>
+    <script src="js/planes.js?v=12.83"></script>
+    <script src="js/jarvis-voz.js?v=12.83"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.82"></script>
+    <script type="module" src="js/firebase-config.js?v=12.83"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.82')
+                navigator.serviceWorker.register('sw.js?v=12.83')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
