@@ -6921,7 +6921,7 @@ function alCambiarMontoGastoModal(val) {
 function cambiarSeccionFinanzas(seccion, omitirRender) {
     if (!window.ESTADO_FINANZAS) window.ESTADO_FINANZAS = {};
     var esAliasCal = (seccion === 'calendario');
-    var validos = ['panel', 'movimientos', 'planificacion', 'tarjetas'];
+    var validos = ['panel', 'movimientos', 'planificacion', 'tarjetas', 'reparticion'];
     var destino = esAliasCal ? 'planificacion' : (validos.indexOf(seccion) !== -1 ? seccion : 'panel');
     window.ESTADO_FINANZAS.seccionActiva = destino;
     if (esAliasCal) {
@@ -6932,21 +6932,25 @@ function cambiarSeccionFinanzas(seccion, omitirRender) {
     var tabMov = document.getElementById('tab-finanzas-movimientos');
     var tabPlan = document.getElementById('tab-finanzas-planificacion');
     var tabTarj = document.getElementById('tab-finanzas-tarjetas');
+    var tabRep = document.getElementById('tab-finanzas-reparticion');
 
     var vistaPanel = document.getElementById('vista-finanzas-panel');
     var vistaMov = document.getElementById('vista-finanzas-movimientos');
     var vistaPlan = document.getElementById('vista-finanzas-planificacion');
     var vistaTarj = document.getElementById('vista-finanzas-tarjetas');
+    var vistaRep = document.getElementById('vista-finanzas-reparticion');
     var barraPeriodo = document.getElementById('quincena-selector-bar');
 
     if (tabPanel) tabPanel.classList.toggle('active', destino === 'panel');
     if (tabMov) tabMov.classList.toggle('active', destino === 'movimientos');
     if (tabPlan) tabPlan.classList.toggle('active', destino === 'planificacion');
     if (tabTarj) tabTarj.classList.toggle('active', destino === 'tarjetas');
+    if (tabRep) tabRep.classList.toggle('active', destino === 'reparticion');
 
     var activeTabEl = destino === 'panel' ? tabPanel
         : destino === 'movimientos' ? tabMov
         : destino === 'planificacion' ? tabPlan
+        : destino === 'reparticion' ? tabRep
         : tabTarj;
     var navRail = document.getElementById('finanzas-secciones-nav');
     if (activeTabEl && navRail && navRail.scrollWidth > navRail.clientWidth) {
@@ -6958,6 +6962,7 @@ function cambiarSeccionFinanzas(seccion, omitirRender) {
     if (vistaMov) vistaMov.style.display = destino === 'movimientos' ? 'block' : 'none';
     if (vistaPlan) vistaPlan.style.display = destino === 'planificacion' ? 'block' : 'none';
     if (vistaTarj) vistaTarj.style.display = destino === 'tarjetas' ? 'block' : 'none';
+    if (vistaRep) vistaRep.style.display = destino === 'reparticion' ? 'block' : 'none';
 
     if (barraPeriodo) {
         barraPeriodo.style.display = (destino === 'panel' || destino === 'movimientos') ? 'flex' : 'none';
@@ -6968,6 +6973,8 @@ function cambiarSeccionFinanzas(seccion, omitirRender) {
         cambiarSubtabPlanificacionFin(subDest, !!omitirRender);
     } else if (!omitirRender && destino === 'tarjetas' && typeof renderizarTarjetasFinanzas === 'function') {
         renderizarTarjetasFinanzas();
+    } else if (!omitirRender && destino === 'reparticion' && typeof renderizarReparticionFinanzas === 'function') {
+        renderizarReparticionFinanzas();
     } else if (!omitirRender && destino === 'panel' && typeof renderizarFinanzas === 'function') {
         renderizarFinanzas(APP_STATE.finanzas);
     }

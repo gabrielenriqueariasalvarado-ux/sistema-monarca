@@ -46962,3 +46962,328 @@ body {
     background: #0e0e12 !important;
     border: 1px solid rgba(255, 255, 255, 0.09) !important;
 }
+
+/* ==========================================================================
+   v12.75: ONYX OLED EXECUTIVE — REPARTICIÓN DE SALIDAS (#vista-finanzas-reparticion)
+   ========================================================================== */
+
+#vista-finanzas-reparticion {
+    padding-bottom: 90px;
+}
+
+.rep-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.rep-salas-pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: 1;
+}
+.rep-salas-pills::-webkit-scrollbar { display: none; }
+
+.rep-sala-pill {
+    flex-shrink: 0;
+    padding: 7px 13px;
+    border-radius: 9999px;
+    background: #0d0d10;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #a1a1aa;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.rep-sala-pill.is-active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+    font-weight: 800;
+}
+
+.rep-session-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #0d0d10;
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 15px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+.rep-session-name { font-size: 15px; font-weight: 800; color: #ffffff; }
+.rep-session-meta { font-size: 11.5px; color: #a1a1aa; margin-top: 2px; }
+.rep-inline-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: #e4e4e7;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.rep-next-banner {
+    padding: 12px 14px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, rgba(248, 113, 113, 0.1), #0d0d10 70%);
+    border: 1px solid rgba(248, 113, 113, 0.28);
+    margin-bottom: 12px;
+}
+.rep-next-banner.is-even {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), #0d0d10 70%);
+    border-color: rgba(16, 185, 129, 0.28);
+}
+.rep-next-kicker {
+    display: block;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #a1a1aa;
+}
+.rep-next-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 3px;
+}
+.rep-next-main strong { font-size: 15px; color: #ffffff; }
+.rep-next-main span { font-size: 12px; color: #fca5a5; font-weight: 700; }
+.rep-next-banner.is-even .rep-next-main span { color: #34d399; }
+
+.rep-card {
+    background: #0d0d10;
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+.rep-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+.rep-card-title { font-size: 13px; font-weight: 800; color: #f4f4f5; }
+.rep-hint-sm { font-size: 10.5px; color: #71717a; }
+
+.rep-form-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 8px;
+}
+.rep-amount-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.rep-input {
+    width: 100%;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 11px;
+    color: #f4f4f5;
+    padding: 9px 11px;
+    font-size: 13px;
+    outline: none;
+}
+.rep-input:focus { border-color: rgba(255, 255, 255, 0.32); }
+
+.rep-mon-switch {
+    display: inline-flex;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 11px;
+    padding: 2px;
+    flex-shrink: 0;
+}
+.rep-mon-btn {
+    border: none;
+    background: transparent;
+    color: #a1a1aa;
+    padding: 7px 10px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.rep-mon-btn.is-active { background: #ffffff; color: #09090b; }
+
+.rep-conv-hint {
+    font-size: 11px;
+    color: #71717a;
+    margin-top: 6px;
+}
+
+.rep-quick-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.rep-mini-tag {
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    color: #a1a1aa;
+    border-radius: 9999px;
+    padding: 3px 9px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.rep-field-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: #a1a1aa;
+    margin: 10px 0 6px;
+}
+
+.rep-chips-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.rep-chip {
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #d4d4d8;
+    border-radius: 9999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.rep-chip.is-active { background: #ffffff; border-color: #ffffff; color: #09090b; font-weight: 800; }
+.rep-chip.is-add { border-style: dashed; color: #a1a1aa; }
+
+.rep-add-part-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 10px;
+    background: #121216;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+}
+
+.rep-modo-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+.rep-modo-btn {
+    padding: 8px 6px;
+    border-radius: 11px;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #a1a1aa;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.rep-modo-btn.is-active { background: #ffffff; border-color: #ffffff; color: #09090b; font-weight: 800; }
+
+.rep-submit-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid #ffffff;
+    color: #09090b;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.rep-btn-ghost {
+    padding: 6px 11px;
+    border-radius: 9999px;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #d4d4d8;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.rep-btn-ghost.is-danger { color: #f87171; }
+
+.rep-liq-list, .rep-gastos-list { display: flex; flex-direction: column; gap: 8px; }
+.rep-liq-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #121216;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+}
+.rep-liq-row.is-paid { opacity: 0.55; }
+.rep-liq-main { font-size: 13px; color: #f4f4f5; }
+.rep-liq-sub { font-size: 11px; color: #a1a1aa; margin-top: 2px; }
+.rep-liq-check {
+    padding: 6px 11px;
+    border-radius: 9999px;
+    background: #ffffff;
+    border: 1px solid #ffffff;
+    color: #09090b;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.rep-liq-check.is-paid {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #34d399;
+}
+
+.rep-bal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.rep-bal-card {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 13px;
+    background: #121216;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+}
+.rep-bal-name { font-size: 12px; font-weight: 700; color: #e4e4e7; }
+.rep-bal-val { font-size: 16px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.rep-bal-card.is-pos .rep-bal-val { color: #34d399; }
+.rep-bal-card.is-neg .rep-bal-val { color: #f87171; }
+.rep-bal-card.is-zero .rep-bal-val { color: #a1a1aa; }
+.rep-bal-sub { font-size: 10px; color: #71717a; margin-top: 2px; }
+
+.rep-gasto-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #121216;
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 12px;
+}
+.rep-gasto-title { font-size: 13px; font-weight: 700; color: #f4f4f5; }
+.rep-gasto-sub { font-size: 11px; color: #71717a; margin-top: 2px; }
+.rep-gasto-usd { font-size: 13.5px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
+.rep-gasto-bs { font-size: 10.5px; color: #71717a; }
+.rep-del-mini {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: #18181d;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #71717a;
+    cursor: pointer;
+}
+.rep-empty-note { font-size: 12px; color: #71717a; padding: 6px 2px; }

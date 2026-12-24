@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Repartición de Salida · En Vivo</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            background: #070709;
+            color: #f4f4f5;
+            padding: 14px 12px 44px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .wrap { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+        .card {
+            background: #0d0d11;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 16px;
+            padding: 14px;
+        }
+        .title { font-size: 18px; font-weight: 800; margin: 0; }
+        .sub { font-size: 12px; color: #a1a1aa; margin-top: 3px; }
+        .banner {
+            background: #14141a;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 14px;
+            padding: 12px 14px;
+        }
+        .kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: #a1a1aa; text-transform: uppercase; }
+        .banner-main { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
+        .row { display: flex; gap: 8px; align-items: center; }
+        .input {
+            width: 100%;
+            background: #141418;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #f4f4f5;
+            padding: 9px 11px;
+            font-size: 13.5px;
+            outline: none;
+        }
+        .btn-white {
+            width: 100%;
+            background: #ffffff;
+            color: #09090b;
+            border: none;
+            border-radius: 9999px;
+            padding: 10px 14px;
+            font-weight: 800;
+            font-size: 13px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-ghost {
+            background: #16161b;
+            color: #e4e4e7;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 9999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .chip {
+            background: #141418;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #a1a1aa;
+            border-radius: 9999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .chip.on { background: #ffffff; border-color: #ffffff; color: #09090b; }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .item-row:last-child { border-bottom: none; }
+        .pos { color: #34d399; }
+        .neg { color: #f87171; }
+    </style>
+</head>
+<body>
+    <div class="wrap" id="app-root">
+        <div class="card">Cargando sala en vivo...</div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+        var FS_BASE = 'https://firestore.googleapis.com/v1/projects/sistema-ba326/databases/(default)/documents/salas_reparticion/';
+        var params = new URLSearchParams(window.location.search);
+        var salaId = params.get('id') || '';
+        var sala = null;
+        var ui = { mon: 'USD', pagador: '', modo: 'todos', sel: [] };
+
+        function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+        function fmtBs(n) { return 'Bs. ' + (Number(n) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+        function calc(s) {
+            var tasa = Number(s.tasaBs) > 0 ? Number(s.tasaBs) : 1;
+            var map = {};
+            (s.participantes || []).forEach(function (p) {
+                map[p.id] = { id: p.id, nombre: p.nombre, pagoMovil: p.pagoMovil || '', pag: 0, con: 0, bal: 0 };
+            });
+            var tot = 0;
+            (s.gastos || []).forEach(function (g) {
+                if (!g || g.modo === 'personal') return;
+                var usd = r2(g.montoUsd || (g.moneda === 'VES' ? g.montoOriginal / tasa : g.montoOriginal));
+                if (!usd || !map[g.pagadoPor]) return;
+                var entre = (g.modo === 'selectivo' && g.entreIds && g.entreIds.length)
+                    ? g.entreIds.filter(function (id) { return !!map[id]; })
+                    : (s.participantes || []).map(function (p) { return p.id; });
+                if (!entre.length) return;
+                tot = r2(tot + usd);
+                map[g.pagadoPor].pag = r2(map[g.pagadoPor].pag + usd);
+                entre.forEach(function (id) { map[id].con = r2(map[id].con + usd / entre.length); });
+            });
+            var bals = (s.participantes || []).map(function (p) {
+                var r = map[p.id]; r.bal = r2(r.pag - r.con); return r;
+            });
+            var next = null;
+            bals.forEach(function (b) { if (b.bal < -0.05 && (!next || b.bal < next.bal)) next = b; });
+
+            var deud = bals.filter(function (b) { return b.bal < -0.01; }).map(function (b) { return { id: b.id, nombre: b.nombre, m: Math.abs(b.bal) }; }).sort(function (a, b) { return b.m - a.m; });
+            var acre = bals.filter(function (b) { return b.bal > 0.01; }).map(function (b) { return { id: b.id, nombre: b.nombre, pm: b.pagoMovil, m: b.bal }; }).sort(function (a, b) { return b.m - a.m; });
+            var trs = [], i = 0, j = 0;
+            while (i < deud.length && j < acre.length) {
+                var c = r2(Math.min(deud[i].m, acre[j].m));
+                if (c >= 0.01) trs.push({ de: deud[i].nombre, para: acre[j].nombre, pm: acre[j].pm, usd: c, bs: r2(c * tasa) });
+                deud[i].m = r2(deud[i].m - c); acre[j].m = r2(acre[j].m - c);
+                if (deud[i].m <= 0.01) i++; if (acre[j].m <= 0.01) j++;
+            }
+            return { tasa: tasa, tot: tot, bals: bals, next: next, trs: trs };
+        }
+
+        async function loadSala() {
+            if (!salaId) {
+                document.getElementById('app-root').innerHTML = '<div class="card">Falta el ID de la sala en el enlace.</div>';
+                return;
+            }
+            try {
+                var resp = await fetch(FS_BASE + encodeURIComponent(salaId));
+                if (!resp.ok) throw new Error('Sala no encontrada');
+                var j = await resp.json();
+                var raw = j && j.fields && j.fields.payloadJson && j.fields.payloadJson.stringValue;
+                if (!raw) throw new Error('Sala vacía');
+                sala = JSON.parse(raw);
+                if (!ui.pagador && sala.participantes && sala.participantes[0]) ui.pagador = sala.participantes[0].id;
+                if (!ui.sel.length && sala.participantes) ui.sel = sala.participantes.map(function (p) { return p.id; });
+                render();
+            } catch (err) {
+                document.getElementById('app-root').innerHTML = '<div class="card">No se pudo cargar la sala: ' + esc(err.message) + '</div>';
+            }
+        }
+
+        async function saveSala() {
+            if (!sala || !salaId) return;
+            sala.updatedAt = Date.now();
+            await fetch(FS_BASE + encodeURIComponent(salaId), {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        payloadJson: { stringValue: JSON.stringify(sala) },
+                        updatedAt: { integerValue: String(Date.now()) }
+                    }
+                })
+            });
+        }
+
+        window.SalaApp = {
+            setMon: function (m) { ui.mon = m; render(); },
+            setPag: function (id) { ui.pagador = id; render(); },
+            setModo: function (m) { ui.modo = m; render(); },
+            toggleSel: function (id) {
+                var k = ui.sel.indexOf(id);
+                if (k === -1) ui.sel.push(id); else if (ui.sel.length > 1) ui.sel.splice(k, 1);
+                render();
+            },
+            addGasto: async function () {
+                var con = (document.getElementById('s-con').value || '').trim() || 'Gasto';
+                var monVal = Number((document.getElementById('s-mon').value || '').replace(',', '.')) || 0;
+                if (monVal <= 0) return;
+                var tasa = Number(sala.tasaBs) || 1;
+                var usd = ui.mon === 'VES' ? r2(monVal / tasa) : r2(monVal);
+                var entre = ui.modo === 'personal' ? [ui.pagador] : (ui.modo === 'selectivo' ? ui.sel.slice() : sala.participantes.map(function (p) { return p.id; }));
+                sala.gastos.unshift({
+                    id: 'rg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    concepto: con,
+                    montoOriginal: r2(monVal),
+                    moneda: ui.mon,
+                    montoUsd: usd,
+                    pagadoPor: ui.pagador,
+                    modo: ui.modo,
+                    entreIds: entre,
+                    createdAt: Date.now()
+                });
+                render();
+                await saveSala();
+            },
+            refresh: loadSala
+        };
+
+        function render() {
+            if (!sala) return;
+            var c = calc(sala);
+            var pMap = {};
+            (sala.participantes || []).forEach(function (p) { pMap[p.id] = p.nombre; });
+
+            var html = '<div class="card">' +
+                '<div class="row" style="justify-content:space-between;">' +
+                    '<div><h1 class="title">' + esc(sala.nombre) + '</h1><div class="sub">Tasa: ' + fmtBs(c.tasa) + ' / $ · Total: $' + c.tot.toFixed(2) + '</div></div>' +
+                    '<button class="btn-ghost" onclick="SalaApp.refresh()">↻ Actualizar</button>' +
+                '</div>' +
+            '</div>';
+
+            if (c.next) {
+                html += '<div class="banner"><div class="kicker">Próxima ronda le toca a</div><div class="banner-main"><strong>' + esc(c.next.nombre) + '</strong><span class="neg">-$' + Math.abs(c.next.bal).toFixed(2) + ' (' + fmtBs(Math.abs(c.next.bal) * c.tasa) + ')</span></div></div>';
+            }
+
+            html += '<div class="card">' +
+                '<div class="kicker" style="margin-bottom:8px;">Anotar gasto</div>' +
+                '<div class="row">' +
+                    '<input id="s-con" class="input" style="flex:1.4;" placeholder="Concepto (ej. Tobo)">' +
+                    '<input id="s-mon" class="input" style="flex:0.8;" type="number" step="0.01" inputmode="decimal" placeholder="Monto">' +
+                    '<button class="chip ' + (ui.mon === 'USD' ? 'on' : '') + '" onclick="SalaApp.setMon(\'USD\')">$</button>' +
+                    '<button class="chip ' + (ui.mon === 'VES' ? 'on' : '') + '" onclick="SalaApp.setMon(\'VES\')">Bs</button>' +
+                '</div>' +
+                '<div class="kicker" style="margin-top:10px;">Pagó</div>' +
+                '<div class="chips">' + (sala.participantes || []).map(function (p) {
+                    return '<button class="chip ' + (ui.pagador === p.id ? 'on' : '') + '" onclick="SalaApp.setPag(\'' + esc(p.id) + '\')">' + esc(p.nombre) + '</button>';
+                }).join('') + '</div>' +
+                '<div class="kicker" style="margin-top:10px;">División</div>' +
+                '<div class="chips">' +
+                    '<button class="chip ' + (ui.modo === 'todos' ? 'on' : '') + '" onclick="SalaApp.setModo(\'todos\')">Todos</button>' +
+                    '<button class="chip ' + (ui.modo === 'selectivo' ? 'on' : '') + '" onclick="SalaApp.setModo(\'selectivo\')">Selectivo</button>' +
+                    '<button class="chip ' + (ui.modo === 'personal' ? 'on' : '') + '" onclick="SalaApp.setModo(\'personal\')">Personal</button>' +
+                '</div>' +
+                (ui.modo === 'selectivo' ? '<div class="chips">' + (sala.participantes || []).map(function (p) {
+                    return '<button class="chip ' + (ui.sel.indexOf(p.id) !== -1 ? 'on' : '') + '" onclick="SalaApp.toggleSel(\'' + esc(p.id) + '\')">' + esc(p.nombre) + '</button>';
+                }).join('') + '</div>' : '') +
+                '<button class="btn-white" onclick="SalaApp.addGasto()">+ Agregar Gasto</button>' +
+            '</div>';
+
+            html += '<div class="card"><div class="kicker" style="margin-bottom:6px;">Liquidación</div>' +
+                (c.trs.length ? c.trs.map(function (t) {
+                    return '<div class="item-row"><div><strong>' + esc(t.de) + ' → ' + esc(t.para) + '</strong><div class="sub">' + (t.pm ? ('PM: ' + esc(t.pm)) : '') + '</div></div><div style="text-align:right;"><strong>$' + t.usd.toFixed(2) + '</strong><div class="sub">' + fmtBs(t.bs) + '</div></div></div>';
+                }).join('') : '<div class="sub">Todos cuadrados en $0.00.</div>') +
+            '</div>';
+
+            html += '<div class="card"><div class="kicker" style="margin-bottom:6px;">Gastos (' + (sala.gastos || []).length + ')</div>' +
+                ((sala.gastos || []).length ? sala.gastos.map(function (g) {
+                    return '<div class="item-row"><div><strong>' + esc(g.concepto) + '</strong><div class="sub">Pagó ' + esc(pMap[g.pagadoPor] || '') + ' · ' + esc(g.modo) + '</div></div><strong>$' + Number(g.montoUsd || 0).toFixed(2) + '</strong></div>';
+                }).join('') : '<div class="sub">Sin gastos aún.</div>') +
+            '</div>';
+
+            document.getElementById('app-root').innerHTML = html;
+        }
+
+        loadSala();
+        setInterval(loadSala, 12000);
+    })();
+    </script>
+</body>
+</html>
