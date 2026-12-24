@@ -1,0 +1,627 @@
+/**
+ * SISTEMA MONARCA · PC MONITOREO REMOTO + EDITOR DE CAPTURAS (v12.87)
+ * - Captura remota de pantalla de la laptop desde el teléfono (MQTT + Firestore)
+ * - Visor / Editor en pantalla completa: Zoom, Mover, Rayar (colores/grosor),
+ *   Recortar (selección táctil/mouse), Deshacer y Guardar / Descargar PNG.
+ */
+(function (global) {
+    'use strict';
+
+    var FS_BASE = 'https://firestore.googleapis.com/v1/projects/sistema-ba326/databases/(default)/documents/solicitudes_autopc';
+    var DOC_CAPTURA = '_monitoreo_pantalla';
+    var DOC_CMD = '_cmd_monitoreo';
+
+    var MON_STATE = {
+        capturando: false,
+        requestIdPendiente: '',
+        pollTimer: null,
+        pollIntentos: 0,
+        ultima: null, // { imageDataUrl, width, height, sizeBytes, windowTitle, capturedAt, requestId }
+        historial: [], // hasta 6 capturas en memoria de sesión
+        errorMsg: ''
+    };
+
+    var ED_STATE = {
+        abierto: false,
+        herramienta: 'pan', // 'pan' | 'draw' | 'crop'
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        color: '#f43f5e',
+        grosor: 5,
+        dibujando: false,
+        moviendo: false,
+        recortando: false,
+        lastPt: null,
+        panStart: null,
+        cropRect: null, // { x1, y1, x2, y2 } en coordenadas del canvas
+        undoStack: []
+    };
+
+    function _esc(s) {
+        if (typeof global.escaparHTML === 'function') return global.escaparHTML(s);
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function _fmtHora(ts) {
+        if (!ts) return '—';
+        try {
+            return new Date(Number(ts)).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        } catch (e) {
+            return '—';
+        }
+    }
+
+    function _fmtHace(ts) {
+        if (!ts) return '';
+        var diff = Math.max(0, Math.floor((Date.now() - Number(ts)) / 1000));
+        if (diff < 60) return 'hace ' + diff + 's';
+        if (diff < 3600) return 'hace ' + Math.floor(diff / 60) + ' min';
+        return 'hace ' + Math.floor(diff / 3600) + ' h';
+    }
+
+    function _fsDecode(v) {
+        if (!v || typeof v !== 'object') return null;
+        if ('stringValue' in v) return v.stringValue;
+        if ('integerValue' in v) return Number(v.integerValue);
+        if ('doubleValue' in v) return Number(v.doubleValue);
+        if ('booleanValue' in v) return Boolean(v.booleanValue);
+        return null;
+    }
+
+    async function leerUltimaCapturaRemota(silencioso) {
+        try {
+            var resp = await fetch(FS_BASE + '/' + DOC_CAPTURA + '?t=' + Date.now(), { cache: 'no-store' });
+            if (!resp.ok) {
+                if (!silencioso && resp.status !== 404) {
+                    MON_STATE.errorMsg = 'No se pudo consultar la captura (' + resp.status + ').';
+                    renderizarPanelMonitoreoPC();
+                }
+                return null;
+            }
+            var doc = await resp.json();
+            var f = doc && doc.fields;
+            if (!f || !f.imageDataUrl) return null;
+            var cap = {
+                requestId: String(_fsDecode(f.requestId) || ''),
+                imageDataUrl: String(_fsDecode(f.imageDataUrl) || ''),
+                width: Number(_fsDecode(f.width) || 0),
+                height: Number(_fsDecode(f.height) || 0),
+                sizeBytes: Number(_fsDecode(f.sizeBytes) || 0),
+                windowTitle: String(_fsDecode(f.windowTitle) || ''),
+                capturedAt: Number(_fsDecode(f.capturedAt) || _fsDecode(f.updatedAt) || 0)
+            };
+            if (!cap.imageDataUrl) return null;
+
+            var esNueva = !MON_STATE.ultima ||
+                MON_STATE.ultima.capturedAt !== cap.capturedAt ||
+                MON_STATE.ultima.requestId !== cap.requestId;
+
+            MON_STATE.ultima = cap;
+            MON_STATE.errorMsg = '';
+
+            if (esNueva) {
+                MON_STATE.historial = [cap].concat(
+                    MON_STATE.historial.filter(function (x) { return x.capturedAt !== cap.capturedAt; })
+                ).slice(0, 6);
+            }
+
+            if (MON_STATE.capturando && (
+                (MON_STATE.requestIdPendiente && cap.requestId === MON_STATE.requestIdPendiente) ||
+                (esNueva && cap.capturedAt > Date.now() - 45000)
+            )) {
+                _detenerPollCaptura();
+                MON_STATE.capturando = false;
+                MON_STATE.requestIdPendiente = '';
+                if (typeof global.mostrarToastMonarca === 'function') {
+                    global.mostrarToastMonarca('Captura recibida de tu PC', '✓');
+                }
+            }
+            renderizarPanelMonitoreoPC();
+            return cap;
+        } catch (e) {
+            if (!silencioso) {
+                MON_STATE.errorMsg = 'Error de red al leer captura.';
+                renderizarPanelMonitoreoPC();
+            }
+            return null;
+        }
+    }
+
+    function _detenerPollCaptura() {
+        if (MON_STATE.pollTimer) {
+            clearInterval(MON_STATE.pollTimer);
+            MON_STATE.pollTimer = null;
+        }
+    }
+
+    async function solicitarCapturaPantallaPC() {
+        if (MON_STATE.capturando) return;
+        var reqId = 'sc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        MON_STATE.capturando = true;
+        MON_STATE.requestIdPendiente = reqId;
+        MON_STATE.errorMsg = '';
+        MON_STATE.pollIntentos = 0;
+        renderizarPanelMonitoreoPC();
+
+        // 1. Disparo ultrarrápido por MQTT si está conectado
+        var enviadoMqtt = false;
+        try {
+            if (global.MonarcaMQTT && typeof global.MonarcaMQTT.enviarComando === 'function') {
+                enviadoMqtt = Boolean(global.MonarcaMQTT.enviarComando('capture_screen', { requestId: reqId }));
+            }
+        } catch (e) {}
+
+        // 2. Respaldo en Firestore (_cmd_monitoreo) por si MQTT no está conectado
+        try {
+            await fetch(FS_BASE + '/' + DOC_CMD, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        requestId: { stringValue: reqId },
+                        requestedAt: { integerValue: String(Date.now()) },
+                        source: { stringValue: enviadoMqtt ? 'mqtt+fs' : 'fs' }
+                    }
+                })
+            });
+        } catch (e2) {}
+
+        _detenerPollCaptura();
+        MON_STATE.pollTimer = setInterval(function () {
+            MON_STATE.pollIntentos++;
+            leerUltimaCapturaRemota(true);
+            if (MON_STATE.pollIntentos >= 18) { // ~27s timeout
+                _detenerPollCaptura();
+                if (MON_STATE.capturando) {
+                    MON_STATE.capturando = false;
+                    MON_STATE.errorMsg = 'Tu PC no respondió a tiempo. Verifica que Auto-PC esté abierto y actualizado.';
+                    renderizarPanelMonitoreoPC();
+                }
+            }
+        }, 1500);
+    }
+
+    function seleccionarCapturaHistorial(idx) {
+        var item = MON_STATE.historial[idx];
+        if (!item) return;
+        MON_STATE.ultima = item;
+        renderizarPanelMonitoreoPC();
+    }
+
+    function descargarCapturaDirecta(dataUrl) {
+        var url = dataUrl || (MON_STATE.ultima && MON_STATE.ultima.imageDataUrl);
+        if (!url) return;
+        var a = document.createElement('a');
+        var ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        a.href = url;
+        a.download = 'monitoreo-pc-' + ts + '.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        if (typeof global.mostrarToastMonarca === 'function') {
+            global.mostrarToastMonarca('Captura guardada en descargas', '✓');
+        }
+    }
+
+    function renderizarPanelMonitoreoPC() {
+        var root = document.getElementById('contenedor-pc-monitoreo-root');
+        if (!root) return;
+
+        var cap = MON_STATE.ultima;
+        var statusTxt = MON_STATE.capturando
+            ? 'Capturando pantalla de tu laptop...'
+            : (cap ? ('Última captura · ' + _fmtHora(cap.capturedAt) + ' (' + _fmtHace(cap.capturedAt) + ')') : 'Sin captura aún');
+
+        var html = '<div class="pcmon-shell">' +
+            '<div class="pcmon-head">' +
+                '<div>' +
+                    '<div class="pcmon-title">Monitoreo Remoto de Pantalla</div>' +
+                    '<div class="pcmon-sub">' + _esc(statusTxt) + '</div>' +
+                '</div>' +
+                '<div class="pcmon-head-btns">' +
+                    '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.refrescar()" title="Leer última captura">↻</button>' +
+                    '<button type="button" class="onyx-ep-primary-btn" onclick="PCMonitoreo.capturar()" ' + (MON_STATE.capturando ? 'disabled' : '') + '>' +
+                        (MON_STATE.capturando ? 'Capturando...' : 'Capturar pantalla') +
+                    '</button>' +
+                '</div>' +
+            '</div>';
+
+        if (MON_STATE.errorMsg) {
+            html += '<div class="pcmon-alert">' + _esc(MON_STATE.errorMsg) + '</div>';
+        }
+
+        if (cap && cap.imageDataUrl) {
+            var metaParts = [];
+            if (cap.width && cap.height) metaParts.push(cap.width + '×' + cap.height);
+            if (cap.sizeBytes) metaParts.push(Math.round(cap.sizeBytes / 1024) + ' KB');
+            if (cap.windowTitle) metaParts.push(cap.windowTitle);
+
+            html += '<div class="pcmon-preview-wrap" onclick="PCMonitoreo.abrirEditor()">' +
+                '<img src="' + cap.imageDataUrl + '" alt="Pantalla de PC" class="pcmon-preview-img">' +
+                '<div class="pcmon-preview-overlay">Toca para agrandar, recortar o rayar</div>' +
+            '</div>' +
+            '<div class="pcmon-meta-row">' +
+                '<span class="pcmon-meta-txt">' + _esc(metaParts.join(' · ') || 'Captura lista') + '</span>' +
+                '<div class="pcmon-action-row">' +
+                    '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.guardar()">Guardar</button>' +
+                    '<button type="button" class="onyx-ep-primary-btn" onclick="PCMonitoreo.abrirEditor()">Abrir / Editar</button>' +
+                '</div>' +
+            '</div>';
+        } else {
+            html += '<div class="pcmon-empty">' +
+                '<svg class="onyx-ico" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>' +
+                '<div class="pcmon-empty-title">Ver pantalla de tu laptop en vivo</div>' +
+                '<div class="pcmon-empty-sub">Pulsa <strong>Capturar pantalla</strong> para recibir una imagen instantánea de tu PC. Podrás ampliarla, recortarla, rayarla y guardarla.</div>' +
+            '</div>';
+        }
+
+        if (MON_STATE.historial.length > 1) {
+            html += '<div class="pcmon-hist-bar">' +
+                MON_STATE.historial.map(function (h, i) {
+                    var active = cap && h.capturedAt === cap.capturedAt;
+                    return '<button type="button" class="pcmon-hist-thumb' + (active ? ' is-active' : '') + '" onclick="PCMonitoreo.verHistorial(' + i + ')" title="' + _esc(_fmtHora(h.capturedAt)) + '">' +
+                        '<img src="' + h.imageDataUrl + '" alt="Captura ' + (i + 1) + '">' +
+                        '<span>' + _esc(_fmtHora(h.capturedAt).slice(0, 5)) + '</span>' +
+                    '</button>';
+                }).join('') +
+            '</div>';
+        }
+
+        html += '</div>';
+        root.innerHTML = html;
+    }
+
+    // =========================================================================
+    // VISOR / EDITOR FULLSCREEN (ZOOM · MOVER · RAYAR · RECORTAR · GUARDAR)
+    // =========================================================================
+    function _asegurarModalEditor() {
+        var modal = document.getElementById('modal-editor-captura-pc');
+        if (modal) return modal;
+
+        modal = document.createElement('div');
+        modal.id = 'modal-editor-captura-pc';
+        modal.className = 'pcmon-editor-modal';
+        modal.style.display = 'none';
+        modal.innerHTML =
+            '<div class="pcmon-ed-top">' +
+                '<button type="button" class="pcmon-ed-btn" onclick="PCMonitoreo.cerrarEditor()">✕ Cerrar</button>' +
+                '<div class="pcmon-ed-zoom-grp">' +
+                    '<button type="button" class="pcmon-ed-btn" onclick="PCMonitoreo.zoom(-0.35)">−</button>' +
+                    '<span id="pcmon-ed-zoom-lbl" class="pcmon-ed-zoom-lbl">100%</span>' +
+                    '<button type="button" class="pcmon-ed-btn" onclick="PCMonitoreo.zoom(0.35)">+</button>' +
+                    '<button type="button" class="pcmon-ed-btn" onclick="PCMonitoreo.resetVista()">1:1</button>' +
+                '</div>' +
+                '<div style="display:flex; gap:6px;">' +
+                    '<button type="button" class="pcmon-ed-btn" onclick="PCMonitoreo.deshacer()" title="Deshacer">↶</button>' +
+                    '<button type="button" class="pcmon-ed-btn is-white" onclick="PCMonitoreo.guardarEditada()">Guardar</button>' +
+                '</div>' +
+            '</div>' +
+            '<div id="pcmon-ed-stage" class="pcmon-ed-stage">' +
+                '<div id="pcmon-ed-wrap" class="pcmon-ed-canvas-wrap">' +
+                    '<canvas id="pcmon-ed-canvas"></canvas>' +
+                    '<div id="pcmon-ed-crop-box" class="pcmon-ed-crop-box" style="display:none;"></div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="pcmon-ed-bottom">' +
+                '<div class="pcmon-ed-tools">' +
+                    '<button type="button" class="pcmon-ed-tool is-active" data-tool="pan" onclick="PCMonitoreo.setTool(\'pan\')">Mover</button>' +
+                    '<button type="button" class="pcmon-ed-tool" data-tool="draw" onclick="PCMonitoreo.setTool(\'draw\')">Rayar</button>' +
+                    '<button type="button" class="pcmon-ed-tool" data-tool="crop" onclick="PCMonitoreo.setTool(\'crop\')">Recortar</button>' +
+                '</div>' +
+                '<div id="pcmon-ed-draw-opts" class="pcmon-ed-subopts" style="display:none;">' +
+                    '<button type="button" class="pcmon-swatch is-active" style="background:#f43f5e;" data-color="#f43f5e" onclick="PCMonitoreo.setColor(\'#f43f5e\')"></button>' +
+                    '<button type="button" class="pcmon-swatch" style="background:#ffffff;" data-color="#ffffff" onclick="PCMonitoreo.setColor(\'#ffffff\')"></button>' +
+                    '<button type="button" class="pcmon-swatch" style="background:#facc15;" data-color="#facc15" onclick="PCMonitoreo.setColor(\'#facc15\')"></button>' +
+                    '<button type="button" class="pcmon-swatch" style="background:#10b981;" data-color="#10b981" onclick="PCMonitoreo.setColor(\'#10b981\')"></button>' +
+                    '<button type="button" class="pcmon-ed-btn" id="pcmon-ed-size-btn" onclick="PCMonitoreo.ciclarGrosor()">Grosor: M</button>' +
+                '</div>' +
+                '<div id="pcmon-ed-crop-opts" class="pcmon-ed-subopts" style="display:none;">' +
+                    '<span class="pcmon-ed-hint">Arrastra sobre la imagen</span>' +
+                    '<button type="button" class="pcmon-ed-btn is-white" onclick="PCMonitoreo.aplicarRecorte()">Aplicar recorte</button>' +
+                '</div>' +
+            '</div>';
+
+        document.body.appendChild(modal);
+        _enlazarEventosCanvas();
+        return modal;
+    }
+
+    function _aplicarTransformVista() {
+        var wrap = document.getElementById('pcmon-ed-wrap');
+        var lbl = document.getElementById('pcmon-ed-zoom-lbl');
+        if (wrap) {
+            wrap.style.transform = 'translate(' + ED_STATE.panX + 'px, ' + ED_STATE.panY + 'px) scale(' + ED_STATE.zoom + ')';
+        }
+        if (lbl) {
+            lbl.textContent = Math.round(ED_STATE.zoom * 100) + '%';
+        }
+    }
+
+    function _guardarEstadoUndo() {
+        var canvas = document.getElementById('pcmon-ed-canvas');
+        if (!canvas || !canvas.width || !canvas.height) return;
+        try {
+            ED_STATE.undoStack.push(canvas.toDataURL('image/png'));
+            if (ED_STATE.undoStack.length > 15) ED_STATE.undoStack.shift();
+        } catch (e) {}
+    }
+
+    function _obtenerCoordCanvas(ev) {
+        var canvas = document.getElementById('pcmon-ed-canvas');
+        if (!canvas) return { x: 0, y: 0 };
+        var rect = canvas.getBoundingClientRect();
+        var clientX = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+        var clientY = (ev.touches && ev.touches[0]) ? ev.touches[0].clientY : ev.clientY;
+        var scaleX = canvas.width / Math.max(1, rect.width);
+        var scaleY = canvas.height / Math.max(1, rect.height);
+        return {
+            x: Math.max(0, Math.min(canvas.width, (clientX - rect.left) * scaleX)),
+            y: Math.max(0, Math.min(canvas.height, (clientY - rect.top) * scaleY)),
+            clientX: clientX,
+            clientY: clientY
+        };
+    }
+
+    function _renderizarCajaRecorte() {
+        var box = document.getElementById('pcmon-ed-crop-box');
+        var canvas = document.getElementById('pcmon-ed-canvas');
+        if (!box || !canvas || !ED_STATE.cropRect) {
+            if (box) box.style.display = 'none';
+            return;
+        }
+        var r = ED_STATE.cropRect;
+        var x = Math.min(r.x1, r.x2);
+        var y = Math.min(r.y1, r.y2);
+        var w = Math.abs(r.x2 - r.x1);
+        var h = Math.abs(r.y2 - r.y1);
+        if (w < 4 || h < 4) {
+            box.style.display = 'none';
+            return;
+        }
+        box.style.display = 'block';
+        box.style.left = ((x / canvas.width) * 100) + '%';
+        box.style.top = ((y / canvas.height) * 100) + '%';
+        box.style.width = ((w / canvas.width) * 100) + '%';
+        box.style.height = ((h / canvas.height) * 100) + '%';
+    }
+
+    function _enlazarEventosCanvas() {
+        var stage = document.getElementById('pcmon-ed-stage');
+        var canvas = document.getElementById('pcmon-ed-canvas');
+        if (!stage || !canvas) return;
+
+        function onDown(ev) {
+            if (!ED_STATE.abierto) return;
+            var pt = _obtenerCoordCanvas(ev);
+            if (ED_STATE.herramienta === 'pan') {
+                ED_STATE.moviendo = true;
+                ED_STATE.panStart = { x: pt.clientX - ED_STATE.panX, y: pt.clientY - ED_STATE.panY };
+            } else if (ED_STATE.herramienta === 'draw') {
+                if (ev.target !== canvas) return;
+                ev.preventDefault();
+                _guardarEstadoUndo();
+                ED_STATE.dibujando = true;
+                ED_STATE.lastPt = pt;
+                var ctx = canvas.getContext('2d');
+                ctx.beginPath();
+                ctx.fillStyle = ED_STATE.color;
+                ctx.arc(pt.x, pt.y, Math.max(1.5, ED_STATE.grosor / 2), 0, Math.PI * 2);
+                ctx.fill();
+            } else if (ED_STATE.herramienta === 'crop') {
+                if (ev.target !== canvas) return;
+                ev.preventDefault();
+                ED_STATE.recortando = true;
+                ED_STATE.cropRect = { x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y };
+                _renderizarCajaRecorte();
+            }
+        }
+
+        function onMove(ev) {
+            if (!ED_STATE.abierto) return;
+            if (!ED_STATE.moviendo && !ED_STATE.dibujando && !ED_STATE.recortando) return;
+            ev.preventDefault();
+            var pt = _obtenerCoordCanvas(ev);
+            if (ED_STATE.moviendo && ED_STATE.panStart) {
+                ED_STATE.panX = pt.clientX - ED_STATE.panStart.x;
+                ED_STATE.panY = pt.clientY - ED_STATE.panStart.y;
+                _aplicarTransformVista();
+            } else if (ED_STATE.dibujando && ED_STATE.lastPt) {
+                var ctx = canvas.getContext('2d');
+                ctx.beginPath();
+                ctx.strokeStyle = ED_STATE.color;
+                ctx.lineWidth = ED_STATE.grosor;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.moveTo(ED_STATE.lastPt.x, ED_STATE.lastPt.y);
+                ctx.lineTo(pt.x, pt.y);
+                ctx.stroke();
+                ED_STATE.lastPt = pt;
+            } else if (ED_STATE.recortando && ED_STATE.cropRect) {
+                ED_STATE.cropRect.x2 = pt.x;
+                ED_STATE.cropRect.y2 = pt.y;
+                _renderizarCajaRecorte();
+            }
+        }
+
+        function onUp() {
+            ED_STATE.moviendo = false;
+            ED_STATE.dibujando = false;
+            ED_STATE.recortando = false;
+            ED_STATE.lastPt = null;
+        }
+
+        stage.addEventListener('mousedown', onDown);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        stage.addEventListener('touchstart', onDown, { passive: false });
+        stage.addEventListener('touchmove', onMove, { passive: false });
+        stage.addEventListener('touchend', onUp);
+    }
+
+    function abrirEditorCapturaPC() {
+        var cap = MON_STATE.ultima;
+        if (!cap || !cap.imageDataUrl) return;
+        var modal = _asegurarModalEditor();
+        var canvas = document.getElementById('pcmon-ed-canvas');
+        var img = new Image();
+        img.onload = function () {
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            var ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0);
+            ED_STATE.abierto = true;
+            ED_STATE.zoom = 1;
+            ED_STATE.panX = 0;
+            ED_STATE.panY = 0;
+            ED_STATE.cropRect = null;
+            ED_STATE.undoStack = [];
+            setHerramientaEditor('pan');
+            _renderizarCajaRecorte();
+            _aplicarTransformVista();
+            modal.style.display = 'flex';
+        };
+        img.src = cap.imageDataUrl;
+    }
+
+    function cerrarEditorCapturaPC() {
+        var modal = document.getElementById('modal-editor-captura-pc');
+        if (modal) modal.style.display = 'none';
+        ED_STATE.abierto = false;
+        ED_STATE.cropRect = null;
+    }
+
+    function setHerramientaEditor(tool) {
+        ED_STATE.herramienta = tool;
+        if (tool !== 'crop') {
+            ED_STATE.cropRect = null;
+            _renderizarCajaRecorte();
+        }
+        document.querySelectorAll('.pcmon-ed-tool').forEach(function (el) {
+            el.classList.toggle('is-active', el.getAttribute('data-tool') === tool);
+        });
+        var dOpt = document.getElementById('pcmon-ed-draw-opts');
+        var cOpt = document.getElementById('pcmon-ed-crop-opts');
+        if (dOpt) dOpt.style.display = (tool === 'draw') ? 'flex' : 'none';
+        if (cOpt) cOpt.style.display = (tool === 'crop') ? 'flex' : 'none';
+    }
+
+    function ajustarZoomEditor(delta) {
+        ED_STATE.zoom = Math.max(0.5, Math.min(3.5, Math.round((ED_STATE.zoom + delta) * 100) / 100));
+        _aplicarTransformVista();
+    }
+
+    function resetVistaEditor() {
+        ED_STATE.zoom = 1;
+        ED_STATE.panX = 0;
+        ED_STATE.panY = 0;
+        _aplicarTransformVista();
+    }
+
+    function setColorEditor(hex) {
+        ED_STATE.color = hex;
+        document.querySelectorAll('.pcmon-swatch').forEach(function (el) {
+            el.classList.toggle('is-active', el.getAttribute('data-color') === hex);
+        });
+    }
+
+    function ciclarGrosorEditor() {
+        var btn = document.getElementById('pcmon-ed-size-btn');
+        if (ED_STATE.grosor <= 3) {
+            ED_STATE.grosor = 6;
+            if (btn) btn.textContent = 'Grosor: M';
+        } else if (ED_STATE.grosor <= 7) {
+            ED_STATE.grosor = 12;
+            if (btn) btn.textContent = 'Grosor: G';
+        } else {
+            ED_STATE.grosor = 3;
+            if (btn) btn.textContent = 'Grosor: S';
+        }
+    }
+
+    function aplicarRecorteEditor() {
+        var canvas = document.getElementById('pcmon-ed-canvas');
+        var r = ED_STATE.cropRect;
+        if (!canvas || !r) return;
+        var x = Math.round(Math.min(r.x1, r.x2));
+        var y = Math.round(Math.min(r.y1, r.y2));
+        var w = Math.round(Math.abs(r.x2 - r.x1));
+        var h = Math.round(Math.abs(r.y2 - r.y1));
+        if (w < 16 || h < 16) return;
+
+        _guardarEstadoUndo();
+        var tmp = document.createElement('canvas');
+        tmp.width = w;
+        tmp.height = h;
+        tmp.getContext('2d').drawImage(canvas, x, y, w, h, 0, 0, w, h);
+
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(tmp, 0, 0);
+        ED_STATE.cropRect = null;
+        _renderizarCajaRecorte();
+        resetVistaEditor();
+        setHerramientaEditor('pan');
+    }
+
+    function deshacerEditor() {
+        if (!ED_STATE.undoStack.length) return;
+        var prevUrl = ED_STATE.undoStack.pop();
+        var canvas = document.getElementById('pcmon-ed-canvas');
+        if (!canvas || !prevUrl) return;
+        var img = new Image();
+        img.onload = function () {
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            canvas.getContext('2d').drawImage(img, 0, 0);
+        };
+        img.src = prevUrl;
+    }
+
+    function guardarImagenEditada() {
+        var canvas = document.getElementById('pcmon-ed-canvas');
+        if (!canvas) return;
+        var dataUrl = canvas.toDataURL('image/png');
+        if (MON_STATE.ultima) {
+            MON_STATE.ultima = Object.assign({}, MON_STATE.ultima, {
+                imageDataUrl: dataUrl,
+                width: canvas.width,
+                height: canvas.height
+            });
+            renderizarPanelMonitoreoPC();
+        }
+        descargarCapturaDirecta(dataUrl);
+    }
+
+    // Escuchar eventos MQTT de captura completada en tiempo real
+    global.addEventListener('monarca-mqtt-event', function (ev) {
+        var d = ev && ev.detail;
+        if (d && d.type === 'screen_captured') {
+            leerUltimaCapturaRemota(true);
+        }
+    });
+
+    global.renderizarPanelMonitoreoPC = renderizarPanelMonitoreoPC;
+    global.PCMonitoreo = {
+        render: renderizarPanelMonitoreoPC,
+        capturar: solicitarCapturaPantallaPC,
+        refrescar: function () { leerUltimaCapturaRemota(false); },
+        verHistorial: seleccionarCapturaHistorial,
+        guardar: function () { descargarCapturaDirecta(); },
+        abrirEditor: abrirEditorCapturaPC,
+        cerrarEditor: cerrarEditorCapturaPC,
+        setTool: setHerramientaEditor,
+        zoom: ajustarZoomEditor,
+        resetVista: resetVistaEditor,
+        setColor: setColorEditor,
+        ciclarGrosor: ciclarGrosorEditor,
+        aplicarRecorte: aplicarRecorteEditor,
+        deshacer: deshacerEditor,
+        guardarEditada: guardarImagenEditada
+    };
+})(window);

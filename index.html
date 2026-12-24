@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.86">
+    <link rel="stylesheet" href="style.css?v=12.87">
 </head>
 <body>
 
@@ -580,24 +580,7 @@
                 </div>
             </div>
 
-            <!-- 17. REPARTICIÓN DE SALIDAS (OTROS) -->
-            <div class="menu-card" onclick="cambiarVista('vista-reparticion')">
-                <div class="menu-card-top">
-                    <div class="menu-icon">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                    </div>
-                    <span class="menu-badge">OTROS</span>
-                </div>
-                <div>
-                    <h3>Repartición</h3>
-                    <p>Cuentas de Salidas · Multimoneda &amp; Liquidación</p>
-                </div>
-                <div class="menu-card-footer">
-                    <span class="menu-card-arrow">Abrir →</span>
-                </div>
-            </div>
-
-            <!-- 18. PC (AUTO-PC, CONTROL REMOTO, ENERGÍA & PUENTE DE ARCHIVOS) -->
+            <!-- 17. PC (AUTO-PC, CONTROL REMOTO, MONITOREO, ENERGÍA & ARCHIVOS) -->
             <div class="menu-card" onclick="abrirPanelAutoPC()">
                 <div class="menu-card-top">
                     <div class="menu-icon">
@@ -607,14 +590,14 @@
                 </div>
                 <div>
                     <h3>PC</h3>
-                    <p>Auto-PC, Energía, Cola &amp; Puente de Archivos</p>
+                    <p>Auto-PC, Monitoreo, Energía &amp; Archivos</p>
                 </div>
                 <div class="menu-card-footer">
                     <span class="menu-card-arrow">Abrir →</span>
                 </div>
             </div>
 
-            <!-- 19. CLON IA PERSONAL "I" (ÚLTIMA APP · COLOR DISTINTIVO) -->
+            <!-- 18. CLON IA PERSONAL "I" (ÚLTIMA APP · COLOR DISTINTIVO) -->
             <div class="menu-card menu-card-yo" onclick="cambiarVista('vista-yo')">
                 <div class="menu-card-top">
                     <div class="menu-icon">
@@ -2405,12 +2388,12 @@
         </div>
     </div>
 
-    <!-- VISTA INDEPENDIENTE: REPARTICIÓN DE SALIDAS (OTROS · v12.85) -->
+    <!-- VISTA INDEPENDIENTE: REPARTICIÓN DE SALIDAS (ACCESIBLE DESDE PERSONAS) -->
     <div id="vista-reparticion" class="tab-content">
         <div class="ad-compact-header onyx-view-header">
-            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="if(typeof retrocederNavegacionMonarca==='function'){retrocederNavegacionMonarca();}else{cambiarVista('vista-personas');}" aria-label="Volver">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                <span>Menú</span>
+                <span>Volver</span>
             </button>
             <div class="ad-compact-title">
                 <h1>Repartición</h1>
@@ -5022,6 +5005,7 @@
                 <h2 class="ad-compact-title">Personas</h2>
             </div>
             <div style="display: flex; gap: 6px; flex-shrink: 0;">
+                <button type="button" class="onyx-ep-ghost-btn" onclick="cambiarVista('vista-reparticion')" title="Repartición de gastos en salidas">Repartición</button>
                 <button type="button" class="onyx-ep-ghost-btn" onclick="abrirModalGrupoPersonas()">+ Grupo</button>
                 <button type="button" class="onyx-ep-primary-btn" onclick="abrirModalNuevaPersona()">+ Contacto</button>
             </div>
@@ -9910,40 +9894,41 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.86"></script>
-    <script src="js/permisos.js?v=12.86"></script>
-    <script src="js/perfil.js?v=12.86"></script>
-    <script src="js/puente-archivos.js?v=12.86"></script>
-    <script src="js/progresion.js?v=12.86"></script>
-    <script src="js/estado-personal.js?v=12.86"></script>
-    <script src="js/finanzas.js?v=12.86"></script>
-    <script src="js/reparticion.js?v=12.86"></script>
-    <script src="js/arqueo-matutino.js?v=12.86"></script>
-    <script src="js/ideas.js?v=12.86"></script>
-    <script src="js/estudio.js?v=12.86"></script>
-    <script src="js/conocimiento-pro.js?v=12.86"></script>
-    <script src="js/mqtt-autopc.js?v=12.86"></script>
-    <script src="js/dinamicas.js?v=12.86"></script>
-    <script src="js/helados.js?v=12.86"></script>
-    <script src="js/trading.js?v=12.86"></script>
-    <script src="js/calendario.js?v=12.86"></script>
-    <script src="js/inventario.js?v=12.86"></script>
-    <script src="js/reproductor.js?v=12.86"></script>
-    <script src="js/reproductor-pro.js?v=12.86"></script>
-    <script src="js/ia-monarca-tools.js?v=12.86"></script>
-    <script src="js/ia.js?v=12.86"></script>
-    <script src="js/consejeros.js?v=12.86"></script>
-    <script src="js/planes.js?v=12.86"></script>
-    <script src="js/jarvis-voz.js?v=12.86"></script>
+    <script src="js/core.js?v=12.87"></script>
+    <script src="js/permisos.js?v=12.87"></script>
+    <script src="js/perfil.js?v=12.87"></script>
+    <script src="js/puente-archivos.js?v=12.87"></script>
+    <script src="js/pc-monitoreo.js?v=12.87"></script>
+    <script src="js/progresion.js?v=12.87"></script>
+    <script src="js/estado-personal.js?v=12.87"></script>
+    <script src="js/finanzas.js?v=12.87"></script>
+    <script src="js/reparticion.js?v=12.87"></script>
+    <script src="js/arqueo-matutino.js?v=12.87"></script>
+    <script src="js/ideas.js?v=12.87"></script>
+    <script src="js/estudio.js?v=12.87"></script>
+    <script src="js/conocimiento-pro.js?v=12.87"></script>
+    <script src="js/mqtt-autopc.js?v=12.87"></script>
+    <script src="js/dinamicas.js?v=12.87"></script>
+    <script src="js/helados.js?v=12.87"></script>
+    <script src="js/trading.js?v=12.87"></script>
+    <script src="js/calendario.js?v=12.87"></script>
+    <script src="js/inventario.js?v=12.87"></script>
+    <script src="js/reproductor.js?v=12.87"></script>
+    <script src="js/reproductor-pro.js?v=12.87"></script>
+    <script src="js/ia-monarca-tools.js?v=12.87"></script>
+    <script src="js/ia.js?v=12.87"></script>
+    <script src="js/consejeros.js?v=12.87"></script>
+    <script src="js/planes.js?v=12.87"></script>
+    <script src="js/jarvis-voz.js?v=12.87"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.86"></script>
+    <script type="module" src="js/firebase-config.js?v=12.87"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.86')
+                navigator.serviceWorker.register('sw.js?v=12.87')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

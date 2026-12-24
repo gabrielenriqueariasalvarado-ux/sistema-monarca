@@ -1087,11 +1087,11 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
     return `
         <div class="perfil-autopc-mode-head">
             <div>
-                <h3 style="margin: 0; font-size: 14.5px; color: #f8fafc; font-weight: 800;">🎛️ Modo de Programación Antigravity</h3>
+                <h3 style="margin: 0; font-size: 14px; color: #fafafa; font-weight: 700;">Modo de Programación Antigravity</h3>
                 <p class="perfil-autopc-mode-sub">Define cómo trabaja Auto-PC y tu teléfono al enviar solicitudes.</p>
             </div>
             <span class="perfil-autopc-mode-badge ${esAuto ? 'is-auto' : 'is-assisted'}">
-                ${esAuto ? '⚡ Automático' : '📋 Asistido'}${modoPcWire ? (pcConcuerda ? ' · PC ✓' : ' · Sync PC...') : ''}
+                ${esAuto ? 'Automático' : 'Asistido'}${modoPcWire ? (pcConcuerda ? ' · PC ✓' : ' · Sync PC...') : ''}
             </span>
         </div>
 
@@ -1100,7 +1100,7 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
                 class="perfil-autopc-mode-opt ${esAuto ? 'is-active is-auto' : ''}"
                 onclick="seleccionarModoProgramacionAutoPCPerfil('automatico')">
                 <div class="perfil-autopc-mode-opt-top">
-                    <span>⚡ Automático</span>
+                    <span>Automático</span>
                     ${esAuto ? '<span class="perfil-autopc-mode-check">ACTIVO</span>' : ''}
                 </div>
                 <small>Agrega al final de cada mensaje: <em>«No hagas implementation plan, lleva a cabo la solicitud de manera correcta.»</em> Antigravity ejecuta sin pausar.</small>
@@ -1110,28 +1110,28 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
                 class="perfil-autopc-mode-opt ${!esAuto ? 'is-active is-assisted' : ''}"
                 onclick="seleccionarModoProgramacionAutoPCPerfil('asistido')">
                 <div class="perfil-autopc-mode-opt-top">
-                    <span>📋 Asistido</span>
+                    <span>Asistido</span>
                     ${!esAuto ? '<span class="perfil-autopc-mode-check">ACTIVO</span>' : ''}
                 </div>
                 <small>Permite Implementation Plan; Auto-PC se pausa realmente y te envía notificación urgente al teléfono esperando tu respuesta.</small>
             </button>
         </div>
 
-        <div class="perfil-autopc-mode-head" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.09);">
+        <div class="perfil-autopc-mode-head" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.07);">
             <div>
-                <h3 style="margin: 0; font-size: 14px; color: #f8fafc; font-weight: 800;">🔊 Alarma Sonora en Auto-PC</h3>
+                <h3 style="margin: 0; font-size: 14px; color: #fafafa; font-weight: 700;">Alarma Sonora en Auto-PC</h3>
                 <p class="perfil-autopc-mode-sub">Cambia a Sin Alarma cuando programes a distancia para evitar que suene en la PC.</p>
             </div>
             <span class="perfil-autopc-mode-badge ${alarmActiva ? 'is-auto' : 'is-assisted'}">
-                ${alarmActiva ? '🔔 Modo Alarma' : '🔕 Sin Alarma'}${alarmSyncTxt}
+                ${alarmActiva ? 'Modo Alarma' : 'Sin Alarma'}${alarmSyncTxt}
             </span>
         </div>
 
         ${alarmSonando ? `
-        <div style="margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.45); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-            <span style="font-size: 12px; font-weight: 800; color: #fde68a;">🔔 La alarma está sonando ahora en tu PC</span>
-            <button type="button" onclick="apagarAlarmaRemotaAutoPC()" style="padding: 6px 11px; border-radius: 8px; border: none; background: #d97706; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">
-                🔕 Apagar ahora
+        <div style="margin: 8px 0; padding: 9px 11px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.32); display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 12px; font-weight: 700; color: #fde68a;">La alarma está sonando ahora en tu PC</span>
+            <button type="button" onclick="apagarAlarmaRemotaAutoPC()" style="padding: 6px 11px; border-radius: 8px; border: none; background: #ffffff; color: #09090b; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                Apagar ahora
             </button>
         </div>` : ''}
 
@@ -1140,7 +1140,7 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
                 class="perfil-autopc-mode-opt ${alarmActiva ? 'is-active is-auto' : ''}"
                 onclick="seleccionarModoAlarmaAutoPCPerfil(true)">
                 <div class="perfil-autopc-mode-opt-top">
-                    <span>🔔 Modo Alarma</span>
+                    <span>Modo Alarma</span>
                     ${alarmActiva ? '<span class="perfil-autopc-mode-check">ACTIVO</span>' : ''}
                 </div>
                 <small>Suena un aviso suave en tu PC cuando finaliza una solicitud hasta que vuelvas y la apagues.</small>
@@ -1150,7 +1150,7 @@ function renderizarContenidoModoProgramacionAutoPCPerfil() {
                 class="perfil-autopc-mode-opt ${!alarmActiva ? 'is-active is-assisted' : ''}"
                 onclick="seleccionarModoAlarmaAutoPCPerfil(false)">
                 <div class="perfil-autopc-mode-opt-top">
-                    <span>🔕 Sin Alarma</span>
+                    <span>Sin Alarma</span>
                     ${!alarmActiva ? '<span class="perfil-autopc-mode-check">ACTIVO</span>' : ''}
                 </div>
                 <small>Silencio total en tu PC (y apaga cualquier alarma que esté sonando). Ideal para programar a distancia.</small>
@@ -1168,7 +1168,7 @@ function renderizarBloqueEnergiaAutoPCPerfil(tel) {
     var bat = (pg.battery && typeof pg.battery === 'object') ? pg.battery : null;
     var batTxt = 'Sin lectura aún';
     if (bat && bat.supported) {
-        batTxt = (bat.onAc ? '🔌 Enchufada' : '🔋 En batería') + (bat.hasBattery ? (' · ' + bat.percent + '%') : '');
+        batTxt = (bat.onAc ? 'Enchufada' : 'En batería') + (bat.hasBattery ? (' · ' + bat.percent + '%') : '');
     }
     var alertTelOn = localStorage.getItem('monarca_autopc_outage_alert') !== 'off';
     var manualBatWork = Boolean(pg.manualBatteryWork);
@@ -1176,18 +1176,18 @@ function renderizarBloqueEnergiaAutoPCPerfil(tel) {
     var estadoLuzBadge = '';
     if (bat && bat.supported && !bat.onAc) {
         if (manualBatWork) {
-            estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.38); color:#bae6fd; font-size:12px; font-weight:700;">💻 Trabajando manualmente en batería (' + bat.percent + '%). Protección corte de luz (≤' + unattPct + '%) en pausa mientras sigas activo.</div>';
+            estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:#141419; border:1px solid rgba(255,255,255,0.12); color:#e4e4e7; font-size:12px; font-weight:600;">Trabajando manualmente en batería (' + bat.percent + '%). Protección corte de luz (≤' + unattPct + '%) en pausa mientras sigas activo.</div>';
         } else {
-            estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#fecaca; font-size:12px; font-weight:800;">⚡ ¡CORTE DE LUZ DETECTADO! Sin usuario en la PC · Batería ' + bat.percent + '% (se apagará sola si baja de ' + unattPct + '% o tras ' + offMin + ' min sin internet).</div>';
+            estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.32); color:#fecdd3; font-size:12px; font-weight:700;">Corte de luz detectado · Sin usuario en la PC · Batería ' + bat.percent + '% (se apagará al bajar de ' + unattPct + '% o tras ' + offMin + ' min sin internet).</div>';
         }
     } else if (window._AUTOPC_OUTAGE_STATE && window._AUTOPC_OUTAGE_STATE.alertedSilence) {
-        estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.45); color:#fde68a; font-size:12px; font-weight:800;">⚠️ Auto-PC perdió conexión súbitamente estando enchufada (posible corte de luz o internet). Si no vuelve en ' + offMin + ' min, se apagará sola.</div>';
+        estadoLuzBadge = '<div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:9px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.32); color:#fde68a; font-size:12px; font-weight:700;">Auto-PC perdió conexión súbitamente estando enchufada (posible corte de luz o internet). Si no vuelve en ' + offMin + ' min, se apagará sola.</div>';
     }
 
     return `
-        <div class="perfil-autopc-mode-head" style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,0.09);">
+        <div class="perfil-autopc-mode-head" style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.07);">
             <div>
-                <h3 style="margin: 0; font-size: 14px; color: #f8fafc; font-weight: 800;">🔌 Energía y Protección de Laptop</h3>
+                <h3 style="margin: 0; font-size: 14px; color: #fafafa; font-weight: 700;">Energía y Protección de Laptop</h3>
                 <p class="perfil-autopc-mode-sub">Apaga o suspende tu laptop a distancia y recibe alerta si se va la luz o el internet.</p>
             </div>
             <span class="perfil-autopc-mode-badge is-auto">${batTxt}</span>
@@ -1195,35 +1195,29 @@ function renderizarBloqueEnergiaAutoPCPerfil(tel) {
 
         ${estadoLuzBadge}
 
-        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 10px 0;">
-            <button type="button" onclick="apagarPCRemotoAutoPC()" style="padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.16); color: #fca5a5; font-size: 11.5px; font-weight: 800; cursor: pointer;">
-                ⏻ Apagar PC
-            </button>
-            <button type="button" onclick="suspenderPCRemotoAutoPC()" style="padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.14); color: #7dd3fc; font-size: 11.5px; font-weight: 800; cursor: pointer;">
-                🌙 Suspender
-            </button>
-            <button type="button" onclick="cancelarApagadoPCRemotoAutoPC()" style="padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.12); color: #fcd34d; font-size: 11.5px; font-weight: 800; cursor: pointer;">
-                🛑 Cancelar
-            </button>
+        <div class="pc-power-btn-grid">
+            <button type="button" class="pc-power-btn is-danger" onclick="apagarPCRemotoAutoPC()">Apagar PC</button>
+            <button type="button" class="pc-power-btn" onclick="suspenderPCRemotoAutoPC()">Suspender</button>
+            <button type="button" class="pc-power-btn" onclick="cancelarApagadoPCRemotoAutoPC()">Cancelar</button>
         </div>
 
-        <div style="background: rgba(9, 13, 22, 0.65); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 11px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #e2e8f0; font-weight: 700; cursor: pointer;">
-                <input type="checkbox" ${pgEnabled ? 'checked' : ''} onchange="configurarProteccionEnergiaAutoPC(this.checked, null)" style="width: 16px; height: 16px; accent-color: #10b981;">
-                <span>📡 Apagar PC si pierde internet</span>
+        <div class="pc-power-guard-box">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #e4e4e7; font-weight: 600; cursor: pointer;">
+                <input type="checkbox" ${pgEnabled ? 'checked' : ''} onchange="configurarProteccionEnergiaAutoPC(this.checked, null)" style="width: 15px; height: 15px; accent-color: #ffffff;">
+                <span>Apagar PC si pierde internet</span>
             </label>
-            <select onchange="configurarProteccionEnergiaAutoPC(null, this.value)" style="background: #0f172a; border: 1px solid rgba(148,163,184,0.28); color: #f8fafc; border-radius: 8px; padding: 5px 8px; font-size: 11.5px; font-weight: 700;">
+            <select onchange="configurarProteccionEnergiaAutoPC(null, this.value)" style="background: #060608; border: 1px solid rgba(255,255,255,0.12); color: #fafafa; border-radius: 8px; padding: 5px 8px; font-size: 11.5px; font-weight: 600;">
                 <option value="3" ${offMin === 3 ? 'selected' : ''}>3 min</option>
                 <option value="5" ${offMin === 5 ? 'selected' : ''}>5 min</option>
                 <option value="10" ${offMin === 10 ? 'selected' : ''}>10 min</option>
                 <option value="15" ${offMin === 15 ? 'selected' : ''}>15 min</option>
             </select>
-            <label style="width: 100%; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #fde68a; font-weight: 700; cursor: pointer; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06);">
-                <input type="checkbox" ${alertTelOn ? 'checked' : ''} onchange="toggleAlertaCorteLuzTelefono(this.checked)" style="width: 16px; height: 16px; accent-color: #f59e0b;">
-                <span>🔔 Notificarme en mi teléfono si se va la luz / internet en casa</span>
+            <label style="width: 100%; display: flex; align-items: center; gap: 8px; font-size: 12px; color: #d4d4d8; font-weight: 600; cursor: pointer; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
+                <input type="checkbox" ${alertTelOn ? 'checked' : ''} onchange="toggleAlertaCorteLuzTelefono(this.checked)" style="width: 15px; height: 15px; accent-color: #ffffff;">
+                <span>Notificarme en mi teléfono si se va la luz / internet en casa</span>
             </label>
-            <div style="width: 100%; font-size: 11px; color: #94a3b8; line-height: 1.4;">
-                🍃 <strong>Protección inteligente activa:</strong> si se va la luz estando lejos (sin actividad manual), Auto-PC apaga tu laptop limpia al bajar de <strong>${unattPct}%</strong> o tras <strong>${offMin} min</strong> sin internet. Si la desconectas en casa para trabajar tú manualmente, detecta tu teclado/mouse y <strong>no</strong> la apaga al ${unattPct}%.
+            <div style="width: 100%; font-size: 11px; color: #71717a; line-height: 1.45;">
+                <strong style="color:#a1a1aa;">Protección inteligente activa:</strong> si se va la luz estando lejos (sin actividad manual), Auto-PC apaga tu laptop limpia al bajar de <strong>${unattPct}%</strong> o tras <strong>${offMin} min</strong> sin internet. Si la desconectas en casa para trabajar tú manualmente, detecta tu teclado/mouse y <strong>no</strong> la apaga al ${unattPct}%.
             </div>
         </div>
     `;
@@ -2001,6 +1995,25 @@ window.toggleDetalleItemResumenDiario = toggleDetalleItemResumenDiario;
 window.copiarResumenDiarioAutoPC = copiarResumenDiarioAutoPC;
 window.generarSintesisIAResumenDiario = generarSintesisIAResumenDiario;
 
+var PC_APP_TAB_ACTIVA = 'cola'; // 'cola' | 'monitoreo' | 'control'
+
+function cambiarTabAppPC(tab) {
+    PC_APP_TAB_ACTIVA = (tab === 'monitoreo' || tab === 'control') ? tab : 'cola';
+    ['cola', 'monitoreo', 'control'].forEach(function (k) {
+        var btn = document.getElementById('pc-tab-btn-' + k);
+        var pane = document.getElementById('pc-tab-pane-' + k);
+        if (btn) btn.classList.toggle('is-active', PC_APP_TAB_ACTIVA === k);
+        if (pane) pane.style.display = (PC_APP_TAB_ACTIVA === k) ? 'block' : 'none';
+    });
+    if (PC_APP_TAB_ACTIVA === 'monitoreo' && typeof renderizarPanelMonitoreoPC === 'function') {
+        renderizarPanelMonitoreoPC();
+        if (window.PCMonitoreo && typeof window.PCMonitoreo.refrescar === 'function') {
+            window.PCMonitoreo.refrescar();
+        }
+    }
+}
+window.cambiarTabAppPC = cambiarTabAppPC;
+
 function renderizarVistaAutoPC() {
     var cont = document.getElementById('contenedor-vista-autopc');
     if (!cont) return;
@@ -2013,15 +2026,37 @@ function renderizarVistaAutoPC() {
     try { modoHtml = renderizarContenidoModoProgramacionAutoPCPerfil(); } catch (e3) { console.error('[Auto-PC Modo]', e3); }
 
     cont.innerHTML = `
-    <div id="autopc-live-monitor-card" class="perfil-autopc-card">
-        ${monitorHtml}
+    <div class="pc-tabs-bar" role="tablist">
+        <button type="button" id="pc-tab-btn-cola" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'cola' ? 'is-active' : ''}" onclick="cambiarTabAppPC('cola')">Cola &amp; Estado</button>
+        <button type="button" id="pc-tab-btn-monitoreo" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'monitoreo' ? 'is-active' : ''}" onclick="cambiarTabAppPC('monitoreo')">Monitoreo</button>
+        <button type="button" id="pc-tab-btn-control" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'control' ? 'is-active' : ''}" onclick="cambiarTabAppPC('control')">Control &amp; Energía</button>
     </div>
-    <div id="autopc-resumen-diario-card" class="perfil-autopc-mode-card">
-        ${resumenHtml}
+
+    <div id="pc-tab-pane-cola" style="display: ${PC_APP_TAB_ACTIVA === 'cola' ? 'block' : 'none'};">
+        <div id="autopc-live-monitor-card" class="perfil-autopc-card">
+            ${monitorHtml}
+        </div>
+        <div id="autopc-resumen-diario-card" class="perfil-autopc-mode-card">
+            ${resumenHtml}
+        </div>
     </div>
-    <div id="autopc-modo-programacion-card" class="perfil-autopc-mode-card">
-        ${modoHtml}
+
+    <div id="pc-tab-pane-monitoreo" style="display: ${PC_APP_TAB_ACTIVA === 'monitoreo' ? 'block' : 'none'};">
+        <div id="contenedor-pc-monitoreo-root"></div>
+    </div>
+
+    <div id="pc-tab-pane-control" style="display: ${PC_APP_TAB_ACTIVA === 'control' ? 'block' : 'none'};">
+        <div id="autopc-modo-programacion-card" class="perfil-autopc-mode-card">
+            ${modoHtml}
+        </div>
     </div>`;
+
+    if (typeof renderizarPanelMonitoreoPC === 'function') {
+        renderizarPanelMonitoreoPC();
+        if (PC_APP_TAB_ACTIVA === 'monitoreo' && window.PCMonitoreo && typeof window.PCMonitoreo.refrescar === 'function') {
+            window.PCMonitoreo.refrescar();
+        }
+    }
     iniciarTimerMonitorAutoPCPerfil();
 }
 
