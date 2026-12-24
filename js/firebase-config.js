@@ -1524,15 +1524,85 @@ window.MonarcaCloud = {
         }
         var itemId = (itemMeta && itemMeta.id) || ('p_' + Date.now());
         var urlDescarga = '';
-        var rutaStorage = '';
+        var dataUrlInline = '';
+        var storageMode = blob ? 'inline' : 'text';
+        var chunksCount = 0;
+        var mimeFinal = String((itemMeta && itemMeta.mimeType) || (blob && blob.type) || '');
+        var tamanoFinal = Number((itemMeta && itemMeta.tamano) || (blob ? blob.size : 0)) || 0;
 
         if (blob) {
-            if (!storage) throw new Error("Firebase Storage no está inicializado.");
-            var cleanName = String((itemMeta && itemMeta.nombreArchivo) || 'archivo').replace(/[^a-zA-Z0-9_\-\. ]/g, '_');
-            rutaStorage = 'puente_archivos/' + itemId + '_' + cleanName;
-            var refArchivo = storageRef(storage, rutaStorage);
-            var snap = await uploadBytes(refArchivo, blob);
-            urlDescarga = await getDownloadURL(snap.ref);
+            var blobTrabajo = blob;
+            // Comprimir imágenes estándar en canvas para carga instantánea y bajo peso
+            if (/^image\/(jpeg|jpg|png|webp)$/i.test(mimeFinal) && typeof document !== 'undefined') {
+                try {
+                    blobTrabajo = await new Promise(function(resolve) {
+                        var img = new Image();
+                        var tmpUrl = URL.createObjectURL(blob);
+                        img.onload = function() {
+                            try {
+                                var maxSide = 1400;
+                                var w = img.naturalWidth || img.width || 1000;
+                                var h = img.naturalHeight || img.height || 1000;
+                                if (w > maxSide || h > maxSide) {
+                                    var ratio = Math.min(maxSide / w, maxSide / h);
+                                    w = Math.max(1, Math.round(w * ratio));
+                                    h = Math.max(1, Math.round(h * ratio));
+                                }
+                                var c = document.createElement('canvas');
+                                c.width = w;
+                                c.height = h;
+                                var ctx = c.getContext('2d');
+                                ctx.drawImage(img, 0, 0, w, h);
+                                c.toBlob(function(outBlob) {
+                                    URL.revokeObjectURL(tmpUrl);
+                                    resolve(outBlob && outBlob.size < blob.size ? outBlob : blob);
+                                }, 'image/jpeg', 0.82);
+                            } catch (eC) {
+                                URL.revokeObjectURL(tmpUrl);
+                                resolve(blob);
+                            }
+                        };
+                        img.onerror = function() {
+                            URL.revokeObjectURL(tmpUrl);
+                            resolve(blob);
+                        };
+                        img.src = tmpUrl;
+                    });
+                    if (blobTrabajo && blobTrabajo !== blob) {
+                        mimeFinal = 'image/jpeg';
+                        tamanoFinal = blobTrabajo.size;
+                    }
+                } catch (eComp) {}
+            }
+
+            if (blobTrabajo.size > 6 * 1024 * 1024) {
+                throw new Error('El archivo supera el límite de 6 MB en la nube gratuita.');
+            }
+
+            var dataUrl = await new Promise(function(resolve, reject) {
+                var reader = new FileReader();
+                reader.onload = function() { resolve(String(reader.result || '')); };
+                reader.onerror = function() { reject(new Error('No se pudo leer el archivo local.')); };
+                reader.readAsDataURL(blobTrabajo);
+            });
+
+            if (dataUrl.length <= 650000) {
+                storageMode = 'inline';
+                dataUrlInline = dataUrl;
+            } else {
+                storageMode = 'chunks';
+                var CHUNK_SIZE = 450000;
+                chunksCount = Math.ceil(dataUrl.length / CHUNK_SIZE);
+                for (var ci = 0; ci < chunksCount; ci++) {
+                    var part = dataUrl.slice(ci * CHUNK_SIZE, (ci + 1) * CHUNK_SIZE);
+                    await setDoc(doc(db, 'puente_archivos_chunks', itemId + '_c' + ci), {
+                        itemId: itemId,
+                        idx: ci,
+                        data: part,
+                        fecha: Date.now()
+                    });
+                }
+            }
         }
 
         var docRef = doc(db, 'puente_archivos', itemId);
@@ -1541,22 +1611,48 @@ window.MonarcaCloud = {
             tipo: (itemMeta && itemMeta.tipo) || (blob ? 'documento' : 'mensaje'),
             texto: String((itemMeta && itemMeta.texto) || ''),
             nombreArchivo: String((itemMeta && itemMeta.nombreArchivo) || ''),
-            mimeType: String((itemMeta && itemMeta.mimeType) || ''),
-            tamano: Number((itemMeta && itemMeta.tamano) || (blob ? blob.size : 0)) || 0,
+            mimeType: mimeFinal,
+            tamano: tamanoFinal,
             urlDescarga: urlDescarga,
-            rutaStorage: rutaStorage,
+            dataUrl: dataUrlInline,
+            storageMode: storageMode,
+            chunksCount: chunksCount,
+            rutaStorage: '',
             origen: (itemMeta && itemMeta.origen) || (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 'Móvil' : 'PC'),
             fecha: Number(itemMeta && itemMeta.fecha) || Date.now()
         });
-        return { id: itemId, urlDescarga: urlDescarga };
+        return { id: itemId, urlDescarga: dataUrlInline || urlDescarga, storageMode: storageMode, chunksCount: chunksCount };
     },
 
-    eliminarItemPuenteArchivos: async function(itemId, rutaStorage) {
+    descargarArchivoPuenteChunks: async function(itemId, chunksCount) {
+        if (!db || !itemId || !chunksCount) throw new Error('Archivo no disponible');
+        var proms = [];
+        for (var i = 0; i < chunksCount; i++) {
+            proms.push(getDoc(doc(db, 'puente_archivos_chunks', itemId + '_c' + i)));
+        }
+        var snaps = await Promise.all(proms);
+        var parts = [];
+        for (var j = 0; j < snaps.length; j++) {
+            if (!snaps[j] || !snaps[j].exists()) throw new Error('Falta un fragmento del archivo');
+            parts.push(String((snaps[j].data() && snaps[j].data().data) || ''));
+        }
+        return parts.join('');
+    },
+
+    eliminarItemPuenteArchivos: async function(itemId, rutaStorage, chunksCount) {
         if (!db || !itemId) return;
         try {
             await deleteDoc(doc(db, 'puente_archivos', itemId));
         } catch (e) {
             console.warn('[PuenteArchivos] Error borrando doc:', e);
+        }
+        var nChunks = Number(chunksCount) || 0;
+        if (nChunks > 0) {
+            for (var ci = 0; ci < nChunks; ci++) {
+                try {
+                    await deleteDoc(doc(db, 'puente_archivos_chunks', itemId + '_c' + ci));
+                } catch (eCh) {}
+            }
         }
         if (storage && rutaStorage) {
             try {

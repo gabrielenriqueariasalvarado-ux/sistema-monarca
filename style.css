@@ -47440,3 +47440,91 @@ body {
 .arq-hist-date { font-size: 12px; font-weight: 700; color: #f4f4f5; }
 .arq-hist-sub { font-size: 10.5px; color: #71717a; margin-top: 2px; }
 .arq-empty { font-size: 12px; color: #71717a; padding: 10px 0; }
+
+/* ==========================================================================
+   v12.81: ONYX OLED EXECUTIVE — PUENTE PC <-> TELÉFONO (#vista-puente-archivos)
+   ========================================================================== */
+
+#vista-puente-archivos .puente-hero-bar,
+#vista-puente-archivos .puente-item-card,
+#vista-puente-archivos .puente-composer,
+#vista-puente-archivos .puente-empty {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 16px !important;
+    box-shadow: none !important;
+}
+
+#vista-puente-archivos .puente-filter-pill {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: #a1a1aa !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+}
+
+#vista-puente-archivos .puente-filter-pill.is-active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-puente-archivos #puente-search-input,
+#vista-puente-archivos #puente-msg-input {
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #f4f4f5 !important;
+    border-radius: 12px !important;
+}
+
+#vista-puente-archivos .puente-tool-btn,
+#vista-puente-archivos .puente-act-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: #141418 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+}
+
+#vista-puente-archivos .puente-tool-btn.is-recording {
+    background: rgba(239, 68, 68, 0.16) !important;
+    border-color: rgba(239, 68, 68, 0.4) !important;
+    color: #fca5a5 !important;
+}
+
+#vista-puente-archivos .puente-send-btn,
+#vista-puente-archivos .puente-dl-pill {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+}
+
+#vista-puente-archivos .puente-origin-badge {
+    background: #17171c !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #e4e4e7 !important;
+}
+
+#vista-puente-archivos .puente-img-wrap {
+    cursor: pointer !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+#vista-puente-archivos .puente-img-wrap img {
+    width: 100% !important;
+    max-height: 360px !important;
+    object-fit: cover !important;
+    display: block !important;
+}

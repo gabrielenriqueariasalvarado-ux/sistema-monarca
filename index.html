@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.80">
+    <link rel="stylesheet" href="style.css?v=12.81">
 </head>
 <body>
 
@@ -1123,14 +1123,20 @@
         </div>
     </div>
 
-    <!-- VISTA: PUENTE DE ARCHIVOS & MENSAJES PC <-> TELÉFONO (v12.49) -->
-    <div id="vista-puente-archivos" class="tab-content" style="padding-bottom: 110px;">
-        <button type="button" class="btn-back-system" onclick="cambiarVista('vista-perfil')">
-            <span style="font-size: 16px;">◀</span> VOLVER A PERFIL
-        </button>
+    <!-- VISTA: PUENTE DE ARCHIVOS & MENSAJES PC <-> TELÉFONO (ONYX OLED v12.81) -->
+    <div id="vista-puente-archivos" class="tab-content" style="padding-bottom: 140px;">
+        <div class="ad-compact-header onyx-view-header" style="margin-bottom: 12px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-perfil')" aria-label="Volver a Perfil">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span class="ad-back-txt">Perfil</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">Puente PC ↔ Móvil</h2>
+            </div>
+        </div>
         <div id="contenedor-vista-puente-archivos">
             <div class="card">
-                <p style="color:#94a3b8; margin:0;">Conectando Puente PC ↔ Teléfono...</p>
+                <p style="color:#a1a1aa; margin:0;">Conectando Puente PC ↔ Teléfono...</p>
             </div>
         </div>
     </div>
@@ -9859,40 +9865,40 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.80"></script>
-    <script src="js/permisos.js?v=12.80"></script>
-    <script src="js/perfil.js?v=12.80"></script>
-    <script src="js/puente-archivos.js?v=12.80"></script>
-    <script src="js/progresion.js?v=12.80"></script>
-    <script src="js/estado-personal.js?v=12.80"></script>
-    <script src="js/finanzas.js?v=12.80"></script>
-    <script src="js/reparticion.js?v=12.80"></script>
-    <script src="js/arqueo-matutino.js?v=12.80"></script>
-    <script src="js/ideas.js?v=12.80"></script>
-    <script src="js/estudio.js?v=12.80"></script>
-    <script src="js/conocimiento-pro.js?v=12.80"></script>
-    <script src="js/mqtt-autopc.js?v=12.80"></script>
-    <script src="js/dinamicas.js?v=12.80"></script>
-    <script src="js/helados.js?v=12.80"></script>
-    <script src="js/trading.js?v=12.80"></script>
-    <script src="js/calendario.js?v=12.80"></script>
-    <script src="js/inventario.js?v=12.80"></script>
-    <script src="js/reproductor.js?v=12.80"></script>
-    <script src="js/reproductor-pro.js?v=12.80"></script>
-    <script src="js/ia-monarca-tools.js?v=12.80"></script>
-    <script src="js/ia.js?v=12.80"></script>
-    <script src="js/consejeros.js?v=12.80"></script>
-    <script src="js/planes.js?v=12.80"></script>
-    <script src="js/jarvis-voz.js?v=12.80"></script>
+    <script src="js/core.js?v=12.81"></script>
+    <script src="js/permisos.js?v=12.81"></script>
+    <script src="js/perfil.js?v=12.81"></script>
+    <script src="js/puente-archivos.js?v=12.81"></script>
+    <script src="js/progresion.js?v=12.81"></script>
+    <script src="js/estado-personal.js?v=12.81"></script>
+    <script src="js/finanzas.js?v=12.81"></script>
+    <script src="js/reparticion.js?v=12.81"></script>
+    <script src="js/arqueo-matutino.js?v=12.81"></script>
+    <script src="js/ideas.js?v=12.81"></script>
+    <script src="js/estudio.js?v=12.81"></script>
+    <script src="js/conocimiento-pro.js?v=12.81"></script>
+    <script src="js/mqtt-autopc.js?v=12.81"></script>
+    <script src="js/dinamicas.js?v=12.81"></script>
+    <script src="js/helados.js?v=12.81"></script>
+    <script src="js/trading.js?v=12.81"></script>
+    <script src="js/calendario.js?v=12.81"></script>
+    <script src="js/inventario.js?v=12.81"></script>
+    <script src="js/reproductor.js?v=12.81"></script>
+    <script src="js/reproductor-pro.js?v=12.81"></script>
+    <script src="js/ia-monarca-tools.js?v=12.81"></script>
+    <script src="js/ia.js?v=12.81"></script>
+    <script src="js/consejeros.js?v=12.81"></script>
+    <script src="js/planes.js?v=12.81"></script>
+    <script src="js/jarvis-voz.js?v=12.81"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.80"></script>
+    <script type="module" src="js/firebase-config.js?v=12.81"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.80')
+                navigator.serviceWorker.register('sw.js?v=12.81')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);
