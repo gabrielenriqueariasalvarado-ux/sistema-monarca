@@ -48262,3 +48262,64 @@ body {
     font-size: 11.5px;
     color: #a1a1aa;
 }
+
+
+/* v12.88: Selector de proyectos activos en Antigravity */
+.ag-proj-card {
+    background: #0b0b0e;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 13px 14px;
+    margin-bottom: 12px;
+}
+.ag-proj-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.ag-proj-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #fafafa;
+}
+.ag-proj-sub {
+    font-size: 11.5px;
+    color: #a1a1aa;
+    margin-top: 2px;
+}
+.ag-proj-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+.ag-proj-chip {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #141419;
+    color: #d4d4d8;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.ag-proj-chip:hover {
+    background: #1d1d24;
+    color: #ffffff;
+}
+.ag-proj-chip.is-active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+    font-weight: 700;
+}
+.ag-proj-chip:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+.ag-proj-empty {
+    font-size: 12px;
+    color: #71717a;
+}

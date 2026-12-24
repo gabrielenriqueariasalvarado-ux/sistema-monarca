@@ -2027,12 +2027,13 @@ function renderizarVistaAutoPC() {
 
     cont.innerHTML = `
     <div class="pc-tabs-bar" role="tablist">
-        <button type="button" id="pc-tab-btn-cola" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'cola' ? 'is-active' : ''}" onclick="cambiarTabAppPC('cola')">Cola &amp; Estado</button>
+        <button type="button" id="pc-tab-btn-cola" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'cola' ? 'is-active' : ''}" onclick="cambiarTabAppPC('cola')">Antigravity</button>
         <button type="button" id="pc-tab-btn-monitoreo" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'monitoreo' ? 'is-active' : ''}" onclick="cambiarTabAppPC('monitoreo')">Monitoreo</button>
         <button type="button" id="pc-tab-btn-control" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'control' ? 'is-active' : ''}" onclick="cambiarTabAppPC('control')">Control &amp; Energía</button>
     </div>
 
     <div id="pc-tab-pane-cola" style="display: ${PC_APP_TAB_ACTIVA === 'cola' ? 'block' : 'none'};">
+        <div id="contenedor-ag-proyectos-root"></div>
         <div id="autopc-live-monitor-card" class="perfil-autopc-card">
             ${monitorHtml}
         </div>
@@ -2051,6 +2052,12 @@ function renderizarVistaAutoPC() {
         </div>
     </div>`;
 
+    if (typeof renderizarSelectorProyectosAG === 'function') {
+        renderizarSelectorProyectosAG();
+        if (window.PCMonitoreo && typeof window.PCMonitoreo.cargarProyectos === 'function') {
+            window.PCMonitoreo.cargarProyectos();
+        }
+    }
     if (typeof renderizarPanelMonitoreoPC === 'function') {
         renderizarPanelMonitoreoPC();
         if (PC_APP_TAB_ACTIVA === 'monitoreo' && window.PCMonitoreo && typeof window.PCMonitoreo.refrescar === 'function') {

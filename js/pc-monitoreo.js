@@ -598,15 +598,132 @@
         descargarCapturaDirecta(dataUrl);
     }
 
-    // Escuchar eventos MQTT de captura completada en tiempo real
+    // =========================================================================
+    // SELECTOR DE PROYECTOS ACTIVOS EN ANTIGRAVITY (CAMBIO CON RATÓN EN PC)
+    // =========================================================================
+    var AG_PROJ_STATE = {
+        proyectos: [],
+        activo: '',
+        cambiando: false,
+        statusMsg: '',
+        cargado: false
+    };
+
+    async function cargarProyectosAG(silencioso) {
+        try {
+            var resp = await fetch(FS_BASE + '/_code_workspace?t=' + Date.now(), { cache: 'no-store' });
+            if (!resp.ok) return;
+            var doc = await resp.json();
+            var f = doc && doc.fields;
+            if (!f) return;
+            var rawProjs = String(_fsDecode(f.projectsJson) || '[]');
+            var parsed = [];
+            try { parsed = JSON.parse(rawProjs); } catch (e) { parsed = []; }
+            AG_PROJ_STATE.proyectos = Array.isArray(parsed) ? parsed : [];
+            AG_PROJ_STATE.activo = String(_fsDecode(f.activeProject) || AG_PROJ_STATE.activo || '');
+            var msg = String(_fsDecode(f.statusMessage) || '');
+            if (msg && AG_PROJ_STATE.cambiando) {
+                AG_PROJ_STATE.statusMsg = msg;
+                AG_PROJ_STATE.cambiando = false;
+            }
+            AG_PROJ_STATE.cargado = true;
+            renderizarSelectorProyectosAG();
+        } catch (e) {
+            if (!silencioso) renderizarSelectorProyectosAG();
+        }
+    }
+
+    async function cambiarProyectoAG(nombre) {
+        var clean = String(nombre || '').trim();
+        if (!clean || AG_PROJ_STATE.cambiando) return;
+        var reqId = 'sw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        AG_PROJ_STATE.cambiando = true;
+        AG_PROJ_STATE.statusMsg = 'Moviendo cursor a "' + clean + '" en Antigravity...';
+        renderizarSelectorProyectosAG();
+
+        var sentMqtt = false;
+        try {
+            if (global.MonarcaMQTT && typeof global.MonarcaMQTT.enviarComando === 'function') {
+                sentMqtt = Boolean(global.MonarcaMQTT.enviarComando('switch_ag_project', { project: clean, requestId: reqId }));
+            }
+        } catch (e) {}
+
+        try {
+            await fetch(FS_BASE + '/_cmd_code', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        action: { stringValue: 'switch_ag_project' },
+                        project: { stringValue: clean },
+                        requestId: { stringValue: reqId },
+                        requestedAt: { integerValue: String(Date.now()) },
+                        source: { stringValue: sentMqtt ? 'mqtt+fs' : 'fs' }
+                    }
+                })
+            });
+        } catch (e2) {}
+
+        var tries = 0;
+        var t = setInterval(function () {
+            tries++;
+            cargarProyectosAG(true);
+            if (!AG_PROJ_STATE.cambiando || tries >= 10) {
+                clearInterval(t);
+                if (AG_PROJ_STATE.cambiando) {
+                    AG_PROJ_STATE.cambiando = false;
+                    AG_PROJ_STATE.activo = clean;
+                    AG_PROJ_STATE.statusMsg = 'Solicitud de cambio enviada a "' + clean + '".';
+                    renderizarSelectorProyectosAG();
+                }
+            }
+        }, 1200);
+    }
+
+    function renderizarSelectorProyectosAG() {
+        var root = document.getElementById('contenedor-ag-proyectos-root');
+        if (!root) return;
+        var projs = AG_PROJ_STATE.proyectos || [];
+        var activo = AG_PROJ_STATE.activo || '';
+
+        var chipsHtml = projs.length
+            ? projs.map(function (p) {
+                var nom = String((p && p.name) || p || '').trim();
+                if (!nom) return '';
+                var on = activo && nom.toLowerCase() === activo.toLowerCase();
+                return '<button type="button" class="ag-proj-chip' + (on ? ' is-active' : '') + '" ' +
+                    (AG_PROJ_STATE.cambiando ? 'disabled ' : '') +
+                    'onclick="PCMonitoreo.cambiarProyecto(\'' + _esc(nom).replace(/'/g, '&#39;') + '\')">' +
+                    _esc(nom) +
+                '</button>';
+            }).join('')
+            : '<div class="ag-proj-empty">Pulsa ↻ para cargar tus proyectos activos desde Auto-PC.</div>';
+
+        root.innerHTML =
+            '<div class="ag-proj-card">' +
+                '<div class="ag-proj-head">' +
+                    '<div>' +
+                        '<div class="ag-proj-title">Proyectos en Antigravity</div>' +
+                        '<div class="ag-proj-sub">' + _esc(AG_PROJ_STATE.statusMsg || (activo ? ('Proyecto activo: ' + activo) : 'Toca un proyecto para mover el ratón y abrirlo en tu PC')) + '</div>' +
+                    '</div>' +
+                    '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.cargarProyectos()" title="Actualizar proyectos">↻</button>' +
+                '</div>' +
+                '<div class="ag-proj-chips">' + chipsHtml + '</div>' +
+            '</div>';
+    }
+
+    // Escuchar eventos MQTT de captura completada o cambio de proyecto en tiempo real
     global.addEventListener('monarca-mqtt-event', function (ev) {
         var d = ev && ev.detail;
         if (d && d.type === 'screen_captured') {
             leerUltimaCapturaRemota(true);
+        } else if (d && d.type === 'code_workspace_updated') {
+            cargarProyectosAG(true);
         }
     });
 
     global.renderizarPanelMonitoreoPC = renderizarPanelMonitoreoPC;
+    global.renderizarSelectorProyectosAG = renderizarSelectorProyectosAG;
     global.PCMonitoreo = {
         render: renderizarPanelMonitoreoPC,
         capturar: solicitarCapturaPantallaPC,
@@ -622,6 +739,8 @@
         ciclarGrosor: ciclarGrosorEditor,
         aplicarRecorte: aplicarRecorteEditor,
         deshacer: deshacerEditor,
-        guardarEditada: guardarImagenEditada
+        guardarEditada: guardarImagenEditada,
+        cargarProyectos: function () { cargarProyectosAG(false); },
+        cambiarProyecto: cambiarProyectoAG
     };
 })(window);
