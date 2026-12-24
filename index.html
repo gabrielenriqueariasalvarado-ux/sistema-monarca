@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.83">
+    <link rel="stylesheet" href="style.css?v=12.84">
 </head>
 <body>
 
@@ -4667,39 +4667,33 @@
         </div>
     </div>
 
-    <!-- VISTA: LABORES DEL DÍA A DÍA -->
-    <div id="vista-labores" class="tab-content">
-        <button class="btn-back-system" onclick="cambiarVista('vista-menu')">
-            <span style="font-size: 16px;">◀</span> VOLVER AL MENÚ
-        </button>
+    <!-- VISTA: LABORES DEL DÍA A DÍA (ONYX OLED v12.84) -->
+    <div id="vista-labores" class="tab-content" style="padding-bottom: 136px;">
+        <div class="ad-compact-header onyx-view-header" style="margin-bottom: 12px;">
+            <button type="button" class="btn-back-system ad-compact-back" onclick="cambiarVista('vista-menu')" aria-label="Volver al menú">
+                <svg class="onyx-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                <span class="ad-back-txt">Menú</span>
+            </button>
+            <div class="ad-compact-title-wrap">
+                <h2 class="ad-compact-title">Labores &amp; Oficios</h2>
+            </div>
+            <button type="button" class="onyx-ep-primary-btn" onclick="abrirModalRegistroJornada()">+ Sesión</button>
+        </div>
 
         <div class="card labores-shell-card" style="margin-bottom: 20px;">
-            <div class="labores-hero-header">
-                <div class="labores-hero-title-group">
-                    <div class="labores-hero-icon">💼</div>
-                    <div style="min-width: 0;">
-                        <h2 style="margin: 0; font-size: 18px; font-weight: 800; color: #f8fafc; letter-spacing: -0.2px;">Gestión de Labores &amp; Oficios</h2>
-                        <span style="font-size: 12px; color: #94a3b8; display: block; line-height: 1.35;">Boom Solutions · Barbería · Personal Trainer · Repostería · Trabajos Aleatorios</span>
-                    </div>
-                </div>
-                <button class="btn-system labores-cta-btn" onclick="abrirModalRegistroJornada()">
-                    <span>⚡</span> Registrar Sesión
-                </button>
-            </div>
-
             <!-- SELECTOR DE MES Y CUADRÍCULA 2x2 DE MÉTRICAS -->
             <div id="contenedor-estadisticas-labores"></div>
 
             <!-- BARRA SEGMENTADA DE NAVEGACIÓN INTERNA (MÓVIL & ESCRITORIO) -->
             <div class="labores-subtabs" role="tablist" aria-label="Secciones de Labores">
                 <button type="button" id="tab-btn-lab-subapps" class="labores-subtab-btn active" role="tab" aria-selected="true" onclick="cambiarSubtabLabores('subapps')">
-                    <span>💼</span><span>Sub-Apps</span>
+                    <span>Sub-Apps</span>
                 </button>
                 <button type="button" id="tab-btn-lab-analisis" class="labores-subtab-btn" role="tab" aria-selected="false" onclick="cambiarSubtabLabores('analisis')">
-                    <span>📊</span><span>Análisis</span>
+                    <span>Análisis</span>
                 </button>
                 <button type="button" id="tab-btn-lab-historial" class="labores-subtab-btn" role="tab" aria-selected="false" onclick="cambiarSubtabLabores('historial')">
-                    <span>📋</span><span>Historial</span><span id="badge-lab-historial-count" class="labores-subtab-count">0</span>
+                    <span>Historial</span><span id="badge-lab-historial-count" class="labores-subtab-count">0</span>
                 </button>
             </div>
 
@@ -9868,40 +9862,40 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.83"></script>
-    <script src="js/permisos.js?v=12.83"></script>
-    <script src="js/perfil.js?v=12.83"></script>
-    <script src="js/puente-archivos.js?v=12.83"></script>
-    <script src="js/progresion.js?v=12.83"></script>
-    <script src="js/estado-personal.js?v=12.83"></script>
-    <script src="js/finanzas.js?v=12.83"></script>
-    <script src="js/reparticion.js?v=12.83"></script>
-    <script src="js/arqueo-matutino.js?v=12.83"></script>
-    <script src="js/ideas.js?v=12.83"></script>
-    <script src="js/estudio.js?v=12.83"></script>
-    <script src="js/conocimiento-pro.js?v=12.83"></script>
-    <script src="js/mqtt-autopc.js?v=12.83"></script>
-    <script src="js/dinamicas.js?v=12.83"></script>
-    <script src="js/helados.js?v=12.83"></script>
-    <script src="js/trading.js?v=12.83"></script>
-    <script src="js/calendario.js?v=12.83"></script>
-    <script src="js/inventario.js?v=12.83"></script>
-    <script src="js/reproductor.js?v=12.83"></script>
-    <script src="js/reproductor-pro.js?v=12.83"></script>
-    <script src="js/ia-monarca-tools.js?v=12.83"></script>
-    <script src="js/ia.js?v=12.83"></script>
-    <script src="js/consejeros.js?v=12.83"></script>
-    <script src="js/planes.js?v=12.83"></script>
-    <script src="js/jarvis-voz.js?v=12.83"></script>
+    <script src="js/core.js?v=12.84"></script>
+    <script src="js/permisos.js?v=12.84"></script>
+    <script src="js/perfil.js?v=12.84"></script>
+    <script src="js/puente-archivos.js?v=12.84"></script>
+    <script src="js/progresion.js?v=12.84"></script>
+    <script src="js/estado-personal.js?v=12.84"></script>
+    <script src="js/finanzas.js?v=12.84"></script>
+    <script src="js/reparticion.js?v=12.84"></script>
+    <script src="js/arqueo-matutino.js?v=12.84"></script>
+    <script src="js/ideas.js?v=12.84"></script>
+    <script src="js/estudio.js?v=12.84"></script>
+    <script src="js/conocimiento-pro.js?v=12.84"></script>
+    <script src="js/mqtt-autopc.js?v=12.84"></script>
+    <script src="js/dinamicas.js?v=12.84"></script>
+    <script src="js/helados.js?v=12.84"></script>
+    <script src="js/trading.js?v=12.84"></script>
+    <script src="js/calendario.js?v=12.84"></script>
+    <script src="js/inventario.js?v=12.84"></script>
+    <script src="js/reproductor.js?v=12.84"></script>
+    <script src="js/reproductor-pro.js?v=12.84"></script>
+    <script src="js/ia-monarca-tools.js?v=12.84"></script>
+    <script src="js/ia.js?v=12.84"></script>
+    <script src="js/consejeros.js?v=12.84"></script>
+    <script src="js/planes.js?v=12.84"></script>
+    <script src="js/jarvis-voz.js?v=12.84"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.83"></script>
+    <script type="module" src="js/firebase-config.js?v=12.84"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.83')
+                navigator.serviceWorker.register('sw.js?v=12.84')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

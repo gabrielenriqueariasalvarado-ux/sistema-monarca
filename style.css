@@ -47802,3 +47802,103 @@ body {
     font-weight: 800 !important;
     box-shadow: none !important;
 }
+
+/* ==========================================================================
+   v12.84: ONYX OLED EXECUTIVE — LABORES (#vista-labores) & MODALES ALARMA/PENITENCIA
+   ========================================================================== */
+
+#vista-labores .labores-shell-card {
+    background: #0a0a0c !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 18px !important;
+    box-shadow: none !important;
+}
+
+#vista-labores .labores-subtabs {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 14px !important;
+    padding: 4px !important;
+}
+
+#vista-labores .labores-subtab-btn {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    color: #a1a1aa !important;
+    font-weight: 700 !important;
+}
+
+#vista-labores .labores-subtab-btn.active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+
+#vista-labores .labores-subtab-btn.active .labores-subtab-count {
+    background: rgba(9, 9, 11, 0.14) !important;
+    color: #09090b !important;
+}
+
+#vista-labores .lab-kpi-card,
+#vista-labores .labores-metric-card,
+#vista-labores .labores-subapp-card {
+    background: #0d0d10 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.085) !important;
+    border-radius: 15px !important;
+    box-shadow: none !important;
+}
+
+#vista-labores .labores-subapp-card:hover {
+    background: #141418 !important;
+    border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Evitar nombres truncados ("B...", "Pe...", "Barbe...") en tarjetas Sub-Apps */
+#vista-labores .labores-subapp-card .subapp-card-row,
+#vista-labores .labores-subapp-card > div {
+    flex-wrap: wrap !important;
+    row-gap: 4px !important;
+}
+
+#vista-labores .labores-subapp-title,
+#vista-labores .subapp-name {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+    color: #ffffff !important;
+}
+
+/* Modales de Alarma de Rutina y Penitencia en Onyx OLED (sin rojo/naranja chillón) */
+#modal-alerta-quest-activada .qd-alarm-web-window,
+#modal-alerta-quest-activada .qd-alarm-web-window.is-mandatory,
+#modal-penitencia-quest .modal-system-window {
+    background: #0b0b0e !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8) !important;
+}
+
+#modal-alerta-quest-header,
+#modal-alerta-quest-header.is-mandatory,
+#modal-penitencia-quest .modal-system-header {
+    background: #101014 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+#modal-alerta-quest-activada .qd-alarm-timer-box,
+#modal-penitencia-quest .modal-penitencia-ej-row,
+#modal-penitencia-quest .modal-penitencia-kpi {
+    background: #131318 !important;
+    border: 1px solid rgba(255, 255, 255, 0.085) !important;
+}
+
+#modal-penitencia-quest #btn-confirmar-penitencia-quest {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    border-radius: 9999px !important;
+    font-weight: 800 !important;
+}

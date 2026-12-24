@@ -2316,9 +2316,9 @@ function emitirAlertaQuestActivada(q, esReactivacion) {
     if (header) {
         header.classList.toggle('is-mandatory', !esOmitible);
     }
-    if (icono) icono.textContent = esOmitible ? '✦' : '🚨';
+    if (icono) icono.textContent = esOmitible ? '✦' : '!';
     if (tipoBadge) {
-        tipoBadge.style.color = esOmitible ? '#7dd3fc' : '#fda4af';
+        tipoBadge.style.color = esOmitible ? '#e4e4e7' : '#fca5a5';
         tipoBadge.textContent = esOmitible
             ? (esReactivacion ? 'HORA DE GRACIA TERMINADA' : 'MISIÓN PROGRAMADA ACTIVA')
             : 'MISIÓN OBLIGATORIA · NO OMITIBLE';
@@ -2326,52 +2326,50 @@ function emitirAlertaQuestActivada(q, esReactivacion) {
 
     if (tagEstado) {
         tagEstado.innerHTML = esOmitible
-            ? `<span class="qd-badge" style="background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); font-size: 11px;">✦ Quest Omitible</span>`
-            : `<span class="qd-badge" style="font-size: 11px; font-weight: 800; background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45);">🚨 OBLIGATORIA · PENITENCIA EN JUEGO</span>`;
+            ? `<span class="qd-badge" style="background: rgba(255, 255, 255, 0.08); color: #e4e4e7; border: 1px solid rgba(255, 255, 255, 0.16); font-size: 11px;">Quest Omitible</span>`
+            : `<span class="qd-badge" style="font-size: 11px; font-weight: 800; background: rgba(248, 113, 113, 0.12); color: #fca5a5; border: 1px solid rgba(248, 113, 113, 0.3);">OBLIGATORIA · PENITENCIA EN JUEGO</span>`;
     }
 
     if (txtTitulo) txtTitulo.textContent = q.titulo;
     if (txtTimer) txtTimer.textContent = formatearSegundos(q.tiempoRestante || mins * 60);
     if (txtPenitencia) {
-        txtPenitencia.textContent = `⚡ Penitencia si expira el tiempo: ${q.penitencia || '30 Flexiones inmediatas'}`;
+        txtPenitencia.textContent = `Penitencia si expira el tiempo: ${q.penitencia || '30 Flexiones inmediatas'}`;
     }
 
     if (txtAviso) {
         txtAviso.innerHTML = esOmitible
-            ? `Puedes aceptar ahora o <strong style="color:#7dd3fc;">posponer 1 hora</strong> si estás ocupado.`
-            : `<strong style="color: #fda4af;">⚠️ ESTA QUEST NO ES OMITIBLE:</strong> El cronómetro está corriendo; si sales sin completarla o expira, se aplicará tu penitencia (-${(q.penitenciaExp !== undefined ? q.penitenciaExp : 30)} EXP).`;
+            ? `Puedes aceptar ahora o <strong style="color:#ffffff;">posponer 1 hora</strong> si estás ocupado.`
+            : `<strong style="color: #fca5a5;">ESTA QUEST NO ES OMITIBLE:</strong> El cronómetro está corriendo; si sales sin completarla o expira, se aplicará tu penitencia (-${(q.penitenciaExp !== undefined ? q.penitenciaExp : 30)} EXP).`;
     }
 
     var rutinaAsocId = q.rutinaId || q.rutinaVinculada || null;
-    var btnTexto = rutinaAsocId ? '🏋️ Comenzar Rutina' : '⚔️ Empezar Misión';
-    var btnBg = esOmitible
-        ? 'linear-gradient(135deg, #0284c7 0%, #6366f1 100%)'
-        : 'linear-gradient(135deg, #e11d48 0%, #f97316 100%)';
+    var btnTexto = rutinaAsocId ? 'Comenzar Rutina' : 'Empezar Misión';
 
     if (contAcciones) {
         if (esOmitible) {
             contAcciones.innerHTML = `
-                <button type="button" class="btn-qd-omit" style="flex: 1; padding: 11px 14px; font-size: 12.5px; justify-content: center; border-radius: 9999px;" onclick="posponerQuestUnaHora('${q.id}')">
-                    ⏸️ Posponer 1h
+                <button type="button" class="btn-qd-omit" style="flex: 1; padding: 11px 14px; font-size: 12.5px; justify-content: center; border-radius: 9999px; background:#141418; border:1px solid rgba(255,255,255,0.12); color:#e4e4e7;" onclick="posponerQuestUnaHora('${q.id}')">
+                    Posponer 1h
                 </button>
-                <button type="button" class="btn-system" style="flex: 1.4; padding: 11px 16px; font-size: 13px; font-weight: 800; justify-content: center; background: ${btnBg}; color: #ffffff; border: none; border-radius: 9999px; margin-bottom: 0;" onclick="aceptarYEmpezarQuestAlerta('${q.id}')">
+                <button type="button" class="btn-system" style="flex: 1.4; padding: 11px 16px; font-size: 13px; font-weight: 800; justify-content: center; background: #ffffff; color: #09090b; border: 1px solid #ffffff; border-radius: 9999px; margin-bottom: 0;" onclick="aceptarYEmpezarQuestAlerta('${q.id}')">
                     ${btnTexto}
                 </button>
             `;
         } else {
             contAcciones.innerHTML = `
                 <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-                    <button type="button" class="btn-system" style="width: 100%; padding: 13px 18px; font-size: 14px; font-weight: 800; justify-content: center; background: ${btnBg}; color: #ffffff; border: none; border-radius: 9999px; margin-bottom: 0;" onclick="aceptarYEmpezarQuestAlerta('${q.id}')">
+                    <button type="button" class="btn-system" style="width: 100%; padding: 13px 18px; font-size: 14px; font-weight: 800; justify-content: center; background: #ffffff; color: #09090b; border: 1px solid #ffffff; border-radius: 9999px; margin-bottom: 0;" onclick="aceptarYEmpezarQuestAlerta('${q.id}')">
                         ${btnTexto}
                     </button>
-                    <button type="button" class="btn-qd-omit" style="width: 100%; padding: 9px 14px; font-size: 12px; justify-content: center; border-radius: 9999px; color: #fca5a5; border-color: rgba(244, 63, 94, 0.35); background: rgba(244, 63, 94, 0.08);" onclick="manejarIntentoSalidaAlertaQuestObligatoria()">
-                        ✕ Salir sin completar (Penitencia)
+                    <button type="button" class="btn-qd-omit" style="width: 100%; padding: 10px 14px; font-size: 12px; justify-content: center; border-radius: 9999px; color: #a1a1aa; border: 1px solid rgba(255, 255, 255, 0.12); background: #141418;" onclick="manejarIntentoSalidaAlertaQuestObligatoria()">
+                        Salir sin completar (Penitencia)
                     </button>
                 </div>
             `;
         }
     }
 
+    modal.setAttribute('data-quest-id', String(q.id || ''));
     modal.style.display = 'flex';
 }
 
@@ -2708,13 +2706,32 @@ function obtenerTextoActivacionQuest(q, ahoraDate) {
     return '⏰ ' + hora12 + ' (sonará en ' + formatearDiffTiempoCorto(target.getTime() - ahoraMs) + ')';
 }
 
+var _MONARCA_QUEST_LOOP_BOOT_MS = Date.now();
+
 function iniciarLoopQuestsDiarios() {
     if (LOOP_QUESTS_DIARIOS_INTERVAL) return;
+    _MONARCA_QUEST_LOOP_BOOT_MS = Date.now();
 
     LOOP_QUESTS_DIARIOS_INTERVAL = setInterval(function() {
         if (window._MONARCA_PROCESANDO_ACCIONES_ALARMA) return;
         if (!APP_STATE.questsDiarios) return;
         var huboCambios = false;
+
+        // Reconciliación multi-dispositivo: si una alerta de quest está abierta pero la nube ya la marcó completada/omitida/penalizada/pospuesta, cerrarla al instante
+        var modalAlertaAbierto = document.getElementById('modal-alerta-quest-activada');
+        if (modalAlertaAbierto && modalAlertaAbierto.style.display === 'flex') {
+            var qIdAbierto = modalAlertaAbierto.getAttribute('data-quest-id') || '';
+            if (qIdAbierto) {
+                var qAbierto = APP_STATE.questsDiarios.find(function(x) { return x && String(x.id) === String(qIdAbierto); });
+                if (!qAbierto || qAbierto.estado === 'completada' || qAbierto.estado === 'omitida' || qAbierto.estado === 'penalizada' || qAbierto.estado === 'pospuesta') {
+                    modalAlertaAbierto.style.display = 'none';
+                    if (typeof detenerSonidoAlarmaNativa === 'function') detenerSonidoAlarmaNativa();
+                }
+            }
+        }
+
+        // Esperar sincronización inicial de Firebase (máx 6s) antes de disparar alarmas programadas desde caché local vieja
+        var esperandoNubeInicial = Boolean(window.MonarcaCloud && window.MonarcaCloud.bloqueoEscrituraInicial) && (Date.now() - _MONARCA_QUEST_LOOP_BOOT_MS < 6000);
 
         var ahora = new Date();
         var horaAct = ahora.getHours();
@@ -2741,8 +2758,8 @@ function iniciarLoopQuestsDiarios() {
                 return;
             }
 
-            // 1. ACTIVACIÓN PROGRAMADA (A una hora específica del día)
-            if (q.tipoTiempo === 'programada' && q.estado === 'pendiente' && horaNorm) {
+            // 1. ACTIVACIÓN PROGRAMADA (A una hora específica del día — espera sync inicial cloud)
+            if (!esperandoNubeInicial && q.tipoTiempo === 'programada' && q.estado === 'pendiente' && horaNorm) {
                 if (horaActStr >= horaNorm && q.ultimaActivacionFecha !== hoyStr) {
                     q.horaActivacion = horaNorm;
                     q.ultimaActivacionFecha = hoyStr;
