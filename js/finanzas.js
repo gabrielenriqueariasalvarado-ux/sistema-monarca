@@ -11416,6 +11416,102 @@ function construirEtiquetaPrioridadPlan(prio) {
     return { texto: '🟡 Media', color: '#fbbf24', bg: 'rgba(245,158,11,0.14)', border: 'rgba(245,158,11,0.28)' };
 }
 
+function _obtenerTituloDetalleGastoPlan(g) {
+    if (!g) return { titulo: 'Gasto programado', sub: 'Gasto Programado' };
+    var nombre = String(g.nombre || '').trim();
+    var concepto = String(g.concepto || '').trim();
+    var desc = String(g.descripcion || '').trim();
+    var cat = String(g.categoria || '').trim();
+    var titulo = nombre || concepto || desc || cat || 'Gasto programado';
+    var partesSub = [];
+    if (cat && cat.toLowerCase() !== titulo.toLowerCase()) partesSub.push(cat);
+    if (concepto && concepto.toLowerCase() !== titulo.toLowerCase() && concepto.toLowerCase() !== cat.toLowerCase()) {
+        partesSub.push(concepto);
+    }
+    if (!partesSub.length) partesSub.push('Gasto Programado');
+    return { titulo: titulo, sub: partesSub.join(' · ') };
+}
+
+function _obtenerTituloDetalleIngresoPlan(ing) {
+    if (!ing) return { titulo: 'Ingreso por cobrar', sub: 'Cobro' };
+    var fuente = String(ing.fuente || '').trim();
+    var nombre = String(ing.nombre || '').trim();
+    var concepto = String(ing.concepto || '').trim();
+    var desc = String(ing.descripcion || '').trim();
+    var cat = String(ing.categoria || '').trim();
+    var titulo = fuente || nombre || concepto || desc || 'Ingreso por cobrar';
+    var partesSub = [];
+    if (cat && cat.toLowerCase() !== titulo.toLowerCase()) partesSub.push(cat);
+    if (concepto && concepto.toLowerCase() !== titulo.toLowerCase() && concepto.toLowerCase() !== cat.toLowerCase()) {
+        partesSub.push(concepto);
+    }
+    if (!partesSub.length) partesSub.push('Cobro');
+    return { titulo: titulo, sub: partesSub.join(' · ') };
+}
+
+function irAlOrigenEventoPlanificacion(subtipo, id, deudaId) {
+    var st = String(subtipo || '').toLowerCase();
+    var targetId = String(id || '').trim();
+    var targetDeudaId = String(deudaId || id || '').trim();
+
+    function _resaltarYEnfocar(selector) {
+        setTimeout(function() {
+            var el = selector ? document.querySelector(selector) : null;
+            if (!el) return;
+            if (el.tagName && el.tagName.toLowerCase() === 'details') {
+                el.open = true;
+            }
+            try {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } catch (e) {}
+            var prevOutline = el.style.outline;
+            var prevOffset = el.style.outlineOffset;
+            el.style.outline = '1.5px solid #ffffff';
+            el.style.outlineOffset = '2px';
+            setTimeout(function() {
+                el.style.outline = prevOutline || '';
+                el.style.outlineOffset = prevOffset || '';
+            }, 2200);
+        }, 120);
+    }
+
+    if (st === 'gasto' || st === 'gasto_proyectado') {
+        if (typeof cambiarSeccionFinanzas === 'function') cambiarSeccionFinanzas('movimientos');
+        if (typeof cambiarVistaMovimientosMovil === 'function') cambiarVistaMovimientosMovil('salidas');
+        if (typeof cambiarFiltroGastosUI === 'function') cambiarFiltroGastosUI('programado');
+        if (st === 'gasto' && targetId) {
+            _resaltarYEnfocar('details[data-mov-key="gasto:' + targetId.replace(/"/g, '') + '"]');
+        }
+        return;
+    }
+
+    if (st === 'ingreso' || st === 'ingreso_proyectado' || st === 'cobro') {
+        if (typeof cambiarSeccionFinanzas === 'function') cambiarSeccionFinanzas('movimientos');
+        if (typeof cambiarVistaMovimientosMovil === 'function') cambiarVistaMovimientosMovil('entradas');
+        if (st !== 'ingreso_proyectado' && targetId) {
+            _resaltarYEnfocar('details[data-mov-key="ingreso:' + targetId.replace(/"/g, '') + '"]');
+        }
+        return;
+    }
+
+    if (st === 'deuda_cuota' || st === 'deuda') {
+        if (typeof cambiarSubtabPlanificacionFin === 'function') cambiarSubtabPlanificacionFin('deudas');
+        if (targetDeudaId) {
+            _resaltarYEnfocar('[data-deuda-id="' + targetDeudaId.replace(/"/g, '') + '"], #deuda-card-' + targetDeudaId.replace(/[^a-zA-Z0-9_-]/g, ''));
+        }
+        return;
+    }
+
+    if (st === 'compra') {
+        if (targetId && typeof abrirModalCompraPlanificada === 'function') {
+            abrirModalCompraPlanificada(targetId);
+        }
+    }
+}
+if (typeof window !== 'undefined') {
+    window.irAlOrigenEventoPlanificacion = irAlOrigenEventoPlanificacion;
+}
+
 function construirItemsPlanificacion(fin) {
     var f = fin || (APP_STATE && APP_STATE.finanzas) || DEFAULT_STATE.finanzas;
     var fechaMesPlan = (typeof obtenerFechaMesFinanzas === 'function') ? obtenerFechaMesFinanzas() : new Date();
@@ -11432,14 +11528,15 @@ function construirItemsPlanificacion(fin) {
         var estPagPlan = obtenerEstadoPagoGastoEnMes(g, mesClavePlan);
         var prio = g.planPrioridad || 'alta';
         var orden = (g.planOrden != null) ? Number(g.planOrden) : (100 + idx);
+        var detGasto = _obtenerTituloDetalleGastoPlan(g);
         items.push({
             uid: 'gasto:' + g.id,
             tipo: 'gasto',
             id: g.id,
-            titulo: g.concepto || 'Gasto Programado',
+            titulo: detGasto.titulo,
             categoria: g.categoria || 'Gasto Programado',
             icono: '📅',
-            subDetalle: g.fecha ? ('Fecha: ' + formatearFechaCorta(g.fecha)) : ('Día ' + (g.dia || 15) + ' de cada mes'),
+            subDetalle: (detGasto.sub ? (detGasto.sub + ' · ') : '') + (g.fecha ? ('Fecha: ' + formatearFechaCorta(g.fecha)) : ('Día ' + (g.dia || 15) + ' de cada mes')),
             nota: '',
             prioridad: prio,
             orden: orden,
@@ -11768,8 +11865,8 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
             fecha: fIso,
             sinFecha: false,
             monto: mR,
-            titulo: ing.fuente || ing.concepto || 'Ingreso por cobrar',
-            sub: ing.categoria || 'Cobro',
+            titulo: _obtenerTituloDetalleIngresoPlan(ing).titulo,
+            sub: _obtenerTituloDetalleIngresoPlan(ing).sub,
             id: ing.id
         });
     });
@@ -11785,14 +11882,15 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
         if (!_dentroDeVentana(fIso)) return;
         totalPorPagar += restG;
         countPagos++;
+        var detG = _obtenerTituloDetalleGastoPlan(g);
         eventos.push({
             tipoEvento: 'pago',
             subtipo: 'gasto',
             fecha: fIso,
             sinFecha: false,
             monto: restG,
-            titulo: g.concepto || 'Gasto programado',
-            sub: 'Gasto Programado',
+            titulo: detG.titulo,
+            sub: detG.sub,
             id: g.id
         });
     });
@@ -11914,7 +12012,7 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
             if (!g || g.tipo !== 'programado') return;
             var fRealG = _normFecha(g.fecha, g.dia);
             if (!fRealG) return;
-            var nomG = String(g.concepto || '').trim().toLowerCase();
+            var nomG = _obtenerTituloDetalleGastoPlan(g).titulo.toLowerCase();
             clavesGastoReales[fRealG.slice(0, 7) + '::' + nomG] = true;
         });
 
@@ -11926,11 +12024,13 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
             var fBaseG = _normFecha(g.fecha, g.dia);
             var diaG = parseInt(g.dia, 10) || (fBaseG ? parseInt(fBaseG.slice(8, 10), 10) : 0);
             if (!diaG || diaG < 1 || diaG > 31) return;
-            var nomG = String(g.concepto || 'Gasto programado').trim().toLowerCase();
+            var detG = _obtenerTituloDetalleGastoPlan(g);
+            var nomG = detG.titulo.toLowerCase();
             var pkG = nomG + '::' + diaG;
             if (!plantillasGastoRec[pkG]) {
                 plantillasGastoRec[pkG] = {
-                    titulo: g.concepto || 'Gasto programado',
+                    titulo: detG.titulo,
+                    sub: detG.sub,
                     nomNorm: nomG,
                     monto: Math.round(mG * 100) / 100,
                     diaRegla: diaG
@@ -11957,7 +12057,7 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
                     sinFecha: false,
                     monto: plG.monto,
                     titulo: plG.titulo,
-                    sub: 'Gasto fijo proyectado',
+                    sub: (plG.sub && plG.sub !== 'Gasto Programado') ? (plG.sub + ' · Proyectado') : 'Gasto fijo proyectado',
                     id: 'proj_gas_' + mp.clave + '_' + pkG
                 });
             });
@@ -12080,24 +12180,28 @@ function _construirGuiaDiariaCobrosYPagosHTML(fin, disp, tasaBcv, ventana, packE
             if (ev.esProyectado) {
                 btnAccion = '<span class="onyx-plan-proj-pill">Proyectado</span>';
             } else if (esCobro) {
-                btnAccion = '<button type="button" class="onyx-plan-act-btn is-cobro" onclick="cobrarIngresoUI(\'' + escaparHTML(ev.id) + '\')">Cobrar</button>';
+                btnAccion = '<button type="button" class="onyx-plan-act-btn is-cobro" onclick="event.stopPropagation(); cobrarIngresoUI(\'' + escaparHTML(ev.id) + '\')">Cobrar</button>';
             } else if (ev.subtipo === 'deuda_cuota') {
-                btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="pagarCuotaDeudaUI(\'' + escaparHTML(ev.deudaId) + '\', ' + ev.cuotaNum + ')">Pagar</button>';
+                btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="event.stopPropagation(); pagarCuotaDeudaUI(\'' + escaparHTML(ev.deudaId) + '\', ' + ev.cuotaNum + ')">Pagar</button>';
             } else if (ev.subtipo === 'gasto') {
-                btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="abrirModalAbonoPlanificacion(\'gasto\',\'' + escaparHTML(ev.id) + '\',\'completo\')">Pagar</button>';
+                btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="event.stopPropagation(); abrirModalAbonoPlanificacion(\'gasto\',\'' + escaparHTML(ev.id) + '\',\'completo\')">Pagar</button>';
             } else if (ev.subtipo === 'compra') {
-                btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="abrirModalAbonoPlanificacion(\'compra\',\'' + escaparHTML(ev.id) + '\',\'abono\')">Abonar</button>';
+                btnAccion = '<button type="button" class="onyx-plan-act-btn" onclick="event.stopPropagation(); abrirModalAbonoPlanificacion(\'compra\',\'' + escaparHTML(ev.id) + '\',\'abono\')">Abonar</button>';
             }
 
+            var subtipoNav = String(ev.subtipo || (esCobro ? 'ingreso' : 'gasto'));
+            var idNav = escaparHTML(String(ev.id || ''));
+            var deudaIdNav = escaparHTML(String(ev.deudaId || ''));
+
             return `
-            <div class="onyx-plan-ev-row ${esCobro ? 'is-cobro' : 'is-pago'}">
+            <div class="onyx-plan-ev-row ${esCobro ? 'is-cobro' : 'is-pago'}" style="cursor:pointer;" onclick="irAlOrigenEventoPlanificacion('${subtipoNav}','${idNav}','${deudaIdNav}')" title="Tocar para ver el detalle en su apartado">
                 <div style="min-width:0; flex:1;">
                     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                         <span class="onyx-plan-ev-tag ${esCobro ? 'is-cobro' : 'is-pago'}">${esCobro ? 'COBRO' : 'PAGO'}</span>
                         <strong style="font-size:12.5px; color:#f4f4f5; word-break:break-word;">${escaparHTML(ev.titulo)}</strong>
                     </div>
                     <div style="font-size:10.5px; color:#71717a; margin-top:2px;">
-                        ${escaparHTML(ev.sub)} · ${saldoTxt}
+                        ${escaparHTML(ev.sub)} · ${saldoTxt} <span style="color:#52525b;">›</span>
                     </div>
                 </div>
                 <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
@@ -12363,7 +12467,7 @@ function renderizarPlanificacionFinanzas() {
 
         return mesDividerHtml + `
         <div class="${cardCls}">
-            <div class="plan-item-header">
+            <div class="plan-item-header" style="cursor:pointer;" onclick="irAlOrigenEventoPlanificacion('${it.tipo}','${it.id}','${it.id}')" title="Tocar para ver en su apartado">
                 <div class="plan-item-title-wrap">
                     <div class="plan-item-title">${it.icono} ${escaparHTML(it.titulo)}</div>
                     <div class="plan-item-badges">
@@ -14333,7 +14437,7 @@ function _construirContextoRealFinanzasIA() {
 
     var pagosPend = (fin.gastos || []).filter(function(g) { return g && !g.pagado; }).map(function(g) {
         var rest = Math.max(0, (Number(g.monto) || 0) - (Number(g.montoAbonado) || 0));
-        return '- ' + (g.concepto || g.categoria || 'Pago') + ': -$' + rest.toFixed(2) + ' (' + (g.fecha || ('Día ' + (g.dia || '?'))) + ')';
+        return '- ' + (_obtenerTituloDetalleGastoPlan(g).titulo) + ': -$' + rest.toFixed(2) + ' (' + (g.fecha || ('Día ' + (g.dia || '?'))) + ')';
     });
 
     var deudasAct = (fin.deudas || []).filter(function(d) { return d && !d.pagada; }).map(function(d) {
