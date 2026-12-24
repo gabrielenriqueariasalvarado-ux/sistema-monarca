@@ -118,7 +118,7 @@
                 if (!g || g.modo === 'personal') return;
                 var usd = r2(g.montoUsd || (g.moneda === 'VES' ? g.montoOriginal / tasa : g.montoOriginal));
                 if (!usd || !map[g.pagadoPor]) return;
-                var entre = (g.modo === 'selectivo' && g.entreIds && g.entreIds.length)
+                var entre = (Array.isArray(g.entreIds) && g.entreIds.length > 0)
                     ? g.entreIds.filter(function (id) { return !!map[id]; })
                     : (s.participantes || []).map(function (p) { return p.id; });
                 if (!entre.length) return;

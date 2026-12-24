@@ -124,7 +124,7 @@
                 return;
             }
 
-            var entre = (g.modo === 'selectivo' && Array.isArray(g.entreIds) && g.entreIds.length > 0)
+            var entre = (Array.isArray(g.entreIds) && g.entreIds.length > 0)
                 ? g.entreIds.filter(function (id) { return !!mapa[id]; })
                 : parts.map(function (p) { return p.id; });
             if (!entre.length) return;
@@ -395,6 +395,14 @@
         var inPm = document.getElementById('rep-add-part-pm');
         var nom = inNom ? String(inNom.value || '').trim() : '';
         if (!nom) return;
+        // Congelar participantes en gastos previos antes de agregar al nuevo participante
+        // para que nunca se le dividan consumos registrados antes de su llegada
+        var idsPrevios = (sal.participantes || []).map(function (x) { return x.id; });
+        (sal.gastos || []).forEach(function (g) {
+            if (g && g.modo !== 'personal' && (!Array.isArray(g.entreIds) || g.entreIds.length === 0)) {
+                g.entreIds = idsPrevios.slice();
+            }
+        });
         var p = {
             id: 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5),
             nombre: nom,
@@ -838,11 +846,14 @@
             html += '<div class="rep-gastos-list">' +
                 sal.gastos.map(function (g) {
                     var pagNom = (partMap[g.pagadoPor] && partMap[g.pagadoPor].nombre) || 'Alguien';
+                    var entreValidos = (Array.isArray(g.entreIds) && g.entreIds.length > 0)
+                        ? g.entreIds.map(function (id) { return (partMap[id] && partMap[id].nombre) || ''; }).filter(Boolean)
+                        : (sal.participantes || []).map(function (p) { return p.nombre; });
                     var divLabel = g.modo === 'personal'
                         ? 'Personal (no afecta al grupo)'
-                        : (g.modo === 'selectivo'
-                            ? ('Entre: ' + (g.entreIds || []).map(function (id) { return (partMap[id] && partMap[id].nombre) || ''; }).filter(Boolean).join(', '))
-                            : 'Entre todos');
+                        : (entreValidos.length === (sal.participantes || []).length
+                            ? ('Entre todos (' + entreValidos.length + ')')
+                            : ('Entre ' + entreValidos.length + ': ' + entreValidos.join(', ')));
                     var origTxt = g.moneda === 'VES' ? (_fmtBs(g.montoOriginal) + ' · ') : '';
                     return '<div class="rep-gasto-row">' +
                         '<div style="min-width:0; flex:1;">' +
