@@ -192,9 +192,16 @@ function seleccionarTipoGastoModal(tipo) {
             btnO.setAttribute('aria-pressed', 'false');
         }
         if (grpDia) grpDia.style.display = 'block';
-        if (grpFecha) grpFecha.style.display = 'none';
-        if (inNom) inNom.placeholder = "Ej: Gasolina (todos los 16), Alquiler, Internet...";
-        if (inF) inF.placeholder = "Ej: Detalle adicional o notas de este gasto fijo...";
+        if (grpFecha) grpFecha.style.display = 'block';
+        var lblFProg = document.getElementById('label-modal-gasto-fecha');
+        if (lblFProg) lblFProg.textContent = 'Fecha exacta de pago (opcional — déjalo vacío si es mensual)';
+        var panelPresP = document.getElementById('grupo-gasto-prestamo-panel');
+        if (panelPresP) panelPresP.style.display = 'none';
+        var inEditP = document.getElementById('modal-gasto-edit-id');
+        var chkDescP = document.getElementById('modal-gasto-descontar-ahora');
+        if (chkDescP && !(inEditP && inEditP.value)) chkDescP.checked = false;
+        if (inNom) inNom.placeholder = "Ej: Pago préstamo Emilia, Gasolina, Alquiler...";
+        if (inF) inF.placeholder = "Ej: Detalle adicional o notas de este pago programado...";
     } else {
         if (btnP) {
             btnP.style.background = 'transparent';
@@ -730,7 +737,8 @@ function alCambiarCategoriaEnModalGasto() {
     var inTipo = document.getElementById('modal-gasto-tipo');
     if (!inCat) return;
 
-    var esPres = esCategoriaPrestamoNombre(inCat.value);
+    var esProgActual = Boolean(inTipo && inTipo.value === 'programado');
+    var esPres = esCategoriaPrestamoNombre(inCat.value) && !esProgActual;
     if (panelPres) {
         panelPres.style.display = esPres ? 'block' : 'none';
     }
@@ -738,13 +746,13 @@ function alCambiarCategoriaEnModalGasto() {
         lblNom.textContent = esPres ? 'Nombre / Título del Préstamo (ej: Compartir, Ayuda):' : 'Nombre / Título (Corto):';
     }
     if (inNom) {
-        inNom.placeholder = esPres ? 'Ej: Compartir con Gerardo, Ayuda emergencia...' : 'Ej: Mercado semanal, Gasolina, Repuesto Moto...';
+        inNom.placeholder = esPres ? 'Ej: Compartir con Gerardo, Ayuda emergencia...' : (esProgActual ? 'Ej: Pago préstamo Emilia, Alquiler, Gasolina...' : 'Ej: Mercado semanal, Gasolina, Repuesto Moto...');
     }
     if (lblFu) {
         lblFu.textContent = esPres ? 'Concepto / Detalle del Préstamo (opcional):' : 'Concepto / Detalle (opcional si pusiste Nombre):';
     }
     if (lblFecha) {
-        lblFecha.textContent = esPres ? 'Fecha en que entregas el préstamo:' : 'Fecha del Gasto:';
+        lblFecha.textContent = esPres ? 'Fecha en que entregas el préstamo:' : (esProgActual ? 'Fecha exacta de pago (opcional — déjalo vacío si es mensual)' : 'Fecha del Gasto:');
     }
     if (inFu) {
         inFu.placeholder = esPres ? 'Ej: Cerveza, sardinas, refresco (o usa Sumar cosas)...' : 'Ej: Detalle adicional o lista de cosas sumadas...';
@@ -753,9 +761,6 @@ function alCambiarCategoriaEnModalGasto() {
     if (esPres) {
         if (typeof poblarDatalistPersonasFinanzas === 'function') poblarDatalistPersonasFinanzas();
         if (inPilar) inPilar.value = 'inversion';
-        if (inTipo && inTipo.value !== 'ocasional' && !(inEditId && inEditId.value)) {
-            seleccionarTipoGastoModal('ocasional');
-        }
         var chkDesc = document.getElementById('modal-gasto-descontar-ahora');
         if (chkDesc && !(inEditId && inEditId.value)) chkDesc.checked = true;
         var inFechaUnica = document.getElementById('modal-gasto-prestamo-fecha-unica');
@@ -4232,7 +4237,7 @@ function confirmarAgregarGasto() {
 
     var tipo = inTipo ? inTipo.value : 'programado';
     var c = inC ? inC.value : "Otros";
-    var esPres = esCategoriaPrestamoNombre(c);
+    var esPres = esCategoriaPrestamoNombre(c) && tipo !== 'programado';
     var nomG = inNom ? inNom.value.trim() : "";
     var cp = inCp ? inCp.value.trim() : "";
     var desgloseItems = leerDesgloseItemsModalGasto().filter(function(it) { return it.monto > 0 || it.nombre; });
@@ -4311,11 +4316,14 @@ function confirmarAgregarGasto() {
 
     var textoTarjetaMov = nomG || cp || ('Préstamo a ' + personaPres);
     var d = inD ? (Number(inD.value) || 16) : 16;
-    var fecha = (tipo === 'programado') ? "" : (inFecha ? inFecha.value : "");
+    var fechaInputVal = (inFecha && inFecha.value) ? String(inFecha.value).slice(0, 10) : "";
+    var fecha = (tipo === 'programado') ? fechaInputVal : fechaInputVal;
+    var soloUnaVezProg = (tipo === 'programado' && Boolean(fechaInputVal));
+    var recurrenteProg = (tipo === 'programado' && !fechaInputVal);
     if (tipo !== 'programado' && !fecha) {
         fecha = (typeof obtenerHoyISOFinanzas === 'function') ? obtenerHoyISOFinanzas() : new Date().toISOString().slice(0, 10);
     }
-    if (tipo !== 'programado' && fecha && fecha.length >= 10) {
+    if (fecha && fecha.length >= 10) {
         var diaParsedG = parseInt(fecha.slice(8, 10), 10);
         if (!isNaN(diaParsedG)) d = diaParsedG;
     }
@@ -4352,6 +4360,8 @@ function confirmarAgregarGasto() {
         targetGasto.desgloseItems = desgloseItems;
         targetGasto.dia = d;
         targetGasto.fecha = fecha;
+        targetGasto.soloUnaVez = soloUnaVezProg;
+        targetGasto.recurrente = recurrenteProg;
         targetGasto.monto = m;
         targetGasto.monedaOrigen = monIn;
         targetGasto.montoOriginalBs = (monIn === 'VES') ? conv.bs : 0;
@@ -4452,6 +4462,8 @@ function confirmarAgregarGasto() {
             desgloseItems: desgloseItems,
             dia: d,
             fecha: fecha,
+            soloUnaVez: soloUnaVezProg,
+            recurrente: recurrenteProg,
             monto: m,
             monedaOrigen: monIn,
             montoOriginalBs: (monIn === 'VES') ? conv.bs : 0,
