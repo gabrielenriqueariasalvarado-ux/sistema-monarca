@@ -24,7 +24,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <!-- Estilos de la Aplicación -->
-    <link rel="stylesheet" href="style.css?v=12.79">
+    <link rel="stylesheet" href="style.css?v=12.80">
 </head>
 <body>
 
@@ -2818,21 +2818,37 @@
                     </div>
                 </div>
 
-                <!-- Panel Especial: Préstamo otorgado a persona -> cobro automático en Ingresos -->
+                <!-- Panel Especial: Dirección del Préstamo (Me prestaron vs Yo presté) -->
                 <div id="grupo-gasto-prestamo-panel" class="fin-prestamo-panel" style="display: none;">
+                    <input type="hidden" id="modal-gasto-prestamo-direccion" value="recibido">
+                    <div style="margin-bottom: 10px;">
+                        <span style="font-size: 11.5px; font-weight: 800; color: #e4e4e7; text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 6px;">Tipo de Préstamo</span>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" id="btn-prestamo-dir-recibido" class="fin-split-toggle-btn is-active" style="flex: 1; min-block-size: 40px;" onclick="seleccionarDireccionPrestamoGasto('recibido')">
+                                Me prestaron (Yo pago)
+                            </button>
+                            <button type="button" id="btn-prestamo-dir-otorgado" class="fin-split-toggle-btn" style="flex: 1; min-block-size: 40px;" onclick="seleccionarDireccionPrestamoGasto('otorgado')">
+                                Yo presté (Me pagan)
+                            </button>
+                        </div>
+                        <div id="prestamo-dir-recibido-hint" style="font-size: 11px; color: #a1a1aa; margin-top: 7px; line-height: 1.4;">
+                            Se guardará como un <strong style="color:#ffffff;">PAGO pendiente</strong> que tú debes devolver en la fecha elegida (aparecerá en Planificación como PAGO, sin crear un cobro).
+                        </div>
+                    </div>
+
+                    <div id="grupo-prestamo-otorgado-campos" style="display: none;">
                     <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px;">
-                        <span style="font-size: 16px;" aria-hidden="true">🤝</span>
-                        <span style="font-size: 12px; font-weight: 800; color: #7dd3fc; text-transform: uppercase; letter-spacing: 0.4px;">Detalles del Préstamo & Cobro en Ingresos</span>
+                        <span style="font-size: 12px; font-weight: 800; color: #e4e4e7; text-transform: uppercase; letter-spacing: 0.4px;">Detalles del Préstamo Otorgado &amp; Cobro en Ingresos</span>
                     </div>
 
                     <div class="fin-cobro-wa-grid" style="margin-bottom: 12px;">
                         <div class="fin-gasto-field" style="margin-bottom: 0;">
-                            <label for="modal-gasto-prestamo-persona" class="fin-gasto-lbl" style="text-transform: none; font-size: 11.5px; color: #cbd5e1;">👤 ¿A quién le prestas?</label>
+                            <label for="modal-gasto-prestamo-persona" class="fin-gasto-lbl" style="text-transform: none; font-size: 11.5px; color: #cbd5e1;">¿A quién le prestas?</label>
                             <input type="text" id="modal-gasto-prestamo-persona" list="datalist-personas-finanzas" class="modal-input fin-gasto-control" placeholder="Ej: Gerardo, María..." oninput="alCambiarMontoGastoModal()" style="margin-bottom: 0;">
                             <datalist id="datalist-personas-finanzas"></datalist>
                         </div>
                         <div class="fin-gasto-field" style="margin-bottom: 0;">
-                            <label for="modal-gasto-prestamo-telefono" class="fin-gasto-lbl" style="text-transform: none; font-size: 11.5px; color: #cbd5e1;">📱 WhatsApp (opcional)</label>
+                            <label for="modal-gasto-prestamo-telefono" class="fin-gasto-lbl" style="text-transform: none; font-size: 11.5px; color: #cbd5e1;">WhatsApp (opcional)</label>
                             <input type="tel" id="modal-gasto-prestamo-telefono" class="modal-input fin-gasto-control" placeholder="Ej: +584121234567" style="margin-bottom: 0;">
                         </div>
                     </div>
@@ -2841,10 +2857,10 @@
                     <span class="fin-gasto-lbl" style="margin-bottom: 6px;">¿Cómo te lo va a pagar?</span>
                     <div style="display: flex; gap: 8px; margin-bottom: 10px;">
                         <button type="button" id="btn-prestamo-dev-unico" class="fin-split-toggle-btn is-active" style="flex: 1; min-block-size: 40px;" onclick="seleccionarModalidadPrestamoGasto('unico')">
-                            📅 Un solo pago
+                            Un solo pago
                         </button>
                         <button type="button" id="btn-prestamo-dev-partes" class="fin-split-toggle-btn" style="flex: 1; min-block-size: 40px;" onclick="seleccionarModalidadPrestamoGasto('partes')">
-                            ✂️ Por partes
+                            Por partes
                         </button>
                     </div>
 
@@ -2856,13 +2872,14 @@
                     <div id="grupo-prestamo-partes" style="display: none;">
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
                             <span style="font-size: 11px; color: #cbd5e1;">Cada parte se creará automáticamente en <strong>Ingresos</strong>:</span>
-                            <button type="button" class="fin-split-toggle-btn" onclick="repartirEquitativoPartesPrestamo()">⚖️ Repartir igual</button>
+                            <button type="button" class="fin-split-toggle-btn" onclick="repartirEquitativoPartesPrestamo()">Repartir igual</button>
                         </div>
                         <div id="lista-partes-prestamo" class="fin-split-card-list"></div>
                         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
                             <button type="button" class="fin-split-add-btn" onclick="agregarPartePrestamoUI()">+ Agregar otra fecha</button>
-                            <span id="resumen-partes-prestamo" style="font-size: 11px; font-weight: 700; color: #38bdf8;"></span>
+                            <span id="resumen-partes-prestamo" style="font-size: 11px; font-weight: 700; color: #e4e4e7;"></span>
                         </div>
+                    </div>
                     </div>
                 </div>
 
@@ -9842,40 +9859,40 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=12.79"></script>
-    <script src="js/permisos.js?v=12.79"></script>
-    <script src="js/perfil.js?v=12.79"></script>
-    <script src="js/puente-archivos.js?v=12.79"></script>
-    <script src="js/progresion.js?v=12.79"></script>
-    <script src="js/estado-personal.js?v=12.79"></script>
-    <script src="js/finanzas.js?v=12.79"></script>
-    <script src="js/reparticion.js?v=12.79"></script>
-    <script src="js/arqueo-matutino.js?v=12.79"></script>
-    <script src="js/ideas.js?v=12.79"></script>
-    <script src="js/estudio.js?v=12.79"></script>
-    <script src="js/conocimiento-pro.js?v=12.79"></script>
-    <script src="js/mqtt-autopc.js?v=12.79"></script>
-    <script src="js/dinamicas.js?v=12.79"></script>
-    <script src="js/helados.js?v=12.79"></script>
-    <script src="js/trading.js?v=12.79"></script>
-    <script src="js/calendario.js?v=12.79"></script>
-    <script src="js/inventario.js?v=12.79"></script>
-    <script src="js/reproductor.js?v=12.79"></script>
-    <script src="js/reproductor-pro.js?v=12.79"></script>
-    <script src="js/ia-monarca-tools.js?v=12.79"></script>
-    <script src="js/ia.js?v=12.79"></script>
-    <script src="js/consejeros.js?v=12.79"></script>
-    <script src="js/planes.js?v=12.79"></script>
-    <script src="js/jarvis-voz.js?v=12.79"></script>
+    <script src="js/core.js?v=12.80"></script>
+    <script src="js/permisos.js?v=12.80"></script>
+    <script src="js/perfil.js?v=12.80"></script>
+    <script src="js/puente-archivos.js?v=12.80"></script>
+    <script src="js/progresion.js?v=12.80"></script>
+    <script src="js/estado-personal.js?v=12.80"></script>
+    <script src="js/finanzas.js?v=12.80"></script>
+    <script src="js/reparticion.js?v=12.80"></script>
+    <script src="js/arqueo-matutino.js?v=12.80"></script>
+    <script src="js/ideas.js?v=12.80"></script>
+    <script src="js/estudio.js?v=12.80"></script>
+    <script src="js/conocimiento-pro.js?v=12.80"></script>
+    <script src="js/mqtt-autopc.js?v=12.80"></script>
+    <script src="js/dinamicas.js?v=12.80"></script>
+    <script src="js/helados.js?v=12.80"></script>
+    <script src="js/trading.js?v=12.80"></script>
+    <script src="js/calendario.js?v=12.80"></script>
+    <script src="js/inventario.js?v=12.80"></script>
+    <script src="js/reproductor.js?v=12.80"></script>
+    <script src="js/reproductor-pro.js?v=12.80"></script>
+    <script src="js/ia-monarca-tools.js?v=12.80"></script>
+    <script src="js/ia.js?v=12.80"></script>
+    <script src="js/consejeros.js?v=12.80"></script>
+    <script src="js/planes.js?v=12.80"></script>
+    <script src="js/jarvis-voz.js?v=12.80"></script>
 
     <!-- MÓDULO CLOUD: FIREBASE FIRESTORE EN TIEMPO REAL -->
-    <script type="module" src="js/firebase-config.js?v=12.79"></script>
+    <script type="module" src="js/firebase-config.js?v=12.80"></script>
 
     <!-- Registro de Service Worker PWA con Actualización Forzada -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('sw.js?v=12.79')
+                navigator.serviceWorker.register('sw.js?v=12.80')
                     .then(function(registration) {
                         registration.update();
                         console.log('[PWA] Service Worker registrado en:', registration.scope);

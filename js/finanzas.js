@@ -719,6 +719,33 @@ function sanearDatosFinanzasRecurrentesYCategorias(f) {
     });
 }
 
+function seleccionarDireccionPrestamoGasto(dir) {
+    var d = (dir === 'otorgado') ? 'otorgado' : 'recibido';
+    var inDir = document.getElementById('modal-gasto-prestamo-direccion');
+    if (inDir) inDir.value = d;
+    var btnRec = document.getElementById('btn-prestamo-dir-recibido');
+    var btnOtor = document.getElementById('btn-prestamo-dir-otorgado');
+    var boxOtor = document.getElementById('grupo-prestamo-otorgado-campos');
+    var hintRec = document.getElementById('prestamo-dir-recibido-hint');
+    if (btnRec) btnRec.classList.toggle('is-active', d === 'recibido');
+    if (btnOtor) btnOtor.classList.toggle('is-active', d === 'otorgado');
+    if (boxOtor) boxOtor.style.display = (d === 'otorgado') ? 'block' : 'none';
+    if (hintRec) hintRec.style.display = (d === 'recibido') ? 'block' : 'none';
+
+    var inEdit = document.getElementById('modal-gasto-edit-id');
+    var chkDesc = document.getElementById('modal-gasto-descontar-ahora');
+    if (d === 'recibido') {
+        if (typeof seleccionarTipoGastoModal === 'function') seleccionarTipoGastoModal('programado');
+        if (chkDesc && !(inEdit && inEdit.value)) chkDesc.checked = false;
+    } else {
+        if (typeof seleccionarTipoGastoModal === 'function') seleccionarTipoGastoModal('ocasional');
+        if (chkDesc && !(inEdit && inEdit.value)) chkDesc.checked = true;
+    }
+}
+if (typeof window !== 'undefined') {
+    window.seleccionarDireccionPrestamoGasto = seleccionarDireccionPrestamoGasto;
+}
+
 function esCategoriaPrestamoNombre(nombreCat) {
     var c = String(nombreCat || '').toLowerCase().trim();
     return c.indexOf('prestam') !== -1 || c.indexOf('préstam') !== -1;
@@ -738,9 +765,22 @@ function alCambiarCategoriaEnModalGasto() {
     if (!inCat) return;
 
     var esProgActual = Boolean(inTipo && inTipo.value === 'programado');
-    var esPres = esCategoriaPrestamoNombre(inCat.value) && !esProgActual;
+    var esCatPres = esCategoriaPrestamoNombre(inCat.value);
+    var inDir = document.getElementById('modal-gasto-prestamo-direccion');
+    var dirVal = inDir ? inDir.value : (esProgActual ? 'recibido' : 'otorgado');
+    var esPres = esCatPres && dirVal === 'otorgado';
     if (panelPres) {
-        panelPres.style.display = esPres ? 'block' : 'none';
+        panelPres.style.display = esCatPres ? 'block' : 'none';
+    }
+    if (esCatPres) {
+        var boxOtor = document.getElementById('grupo-prestamo-otorgado-campos');
+        var hintRec = document.getElementById('prestamo-dir-recibido-hint');
+        var btnRec = document.getElementById('btn-prestamo-dir-recibido');
+        var btnOtor = document.getElementById('btn-prestamo-dir-otorgado');
+        if (btnRec) btnRec.classList.toggle('is-active', dirVal === 'recibido');
+        if (btnOtor) btnOtor.classList.toggle('is-active', dirVal === 'otorgado');
+        if (boxOtor) boxOtor.style.display = (dirVal === 'otorgado') ? 'block' : 'none';
+        if (hintRec) hintRec.style.display = (dirVal === 'recibido') ? 'block' : 'none';
     }
     if (lblNom) {
         lblNom.textContent = esPres ? 'Nombre / Título del Préstamo (ej: Compartir, Ayuda):' : 'Nombre / Título (Corto):';
@@ -4190,6 +4230,8 @@ function editarGastoFinanzasUI(id) {
     }
 
     seleccionarTipoGastoModal(g.tipo === 'ocasional' ? 'ocasional' : 'programado');
+    var inDirEd = document.getElementById('modal-gasto-prestamo-direccion');
+    if (inDirEd) inDirEd.value = g.esPrestamo ? 'otorgado' : 'recibido';
     alCambiarCategoriaEnModalGasto();
 
     if (g.esPrestamo || esCategoriaPrestamoNombre(g.categoria)) {
@@ -4237,7 +4279,8 @@ function confirmarAgregarGasto() {
 
     var tipo = inTipo ? inTipo.value : 'programado';
     var c = inC ? inC.value : "Otros";
-    var esPres = esCategoriaPrestamoNombre(c) && tipo !== 'programado';
+    var inDirSave = document.getElementById('modal-gasto-prestamo-direccion');
+    var esPres = esCategoriaPrestamoNombre(c) && inDirSave && inDirSave.value === 'otorgado';
     var nomG = inNom ? inNom.value.trim() : "";
     var cp = inCp ? inCp.value.trim() : "";
     var desgloseItems = leerDesgloseItemsModalGasto().filter(function(it) { return it.monto > 0 || it.nombre; });
@@ -4451,6 +4494,15 @@ function confirmarAgregarGasto() {
                     });
                 });
             }
+        } else {
+            // Si antes era un préstamo otorgado y se cambió a "Me prestaron (Yo pago)", eliminar cobros pendientes falsos vinculados
+            APP_STATE.finanzas.ingresos = APP_STATE.finanzas.ingresos.filter(function(ig) {
+                if (ig && ig.prestamoGastoId === targetGasto.id && !ig.cobrado) {
+                    if (typeof registrarTombstone === 'function') registrarTombstone('finanzas_ingresos', ig.id);
+                    return false;
+                }
+                return true;
+            });
         }
     } else {
         targetGasto = {
