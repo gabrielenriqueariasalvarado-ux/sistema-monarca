@@ -11486,7 +11486,7 @@ function irAlOrigenEventoPlanificacion(subtipo, id, deudaId) {
         if (typeof cambiarSeccionFinanzas === 'function') cambiarSeccionFinanzas('movimientos');
         if (typeof cambiarVistaMovimientosMovil === 'function') cambiarVistaMovimientosMovil('salidas');
         if (typeof cambiarFiltroGastosUI === 'function') cambiarFiltroGastosUI('programado');
-        if (st === 'gasto' && targetId) {
+        if (targetId && targetId.indexOf('proj_') !== 0) {
             _resaltarYEnfocar('details[data-mov-key="gasto:' + targetId.replace(/"/g, '') + '"]');
         }
         return;
@@ -11878,11 +11878,18 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
         });
     });
 
-    // 2. Gastos programados pendientes
+    // 2. Gastos programados pendientes (verifica pago por mes para gastos fijos/recurrentes)
+    var mesHoyGasto = ventana.hoyISO.slice(0, 7);
     (fin.gastos || []).forEach(function(g) {
-        if (!g || g.tipo !== 'programado' || g.pagado) return;
+        if (!g || g.tipo !== 'programado') return;
+        var diaNumG = parseInt(g.dia, 10);
+        var esFijoMensualG = (g.recurrente !== false) && !g.soloUnaVez && !g.esUnico && (Boolean(g.recurrente) || (diaNumG >= 1 && diaNumG <= 31));
+        var estPagG = (esFijoMensualG && typeof obtenerEstadoPagoGastoEnMes === 'function')
+            ? obtenerEstadoPagoGastoEnMes(g, mesHoyGasto)
+            : { pagado: Boolean(g.pagado), montoAbonado: Number(g.montoAbonado) || 0 };
+        if (estPagG && estPagG.pagado) return;
         var totG = Number(g.monto) || 0;
-        var abG = Number(g.montoAbonado) || 0;
+        var abG = Number(estPagG && estPagG.montoAbonado != null ? estPagG.montoAbonado : g.montoAbonado) || 0;
         var restG = Math.max(0, Math.round((totG - abG) * 100) / 100);
         if (restG <= 0.005) return;
         var fIso = _normFecha(g.fecha, g.dia);
@@ -12013,19 +12020,21 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
             });
         });
 
-        // Proyectar gastos programados recurrentes en meses futuros
+        // Proyectar gastos programados / fijos en meses futuros (todos los Programado/Fijo con día 1-31)
         var clavesGastoReales = {};
         (fin.gastos || []).forEach(function(g) {
             if (!g || g.tipo !== 'programado') return;
             var fRealG = _normFecha(g.fecha, g.dia);
             if (!fRealG) return;
+            var diaRealG = parseInt(g.dia, 10) || parseInt(fRealG.slice(8, 10), 10) || 0;
             var nomG = _obtenerTituloDetalleGastoPlan(g).titulo.toLowerCase();
-            clavesGastoReales[fRealG.slice(0, 7) + '::' + nomG] = true;
+            clavesGastoReales[fRealG.slice(0, 7) + '::' + nomG + '::' + diaRealG] = true;
         });
 
         var plantillasGastoRec = {};
         (fin.gastos || []).forEach(function(g) {
-            if (!g || g.tipo !== 'programado' || !g.recurrente) return;
+            if (!g || g.tipo !== 'programado') return;
+            if (g.recurrente === false || g.soloUnaVez || g.esUnico) return;
             var mG = Number(g.monto) || 0;
             if (mG <= 0) return;
             var fBaseG = _normFecha(g.fecha, g.dia);
@@ -12033,9 +12042,10 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
             if (!diaG || diaG < 1 || diaG > 31) return;
             var detG = _obtenerTituloDetalleGastoPlan(g);
             var nomG = detG.titulo.toLowerCase();
-            var pkG = nomG + '::' + diaG;
+            var pkG = nomG + '::' + diaG + '::' + (g.id || '');
             if (!plantillasGastoRec[pkG]) {
                 plantillasGastoRec[pkG] = {
+                    sourceId: g.id || '',
                     titulo: detG.titulo,
                     sub: detG.sub,
                     nomNorm: nomG,
@@ -12049,7 +12059,7 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
             var plG = plantillasGastoRec[pkG];
             ventana.mesesProyeccion.forEach(function(mp) {
                 if (mp.clave <= mesActualClave) return;
-                if (clavesGastoReales[mp.clave + '::' + plG.nomNorm]) return;
+                if (clavesGastoReales[mp.clave + '::' + plG.nomNorm + '::' + plG.diaRegla]) return;
                 var ultD = new Date(mp.anio, mp.mes, 0).getDate();
                 var dClamped = Math.min(plG.diaRegla, ultD);
                 var fProjG = mp.clave + '-' + String(dClamped).padStart(2, '0');
@@ -12065,7 +12075,7 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
                     monto: plG.monto,
                     titulo: plG.titulo,
                     sub: (plG.sub && plG.sub !== 'Gasto Programado') ? (plG.sub + ' · Proyectado') : 'Gasto fijo proyectado',
-                    id: 'proj_gas_' + mp.clave + '_' + pkG
+                    id: plG.sourceId || ('proj_gas_' + mp.clave + '_' + pkG)
                 });
             });
         });
