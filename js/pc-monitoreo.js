@@ -723,6 +723,40 @@
         }, 1200);
     }
 
+    function seleccionarProyectoDropdownAG(nombre) {
+        AG_PROJ_STATE.proyectoSeleccionado = String(nombre || '').trim();
+        renderizarSelectorProyectosAG();
+    }
+
+    async function crearNuevoProyectoAG() {
+        var nombre = prompt('Nombre del nuevo proyecto / biblioteca:');
+        if (!nombre || !String(nombre).trim()) return;
+        var clean = String(nombre).trim();
+        var reqId = 'lib_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        AG_PROJ_STATE.statusMsg = 'Creando proyecto "' + clean + '" en tu PC...';
+        renderizarSelectorProyectosAG();
+        try {
+            if (global.MonarcaMQTT && typeof global.MonarcaMQTT.enviarComando === 'function') {
+                global.MonarcaMQTT.enviarComando('create_library', { libraryName: clean, requestId: reqId });
+            }
+        } catch (e) {}
+        try {
+            await fetch(FS_BASE + '/_cmd_code', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        action: { stringValue: 'create_library' },
+                        libraryName: { stringValue: clean },
+                        requestId: { stringValue: reqId },
+                        requestedAt: { integerValue: String(Date.now()) }
+                    }
+                })
+            });
+        } catch (e2) {}
+        setTimeout(function () { cargarProyectosAG(true); }, 2000);
+    }
+
     function renderizarSelectorProyectosAG() {
         var root = document.getElementById('contenedor-ag-proyectos-root');
         if (!root) return;
@@ -730,23 +764,38 @@
         var activo = AG_PROJ_STATE.activo || '';
         var convActiva = AG_PROJ_STATE.convActiva || '';
 
-        var bodyHtml = '';
-        if (agProjs.length) {
-            bodyHtml = '<div class="ag-sidebar-tree">' + agProjs.map(function (p) {
-                var pNom = String((p && p.name) || '').trim();
-                if (!pNom) return '';
-                var convs = Array.isArray(p.conversations) ? p.conversations : [];
-                var pEsc = _esc(pNom).replace(/'/g, '&#39;');
-                var isProjActive = activo && pNom.toLowerCase() === activo.toLowerCase();
+        // Determinar proyecto seleccionado en el desplegable
+        var selProj = AG_PROJ_STATE.proyectoSeleccionado || '';
+        if (!selProj && agProjs.length) {
+            var matchActivo = agProjs.find(function (p) { return p && p.name && activo && p.name.toLowerCase() === activo.toLowerCase(); });
+            selProj = (matchActivo && matchActivo.name) || (agProjs[0] && agProjs[0].name) || '';
+            AG_PROJ_STATE.proyectoSeleccionado = selProj;
+        }
 
-                var convsHtml = convs.map(function (c) {
+        var projObj = agProjs.find(function (p) { return p && p.name && p.name.toLowerCase() === selProj.toLowerCase(); }) || agProjs[0] || null;
+
+        var bodyHtml = '';
+        if (agProjs.length && projObj) {
+            var optionsHtml = agProjs.map(function (p) {
+                var pNom = String((p && p.name) || '').trim();
+                var cnt = Array.isArray(p.conversations) ? p.conversations.length : 0;
+                var sel = (pNom.toLowerCase() === projObj.name.toLowerCase()) ? ' selected' : '';
+                return '<option value="' + _esc(pNom) + '"' + sel + '>' + _esc(pNom) + (cnt ? (' (' + cnt + ')') : '') + '</option>';
+            }).join('');
+
+            var convs = Array.isArray(projObj.conversations) ? projObj.conversations : [];
+            var pEsc = _esc(projObj.name).replace(/'/g, '&#39;');
+
+            var convsHtml = convs.length
+                ? convs.map(function (c) {
                     var cTitle = String((c && c.title) || '').trim();
                     if (!cTitle) return '';
                     var cAge = String((c && c.age) || '').trim();
                     var cEsc = _esc(cTitle).replace(/'/g, '&#39;');
+                    var baseC = cTitle.replace(/\.+$/, '').toLowerCase();
                     var isConvOn = convActiva && (
-                        convActiva.toLowerCase().indexOf(cTitle.replace(/\.+$/, '').toLowerCase()) === 0 ||
-                        cTitle.replace(/\.+$/, '').toLowerCase().indexOf(convActiva.toLowerCase()) === 0
+                        convActiva.toLowerCase().indexOf(baseC) === 0 ||
+                        baseC.indexOf(convActiva.toLowerCase()) === 0
                     );
                     return '<button type="button" class="ag-conv-row' + (isConvOn ? ' is-active' : '') + '" ' +
                         (AG_PROJ_STATE.cambiando ? 'disabled ' : '') +
@@ -754,29 +803,27 @@
                         '<span class="ag-conv-title">' + _esc(cTitle) + '</span>' +
                         (cAge ? '<span class="ag-conv-age">' + _esc(cAge) + '</span>' : '') +
                     '</button>';
-                }).join('');
+                }).join('')
+                : '<div class="ag-proj-empty" style="padding:8px 4px;">Sin conversaciones abiertas en ' + _esc(projObj.name) + '.</div>';
 
-                return '<div class="ag-proj-group">' +
-                    '<button type="button" class="ag-proj-folder' + (isProjActive ? ' is-active' : '') + '" ' +
-                        (AG_PROJ_STATE.cambiando ? 'disabled ' : '') +
-                        'onclick="PCMonitoreo.cambiarProyecto(\'' + pEsc + '\', \'\')">' +
-                        '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>' +
-                        '<span>' + _esc(pNom) + '</span>' +
-                        (convs.length ? '<span class="ag-proj-count">' + convs.length + '</span>' : '') +
-                    '</button>' +
-                    (convsHtml ? '<div class="ag-conv-list">' + convsHtml + '</div>' : '') +
-                '</div>';
-            }).join('') + '</div>';
+            bodyHtml =
+                '<div class="ag-proj-select-row">' +
+                    '<select class="ag-proj-select" onchange="PCMonitoreo.seleccionarProyecto(this.value)" aria-label="Proyecto de Antigravity">' +
+                        optionsHtml +
+                    '</select>' +
+                    '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.nuevoProyecto()" title="Crear nuevo proyecto">+ Nuevo</button>' +
+                '</div>' +
+                '<div class="ag-conv-list-clean">' + convsHtml + '</div>';
         } else {
-            bodyHtml = '<div class="ag-proj-empty">Reinicia Auto-PC y pulsa ↻ con Antigravity visible para sincronizar tus proyectos y conversaciones reales.</div>';
+            bodyHtml = '<div class="ag-proj-empty">Reinicia Auto-PC y pulsa ↻ para sincronizar tus proyectos y conversaciones de Antigravity.</div>';
         }
 
         root.innerHTML =
             '<div class="ag-proj-card">' +
                 '<div class="ag-proj-head">' +
                     '<div>' +
-                        '<div class="ag-proj-title">Conversaciones en Antigravity</div>' +
-                        '<div class="ag-proj-sub">' + _esc(AG_PROJ_STATE.statusMsg || (activo ? ('Activo: ' + activo + (convActiva ? (' · ' + convActiva.slice(0, 32)) : '')) : 'Toca una conversación para abrirla en Antigravity')) + '</div>' +
+                        '<div class="ag-proj-title">Antigravity · Proyectos</div>' +
+                        '<div class="ag-proj-sub">' + _esc(AG_PROJ_STATE.statusMsg || (activo ? ('Activo: ' + activo) : 'Elige un proyecto y toca una conversación')) + '</div>' +
                     '</div>' +
                     '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.sincronizarSidebar()" title="Escanear barra de Antigravity ahora">↻</button>' +
                 '</div>' +
@@ -814,6 +861,8 @@
         guardarEditada: guardarImagenEditada,
         cargarProyectos: function () { cargarProyectosAG(false); },
         sincronizarSidebar: sincronizarSidebarAG,
+        seleccionarProyecto: seleccionarProyectoDropdownAG,
+        nuevoProyecto: crearNuevoProyectoAG,
         cambiarProyecto: cambiarProyectoAG
     };
 })(window);
