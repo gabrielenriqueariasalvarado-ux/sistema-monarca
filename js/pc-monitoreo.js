@@ -599,11 +599,13 @@
     }
 
     // =========================================================================
-    // SELECTOR DE PROYECTOS ACTIVOS EN ANTIGRAVITY (CAMBIO CON RATÓN EN PC)
+    // SELECTOR DE PROYECTOS Y CONVERSACIONES REALES DE ANTIGRAVITY (EN VIVO)
     // =========================================================================
     var AG_PROJ_STATE = {
-        proyectos: [],
+        agProyectos: [], // [{ name, conversations: [{ title, age }] }]
+        proyectosFallback: [],
         activo: '',
+        convActiva: '',
         cambiando: false,
         statusMsg: '',
         cargado: false
@@ -616,11 +618,19 @@
             var doc = await resp.json();
             var f = doc && doc.fields;
             if (!f) return;
+
+            var rawAg = String(_fsDecode(f.agProjectsJson) || '[]');
+            var parsedAg = [];
+            try { parsedAg = JSON.parse(rawAg); } catch (e) { parsedAg = []; }
+            AG_PROJ_STATE.agProyectos = Array.isArray(parsedAg) ? parsedAg : [];
+
             var rawProjs = String(_fsDecode(f.projectsJson) || '[]');
             var parsed = [];
-            try { parsed = JSON.parse(rawProjs); } catch (e) { parsed = []; }
-            AG_PROJ_STATE.proyectos = Array.isArray(parsed) ? parsed : [];
+            try { parsed = JSON.parse(rawProjs); } catch (e2) { parsed = []; }
+            AG_PROJ_STATE.proyectosFallback = Array.isArray(parsed) ? parsed : [];
+
             AG_PROJ_STATE.activo = String(_fsDecode(f.activeProject) || AG_PROJ_STATE.activo || '');
+            AG_PROJ_STATE.convActiva = String(_fsDecode(f.activeConversation) || AG_PROJ_STATE.convActiva || '');
             var msg = String(_fsDecode(f.statusMessage) || '');
             if (msg && AG_PROJ_STATE.cambiando) {
                 AG_PROJ_STATE.statusMsg = msg;
@@ -633,18 +643,49 @@
         }
     }
 
-    async function cambiarProyectoAG(nombre) {
+    async function sincronizarSidebarAG() {
+        var reqId = 'sb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        AG_PROJ_STATE.statusMsg = 'Leyendo barra izquierda de Antigravity...';
+        renderizarSelectorProyectosAG();
+        try {
+            if (global.MonarcaMQTT && typeof global.MonarcaMQTT.enviarComando === 'function') {
+                global.MonarcaMQTT.enviarComando('sync_ag_sidebar', { requestId: reqId });
+            }
+        } catch (e) {}
+        try {
+            await fetch(FS_BASE + '/_cmd_code', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        action: { stringValue: 'sync_ag_sidebar' },
+                        requestId: { stringValue: reqId },
+                        requestedAt: { integerValue: String(Date.now()) }
+                    }
+                })
+            });
+        } catch (e2) {}
+        setTimeout(function () { cargarProyectosAG(true); }, 1800);
+        setTimeout(function () { cargarProyectosAG(true); }, 4200);
+    }
+
+    async function cambiarProyectoAG(nombre, convTitle) {
         var clean = String(nombre || '').trim();
-        if (!clean || AG_PROJ_STATE.cambiando) return;
+        var cleanConv = String(convTitle || '').trim();
+        if ((!clean && !cleanConv) || AG_PROJ_STATE.cambiando) return;
         var reqId = 'sw_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         AG_PROJ_STATE.cambiando = true;
-        AG_PROJ_STATE.statusMsg = 'Moviendo cursor a "' + clean + '" en Antigravity...';
+        AG_PROJ_STATE.statusMsg = 'Moviendo cursor a "' + (cleanConv || clean) + '" en Antigravity...';
         renderizarSelectorProyectosAG();
 
         var sentMqtt = false;
         try {
             if (global.MonarcaMQTT && typeof global.MonarcaMQTT.enviarComando === 'function') {
-                sentMqtt = Boolean(global.MonarcaMQTT.enviarComando('switch_ag_project', { project: clean, requestId: reqId }));
+                sentMqtt = Boolean(global.MonarcaMQTT.enviarComando('switch_ag_conversation', {
+                    project: clean,
+                    conversationTitle: cleanConv,
+                    requestId: reqId
+                }));
             }
         } catch (e) {}
 
@@ -654,8 +695,9 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     fields: {
-                        action: { stringValue: 'switch_ag_project' },
+                        action: { stringValue: 'switch_ag_conversation' },
                         project: { stringValue: clean },
+                        conversationTitle: { stringValue: cleanConv },
                         requestId: { stringValue: reqId },
                         requestedAt: { integerValue: String(Date.now()) },
                         source: { stringValue: sentMqtt ? 'mqtt+fs' : 'fs' }
@@ -672,8 +714,9 @@
                 clearInterval(t);
                 if (AG_PROJ_STATE.cambiando) {
                     AG_PROJ_STATE.cambiando = false;
-                    AG_PROJ_STATE.activo = clean;
-                    AG_PROJ_STATE.statusMsg = 'Solicitud de cambio enviada a "' + clean + '".';
+                    if (clean) AG_PROJ_STATE.activo = clean;
+                    if (cleanConv) AG_PROJ_STATE.convActiva = cleanConv;
+                    AG_PROJ_STATE.statusMsg = 'Selección enviada a Antigravity.';
                     renderizarSelectorProyectosAG();
                 }
             }
@@ -683,32 +726,61 @@
     function renderizarSelectorProyectosAG() {
         var root = document.getElementById('contenedor-ag-proyectos-root');
         if (!root) return;
-        var projs = AG_PROJ_STATE.proyectos || [];
+        var agProjs = AG_PROJ_STATE.agProyectos || [];
         var activo = AG_PROJ_STATE.activo || '';
+        var convActiva = AG_PROJ_STATE.convActiva || '';
 
-        var chipsHtml = projs.length
-            ? projs.map(function (p) {
-                var nom = String((p && p.name) || p || '').trim();
-                if (!nom) return '';
-                var on = activo && nom.toLowerCase() === activo.toLowerCase();
-                return '<button type="button" class="ag-proj-chip' + (on ? ' is-active' : '') + '" ' +
-                    (AG_PROJ_STATE.cambiando ? 'disabled ' : '') +
-                    'onclick="PCMonitoreo.cambiarProyecto(\'' + _esc(nom).replace(/'/g, '&#39;') + '\')">' +
-                    _esc(nom) +
-                '</button>';
-            }).join('')
-            : '<div class="ag-proj-empty">Pulsa ↻ para cargar tus proyectos activos desde Auto-PC.</div>';
+        var bodyHtml = '';
+        if (agProjs.length) {
+            bodyHtml = '<div class="ag-sidebar-tree">' + agProjs.map(function (p) {
+                var pNom = String((p && p.name) || '').trim();
+                if (!pNom) return '';
+                var convs = Array.isArray(p.conversations) ? p.conversations : [];
+                var pEsc = _esc(pNom).replace(/'/g, '&#39;');
+                var isProjActive = activo && pNom.toLowerCase() === activo.toLowerCase();
+
+                var convsHtml = convs.map(function (c) {
+                    var cTitle = String((c && c.title) || '').trim();
+                    if (!cTitle) return '';
+                    var cAge = String((c && c.age) || '').trim();
+                    var cEsc = _esc(cTitle).replace(/'/g, '&#39;');
+                    var isConvOn = convActiva && (
+                        convActiva.toLowerCase().indexOf(cTitle.replace(/\.+$/, '').toLowerCase()) === 0 ||
+                        cTitle.replace(/\.+$/, '').toLowerCase().indexOf(convActiva.toLowerCase()) === 0
+                    );
+                    return '<button type="button" class="ag-conv-row' + (isConvOn ? ' is-active' : '') + '" ' +
+                        (AG_PROJ_STATE.cambiando ? 'disabled ' : '') +
+                        'onclick="PCMonitoreo.cambiarProyecto(\'' + pEsc + '\', \'' + cEsc + '\')">' +
+                        '<span class="ag-conv-title">' + _esc(cTitle) + '</span>' +
+                        (cAge ? '<span class="ag-conv-age">' + _esc(cAge) + '</span>' : '') +
+                    '</button>';
+                }).join('');
+
+                return '<div class="ag-proj-group">' +
+                    '<button type="button" class="ag-proj-folder' + (isProjActive ? ' is-active' : '') + '" ' +
+                        (AG_PROJ_STATE.cambiando ? 'disabled ' : '') +
+                        'onclick="PCMonitoreo.cambiarProyecto(\'' + pEsc + '\', \'\')">' +
+                        '<svg class="onyx-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>' +
+                        '<span>' + _esc(pNom) + '</span>' +
+                        (convs.length ? '<span class="ag-proj-count">' + convs.length + '</span>' : '') +
+                    '</button>' +
+                    (convsHtml ? '<div class="ag-conv-list">' + convsHtml + '</div>' : '') +
+                '</div>';
+            }).join('') + '</div>';
+        } else {
+            bodyHtml = '<div class="ag-proj-empty">Reinicia Auto-PC y pulsa ↻ con Antigravity visible para sincronizar tus proyectos y conversaciones reales.</div>';
+        }
 
         root.innerHTML =
             '<div class="ag-proj-card">' +
                 '<div class="ag-proj-head">' +
                     '<div>' +
-                        '<div class="ag-proj-title">Proyectos en Antigravity</div>' +
-                        '<div class="ag-proj-sub">' + _esc(AG_PROJ_STATE.statusMsg || (activo ? ('Proyecto activo: ' + activo) : 'Toca un proyecto para mover el ratón y abrirlo en tu PC')) + '</div>' +
+                        '<div class="ag-proj-title">Conversaciones en Antigravity</div>' +
+                        '<div class="ag-proj-sub">' + _esc(AG_PROJ_STATE.statusMsg || (activo ? ('Activo: ' + activo + (convActiva ? (' · ' + convActiva.slice(0, 32)) : '')) : 'Toca una conversación para abrirla en Antigravity')) + '</div>' +
                     '</div>' +
-                    '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.cargarProyectos()" title="Actualizar proyectos">↻</button>' +
+                    '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.sincronizarSidebar()" title="Escanear barra de Antigravity ahora">↻</button>' +
                 '</div>' +
-                '<div class="ag-proj-chips">' + chipsHtml + '</div>' +
+                bodyHtml +
             '</div>';
     }
 
@@ -741,6 +813,7 @@
         deshacer: deshacerEditor,
         guardarEditada: guardarImagenEditada,
         cargarProyectos: function () { cargarProyectosAG(false); },
+        sincronizarSidebar: sincronizarSidebarAG,
         cambiarProyecto: cambiarProyectoAG
     };
 })(window);
