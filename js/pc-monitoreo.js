@@ -611,6 +611,52 @@
         cargado: false
     };
 
+    function _limpiarEtiquetaAG(raw) {
+        var s = String(raw || '').trim();
+        if (!s) return '';
+        s = s.replace(/(lun|mar|mi[eé]|jue|vie|s[aá]b|dom)\.?,?\s+\d{1,2}\s+[a-z]{3}\.?[\s\S]*?\b\d+\s+turns?\b/gi, ' ');
+        s = s.replace(/\b(Project options|New Conversation in Project|Archive conversation|More options|Create New Project|Customize Sidebar|Scroll turns up|Scroll turns down|Turn \d+ of \d+)\b/gi, ' ');
+        s = s.replace(/\s{2,}/g, ' ').trim();
+        return s;
+    }
+
+    function _fmtEdadAG(age) {
+        var a = String(age || '').trim().toLowerCase();
+        if (!a) return '';
+        if (a === 'now') return 'ahora';
+        var m = a.match(/^(\d+)\s*(s|m|h|d|w|mo|y)$/);
+        if (!m) return age;
+        var n = Number(m[1]);
+        var u = m[2];
+        if (u === 's') return n + 's';
+        if (u === 'm') return n + ' min';
+        if (u === 'h') return n + ' h';
+        if (u === 'd') return n === 1 ? '1 día' : (n + ' días');
+        if (u === 'w') return n === 1 ? '1 sem' : (n + ' sem');
+        if (u === 'mo') return n === 1 ? '1 mes' : (n + ' meses');
+        if (u === 'y') return n === 1 ? '1 año' : (n + ' años');
+        return age;
+    }
+
+    function _sanearProyectosAG(lista) {
+        if (!Array.isArray(lista)) return [];
+        var out = [];
+        lista.forEach(function (p) {
+            if (!p) return;
+            var pNom = _limpiarEtiquetaAG(p.name);
+            if (!pNom || pNom.toLowerCase() === 'projects') return;
+            var convs = [];
+            (Array.isArray(p.conversations) ? p.conversations : []).forEach(function (c) {
+                if (!c) return;
+                var cTit = _limpiarEtiquetaAG(c.title);
+                if (!cTit || cTit.length < 2) return;
+                convs.push({ title: cTit, age: String(c.age || '').trim() });
+            });
+            out.push({ name: pNom, conversations: convs });
+        });
+        return out;
+    }
+
     async function cargarProyectosAG(silencioso) {
         try {
             var resp = await fetch(FS_BASE + '/_code_workspace?t=' + Date.now(), { cache: 'no-store' });
@@ -622,7 +668,7 @@
             var rawAg = String(_fsDecode(f.agProjectsJson) || '[]');
             var parsedAg = [];
             try { parsedAg = JSON.parse(rawAg); } catch (e) { parsedAg = []; }
-            AG_PROJ_STATE.agProyectos = Array.isArray(parsedAg) ? parsedAg : [];
+            AG_PROJ_STATE.agProyectos = _sanearProyectosAG(parsedAg);
 
             var rawProjs = String(_fsDecode(f.projectsJson) || '[]');
             var parsed = [];
@@ -790,7 +836,7 @@
                 ? convs.map(function (c) {
                     var cTitle = String((c && c.title) || '').trim();
                     if (!cTitle) return '';
-                    var cAge = String((c && c.age) || '').trim();
+                    var cAge = _fmtEdadAG(c && c.age);
                     var cEsc = _esc(cTitle).replace(/'/g, '&#39;');
                     var baseC = cTitle.replace(/\.+$/, '').toLowerCase();
                     var isConvOn = convActiva && (
