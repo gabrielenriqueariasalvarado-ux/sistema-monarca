@@ -976,24 +976,33 @@
 
     function _enviarOrdenCMD(payload) {
         var reqId = 'cmd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-        var full = Object.assign({ requestId: reqId }, payload || {});
+        var act = String((payload && payload.action) || '');
+        var proj = String((payload && payload.project) || '');
+        var cmdStr = String((payload && payload.command) || '');
+        var modeStr = String((payload && payload.mode) || 'capture');
         CMD_STATE.lastReqId = reqId;
         var enviadoMqtt = false;
         try {
-            if (global.MonarcaMqtt && typeof global.MonarcaMqtt.publishCmd === 'function') {
-                enviadoMqtt = !!global.MonarcaMqtt.publishCmd(full);
+            if (global.MonarcaMQTT && typeof global.MonarcaMQTT.enviarComando === 'function') {
+                enviadoMqtt = Boolean(global.MonarcaMQTT.enviarComando(act, {
+                    project: proj,
+                    command: cmdStr,
+                    mode: modeStr,
+                    requestId: reqId
+                }));
             }
         } catch (e) {}
 
         var fsFields = {
-            action: { stringValue: String(full.action || '') },
-            project: { stringValue: String(full.project || '') },
-            command: { stringValue: String(full.command || '') },
-            mode: { stringValue: String(full.mode || 'capture') },
+            action: { stringValue: act },
+            project: { stringValue: proj },
+            command: { stringValue: cmdStr },
+            mode: { stringValue: modeStr },
             requestId: { stringValue: reqId },
-            requestedAt: { integerValue: String(Date.now()) }
+            requestedAt: { integerValue: String(Date.now()) },
+            source: { stringValue: enviadoMqtt ? 'mqtt+fs' : 'fs' }
         };
-        fetch(FS_BASE + '/' + DOC_CODE_CMD + '?updateMask.fieldPaths=action&updateMask.fieldPaths=project&updateMask.fieldPaths=command&updateMask.fieldPaths=mode&updateMask.fieldPaths=requestId&updateMask.fieldPaths=requestedAt', {
+        fetch(FS_BASE + '/_cmd_code', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ fields: fsFields })
