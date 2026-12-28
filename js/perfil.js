@@ -2021,6 +2021,12 @@ function cambiarTabAppPC(tab) {
             window.PCMonitoreo.refrescar();
         }
     }
+    if (PC_APP_TAB_ACTIVA === 'control' && typeof renderizarPanelGuardianPC === 'function') {
+        renderizarPanelGuardianPC();
+        if (window.PCGuardian && typeof window.PCGuardian.refrescar === 'function') {
+            window.PCGuardian.refrescar();
+        }
+    }
 }
 window.cambiarTabAppPC = cambiarTabAppPC;
 
@@ -2062,6 +2068,7 @@ function renderizarVistaAutoPC() {
     </div>
 
     <div id="pc-tab-pane-control" style="display: ${PC_APP_TAB_ACTIVA === 'control' ? 'block' : 'none'};">
+        <div id="contenedor-pc-guardian-root"></div>
         <div id="autopc-modo-programacion-card" class="perfil-autopc-mode-card">
             ${modoHtml}
         </div>
@@ -2071,6 +2078,12 @@ function renderizarVistaAutoPC() {
         renderizarSelectorProyectosAG();
         if (window.PCMonitoreo && typeof window.PCMonitoreo.cargarProyectos === 'function') {
             window.PCMonitoreo.cargarProyectos();
+        }
+    }
+    if (typeof renderizarPanelGuardianPC === 'function') {
+        renderizarPanelGuardianPC();
+        if (window.PCGuardian && typeof window.PCGuardian.refrescar === 'function') {
+            window.PCGuardian.refrescar();
         }
     }
     if (typeof renderizarPanelCmdPC === 'function') {

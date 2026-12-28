@@ -1256,9 +1256,120 @@
         }
     });
 
+    // =========================================================================
+    // AUTO-PC GUARDIÁN REMOTO (Abrir / Reiniciar / Cerrar Auto-PC aunque esté cerrado)
+    // =========================================================================
+    var DOC_GUARDIAN_CMD = '_cmd_guardian';
+    var DOC_GUARDIAN_STATUS = '_guardian_status';
+    var GUARDIAN_STATE = {
+        alive: false,
+        autopcRunning: false,
+        updatedAt: 0,
+        ocupado: false,
+        statusMsg: 'Servicio ligero en PC para abrir, reiniciar o cerrar Auto-PC.'
+    };
+
+    async function refrescarGuardianPC() {
+        try {
+            var resp = await fetch(FS_BASE + '/' + DOC_GUARDIAN_STATUS + '?t=' + Date.now(), { cache: 'no-store' });
+            if (!resp.ok) {
+                renderizarPanelGuardianPC();
+                return false;
+            }
+            var doc = await resp.json();
+            var f = doc && doc.fields;
+            if (!f) return false;
+            var upd = Number(_fsDecode(f.updatedAt) || 0);
+            GUARDIAN_STATE.updatedAt = upd;
+            GUARDIAN_STATE.alive = Boolean(_fsDecode(f.alive)) && upd > 0 && (Date.now() - upd) < 65000;
+            GUARDIAN_STATE.autopcRunning = Boolean(_fsDecode(f.autopcRunning));
+            var msg = String(_fsDecode(f.lastMessage) || '').trim();
+            if (msg) GUARDIAN_STATE.statusMsg = msg;
+            renderizarPanelGuardianPC();
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    async function enviarOrdenGuardianPC(action) {
+        if (GUARDIAN_STATE.ocupado) return;
+        var cleanAct = String(action || '').trim();
+        if (!cleanAct) return;
+        var reqId = 'gd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        var labels = {
+            open_autopc: 'Abriendo Auto-PC en tu laptop...',
+            restart_autopc: 'Reiniciando Auto-PC en tu laptop...',
+            close_autopc: 'Cerrando Auto-PC en tu laptop...'
+        };
+        GUARDIAN_STATE.ocupado = true;
+        GUARDIAN_STATE.statusMsg = labels[cleanAct] || 'Enviando orden al Guardián...';
+        renderizarPanelGuardianPC();
+
+        try {
+            await fetch(FS_BASE + '/' + DOC_GUARDIAN_CMD, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fields: {
+                        action: { stringValue: cleanAct },
+                        requestId: { stringValue: reqId },
+                        requestedAt: { integerValue: String(Date.now()) }
+                    }
+                })
+            });
+        } catch (e) {}
+
+        var tries = 0;
+        var poll = setInterval(function () {
+            tries++;
+            refrescarGuardianPC().then(function () {
+                if (tries >= 6) {
+                    clearInterval(poll);
+                    GUARDIAN_STATE.ocupado = false;
+                    renderizarPanelGuardianPC();
+                }
+            });
+        }, 1600);
+    }
+
+    function renderizarPanelGuardianPC() {
+        var root = document.getElementById('contenedor-pc-guardian-root');
+        if (!root) return;
+        var onlineTxt = GUARDIAN_STATE.alive ? 'Guardián activo' : 'Guardián sin señal';
+        var appTxt = GUARDIAN_STATE.autopcRunning ? 'Auto-PC abierto' : 'Auto-PC cerrado';
+        var dis = GUARDIAN_STATE.ocupado ? 'disabled ' : '';
+        root.innerHTML =
+            '<div class="pc-guardian-card">' +
+                '<div class="pc-guardian-head">' +
+                    '<div>' +
+                        '<div class="ag-proj-title">Auto-PC · Control de Proceso</div>' +
+                        '<div class="ag-proj-sub">' + _esc(GUARDIAN_STATE.statusMsg) + '</div>' +
+                    '</div>' +
+                    '<div class="pc-guardian-pills">' +
+                        '<span class="pc-guardian-pill ' + (GUARDIAN_STATE.alive ? 'is-on' : '') + '">' + onlineTxt + '</span>' +
+                        '<span class="pc-guardian-pill ' + (GUARDIAN_STATE.autopcRunning ? 'is-on' : '') + '">' + appTxt + '</span>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="pc-guardian-actions">' +
+                    '<button type="button" class="onyx-ep-primary-btn" ' + dis + 'onclick="PCGuardian.abrir()">Abrir Auto-PC</button>' +
+                    '<button type="button" class="onyx-ep-ghost-btn" ' + dis + 'onclick="PCGuardian.reiniciar()">Reiniciar Auto-PC</button>' +
+                    '<button type="button" class="onyx-ep-ghost-btn pc-guardian-danger" ' + dis + 'onclick="PCGuardian.cerrar()">Cerrar Auto-PC</button>' +
+                '</div>' +
+            '</div>';
+    }
+
     global.renderizarPanelMonitoreoPC = renderizarPanelMonitoreoPC;
     global.renderizarSelectorProyectosAG = renderizarSelectorProyectosAG;
     global.renderizarPanelCmdPC = renderizarPanelCmdPC;
+    global.renderizarPanelGuardianPC = renderizarPanelGuardianPC;
+    global.PCGuardian = {
+        render: renderizarPanelGuardianPC,
+        refrescar: refrescarGuardianPC,
+        abrir: function () { enviarOrdenGuardianPC('open_autopc'); },
+        reiniciar: function () { enviarOrdenGuardianPC('restart_autopc'); },
+        cerrar: function () { enviarOrdenGuardianPC('close_autopc'); }
+    };
     global.PCCmd = {
         render: renderizarPanelCmdPC,
         alEntrar: alEntrarCMD,
