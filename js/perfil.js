@@ -1995,16 +1995,26 @@ window.toggleDetalleItemResumenDiario = toggleDetalleItemResumenDiario;
 window.copiarResumenDiarioAutoPC = copiarResumenDiarioAutoPC;
 window.generarSintesisIAResumenDiario = generarSintesisIAResumenDiario;
 
-var PC_APP_TAB_ACTIVA = 'cola'; // 'cola' | 'monitoreo' | 'control'
+var PC_APP_TAB_ACTIVA = 'cola'; // 'cola' | 'cmd' | 'monitoreo' | 'control'
 
 function cambiarTabAppPC(tab) {
-    PC_APP_TAB_ACTIVA = (tab === 'monitoreo' || tab === 'control') ? tab : 'cola';
-    ['cola', 'monitoreo', 'control'].forEach(function (k) {
+    var prevTab = PC_APP_TAB_ACTIVA;
+    PC_APP_TAB_ACTIVA = (tab === 'cmd' || tab === 'monitoreo' || tab === 'control') ? tab : 'cola';
+    ['cola', 'cmd', 'monitoreo', 'control'].forEach(function (k) {
         var btn = document.getElementById('pc-tab-btn-' + k);
         var pane = document.getElementById('pc-tab-pane-' + k);
         if (btn) btn.classList.toggle('is-active', PC_APP_TAB_ACTIVA === k);
         if (pane) pane.style.display = (PC_APP_TAB_ACTIVA === k) ? 'block' : 'none';
     });
+    if (prevTab === 'cmd' && PC_APP_TAB_ACTIVA !== 'cmd' && window.PCCmd && typeof window.PCCmd.alSalir === 'function') {
+        window.PCCmd.alSalir();
+    }
+    if (PC_APP_TAB_ACTIVA === 'cmd' && typeof renderizarPanelCmdPC === 'function') {
+        renderizarPanelCmdPC();
+        if (prevTab !== 'cmd' && window.PCCmd && typeof window.PCCmd.alEntrar === 'function') {
+            window.PCCmd.alEntrar();
+        }
+    }
     if (PC_APP_TAB_ACTIVA === 'monitoreo' && typeof renderizarPanelMonitoreoPC === 'function') {
         renderizarPanelMonitoreoPC();
         if (window.PCMonitoreo && typeof window.PCMonitoreo.refrescar === 'function') {
@@ -2028,6 +2038,7 @@ function renderizarVistaAutoPC() {
     cont.innerHTML = `
     <div class="pc-tabs-bar" role="tablist">
         <button type="button" id="pc-tab-btn-cola" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'cola' ? 'is-active' : ''}" onclick="cambiarTabAppPC('cola')">Antigravity</button>
+        <button type="button" id="pc-tab-btn-cmd" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'cmd' ? 'is-active' : ''}" onclick="cambiarTabAppPC('cmd')">CMD</button>
         <button type="button" id="pc-tab-btn-monitoreo" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'monitoreo' ? 'is-active' : ''}" onclick="cambiarTabAppPC('monitoreo')">Monitoreo</button>
         <button type="button" id="pc-tab-btn-control" class="pc-tab-btn ${PC_APP_TAB_ACTIVA === 'control' ? 'is-active' : ''}" onclick="cambiarTabAppPC('control')">Control &amp; Energía</button>
     </div>
@@ -2040,6 +2051,10 @@ function renderizarVistaAutoPC() {
         <div id="autopc-resumen-diario-card" class="perfil-autopc-mode-card">
             ${resumenHtml}
         </div>
+    </div>
+
+    <div id="pc-tab-pane-cmd" style="display: ${PC_APP_TAB_ACTIVA === 'cmd' ? 'block' : 'none'};">
+        <div id="contenedor-pc-cmd-root"></div>
     </div>
 
     <div id="pc-tab-pane-monitoreo" style="display: ${PC_APP_TAB_ACTIVA === 'monitoreo' ? 'block' : 'none'};">
@@ -2056,6 +2071,12 @@ function renderizarVistaAutoPC() {
         renderizarSelectorProyectosAG();
         if (window.PCMonitoreo && typeof window.PCMonitoreo.cargarProyectos === 'function') {
             window.PCMonitoreo.cargarProyectos();
+        }
+    }
+    if (typeof renderizarPanelCmdPC === 'function') {
+        renderizarPanelCmdPC();
+        if (PC_APP_TAB_ACTIVA === 'cmd' && window.PCCmd && typeof window.PCCmd.alEntrar === 'function') {
+            window.PCCmd.alEntrar();
         }
     }
     if (typeof renderizarPanelMonitoreoPC === 'function') {

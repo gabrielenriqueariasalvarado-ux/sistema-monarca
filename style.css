@@ -48499,3 +48499,133 @@ body {
     justify-content: flex-end;
     gap: 6px;
 }
+
+/* ===== PC · TERMINAL CMD REMOTA (v12.94 Onyx OLED) ===== */
+.pc-cmd-card {
+    background: #0c0c0f;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.pc-cmd-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.pc-cmd-head-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.pc-cmd-toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.pc-cmd-cwd-select {
+    flex: 1;
+    min-width: 150px;
+}
+.pc-cmd-mode-group {
+    display: flex;
+    gap: 6px;
+}
+.pc-cmd-quick-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.pc-cmd-chip {
+    background: #141419;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #d4d4d8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.pc-cmd-chip:hover {
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+.pc-cmd-console {
+    background: #050507;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px 12px;
+    min-height: 190px;
+    max-height: 360px;
+    overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: #e4e4e7;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.pc-cmd-empty {
+    color: #71717a;
+    font-size: 12px;
+    line-height: 1.45;
+}
+.pc-cmd-entry {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding-bottom: 8px;
+}
+.pc-cmd-entry:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+.pc-cmd-entry-cmd {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #ffffff;
+    font-weight: 700;
+    margin-bottom: 4px;
+    word-break: break-all;
+}
+.pc-cmd-prompt {
+    color: #a1a1aa;
+}
+.pc-cmd-badge {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+.pc-cmd-badge.is-ok {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e4e4e7;
+}
+.pc-cmd-badge.is-err {
+    background: rgba(244, 63, 94, 0.18);
+    color: #fda4af;
+}
+.pc-cmd-entry-out {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #a1a1aa;
+    line-height: 1.4;
+    font-family: inherit;
+    font-size: 11.5px;
+}
+.pc-cmd-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.pc-cmd-input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    flex: 1;
+}

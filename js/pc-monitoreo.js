@@ -956,18 +956,313 @@
             '</div>';
     }
 
-    // Escuchar eventos MQTT de captura completada o cambio de proyecto en tiempo real
+    // =========================================================================
+    // CMD REMOTO EN AUTO-PC (v12.94)
+    // - Abre/restaura la ventana CMD al entrar a la pestaña CMD
+    // - La minimiza automáticamente al salir de la pestaña CMD o de la app PC
+    // - Permite ejecutar comandos puntuales (en consola Emily o directo en la ventana CMD)
+    // =========================================================================
+    var DOC_CMD_OUT = '_cmd_terminal_out';
+    var CMD_STATE = {
+        abiertoEnPC: false,
+        ejecutando: false,
+        modo: 'capture', // 'capture' (ver salida aquí) | 'window' (escribir directo en ventana CMD)
+        cwdProject: '',
+        statusMsg: 'Al abrir esta pestaña se muestra CMD en tu PC; al salir se minimiza.',
+        lastReqId: '',
+        pollTimer: null,
+        historial: [] // { command, output, exitCode, mode, ok, ts }
+    };
+
+    function _enviarOrdenCMD(payload) {
+        var reqId = 'cmd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        var full = Object.assign({ requestId: reqId }, payload || {});
+        CMD_STATE.lastReqId = reqId;
+        var enviadoMqtt = false;
+        try {
+            if (global.MonarcaMqtt && typeof global.MonarcaMqtt.publishCmd === 'function') {
+                enviadoMqtt = !!global.MonarcaMqtt.publishCmd(full);
+            }
+        } catch (e) {}
+
+        var fsFields = {
+            action: { stringValue: String(full.action || '') },
+            project: { stringValue: String(full.project || '') },
+            command: { stringValue: String(full.command || '') },
+            mode: { stringValue: String(full.mode || 'capture') },
+            requestId: { stringValue: reqId },
+            requestedAt: { integerValue: String(Date.now()) }
+        };
+        fetch(FS_BASE + '/' + DOC_CODE_CMD + '?updateMask.fieldPaths=action&updateMask.fieldPaths=project&updateMask.fieldPaths=command&updateMask.fieldPaths=mode&updateMask.fieldPaths=requestId&updateMask.fieldPaths=requestedAt', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fields: fsFields })
+        }).catch(function () {});
+
+        return { reqId: reqId, enviadoMqtt: enviadoMqtt };
+    }
+
+    function _detenerPollCMD() {
+        if (CMD_STATE.pollTimer) {
+            clearInterval(CMD_STATE.pollTimer);
+            CMD_STATE.pollTimer = null;
+        }
+    }
+
+    function _aplicarResultadoCMD(res) {
+        if (!res || typeof res !== 'object') return;
+        var reqId = String(res.requestId || '');
+        if (reqId && CMD_STATE.lastReqId && reqId !== CMD_STATE.lastReqId && res.action === 'cmd_exec') {
+            return;
+        }
+        var act = String(res.action || '');
+        if (act === 'cmd_open') {
+            CMD_STATE.abiertoEnPC = !!res.ok;
+            CMD_STATE.statusMsg = String(res.output || (res.ok ? 'CMD visible en PC.' : 'No se pudo abrir CMD.'));
+            renderizarPanelCmdPC();
+            return;
+        }
+        if (act === 'cmd_minimize') {
+            CMD_STATE.abiertoEnPC = false;
+            CMD_STATE.statusMsg = String(res.output || 'CMD minimizado en PC.');
+            renderizarPanelCmdPC();
+            return;
+        }
+        if (act === 'cmd_close') {
+            CMD_STATE.abiertoEnPC = false;
+            CMD_STATE.statusMsg = String(res.output || 'CMD cerrado en PC.');
+            renderizarPanelCmdPC();
+            return;
+        }
+        if (act === 'cmd_exec') {
+            _detenerPollCMD();
+            CMD_STATE.ejecutando = false;
+            var yaExiste = reqId && CMD_STATE.historial.some(function (h) { return h.reqId === reqId; });
+            if (!yaExiste) {
+                CMD_STATE.historial.push({
+                    reqId: reqId,
+                    command: String(res.command || ''),
+                    cwd: String(res.cwd || ''),
+                    mode: String(res.mode || 'capture'),
+                    ok: !!res.ok,
+                    exitCode: Number(res.exitCode || 0),
+                    output: String(res.output || res.error || '(Sin salida)'),
+                    ts: Date.now()
+                });
+                if (CMD_STATE.historial.length > 30) {
+                    CMD_STATE.historial = CMD_STATE.historial.slice(-30);
+                }
+            }
+            CMD_STATE.statusMsg = res.ok
+                ? ('Listo (exit ' + Number(res.exitCode || 0) + ')')
+                : ('Error: ' + String(res.error || ('exit ' + Number(res.exitCode || -1))));
+            renderizarPanelCmdPC();
+            setTimeout(function () {
+                var box = document.getElementById('pc-cmd-console-out');
+                if (box) box.scrollTop = box.scrollHeight;
+            }, 30);
+        }
+    }
+
+    async function _leerSalidaCMDFirestore(reqIdEsperado) {
+        try {
+            var resp = await fetch(FS_BASE + '/' + DOC_CMD_OUT + '?t=' + Date.now(), { cache: 'no-store' });
+            if (!resp.ok) return false;
+            var doc = await resp.json();
+            var f = doc && doc.fields;
+            if (!f) return false;
+            var rid = String(_fsDecode(f.requestId) || '');
+            if (reqIdEsperado && rid !== reqIdEsperado) return false;
+            _aplicarResultadoCMD({
+                ok: !!_fsDecode(f.ok),
+                action: String(_fsDecode(f.action) || 'cmd_exec'),
+                command: String(_fsDecode(f.command) || ''),
+                cwd: String(_fsDecode(f.cwd) || ''),
+                mode: String(_fsDecode(f.mode) || 'capture'),
+                exitCode: Number(_fsDecode(f.exitCode) || 0),
+                output: String(_fsDecode(f.output) || ''),
+                error: String(_fsDecode(f.error) || ''),
+                windowOpen: !!_fsDecode(f.windowOpen),
+                requestId: rid
+            });
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function alEntrarCMD() {
+        var proj = CMD_STATE.cwdProject || AG_PROJ_STATE.activo || '';
+        CMD_STATE.abiertoEnPC = true;
+        CMD_STATE.statusMsg = 'Abriendo ventana CMD en tu PC...';
+        renderizarPanelCmdPC();
+        _enviarOrdenCMD({ action: 'cmd_open', project: proj });
+    }
+
+    function alSalirCMD() {
+        if (!CMD_STATE.abiertoEnPC) return;
+        CMD_STATE.abiertoEnPC = false;
+        CMD_STATE.statusMsg = 'CMD minimizado en tu PC.';
+        _enviarOrdenCMD({ action: 'cmd_minimize', project: '' });
+    }
+
+    function cerrarVentanaCMD() {
+        CMD_STATE.abiertoEnPC = false;
+        CMD_STATE.statusMsg = 'Cerrando ventana CMD en tu PC...';
+        renderizarPanelCmdPC();
+        _enviarOrdenCMD({ action: 'cmd_close', project: '' });
+    }
+
+    function setModoCMD(m) {
+        CMD_STATE.modo = (m === 'window') ? 'window' : 'capture';
+        renderizarPanelCmdPC();
+    }
+
+    function setCwdCMD(proj) {
+        CMD_STATE.cwdProject = String(proj || '').trim();
+        renderizarPanelCmdPC();
+    }
+
+    function limpiarConsolaCMD() {
+        CMD_STATE.historial = [];
+        renderizarPanelCmdPC();
+    }
+
+    function ejecutarComandoCMD(cmdDirecto) {
+        var inp = document.getElementById('pc-cmd-input');
+        var raw = (typeof cmdDirecto === 'string' && cmdDirecto.trim())
+            ? cmdDirecto.trim()
+            : (inp ? String(inp.value || '').trim() : '');
+        if (!raw || CMD_STATE.ejecutando) return;
+        if (inp) inp.value = '';
+
+        var proj = CMD_STATE.cwdProject || AG_PROJ_STATE.activo || '';
+        CMD_STATE.ejecutando = true;
+        CMD_STATE.statusMsg = 'Ejecutando "' + raw.slice(0, 42) + '"...';
+        renderizarPanelCmdPC();
+
+        var sent = _enviarOrdenCMD({
+            action: 'cmd_exec',
+            command: raw,
+            project: proj,
+            mode: CMD_STATE.modo
+        });
+
+        _detenerPollCMD();
+        var tries = 0;
+        CMD_STATE.pollTimer = setInterval(function () {
+            tries++;
+            _leerSalidaCMDFirestore(sent.reqId).then(function (ok) {
+                if (ok || tries >= 18) {
+                    _detenerPollCMD();
+                    if (CMD_STATE.ejecutando) {
+                        CMD_STATE.ejecutando = false;
+                        CMD_STATE.statusMsg = 'Sin respuesta del PC (verifica que Auto-PC esté abierto).';
+                        renderizarPanelCmdPC();
+                    }
+                }
+            });
+        }, 1500);
+    }
+
+    function renderizarPanelCmdPC() {
+        var root = document.getElementById('contenedor-pc-cmd-root');
+        if (!root) return;
+
+        var carpetas = AG_PROJ_STATE.proyectosFallback || [];
+        var cwdSel = CMD_STATE.cwdProject || AG_PROJ_STATE.activo || '';
+        var optsHtml = '<option value="">Escritorio (por defecto)</option>' +
+            carpetas.map(function (f) {
+                var n = String(f.name || '').trim();
+                if (!n) return '';
+                return '<option value="' + _esc(n) + '"' + (n === cwdSel ? ' selected' : '') + '>' + _esc(n) + '</option>';
+            }).join('');
+
+        var logsHtml = '';
+        if (!CMD_STATE.historial.length) {
+            logsHtml = '<div class="pc-cmd-empty">Escribe un comando abajo (ej. <code>dir</code>, <code>git status</code>, <code>ipconfig</code>) o toca un acceso rápido.</div>';
+        } else {
+            logsHtml = CMD_STATE.historial.map(function (h) {
+                return '<div class="pc-cmd-entry">' +
+                    '<div class="pc-cmd-entry-cmd">' +
+                        '<span class="pc-cmd-prompt">&gt;</span> ' + _esc(h.command) +
+                        '<span class="pc-cmd-badge ' + (h.ok ? 'is-ok' : 'is-err') + '">' + (h.mode === 'window' ? 'CMD' : ('exit ' + h.exitCode)) + '</span>' +
+                    '</div>' +
+                    '<pre class="pc-cmd-entry-out">' + _esc(h.output) + '</pre>' +
+                '</div>';
+            }).join('');
+        }
+
+        root.innerHTML =
+            '<div class="pc-cmd-card">' +
+                '<div class="pc-cmd-head">' +
+                    '<div>' +
+                        '<div class="ag-proj-title">CMD · Terminal Remota</div>' +
+                        '<div class="ag-proj-sub">' + _esc(CMD_STATE.statusMsg) + '</div>' +
+                    '</div>' +
+                    '<div class="pc-cmd-head-actions">' +
+                        '<button type="button" class="onyx-ep-ghost-btn" onclick="PCCmd.alEntrar()" title="Mostrar CMD en PC">Mostrar</button>' +
+                        '<button type="button" class="onyx-ep-ghost-btn" onclick="PCCmd.minimizar()" title="Minimizar CMD en PC">Minimizar</button>' +
+                        '<button type="button" class="onyx-ep-ghost-btn" onclick="PCCmd.cerrar()" title="Cerrar ventana CMD">Cerrar</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="pc-cmd-toolbar">' +
+                    '<select class="ag-proj-select pc-cmd-cwd-select" onchange="PCCmd.setCwd(this.value)" title="Carpeta de trabajo">' + optsHtml + '</select>' +
+                    '<div class="pc-cmd-mode-group">' +
+                        '<button type="button" class="ag-newproj-tab ' + (CMD_STATE.modo === 'capture' ? 'is-active' : '') + '" onclick="PCCmd.setModo(\'capture\')">Ver aquí</button>' +
+                        '<button type="button" class="ag-newproj-tab ' + (CMD_STATE.modo === 'window' ? 'is-active' : '') + '" onclick="PCCmd.setModo(\'window\')">Ventana CMD</button>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div class="pc-cmd-quick-row">' +
+                    '<button type="button" class="pc-cmd-chip" onclick="PCCmd.ejecutar(\'dir\')">dir</button>' +
+                    '<button type="button" class="pc-cmd-chip" onclick="PCCmd.ejecutar(\'git status\')">git status</button>' +
+                    '<button type="button" class="pc-cmd-chip" onclick="PCCmd.ejecutar(\'ipconfig\')">ipconfig</button>' +
+                    '<button type="button" class="pc-cmd-chip" onclick="PCCmd.ejecutar(\'python --version\')">python --version</button>' +
+                    '<button type="button" class="pc-cmd-chip" onclick="PCCmd.limpiar()">Limpiar</button>' +
+                '</div>' +
+
+                '<div id="pc-cmd-console-out" class="pc-cmd-console">' + logsHtml + '</div>' +
+
+                '<div class="pc-cmd-input-row">' +
+                    '<input id="pc-cmd-input" class="ag-newproj-input pc-cmd-input" type="text" placeholder="Escribe un comando CMD..." onkeydown="if(event.key===\'Enter\'){event.preventDefault();PCCmd.ejecutar();}">' +
+                    '<button type="button" class="onyx-ep-primary-btn" ' + (CMD_STATE.ejecutando ? 'disabled ' : '') + 'onclick="PCCmd.ejecutar()">' + (CMD_STATE.ejecutando ? '...' : 'Ejecutar') + '</button>' +
+                '</div>' +
+            '</div>';
+    }
+
+    // Escuchar eventos MQTT de captura completada, proyectos o terminal CMD en tiempo real
     global.addEventListener('monarca-mqtt-event', function (ev) {
         var d = ev && ev.detail;
         if (d && d.type === 'screen_captured') {
             leerUltimaCapturaRemota(true);
         } else if (d && d.type === 'code_workspace_updated') {
             cargarProyectosAG(true);
+        } else if (d && d.type === 'cmd_terminal_event') {
+            _aplicarResultadoCMD(d.payload || d);
         }
     });
 
     global.renderizarPanelMonitoreoPC = renderizarPanelMonitoreoPC;
     global.renderizarSelectorProyectosAG = renderizarSelectorProyectosAG;
+    global.renderizarPanelCmdPC = renderizarPanelCmdPC;
+    global.PCCmd = {
+        render: renderizarPanelCmdPC,
+        alEntrar: alEntrarCMD,
+        alSalir: alSalirCMD,
+        minimizar: function () {
+            CMD_STATE.abiertoEnPC = false;
+            CMD_STATE.statusMsg = 'Minimizando CMD en PC...';
+            renderizarPanelCmdPC();
+            _enviarOrdenCMD({ action: 'cmd_minimize', project: '' });
+        },
+        cerrar: cerrarVentanaCMD,
+        setModo: setModoCMD,
+        setCwd: setCwdCMD,
+        limpiar: limpiarConsolaCMD,
+        ejecutar: ejecutarComandoCMD
+    };
     global.PCMonitoreo = {
         render: renderizarPanelMonitoreoPC,
         capturar: solicitarCapturaPantallaPC,
