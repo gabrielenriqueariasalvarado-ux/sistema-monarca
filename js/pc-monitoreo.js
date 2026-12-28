@@ -963,11 +963,12 @@
     // - Permite ejecutar comandos puntuales (en consola Emily o directo en la ventana CMD)
     // =========================================================================
     var DOC_CMD_OUT = '_cmd_terminal_out';
+    var CMD_CWD_DESKTOP = '__DESKTOP__';
     var CMD_STATE = {
         abiertoEnPC: false,
         ejecutando: false,
         modo: 'capture', // 'capture' (ver salida aquí) | 'window' (escribir directo en ventana CMD)
-        cwdProject: '',
+        cwdProject: CMD_CWD_DESKTOP,
         statusMsg: 'Al abrir esta pestaña se muestra CMD en tu PC; al salir se minimiza.',
         lastReqId: '',
         pollTimer: null,
@@ -1101,7 +1102,7 @@
     }
 
     function alEntrarCMD() {
-        var proj = CMD_STATE.cwdProject || AG_PROJ_STATE.activo || '';
+        var proj = CMD_STATE.cwdProject || CMD_CWD_DESKTOP;
         CMD_STATE.abiertoEnPC = true;
         CMD_STATE.statusMsg = 'Abriendo ventana CMD en tu PC...';
         renderizarPanelCmdPC();
@@ -1128,7 +1129,9 @@
     }
 
     function setCwdCMD(proj) {
-        CMD_STATE.cwdProject = String(proj || '').trim();
+        var val = String(proj || '').trim();
+        CMD_STATE.cwdProject = val || CMD_CWD_DESKTOP;
+        CMD_STATE.statusMsg = 'Carpeta CMD: ' + (CMD_STATE.cwdProject === CMD_CWD_DESKTOP ? 'Escritorio (general)' : CMD_STATE.cwdProject);
         renderizarPanelCmdPC();
     }
 
@@ -1145,7 +1148,7 @@
         if (!raw || CMD_STATE.ejecutando) return;
         if (inp) inp.value = '';
 
-        var proj = CMD_STATE.cwdProject || AG_PROJ_STATE.activo || '';
+        var proj = CMD_STATE.cwdProject || CMD_CWD_DESKTOP;
         CMD_STATE.ejecutando = true;
         CMD_STATE.statusMsg = 'Ejecutando "' + raw.slice(0, 42) + '"...';
         renderizarPanelCmdPC();
@@ -1179,8 +1182,8 @@
         if (!root) return;
 
         var carpetas = AG_PROJ_STATE.proyectosFallback || [];
-        var cwdSel = CMD_STATE.cwdProject || AG_PROJ_STATE.activo || '';
-        var optsHtml = '<option value="">Escritorio (por defecto)</option>' +
+        var cwdSel = CMD_STATE.cwdProject || CMD_CWD_DESKTOP;
+        var optsHtml = '<option value="' + CMD_CWD_DESKTOP + '"' + (cwdSel === CMD_CWD_DESKTOP ? ' selected' : '') + '>Escritorio (general)</option>' +
             carpetas.map(function (f) {
                 var n = String(f.name || '').trim();
                 if (!n) return '';
