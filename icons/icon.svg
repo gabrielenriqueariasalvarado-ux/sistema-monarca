@@ -1,22 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
   <defs>
-    <radialGradient id="bgGrad" cx="50%" cy="42%" r="65%">
-      <stop offset="0%" stop-color="#1e2246"/>
-      <stop offset="55%" stop-color="#0f152a"/>
-      <stop offset="100%" stop-color="#080b14"/>
+    <radialGradient id="onyxBg" cx="50%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#18181f"/>
+      <stop offset="58%" stop-color="#0b0b0f"/>
+      <stop offset="100%" stop-color="#050507"/>
     </radialGradient>
-    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#818cf8" stop-opacity="0.75"/>
-      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.45"/>
-      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.18"/>
+    <linearGradient id="ringMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#a1a1aa" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.24"/>
     </linearGradient>
-    <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="starPlatinum" x1="20%" y1="15%" x2="85%" y2="85%">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#dbeafe"/>
+      <stop offset="65%" stop-color="#f4f4f5"/>
+      <stop offset="100%" stop-color="#a1a1aa"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="120" fill="url(#bgGrad)"/>
-  <circle cx="256" cy="256" r="184" fill="none" stroke="url(#ringGrad)" stroke-width="5"/>
-  <path d="M256 96 C262 198 314 250 416 256 C314 262 262 314 256 416 C250 314 198 262 96 256 C198 250 250 198 256 96 Z" fill="url(#starGrad)"/>
-  <circle cx="358" cy="154" r="10" fill="#38bdf8" opacity="0.9"/>
+  <rect width="512" height="512" fill="url(#onyxBg)"/>
+  <circle cx="256" cy="256" r="176" fill="#0d0d12" stroke="url(#ringMetal)" stroke-width="5"/>
+  <circle cx="256" cy="256" r="144" fill="none" stroke="#ffffff" stroke-opacity="0.07" stroke-width="2"/>
+  <path d="M256 122 C264 206 306 248 390 256 C306 264 264 306 256 390 C248 306 206 264 122 256 C206 248 248 206 256 122 Z" fill="url(#starPlatinum)"/>
+  <circle cx="348" cy="164" r="11" fill="#34d399"/>
 </svg>
