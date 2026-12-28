@@ -614,11 +614,15 @@
     function _limpiarEtiquetaAG(raw) {
         var s = String(raw || '').trim();
         if (!s) return '';
+        if (/^[^,]+,\s*\d+\s+turns?$/i.test(s)) return '';
+        s = s.replace(/^.*?,\s*\d+\s+turns?\s+/i, '');
         s = s.replace(/(lun|mar|mi[eé]|jue|vie|s[aá]b|dom)\.?,?\s+\d{1,2}\s+[a-z]{3}\.?[\s\S]*?\b\d+\s+turns?\b/gi, ' ');
         s = s.replace(/\b(Project options|New Conversation in Project|Archive conversation|More options|Create New Project|Customize Sidebar|Scroll turns up|Scroll turns down|Turn \d+ of \d+)\b/gi, ' ');
         s = s.replace(/\s{2,}/g, ' ').trim();
         return s;
     }
+
+    var _AG_NOISE_PROJS = { plugins: 1, automations: 1, settings: 1, projects: 1, 'new conversation': 1 };
 
     function _fmtEdadAG(age) {
         var a = String(age || '').trim().toLowerCase();
@@ -644,12 +648,12 @@
         lista.forEach(function (p) {
             if (!p) return;
             var pNom = _limpiarEtiquetaAG(p.name);
-            if (!pNom || pNom.toLowerCase() === 'projects') return;
+            if (!pNom || _AG_NOISE_PROJS[pNom.toLowerCase()]) return;
             var convs = [];
             (Array.isArray(p.conversations) ? p.conversations : []).forEach(function (c) {
                 if (!c) return;
                 var cTit = _limpiarEtiquetaAG(c.title);
-                if (!cTit || cTit.length < 2) return;
+                if (!cTit || cTit.length < 2 || /\b\d+\s+turns?\b/i.test(cTit)) return;
                 convs.push({ title: cTit, age: String(c.age || '').trim() });
             });
             out.push({ name: pNom, conversations: convs });
