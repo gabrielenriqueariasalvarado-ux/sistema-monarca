@@ -48448,3 +48448,54 @@ body {
     border-radius: 11px;
     padding: 6px;
 }
+
+
+/* v12.93: Panel inline para crear Nuevo Proyecto en Antigravity (Nueva carpeta / Existente) */
+.ag-newproj-box {
+    background: #060608;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 11px;
+    padding: 10px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.ag-newproj-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+.ag-newproj-tab {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: #111115;
+    color: #a1a1aa;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.ag-newproj-tab.is-active {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+}
+.ag-newproj-input {
+    width: 100%;
+    background: #0b0b0e;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #fafafa;
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    outline: none;
+}
+.ag-newproj-input:focus {
+    border-color: rgba(255, 255, 255, 0.35);
+}
+.ag-newproj-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}

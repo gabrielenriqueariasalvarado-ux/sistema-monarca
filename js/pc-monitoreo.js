@@ -778,39 +778,87 @@
         renderizarSelectorProyectosAG();
     }
 
-    async function crearNuevoProyectoAG() {
-        var nombre = prompt('Nombre del nuevo proyecto / biblioteca:');
-        if (!nombre || !String(nombre).trim()) return;
-        var clean = String(nombre).trim();
-        var reqId = 'lib_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-        AG_PROJ_STATE.statusMsg = 'Creando proyecto "' + clean + '" en tu PC...';
+    function toggleFormNuevoProyectoAG(modo) {
+        if (modo) {
+            AG_PROJ_STATE.modoNuevo = modo;
+            AG_PROJ_STATE.mostrarFormNuevo = true;
+        } else {
+            AG_PROJ_STATE.mostrarFormNuevo = !AG_PROJ_STATE.mostrarFormNuevo;
+            if (!AG_PROJ_STATE.modoNuevo) AG_PROJ_STATE.modoNuevo = 'nueva';
+        }
         renderizarSelectorProyectosAG();
+        if (AG_PROJ_STATE.mostrarFormNuevo && AG_PROJ_STATE.modoNuevo === 'nueva') {
+            setTimeout(function () {
+                var inp = document.getElementById('ag-new-folder-inp');
+                if (inp) inp.focus();
+            }, 40);
+        }
+    }
+
+    async function confirmarCrearProyectoAG() {
+        var esNueva = (AG_PROJ_STATE.modoNuevo !== 'existente');
+        var folderName = '';
+        if (esNueva) {
+            var inp = document.getElementById('ag-new-folder-inp');
+            folderName = inp ? String(inp.value || '').trim() : '';
+        } else {
+            var sel = document.getElementById('ag-existing-folder-sel');
+            folderName = sel ? String(sel.value || '').trim() : '';
+        }
+        if (!folderName) return;
+
+        var reqId = 'agp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        AG_PROJ_STATE.mostrarFormNuevo = false;
+        AG_PROJ_STATE.cambiando = true;
+        AG_PROJ_STATE.statusMsg = (esNueva ? 'Creando carpeta y proyecto "' : 'Agregando carpeta "') + folderName + '" en Antigravity...';
+        renderizarSelectorProyectosAG();
+
         try {
             if (global.MonarcaMQTT && typeof global.MonarcaMQTT.enviarComando === 'function') {
-                global.MonarcaMQTT.enviarComando('create_library', { libraryName: clean, requestId: reqId });
+                global.MonarcaMQTT.enviarComando('create_ag_project', {
+                    folderName: folderName,
+                    isNewFolder: esNueva,
+                    requestId: reqId
+                });
             }
         } catch (e) {}
+
         try {
             await fetch(FS_BASE + '/_cmd_code', {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     fields: {
-                        action: { stringValue: 'create_library' },
-                        libraryName: { stringValue: clean },
+                        action: { stringValue: 'create_ag_project' },
+                        folderName: { stringValue: folderName },
+                        isNewFolder: { booleanValue: esNueva },
                         requestId: { stringValue: reqId },
                         requestedAt: { integerValue: String(Date.now()) }
                     }
                 })
             });
         } catch (e2) {}
-        setTimeout(function () { cargarProyectosAG(true); }, 2000);
+
+        var tries = 0;
+        var t = setInterval(function () {
+            tries++;
+            cargarProyectosAG(true);
+            if (!AG_PROJ_STATE.cambiando || tries >= 12) {
+                clearInterval(t);
+                if (AG_PROJ_STATE.cambiando) {
+                    AG_PROJ_STATE.cambiando = false;
+                    AG_PROJ_STATE.statusMsg = 'Proyecto "' + folderName + '" solicitado en Antigravity.';
+                    renderizarSelectorProyectosAG();
+                }
+            }
+        }, 1500);
     }
 
     function renderizarSelectorProyectosAG() {
         var root = document.getElementById('contenedor-ag-proyectos-root');
         if (!root) return;
         var agProjs = AG_PROJ_STATE.agProyectos || [];
+        var desktopFolders = AG_PROJ_STATE.proyectosFallback || [];
         var activo = AG_PROJ_STATE.activo || '';
         var convActiva = AG_PROJ_STATE.convActiva || '';
 
@@ -823,6 +871,32 @@
         }
 
         var projObj = agProjs.find(function (p) { return p && p.name && p.name.toLowerCase() === selProj.toLowerCase(); }) || agProjs[0] || null;
+
+        var formNuevoHtml = '';
+        if (AG_PROJ_STATE.mostrarFormNuevo) {
+            var modoN = AG_PROJ_STATE.modoNuevo || 'nueva';
+            var folderOpts = desktopFolders.map(function (f) {
+                var fn = String((f && f.name) || f || '').trim();
+                return fn ? '<option value="' + _esc(fn) + '">' + _esc(fn) + '</option>' : '';
+            }).join('');
+
+            formNuevoHtml =
+                '<div class="ag-newproj-box">' +
+                    '<div class="ag-newproj-tabs">' +
+                        '<button type="button" class="ag-newproj-tab' + (modoN === 'nueva' ? ' is-active' : '') + '" onclick="PCMonitoreo.nuevoProyecto(\'nueva\')">Nueva carpeta</button>' +
+                        '<button type="button" class="ag-newproj-tab' + (modoN === 'existente' ? ' is-active' : '') + '" onclick="PCMonitoreo.nuevoProyecto(\'existente\')">Carpeta existente</button>' +
+                    '</div>' +
+                    (modoN === 'nueva'
+                        ? '<input type="text" id="ag-new-folder-inp" class="ag-newproj-input" placeholder="Nombre de la nueva carpeta (ej. TiendaWeb)">'
+                        : (folderOpts
+                            ? '<select id="ag-existing-folder-sel" class="ag-proj-select" style="width:100%;">' + folderOpts + '</select>'
+                            : '<div class="ag-proj-empty">Sin carpetas detectadas en Escritorio. Pulsa ↻ primero.</div>')) +
+                    '<div class="ag-newproj-actions">' +
+                        '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.nuevoProyecto()">Cancelar</button>' +
+                        '<button type="button" class="onyx-ep-primary-btn" onclick="PCMonitoreo.confirmarNuevoProyecto()">Crear en Antigravity</button>' +
+                    '</div>' +
+                '</div>';
+        }
 
         var bodyHtml = '';
         if (agProjs.length && projObj) {
@@ -861,11 +935,12 @@
                     '<select class="ag-proj-select" onchange="PCMonitoreo.seleccionarProyecto(this.value)" aria-label="Proyecto de Antigravity">' +
                         optionsHtml +
                     '</select>' +
-                    '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.nuevoProyecto()" title="Crear nuevo proyecto">+ Nuevo</button>' +
+                    '<button type="button" class="onyx-ep-ghost-btn" onclick="PCMonitoreo.nuevoProyecto()" title="Crear nuevo proyecto en Antigravity">+ Nuevo</button>' +
                 '</div>' +
+                formNuevoHtml +
                 '<div class="ag-conv-list-clean">' + convsHtml + '</div>';
         } else {
-            bodyHtml = '<div class="ag-proj-empty">Reinicia Auto-PC y pulsa ↻ para sincronizar tus proyectos y conversaciones de Antigravity.</div>';
+            bodyHtml = formNuevoHtml + '<div class="ag-proj-empty">Reinicia Auto-PC y pulsa ↻ para sincronizar tus proyectos y conversaciones de Antigravity.</div>';
         }
 
         root.innerHTML =
@@ -912,7 +987,8 @@
         cargarProyectos: function () { cargarProyectosAG(false); },
         sincronizarSidebar: sincronizarSidebarAG,
         seleccionarProyecto: seleccionarProyectoDropdownAG,
-        nuevoProyecto: crearNuevoProyectoAG,
+        nuevoProyecto: toggleFormNuevoProyectoAG,
+        confirmarNuevoProyecto: confirmarCrearProyectoAG,
         cambiarProyecto: cambiarProyectoAG
     };
 })(window);
