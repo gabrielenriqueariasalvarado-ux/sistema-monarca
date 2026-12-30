@@ -1899,13 +1899,17 @@ function registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imag
         nuevaIdeaObj.imagenHeight = Number(firstImg.height) || 0;
         nuevaIdeaObj.imagenIds = imagenIds;
         nuevaIdeaObj.imagenes = imgsAdjuntas.map(function(im, idx) {
-            return {
+            var entry = {
                 id: imagenIds[idx],
                 nombre: String(im.fileName || ('captura_' + (idx + 1) + '.png')),
                 mimeType: String(im.mimeType || 'image/jpeg'),
                 width: Number(im.width) || 0,
                 height: Number(im.height) || 0
             };
+            if (!esEmily && im.dataUrl && String(im.dataUrl).length <= 180000) {
+                entry.dataUrl = String(im.dataUrl);
+            }
+            return entry;
         });
         nuevaIdeaObj.imagenPendienteSubida = true;
     }
@@ -2999,7 +3003,7 @@ if (typeof window !== 'undefined') {
     window.abrirVocabularioDesdeHome = abrirVocabularioDesdeHome;
 }
 
-var MONARCA_APP_VERSION = '12.98';
+var MONARCA_APP_VERSION = '12.99';
 var MONARCA_APP_VERSION_FECHA = '2026-12-22';
 var MONARCA_GITHUB_RELEASE_API = 'https://api.github.com/repos/gabrielenriqueariasalvarado-ux/sistema-monarca/releases/tags/latest-apk';
 var MONARCA_GITHUB_PAGES_VERSION_URL = 'https://gabrielenriqueariasalvarado-ux.github.io/sistema-monarca/version.json';

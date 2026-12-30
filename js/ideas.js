@@ -689,9 +689,12 @@ function obtenerListaImagenesIdea(idea) {
     if (Array.isArray(idea.imagenes) && idea.imagenes.length > 0) {
         idea.imagenes.forEach(function(item, idx) {
             if (!item || typeof item !== 'object') return;
-            var id = String(item.id || '').trim();
+            var id = String(item.id || ('nimg_' + idx)).trim();
             if (!id || seen[id]) return;
             seen[id] = true;
+            if (item.dataUrl && !IDEAS_IMAGENES_MEM_CACHE[id]) {
+                IDEAS_IMAGENES_MEM_CACHE[id] = String(item.dataUrl);
+            }
             out.push({
                 id: id,
                 nombre: String(item.nombre || ('captura_' + (idx + 1) + '.png')),
@@ -1157,9 +1160,16 @@ function hidratarImagenesIdeasEnDOM() {
     });
 }
 
+function renderizarAudioIdeaHtml(idea) {
+    if (!idea || !idea.audioDataUrl) return '';
+    var srcEsc = escapeHtmlIdea(String(idea.audioDataUrl));
+    return `<div class="idea-card-audio-row" style="margin-top:6px;"><audio controls preload="none" src="${srcEsc}" style="width:100%; max-width:280px; height:32px;"></audio></div>`;
+}
+
 function renderizarMiniaturaImagenIdeaHtml(idea) {
+    var audioHtml = renderizarAudioIdeaHtml(idea);
     var imgs = obtenerListaImagenesIdea(idea);
-    if (!imgs.length) return '';
+    if (!imgs.length) return audioHtml;
     var ideaIdEsc = escapeHtmlIdea(String(idea.id));
 
     if (imgs.length === 1) {
@@ -1171,10 +1181,10 @@ function renderizarMiniaturaImagenIdeaHtml(idea) {
             <div class="idea-card-media-row">
                 <button type="button" class="btn-idea-card-thumb" onclick="abrirVisorImagenIdea('${ideaIdEsc}', '${imgIdEsc}', 0)" title="Ver imagen / captura adjunta">
                     <img class="idea-card-thumb-img" data-idea-img-id="${imgIdEsc}" src="${safeSrc}" alt="Miniatura adjunta">
-                    <span>🖼️ Ver imagen adjunta</span>
+                    <span>Ver imagen adjunta</span>
                 </button>
             </div>
-        `;
+        ` + audioHtml;
     }
 
     var thumbsHtml = imgs.map(function(im, idx) {
@@ -1189,10 +1199,10 @@ function renderizarMiniaturaImagenIdeaHtml(idea) {
 
     return `
         <div class="idea-card-media-row is-gallery">
-            <span class="idea-card-media-count">🖼️ ${imgs.length} imágenes</span>
+            <span class="idea-card-media-count">${imgs.length} imágenes</span>
             <div class="idea-card-media-strip">${thumbsHtml}</div>
         </div>
-    `;
+    ` + audioHtml;
 }
 
 function _actualizarControlesVisorImagenIdea() {
@@ -1639,18 +1649,36 @@ function abrirDetalleCategoriaIdeas(catNombre) {
     if (!listCont) return;
 
     var ideas = APP_STATE.ideas || [];
-    var subcategorias = (info && info.subcategorias) ? info.subcategorias : ["General"];
+    var subcategorias = (info && info.subcategorias) ? info.subcategorias.slice() : ["General"];
+
+    // Recopilar TODAS las ideas pendientes de esta categoría (incluidas las creadas desde Notas o subcategorías antiguas)
+    var todasPendientesCat = ideas.filter(function(i) {
+        if (!i || i.hecha) return false;
+        return (i.categoria === catNombre || (catNombre.includes('Emily') && i.categoria && i.categoria.includes('Emily')));
+    });
+
+    var idsYaMostrados = {};
+    var gruposRender = [];
+
+    subcategorias.forEach(function(subNombre) {
+        var subIdeas = todasPendientesCat.filter(function(i) {
+            var coincideSub = (i.subcategoria === subNombre || (!i.subcategoria && subNombre.includes("General")));
+            if (coincideSub) idsYaMostrados[String(i.id)] = true;
+            return coincideSub;
+        });
+        gruposRender.push({ titulo: subNombre, items: subIdeas });
+    });
+
+    var huerfanas = todasPendientesCat.filter(function(i) { return !idsYaMostrados[String(i.id)]; });
+    if (huerfanas.length > 0) {
+        gruposRender.unshift({ titulo: 'General & Notas', items: huerfanas });
+    }
 
     var html = '';
 
-    subcategorias.forEach(function(subNombre) {
-        // Filtrar SOLO ideas NO hechas (pendientes)
-        var subIdeas = ideas.filter(function(i) {
-            var coincideCat = (i.categoria === catNombre || (catNombre.includes('Emily') && i.categoria && i.categoria.includes('Emily')));
-            var coincideSub = (i.subcategoria === subNombre || (!i.subcategoria && subNombre.includes("General")));
-            var noHecha = !i.hecha;
-            return coincideCat && coincideSub && noHecha;
-        });
+    gruposRender.forEach(function(grupo) {
+        var subNombre = grupo.titulo;
+        var subIdeas = grupo.items;
 
         html += `
         <div class="subcategory-section">
@@ -1730,6 +1758,69 @@ function alFiltrarContextoDetalle() {
     // Deprecado
 }
 
+var IDEA_VOZ_BORRADOR = '';
+var IDEA_VOZ_RECORDER = null;
+var IDEA_VOZ_CHUNKS = [];
+var IDEA_VOZ_STREAM = null;
+
+function limpiarVozBorradorIdea() {
+    IDEA_VOZ_BORRADOR = '';
+    var wrap = document.getElementById('idea-voz-preview-wrap');
+    var aud = document.getElementById('idea-voz-preview-audio');
+    if (aud) aud.src = '';
+    if (wrap) wrap.style.display = 'none';
+}
+window.limpiarVozBorradorIdea = limpiarVozBorradorIdea;
+
+async function toggleGrabarVozIdea() {
+    var lbl = document.getElementById('lbl-idea-voz-grabar');
+    if (IDEA_VOZ_RECORDER && IDEA_VOZ_RECORDER.state === 'recording') {
+        try { IDEA_VOZ_RECORDER.stop(); } catch (e) {}
+        if (lbl) lbl.innerText = 'Nota de voz';
+        return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert('Tu navegador no soporta grabación de audio.');
+        return;
+    }
+    try {
+        IDEA_VOZ_STREAM = await navigator.mediaDevices.getUserMedia({ audio: true });
+        IDEA_VOZ_CHUNKS = [];
+        var mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+        IDEA_VOZ_RECORDER = mime
+            ? new MediaRecorder(IDEA_VOZ_STREAM, { mimeType: mime, audioBitsPerSecond: 24000 })
+            : new MediaRecorder(IDEA_VOZ_STREAM);
+        IDEA_VOZ_RECORDER.ondataavailable = function(ev) {
+            if (ev.data && ev.data.size > 0) IDEA_VOZ_CHUNKS.push(ev.data);
+        };
+        IDEA_VOZ_RECORDER.onstop = function() {
+            try { if (IDEA_VOZ_STREAM) IDEA_VOZ_STREAM.getTracks().forEach(function(t) { t.stop(); }); } catch (e) {}
+            IDEA_VOZ_STREAM = null;
+            var blob = new Blob(IDEA_VOZ_CHUNKS, { type: IDEA_VOZ_RECORDER.mimeType || 'audio/webm' });
+            var reader = new FileReader();
+            reader.onload = function() {
+                IDEA_VOZ_BORRADOR = String(reader.result || '');
+                var wrap = document.getElementById('idea-voz-preview-wrap');
+                var aud = document.getElementById('idea-voz-preview-audio');
+                if (aud) aud.src = IDEA_VOZ_BORRADOR;
+                if (wrap) wrap.style.display = 'flex';
+            };
+            reader.readAsDataURL(blob);
+            if (lbl) lbl.innerText = 'Nota de voz';
+        };
+        IDEA_VOZ_RECORDER.start();
+        if (lbl) lbl.innerText = 'Detener ⏹';
+        setTimeout(function() {
+            if (IDEA_VOZ_RECORDER && IDEA_VOZ_RECORDER.state === 'recording') {
+                try { IDEA_VOZ_RECORDER.stop(); } catch (e) {}
+            }
+        }, 35000);
+    } catch (err) {
+        alert('No se pudo acceder al micrófono: ' + (err.message || err));
+    }
+}
+window.toggleGrabarVozIdea = toggleGrabarVozIdea;
+
 function guardarNuevaIdea() {
     var input = document.getElementById('input-nueva-idea');
     var catSelect = document.getElementById('select-categoria-idea');
@@ -1737,8 +1828,8 @@ function guardarNuevaIdea() {
     var imagenesAdjuntas = obtenerImagenesBorradorIdea('principal');
     var textoOriginal = input ? input.value.trim() : "";
 
-    if (!textoOriginal && (!imagenesAdjuntas || imagenesAdjuntas.length === 0)) {
-        alert("Escribe el contenido de tu idea o adjunta una imagen.");
+    if (!textoOriginal && (!imagenesAdjuntas || imagenesAdjuntas.length === 0) && !IDEA_VOZ_BORRADOR) {
+        alert("Escribe el contenido de tu idea o adjunta una imagen o nota de voz.");
         if (input) input.focus();
         return;
     }
@@ -1750,13 +1841,24 @@ function guardarNuevaIdea() {
     var chkAutoPC = document.getElementById('chk-idea-programar-ahora');
     var programarAhora = Boolean(esEmily && chkAutoPC && chkAutoPC.checked);
 
-    registrarIdeaEnMonarca(textoOriginal, cat, subcat, programarAhora, imagenesAdjuntas);
+    var textoFinal = textoOriginal || (IDEA_VOZ_BORRADOR ? 'Nota de voz adjunta' : '');
+    var resIdea = registrarIdeaEnMonarca(textoFinal, cat, subcat, programarAhora, imagenesAdjuntas);
+    if (resIdea && resIdea.id && IDEA_VOZ_BORRADOR && Array.isArray(APP_STATE.ideas)) {
+        var objCreada = APP_STATE.ideas.find(function(x) { return x && String(x.id) === String(resIdea.id); });
+        if (objCreada) {
+            objCreada.audioDataUrl = IDEA_VOZ_BORRADOR;
+            if (typeof MonarcaDB !== 'undefined' && typeof MonarcaDB.save === 'function') {
+                MonarcaDB.save(APP_STATE);
+            }
+        }
+    }
 
     if (input) input.value = "";
     if (chkAutoPC) {
         chkAutoPC.checked = esEmily;
     }
     limpiarImagenBorradorIdea('principal');
+    limpiarVozBorradorIdea();
 
     // Si estábamos en detalle de esa misma categoría, actualizarlo directamente; si no, mostrar cuadrícula
     if (ESTADO_IDEAS.subvistaActual === 'detalle' && (ESTADO_IDEAS.categoriaSeleccionada === cat || (esEmily && esCategoriaEmily(ESTADO_IDEAS.categoriaSeleccionada)))) {
