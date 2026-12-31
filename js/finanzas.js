@@ -11591,23 +11591,33 @@ function construirItemsPlanificacion(fin) {
     var mesClavePlan = anioPlan + '-' + String(mesIdxPlan + 1).padStart(2, '0');
     var items = [];
 
-    // 1. Gastos Programados
+    // 1. Gastos Programados y Ocasionales Pendientes
     (f.gastos || []).forEach(function(g, idx) {
-        if (g.tipo === 'ocasional') return;
-        if (!resolverFechaMovEnMesFinanzas(g, true, anioPlan, mesIdxPlan).aplica) return;
+        if (!g) return;
+        var esOcasPlan = (g.tipo === 'ocasional');
+        if (esOcasPlan) {
+            if (g.pagado) return;
+        } else {
+            if (!resolverFechaMovEnMesFinanzas(g, true, anioPlan, mesIdxPlan).aplica) return;
+        }
         var est = normalizarAbonosGasto(g, mesClavePlan);
-        var estPagPlan = obtenerEstadoPagoGastoEnMes(g, mesClavePlan);
+        var estPagPlan = esOcasPlan
+            ? { pagado: !!g.pagado, abonos: Array.isArray(g.abonos) ? g.abonos : [] }
+            : obtenerEstadoPagoGastoEnMes(g, mesClavePlan);
         var prio = g.planPrioridad || 'alta';
         var orden = (g.planOrden != null) ? Number(g.planOrden) : (100 + idx);
         var detGasto = _obtenerTituloDetalleGastoPlan(g);
+        var fechaSub = g.fecha
+            ? ('Fecha: ' + formatearFechaCorta(g.fecha))
+            : (esOcasPlan ? 'Pago único' : ('Día ' + (g.dia || 15) + ' de cada mes'));
         items.push({
             uid: 'gasto:' + g.id,
             tipo: 'gasto',
             id: g.id,
             titulo: detGasto.titulo,
-            categoria: g.categoria || 'Gasto Programado',
-            icono: '📅',
-            subDetalle: (detGasto.sub ? (detGasto.sub + ' · ') : '') + (g.fecha ? ('Fecha: ' + formatearFechaCorta(g.fecha)) : ('Día ' + (g.dia || 15) + ' de cada mes')),
+            categoria: g.categoria || (esOcasPlan ? 'Gasto Ocasional' : 'Gasto Programado'),
+            icono: esOcasPlan ? '⚡' : '📅',
+            subDetalle: (esOcasPlan ? 'Ocasional · ' : '') + (detGasto.sub ? (detGasto.sub + ' · ') : '') + fechaSub,
             nota: '',
             prioridad: prio,
             orden: orden,
@@ -11942,12 +11952,13 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
         });
     });
 
-    // 2. Gastos programados pendientes (verifica pago por mes para gastos fijos/recurrentes)
+    // 2. Gastos pendientes (Programados fijos + Ocasionales/Únicos con fecha o pendientes)
     var mesHoyGasto = ventana.hoyISO.slice(0, 7);
     (fin.gastos || []).forEach(function(g) {
-        if (!g || g.tipo !== 'programado') return;
+        if (!g) return;
+        var esOcasG = (g.tipo === 'ocasional');
         var diaNumG = parseInt(g.dia, 10);
-        var esFijoMensualG = (g.recurrente !== false) && !g.soloUnaVez && !g.esUnico && (Boolean(g.recurrente) || (diaNumG >= 1 && diaNumG <= 31));
+        var esFijoMensualG = !esOcasG && (g.recurrente !== false) && !g.soloUnaVez && !g.esUnico && (Boolean(g.recurrente) || (diaNumG >= 1 && diaNumG <= 31));
         var estPagG = (esFijoMensualG && typeof obtenerEstadoPagoGastoEnMes === 'function')
             ? obtenerEstadoPagoGastoEnMes(g, mesHoyGasto)
             : { pagado: Boolean(g.pagado), montoAbonado: Number(g.montoAbonado) || 0 };
@@ -11956,7 +11967,7 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
         var abG = Number(estPagG && estPagG.montoAbonado != null ? estPagG.montoAbonado : g.montoAbonado) || 0;
         var restG = Math.max(0, Math.round((totG - abG) * 100) / 100);
         if (restG <= 0.005) return;
-        var fIso = _normFecha(g.fecha, g.dia);
+        var fIso = _normFecha(g.fecha, g.dia) || (esOcasG ? ventana.hoyISO : '');
         if (!_dentroDeVentana(fIso)) return;
         totalPorPagar += restG;
         countPagos++;
@@ -11968,7 +11979,7 @@ function _recolectarEventosGuiaPlanificacion(fin, ventana) {
             sinFecha: false,
             monto: restG,
             titulo: detG.titulo,
-            sub: detG.sub,
+            sub: esOcasG ? ('Ocasional · ' + (detG.sub || g.categoria || 'Pago único')) : detG.sub,
             id: g.id
         });
     });

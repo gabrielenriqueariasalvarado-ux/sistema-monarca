@@ -48675,3 +48675,92 @@ body {
     border-color: rgba(244, 63, 94, 0.32) !important;
     color: #fda4af !important;
 }
+
+/* ===== FINANZAS · MODALES GASTO & INGRESO ONYX OLED (v13.00) ===== */
+#modal-finanzas-gasto .modal-system-window,
+#modal-finanzas-ingreso .modal-system-window {
+    background: #09090b !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85) !important;
+    color: #fafafa !important;
+}
+#modal-finanzas-gasto .modal-system-header,
+#modal-finanzas-ingreso .modal-system-header {
+    background: #0e0e12 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+#modal-finanzas-gasto .fin-gasto-header-title,
+#modal-finanzas-ingreso #modal-ingreso-modal-titulo {
+    color: #fafafa !important;
+    letter-spacing: 0.6px !important;
+}
+#modal-finanzas-gasto .fin-gasto-section,
+#modal-finanzas-gasto .fin-gasto-card,
+#modal-finanzas-ingreso .fin-gasto-section,
+#modal-finanzas-ingreso .fin-gasto-card,
+#modal-finanzas-gasto [style*="background: #0f172a"],
+#modal-finanzas-gasto [style*="background:#0f172a"],
+#modal-finanzas-ingreso [style*="background: #0f172a"],
+#modal-finanzas-ingreso [style*="background:#0f172a"],
+#modal-finanzas-ingreso [style*="background: #111827"] {
+    background: #111115 !important;
+    border-color: rgba(255, 255, 255, 0.08) !important;
+}
+#modal-finanzas-gasto input,
+#modal-finanzas-gasto select,
+#modal-finanzas-gasto textarea,
+#modal-finanzas-ingreso input,
+#modal-finanzas-ingreso select,
+#modal-finanzas-ingreso textarea {
+    background: #09090b !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #fafafa !important;
+    border-radius: 10px !important;
+}
+#modal-finanzas-gasto input:focus,
+#modal-finanzas-gasto select:focus,
+#modal-finanzas-gasto textarea:focus,
+#modal-finanzas-ingreso input:focus,
+#modal-finanzas-ingreso select:focus,
+#modal-finanzas-ingreso textarea:focus {
+    border-color: rgba(255, 255, 255, 0.35) !important;
+}
+#modal-finanzas-gasto .fin-gasto-tipo-btn,
+#modal-finanzas-ingreso .fin-ingreso-tipo-btn,
+#modal-finanzas-gasto .fin-split-toggle-btn,
+#modal-finanzas-ingreso .fin-split-toggle-btn {
+    background: #111115 !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #a1a1aa !important;
+}
+#modal-finanzas-gasto .fin-gasto-tipo-btn.active,
+#modal-finanzas-gasto .fin-gasto-tipo-btn.is-active,
+#modal-finanzas-ingreso .fin-ingreso-tipo-btn.active,
+#modal-finanzas-ingreso .fin-ingreso-tipo-btn.is-active,
+#modal-finanzas-gasto .fin-split-toggle-btn.is-active,
+#modal-finanzas-ingreso .fin-split-toggle-btn.is-active {
+    background: #ffffff !important;
+    border-color: #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+}
+#modal-finanzas-gasto .fin-gasto-save-btn,
+#modal-finanzas-gasto button[onclick*="guardarGasto"],
+#modal-finanzas-ingreso button[onclick*="guardarIngreso"] {
+    background: #ffffff !important;
+    border: 1px solid #ffffff !important;
+    color: #09090b !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+}
+#modal-finanzas-gasto .fin-gasto-cancel-btn,
+#modal-finanzas-ingreso .fin-gasto-cancel-btn {
+    background: #141419 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #d4d4d8 !important;
+}
+#modal-finanzas-gasto .fin-gasto-footer,
+#modal-finanzas-ingreso .fin-gasto-footer {
+    background: #0e0e12 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
